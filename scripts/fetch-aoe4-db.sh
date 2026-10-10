@@ -1,7 +1,7 @@
 #!/bin/bash
-# SessionStart hook: download the aoe4-mcp index from the "aoe4-db" release of $GH_REPO
+# SessionStart hook: download the aoe4-mcp index from the "aoe4-db" release of this repo
 # to the path aoe4-mcp.toml points at. Skips when a real copy (>1 MB) is already there.
-# REST only (gh api): the claude.ai/code GitHub proxy rejects GraphQL, which `gh release download` uses.
+# REST only (gh api): the claude.ai/code GitHub proxy rejects GraphQL, which some gh subcommands use.
 # On failure, stdout lands in Claude's context so it can tell the user why the server has no DB.
 dst="$HOME/.aoe4-mcp/index.sanitized.sqlite3"
 [ "$(stat -c%s "$dst" 2>/dev/null || echo 0)" -gt 1000000 ] && exit 0
