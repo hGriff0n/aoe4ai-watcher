@@ -21,7 +21,7 @@ The fallback is used when writing the folder counter or a placeholder `initial.j
 
 Written twice. `AoE4AI_OnInit` writes a lobby record (`stage` `init`) with only the fields marked *init* below, so the agent can start planning during loading. `AoE4AI_Start` overwrites it with the full record (`stage` `start`), after `StandardMode_Start` has run and before the first tick. Fields not marked *init* exist only in the full record. If building either raises, the file is `{"error": "<message>"}` instead. A field that fails to read is omitted.
 
-The map name is not recorded: SCAR has no getter for it (`getmapname` is documented but absent). For generated maps the game logs it in `Documents/My Games/Age of Empires IV/warnings.log` as `MapGen -- Generating with layout <name>` (e.g. `dry_arabia`); take the last such line before `initial.json` appears. The mod can't read that file itself, since `Misc_ReadFile` is confined to `scratch:`.
+The map name is not recorded: We have not found a SCAR method for getting it (`getmapname` is documented but absent from the actual environment). For generated maps the game logs it in `Documents/My Games/Age of Empires IV/warnings.log` as `MapGen -- Generating with layout <name>` (e.g. `dry_arabia`); take the last such line before `initial.json` appears. The mod can't read that file itself, since `Misc_ReadFile` is confined to `scratch:`.
 
 | Field | Type | Meaning |
 |---|---|---|
