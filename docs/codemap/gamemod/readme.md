@@ -1,0 +1,29 @@
+Each folder under `gamemod/` is one Content Editor mod project. All scripts are SCAR (Lua 5.3, no `io`/`os`/`require`). Building and reloading are in [building.md](../../building.md#mod).
+
+## `aoe4ai2/`
+
+The Game Mode mod that records Phase 1 Traces. The project file is `aoe4ai2/aoe4ai2.aoe4mod`; assets are under `aoe4ai2/assets/`:
+
+| File | Role |
+|---|---|
+| `scar/winconditions/aoe4ai2.scar` | The wincondition the Content Editor builds. A stub: it imports `gamemodes/standard_mode.scar` so the mode plays as Standard, then loads `recorder.scar` with `DynImport` |
+| `scar/winconditions/aoe4ai2.rdo` | Wincondition data, including the lobby options. The options copy Standard's keys, which `standard_mode.scar` reads without nil checks; see below |
+| `locdb/aoe4ai2_en.csv` | English strings referenced by `m_locStringKey` in the `.rdo` files (mod name, option names) |
+| `scar/utils/dynimport.scar` | `DynImport(file)` runs `file` from the repo's absolute path with `loadfile`, so loaded scripts change without a rebuild |
+| `scar/recorder.scar` | Writes the per-game state and event files. See [aoe4ai2/recorder.md](aoe4ai2/recorder.md) |
+
+New scripts go next to `recorder.scar` and are loaded with `DynImport` from the stub, so they reload like it does.
+
+### Lobby options
+
+`StandardMode_OnGameSetup` reads these through `Setup_GetWinConditionOptions`. Renaming or removing a key breaks Standard setup with a nil-index error; `section_debug_options` is the only section it checks for first, and it is left out here.
+
+| Section | Option | Kind | Default |
+|---|---|---|---|
+| `section_starting_conditions` | `option_speed` | enum `option_speed_1x` / `_2x` / `_3x` | `option_speed_1x` |
+| | `option_fow` | enum `option_fow_default` / `_explore` / `_reveal` | `option_fow_default` |
+| | `option_score` | boolean | false |
+| `section_inner_win_conditions` | `option_win_condition_conquest`, `_religious`, `_wonder` | boolean | true |
+| | `option_win_condition_regicide` | boolean | false |
+
+Only `option_speed_2x`/`_3x` and `option_fow_explore`/`_reveal` are read by name; the default items just need to be something else. A new option needs a loc string row in `aoe4ai2_en.csv` for its `m_locStringKey`, and object `Id`s that are unique in the file.
