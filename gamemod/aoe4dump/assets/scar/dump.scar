@@ -1,0 +1,250 @@
+-- Data dump: exports what the engine exposes about game data to JSON under Scratch, for
+-- diffing against the aoe4world-derived DB after each patch. Runs once at game start, one job
+-- per interval so no single frame does all the work. Rerunning overwrites the previous dump.
+
+local TAG = "[AOE4DUMP] "
+local ROOT = "scratch:aoe4dump/"
+local STEP = 0.125  -- seconds between jobs
+-- Misc_WriteFile's size limit is unknown, so blueprint lists are split into files of this many records
+local CHUNK = 1000
+
+-- Getters that take a path from BP_GetPropertyBagGroupPathName. PBG types without one get path only.
+local GETTERS = {
+	PBG_Ability = "BP_GetAbilityBlueprint",
+	PBG_EntityProperties = "BP_GetEntityBlueprint",
+	PBG_MoveType = "BP_GetMoveTypeBlueprint",
+	PBG_PassType = "BP_GetPassTypeBlueprint",
+	PBG_Race = "World_GetRaceBlueprint",
+	PBG_SlotItem = "BP_GetSlotItemBlueprint",
+	PBG_SquadProperties = "BP_GetSquadBlueprint",
+	PBG_Upgrade = "BP_GetUpgradeBlueprint",
+	PBG_Weapon = "BP_GetWeaponBlueprint",
+}
+
+-- Metatable getters called with no arguments; the prefix keeps it to reads, never Destroy/Kill etc.
+local READ_PREFIXES = {"Get", "get", "Is", "is", "Has", "has", "Can", "can"}
+-- Fields read directly: __index is often a function, so its keys can't be listed
+local PROBE_FIELDS = {"PropertyBagGroupID", "PropertyBagGroupModPackID", "PropertyBagGroupType", "LocString", "x", "y", "z"}
+
+local function log(s) print(TAG .. s) end
+
+local function try(f, ...)
+	local ok, r = pcall(f, ...)
+	if ok then return r end
+end
+
+-- Same encoding as recorder.scar's json(), without merge-patch null
+local function json(v)
+	local t = type(v)
+	if t == "string" then
+		return '"' .. v:gsub('[%c"\\]', function(c)
+			return (c == '"' or c == "\\") and "\\" .. c or string.format("\\u%04x", c:byte())
+		end) .. '"'
+	elseif t == "number" then
+		if v ~= v or v == math.huge or v == -math.huge then return "null" end
+		return math.type(v) == "integer" and tostring(v) or string.format("%.10g", v)
+	elseif t == "boolean" then
+		return tostring(v)
+	elseif t == "table" then
+		local parts, n = {}, #v
+		local is_array = true
+		for k in pairs(v) do
+			if math.type(k) ~= "integer" or k < 1 or k > n then is_array = false; break end
+		end
+		if is_array then
+			for i = 1, n do parts[i] = json(v[i]) end
+			return "[" .. table.concat(parts, ",") .. "]"
+		end
+		for k, x in pairs(v) do parts[#parts + 1] = json(tostring(k)) .. ":" .. json(x) end
+		table.sort(parts)
+		return "{" .. table.concat(parts, ",") .. "}"
+	end
+	return "null"
+end
+
+-- Engine values -> JSON-safe values. Userdata become their scartype and tostring.
+local function plain(v, depth)
+	local t = type(v)
+	if t == "table" then
+		if depth <= 0 then return tostring(v) end
+		local out = {}
+		for k, x in pairs(v) do out[tostring(k)] = plain(x, depth - 1) end
+		return out
+	elseif t == "userdata" then
+		if try(scartype_tostring, v) == "LOCSTRING" then return v.LocString end
+		return {scartype = try(scartype_tostring, v), str = tostring(v), pbgid = try(function() return v.PropertyBagGroupID end)}
+	elseif t == "function" or t == "thread" then
+		return tostring(v)
+	end
+	return v
+end
+
+local done = {files = {}, errors = {}}
+
+local function write(name, value)
+	local bytes = try(Misc_WriteFile, ROOT .. name, json(value)) or 0
+	done.files[name] = bytes
+	if bytes == 0 then done.errors[#done.errors + 1] = "write failed: " .. name end
+end
+
+-----------------------------------------------------------------------
+-- Export 2: blueprint lists, {pbgid, pbg_type, path, name} per property bag group
+-----------------------------------------------------------------------
+
+local function pbg_types()
+	local names = {}
+	for k, v in pairs(_G) do
+		if type(k) == "string" and k:sub(1, 4) == "PBG_" and type(v) == "number" then names[#names + 1] = k end
+	end
+	table.sort(names)
+	return names
+end
+
+local function blueprint(getter, path)
+	if not getter then return end
+	-- documented as taking a short name, but official scripts pass the path
+	return try(getter, path) or try(getter, path:match("[^/\\]+$"))
+end
+
+local function blueprint_list(type_name)
+	local kind = _G[type_name]
+	local getter = _G[GETTERS[type_name] or ""]
+	local records = {}
+	for i = 0, BP_GetPropertyBagGroupCount(kind) - 1 do
+		local path = BP_GetPropertyBagGroupPathName(kind, i)
+		local pbg = blueprint(getter, path)
+		records[#records + 1] = {
+			pbg_type = type_name,
+			path = path,
+			pbgid = pbg and try(function() return pbg.PropertyBagGroupID end),
+			name = pbg and try(BP_GetName, pbg),
+			source = "static",
+		}
+	end
+	for c = 1, math.max(1, math.ceil(#records / CHUNK)) do
+		write(string.format("blueprints/%s_%02d.json", type_name, c), table.move(records, (c - 1) * CHUNK + 1, c * CHUNK, 1, {}))
+	end
+	log(string.format("%s: %d", type_name, #records))
+end
+
+-----------------------------------------------------------------------
+-- Export 4: enums, every userdata global NAME -> tostring(value)
+-----------------------------------------------------------------------
+
+local function enums()
+	local out = {}
+	for k, v in pairs(_G) do
+		if type(v) == "userdata" then out[tostring(k)] = tostring(v) end
+	end
+	write("enums.json", out)
+end
+
+-----------------------------------------------------------------------
+-- Export 1: metatable walk over one sample of each engine object kind
+-----------------------------------------------------------------------
+
+local function is_read(name)
+	for _, prefix in ipairs(READ_PREFIXES) do
+		if name:sub(1, #prefix) == prefix then return true end
+	end
+	return false
+end
+
+local function key_types(t)
+	local out = {}
+	for k, x in pairs(t) do out[tostring(k)] = type(x) end
+	return out
+end
+
+local function walk(v)
+	local out = {type = type(v), scartype = try(scartype_tostring, v), str = tostring(v), fields = {}}
+	for _, k in ipairs(PROBE_FIELDS) do
+		local ok, r = pcall(function() return v[k] end)
+		if ok and r ~= nil then out.fields[k] = plain(r, 2) end
+	end
+	local ok, mt = pcall(getmetatable, v)
+	if not ok or type(mt) ~= "table" then
+		out.metatable = mt ~= nil and tostring(mt) or nil
+		return out
+	end
+	out.metatable = key_types(mt)
+	local index = rawget(mt, "__index")
+	if type(index) == "table" then
+		out.index = key_types(index)
+		out.getters = {}
+		for k, f in pairs(index) do
+			if type(k) == "string" and type(f) == "function" and is_read(k) then
+				local got, r = pcall(f, v)
+				out.getters[k] = got and plain(r, 2) or {error = tostring(r)}
+			end
+		end
+	end
+	return out
+end
+
+local function first(count, at, group)
+	return count(group) > 0 and at(group, 1) or nil
+end
+
+local function samples()
+	local p = World_GetPlayerAt(1)
+	local sg, eg = Player_GetSquads(p), Player_GetEntities(p)
+	local s = try(first, SGroup_Count, SGroup_GetSpawnedSquadAt, sg)
+	local e = try(first, EGroup_Count, EGroup_GetEntityAt, eg)
+	local weapon_path = try(BP_GetPropertyBagGroupPathName, PBG_Weapon, 0)
+	return {
+		player = p,
+		squad = s,
+		entity = e,
+		squad_blueprint = s and try(Squad_GetBlueprint, s),
+		entity_blueprint = e and try(Entity_GetBlueprint, e),
+		weapon_blueprint = weapon_path and blueprint(BP_GetWeaponBlueprint, weapon_path),
+		race_blueprint = try(Player_GetRace, p),
+		loc_string = try(Player_GetDisplayName, p),
+		position = try(Player_GetStartingPosition, p),
+		sgroup = sg,
+		egroup = eg,
+	}
+end
+
+local function metatables()
+	local out = {}
+	for kind, v in pairs(samples()) do
+		local ok, r = pcall(walk, v)
+		out[kind] = ok and r or {error = tostring(r)}
+	end
+	write("metatables.json", out)
+end
+
+-----------------------------------------------------------------------
+-- Job queue
+-----------------------------------------------------------------------
+
+local jobs = {}
+
+function AoE4Dump_Step()
+	local job = table.remove(jobs, 1)
+	if not job then
+		done.gt = World_GetGameTime()
+		write("done.json", done)
+		log(string.format("done, %d errors", #done.errors))
+		Rule_RemoveMe()
+		return
+	end
+	local ok, err = pcall(job.run)
+	if not ok then
+		done.errors[#done.errors + 1] = job.name .. ": " .. tostring(err)
+		log(job.name .. " FAIL " .. tostring(err))
+	end
+end
+
+Core_RegisterModule("AoE4Dump")
+
+function AoE4Dump_Start()
+	jobs = {{name = "metatables", run = metatables}, {name = "enums", run = enums}}
+	for _, type_name in ipairs(pbg_types()) do
+		jobs[#jobs + 1] = {name = type_name, run = function() blueprint_list(type_name) end}
+	end
+	log(string.format("dumping to %s, %d jobs", ROOT, #jobs))
+	Rule_AddInterval(AoE4Dump_Step, STEP)
+end

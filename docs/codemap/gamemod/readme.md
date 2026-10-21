@@ -27,3 +27,7 @@ New scripts go next to `recorder.scar` and are loaded with `DynImport` from the 
 | | `option_win_condition_regicide` | boolean | false |
 
 Only `option_speed_2x`/`_3x` and `option_fow_explore`/`_reveal` are read by name; the default items just need to be something else. A new option needs a loc string row in `aoe4ai2_en.csv` for its `m_locStringKey`, and object `Id`s that are unique in the file.
+
+## `aoe4dump/`
+
+A Game Mode mod that exports what the engine exposes about game data, for diffing against the DB after each patch. It is a copy of `aoe4ai2`'s project (same Standard lobby options and stub, its own mod GUID) whose stub loads `dump.scar` instead of `recorder.scar`. See [aoe4dump/dump.md](aoe4dump/dump.md).

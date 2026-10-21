@@ -1,0 +1,501 @@
+<DataWarehouse>
+	<!--WinCondition/-->
+	<DataObject Name="" Type="WinCondition" Id="5371739226319753278">
+		<DataProperty Name="m_maxTeams" Type="Int32" Value="-1"/>
+		<DataProperty Name="m_gameModeType" Type="String" Value=""/>
+		<DataProperty Name="m_scarWinConditionFile" Type="String" Value="winconditions\aoe4dump"/>
+		<DataProperty Name="m_playerUpgrades" Type="Object"/>
+		<DataProperty Name="m_feIcon" Type="String" Value=""/>
+		<DataProperty Name="m_scarMissionFile" Type="String" Value=""/>
+		<DataProperty Name="m_feImageSelected" Type="String" Value=""/>
+		<DataProperty Name="m_feDescriptionTooltip" Type="Object">
+			<DataValue Name="util::ReflectLocString">4871090874176630561</DataValue>
+			<!--WinCondition/util::ReflectLocString/-->
+			<DataObject Name="" Type="util::ReflectLocString" Id="4871090874176630561" OwnerId="5371739226319753278">
+				<DataProperty Name="m_modPart2" Type="UInt32" Value="0"/>
+				<DataProperty Name="m_modPart3" Type="UInt32" Value="0"/>
+				<DataProperty Name="m_modPart0" Type="UInt32" Value="0"/>
+				<DataProperty Name="m_modPart1" Type="UInt32" Value="0"/>
+				<DataProperty Name="m_locStringKey" Type="Int32" Value="0"/>
+			</DataObject>
+		</DataProperty>
+		<DataProperty Name="m_startingBuildingReplacements" Type="Object"/>
+		<DataProperty Name="m_feName" Type="Object">
+			<DataValue Name="util::ReflectLocString">4925726741597138068</DataValue>
+			<!--WinCondition/util::ReflectLocString/-->
+			<DataObject Name="" Type="util::ReflectLocString" Id="4925726741597138068" OwnerId="5371739226319753278">
+				<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+				<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+				<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+				<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+				<DataProperty Name="m_locStringKey" Type="Int32" Value="3"/>
+			</DataObject>
+		</DataProperty>
+		<DataProperty Name="m_tuningModGUID" Type="String" Value=""/>
+		<DataProperty Name="m_optionsUIDescriptor" Type="Object">
+			<DataValue Name="WinCondition::OptionsUIDescriptor">4896695982704976448</DataValue>
+			<!--WinCondition/WinCondition::OptionsUIDescriptor/-->
+			<DataObject Name="" Type="WinCondition::OptionsUIDescriptor" Id="4896695982704976448" OwnerId="5371739226319753278">
+			<DataProperty Name="m_optionSections" Type="Object">
+				<DataValue Name="WinCondition::OptionSectionUIDescriptor">9100000000000000000</DataValue>
+				<DataValue Name="WinCondition::OptionSectionUIDescriptor">9100000000000000032</DataValue>
+				<DataObject Name="" Type="WinCondition::OptionSectionUIDescriptor" Id="9100000000000000000" OwnerId="4896695982704976448">
+					<DataProperty Name="m_featured" Type="Bool" Value="true"/>
+					<DataProperty Name="m_key" Type="String" Value="section_starting_conditions"/>
+					<DataProperty Name="m_options" Type="Object">
+						<DataValue Name="WinCondition::EnumerationOptionUIDescriptor">9100000000000000001</DataValue>
+						<DataValue Name="WinCondition::EnumerationOptionUIDescriptor">9100000000000000014</DataValue>
+						<DataValue Name="WinCondition::BooleanOptionUIDescriptor">9100000000000000027</DataValue>
+						<DataObject Name="" Type="WinCondition::EnumerationOptionUIDescriptor" Id="9100000000000000001" OwnerId="9100000000000000000">
+							<DataProperty Name="#BaseTypes" Type="String" Value="WinCondition::OptionUIDescriptor#0|"/>
+							<DataProperty Name="m_key" Type="String" Value="option_speed"/>
+							<DataProperty Name="m_enumItems" Type="Object">
+								<DataValue Name="WinCondition::OptionEnumItemUIDescriptor">9100000000000000002</DataValue>
+								<DataValue Name="WinCondition::OptionEnumItemUIDescriptor">9100000000000000005</DataValue>
+								<DataValue Name="WinCondition::OptionEnumItemUIDescriptor">9100000000000000008</DataValue>
+								<DataObject Name="" Type="WinCondition::OptionEnumItemUIDescriptor" Id="9100000000000000002" OwnerId="9100000000000000001">
+									<DataProperty Name="m_key" Type="String" Value="option_speed_1x"/>
+									<DataProperty Name="m_feSummaryName" Type="Object">
+										<DataValue Name="util::ReflectLocString">9100000000000000003</DataValue>
+										<DataObject Name="" Type="util::ReflectLocString" Id="9100000000000000003" OwnerId="9100000000000000002">
+											<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+											<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+											<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+											<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+											<DataProperty Name="m_locStringKey" Type="Int32" Value="6"/>
+										</DataObject>
+									</DataProperty>
+									<DataProperty Name="m_feName" Type="Object">
+										<DataValue Name="util::ReflectLocString">9100000000000000004</DataValue>
+										<DataObject Name="" Type="util::ReflectLocString" Id="9100000000000000004" OwnerId="9100000000000000002">
+											<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+											<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+											<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+											<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+											<DataProperty Name="m_locStringKey" Type="Int32" Value="6"/>
+										</DataObject>
+									</DataProperty>
+									<DataProperty Name="m_isDefaultValue" Type="Bool" Value="true"/>
+									<DataProperty Name="m_devOnly" Type="Bool" Value="false"/>
+								</DataObject>
+								<DataObject Name="" Type="WinCondition::OptionEnumItemUIDescriptor" Id="9100000000000000005" OwnerId="9100000000000000001">
+									<DataProperty Name="m_key" Type="String" Value="option_speed_2x"/>
+									<DataProperty Name="m_feSummaryName" Type="Object">
+										<DataValue Name="util::ReflectLocString">9100000000000000006</DataValue>
+										<DataObject Name="" Type="util::ReflectLocString" Id="9100000000000000006" OwnerId="9100000000000000005">
+											<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+											<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+											<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+											<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+											<DataProperty Name="m_locStringKey" Type="Int32" Value="7"/>
+										</DataObject>
+									</DataProperty>
+									<DataProperty Name="m_feName" Type="Object">
+										<DataValue Name="util::ReflectLocString">9100000000000000007</DataValue>
+										<DataObject Name="" Type="util::ReflectLocString" Id="9100000000000000007" OwnerId="9100000000000000005">
+											<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+											<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+											<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+											<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+											<DataProperty Name="m_locStringKey" Type="Int32" Value="7"/>
+										</DataObject>
+									</DataProperty>
+									<DataProperty Name="m_isDefaultValue" Type="Bool" Value="false"/>
+									<DataProperty Name="m_devOnly" Type="Bool" Value="false"/>
+								</DataObject>
+								<DataObject Name="" Type="WinCondition::OptionEnumItemUIDescriptor" Id="9100000000000000008" OwnerId="9100000000000000001">
+									<DataProperty Name="m_key" Type="String" Value="option_speed_3x"/>
+									<DataProperty Name="m_feSummaryName" Type="Object">
+										<DataValue Name="util::ReflectLocString">9100000000000000009</DataValue>
+										<DataObject Name="" Type="util::ReflectLocString" Id="9100000000000000009" OwnerId="9100000000000000008">
+											<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+											<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+											<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+											<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+											<DataProperty Name="m_locStringKey" Type="Int32" Value="8"/>
+										</DataObject>
+									</DataProperty>
+									<DataProperty Name="m_feName" Type="Object">
+										<DataValue Name="util::ReflectLocString">9100000000000000010</DataValue>
+										<DataObject Name="" Type="util::ReflectLocString" Id="9100000000000000010" OwnerId="9100000000000000008">
+											<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+											<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+											<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+											<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+											<DataProperty Name="m_locStringKey" Type="Int32" Value="8"/>
+										</DataObject>
+									</DataProperty>
+									<DataProperty Name="m_isDefaultValue" Type="Bool" Value="false"/>
+									<DataProperty Name="m_devOnly" Type="Bool" Value="false"/>
+								</DataObject>
+							</DataProperty>
+							<DataProperty Name="m_feSummaryName" Type="Object">
+								<DataValue Name="util::ReflectLocString">9100000000000000011</DataValue>
+								<DataObject Name="" Type="util::ReflectLocString" Id="9100000000000000011" OwnerId="9100000000000000001">
+									<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+									<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+									<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+									<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+									<DataProperty Name="m_locStringKey" Type="Int32" Value="5"/>
+								</DataObject>
+							</DataProperty>
+							<DataProperty Name="m_feDescriptionTooltip" Type="Object">
+								<DataValue Name="util::ReflectLocString">9100000000000000012</DataValue>
+								<DataObject Name="" Type="util::ReflectLocString" Id="9100000000000000012" OwnerId="9100000000000000001">
+									<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+									<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+									<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+									<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+									<DataProperty Name="m_locStringKey" Type="Int32" Value="5"/>
+								</DataObject>
+							</DataProperty>
+							<DataProperty Name="m_feName" Type="Object">
+								<DataValue Name="util::ReflectLocString">9100000000000000013</DataValue>
+								<DataObject Name="" Type="util::ReflectLocString" Id="9100000000000000013" OwnerId="9100000000000000001">
+									<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+									<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+									<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+									<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+									<DataProperty Name="m_locStringKey" Type="Int32" Value="5"/>
+								</DataObject>
+							</DataProperty>
+						</DataObject>
+						<DataObject Name="" Type="WinCondition::EnumerationOptionUIDescriptor" Id="9100000000000000014" OwnerId="9100000000000000000">
+							<DataProperty Name="#BaseTypes" Type="String" Value="WinCondition::OptionUIDescriptor#0|"/>
+							<DataProperty Name="m_key" Type="String" Value="option_fow"/>
+							<DataProperty Name="m_enumItems" Type="Object">
+								<DataValue Name="WinCondition::OptionEnumItemUIDescriptor">9100000000000000015</DataValue>
+								<DataValue Name="WinCondition::OptionEnumItemUIDescriptor">9100000000000000018</DataValue>
+								<DataValue Name="WinCondition::OptionEnumItemUIDescriptor">9100000000000000021</DataValue>
+								<DataObject Name="" Type="WinCondition::OptionEnumItemUIDescriptor" Id="9100000000000000015" OwnerId="9100000000000000014">
+									<DataProperty Name="m_key" Type="String" Value="option_fow_default"/>
+									<DataProperty Name="m_feSummaryName" Type="Object">
+										<DataValue Name="util::ReflectLocString">9100000000000000016</DataValue>
+										<DataObject Name="" Type="util::ReflectLocString" Id="9100000000000000016" OwnerId="9100000000000000015">
+											<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+											<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+											<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+											<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+											<DataProperty Name="m_locStringKey" Type="Int32" Value="10"/>
+										</DataObject>
+									</DataProperty>
+									<DataProperty Name="m_feName" Type="Object">
+										<DataValue Name="util::ReflectLocString">9100000000000000017</DataValue>
+										<DataObject Name="" Type="util::ReflectLocString" Id="9100000000000000017" OwnerId="9100000000000000015">
+											<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+											<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+											<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+											<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+											<DataProperty Name="m_locStringKey" Type="Int32" Value="10"/>
+										</DataObject>
+									</DataProperty>
+									<DataProperty Name="m_isDefaultValue" Type="Bool" Value="true"/>
+									<DataProperty Name="m_devOnly" Type="Bool" Value="false"/>
+								</DataObject>
+								<DataObject Name="" Type="WinCondition::OptionEnumItemUIDescriptor" Id="9100000000000000018" OwnerId="9100000000000000014">
+									<DataProperty Name="m_key" Type="String" Value="option_fow_explore"/>
+									<DataProperty Name="m_feSummaryName" Type="Object">
+										<DataValue Name="util::ReflectLocString">9100000000000000019</DataValue>
+										<DataObject Name="" Type="util::ReflectLocString" Id="9100000000000000019" OwnerId="9100000000000000018">
+											<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+											<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+											<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+											<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+											<DataProperty Name="m_locStringKey" Type="Int32" Value="11"/>
+										</DataObject>
+									</DataProperty>
+									<DataProperty Name="m_feName" Type="Object">
+										<DataValue Name="util::ReflectLocString">9100000000000000020</DataValue>
+										<DataObject Name="" Type="util::ReflectLocString" Id="9100000000000000020" OwnerId="9100000000000000018">
+											<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+											<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+											<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+											<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+											<DataProperty Name="m_locStringKey" Type="Int32" Value="11"/>
+										</DataObject>
+									</DataProperty>
+									<DataProperty Name="m_isDefaultValue" Type="Bool" Value="false"/>
+									<DataProperty Name="m_devOnly" Type="Bool" Value="false"/>
+								</DataObject>
+								<DataObject Name="" Type="WinCondition::OptionEnumItemUIDescriptor" Id="9100000000000000021" OwnerId="9100000000000000014">
+									<DataProperty Name="m_key" Type="String" Value="option_fow_reveal"/>
+									<DataProperty Name="m_feSummaryName" Type="Object">
+										<DataValue Name="util::ReflectLocString">9100000000000000022</DataValue>
+										<DataObject Name="" Type="util::ReflectLocString" Id="9100000000000000022" OwnerId="9100000000000000021">
+											<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+											<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+											<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+											<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+											<DataProperty Name="m_locStringKey" Type="Int32" Value="12"/>
+										</DataObject>
+									</DataProperty>
+									<DataProperty Name="m_feName" Type="Object">
+										<DataValue Name="util::ReflectLocString">9100000000000000023</DataValue>
+										<DataObject Name="" Type="util::ReflectLocString" Id="9100000000000000023" OwnerId="9100000000000000021">
+											<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+											<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+											<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+											<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+											<DataProperty Name="m_locStringKey" Type="Int32" Value="12"/>
+										</DataObject>
+									</DataProperty>
+									<DataProperty Name="m_isDefaultValue" Type="Bool" Value="false"/>
+									<DataProperty Name="m_devOnly" Type="Bool" Value="false"/>
+								</DataObject>
+							</DataProperty>
+							<DataProperty Name="m_feSummaryName" Type="Object">
+								<DataValue Name="util::ReflectLocString">9100000000000000024</DataValue>
+								<DataObject Name="" Type="util::ReflectLocString" Id="9100000000000000024" OwnerId="9100000000000000014">
+									<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+									<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+									<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+									<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+									<DataProperty Name="m_locStringKey" Type="Int32" Value="9"/>
+								</DataObject>
+							</DataProperty>
+							<DataProperty Name="m_feDescriptionTooltip" Type="Object">
+								<DataValue Name="util::ReflectLocString">9100000000000000025</DataValue>
+								<DataObject Name="" Type="util::ReflectLocString" Id="9100000000000000025" OwnerId="9100000000000000014">
+									<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+									<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+									<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+									<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+									<DataProperty Name="m_locStringKey" Type="Int32" Value="9"/>
+								</DataObject>
+							</DataProperty>
+							<DataProperty Name="m_feName" Type="Object">
+								<DataValue Name="util::ReflectLocString">9100000000000000026</DataValue>
+								<DataObject Name="" Type="util::ReflectLocString" Id="9100000000000000026" OwnerId="9100000000000000014">
+									<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+									<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+									<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+									<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+									<DataProperty Name="m_locStringKey" Type="Int32" Value="9"/>
+								</DataObject>
+							</DataProperty>
+						</DataObject>
+						<DataObject Name="" Type="WinCondition::BooleanOptionUIDescriptor" Id="9100000000000000027" OwnerId="9100000000000000000">
+							<DataProperty Name="#BaseTypes" Type="String" Value="WinCondition::OptionUIDescriptor#0|"/>
+							<DataProperty Name="m_key" Type="String" Value="option_score"/>
+							<DataProperty Name="m_defaultValue" Type="Bool" Value="false"/>
+							<DataProperty Name="m_feSummaryName" Type="Object">
+								<DataValue Name="util::ReflectLocString">9100000000000000028</DataValue>
+								<DataObject Name="" Type="util::ReflectLocString" Id="9100000000000000028" OwnerId="9100000000000000027">
+									<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+									<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+									<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+									<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+									<DataProperty Name="m_locStringKey" Type="Int32" Value="13"/>
+								</DataObject>
+							</DataProperty>
+							<DataProperty Name="m_feDescriptionTooltip" Type="Object">
+								<DataValue Name="util::ReflectLocString">9100000000000000029</DataValue>
+								<DataObject Name="" Type="util::ReflectLocString" Id="9100000000000000029" OwnerId="9100000000000000027">
+									<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+									<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+									<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+									<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+									<DataProperty Name="m_locStringKey" Type="Int32" Value="13"/>
+								</DataObject>
+							</DataProperty>
+							<DataProperty Name="m_feName" Type="Object">
+								<DataValue Name="util::ReflectLocString">9100000000000000030</DataValue>
+								<DataObject Name="" Type="util::ReflectLocString" Id="9100000000000000030" OwnerId="9100000000000000027">
+									<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+									<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+									<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+									<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+									<DataProperty Name="m_locStringKey" Type="Int32" Value="13"/>
+								</DataObject>
+							</DataProperty>
+						</DataObject>
+					</DataProperty>
+					<DataProperty Name="m_feName" Type="Object">
+						<DataValue Name="util::ReflectLocString">9100000000000000031</DataValue>
+						<DataObject Name="" Type="util::ReflectLocString" Id="9100000000000000031" OwnerId="9100000000000000000">
+							<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+							<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+							<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+							<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+							<DataProperty Name="m_locStringKey" Type="Int32" Value="4"/>
+						</DataObject>
+					</DataProperty>
+				</DataObject>
+				<DataObject Name="" Type="WinCondition::OptionSectionUIDescriptor" Id="9100000000000000032" OwnerId="4896695982704976448">
+					<DataProperty Name="m_featured" Type="Bool" Value="true"/>
+					<DataProperty Name="m_key" Type="String" Value="section_inner_win_conditions"/>
+					<DataProperty Name="m_options" Type="Object">
+						<DataValue Name="WinCondition::BooleanOptionUIDescriptor">9100000000000000033</DataValue>
+						<DataValue Name="WinCondition::BooleanOptionUIDescriptor">9100000000000000037</DataValue>
+						<DataValue Name="WinCondition::BooleanOptionUIDescriptor">9100000000000000041</DataValue>
+						<DataValue Name="WinCondition::BooleanOptionUIDescriptor">9100000000000000045</DataValue>
+						<DataObject Name="" Type="WinCondition::BooleanOptionUIDescriptor" Id="9100000000000000033" OwnerId="9100000000000000032">
+							<DataProperty Name="#BaseTypes" Type="String" Value="WinCondition::OptionUIDescriptor#0|"/>
+							<DataProperty Name="m_key" Type="String" Value="option_win_condition_conquest"/>
+							<DataProperty Name="m_defaultValue" Type="Bool" Value="true"/>
+							<DataProperty Name="m_feSummaryName" Type="Object">
+								<DataValue Name="util::ReflectLocString">9100000000000000034</DataValue>
+								<DataObject Name="" Type="util::ReflectLocString" Id="9100000000000000034" OwnerId="9100000000000000033">
+									<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+									<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+									<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+									<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+									<DataProperty Name="m_locStringKey" Type="Int32" Value="15"/>
+								</DataObject>
+							</DataProperty>
+							<DataProperty Name="m_feDescriptionTooltip" Type="Object">
+								<DataValue Name="util::ReflectLocString">9100000000000000035</DataValue>
+								<DataObject Name="" Type="util::ReflectLocString" Id="9100000000000000035" OwnerId="9100000000000000033">
+									<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+									<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+									<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+									<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+									<DataProperty Name="m_locStringKey" Type="Int32" Value="15"/>
+								</DataObject>
+							</DataProperty>
+							<DataProperty Name="m_feName" Type="Object">
+								<DataValue Name="util::ReflectLocString">9100000000000000036</DataValue>
+								<DataObject Name="" Type="util::ReflectLocString" Id="9100000000000000036" OwnerId="9100000000000000033">
+									<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+									<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+									<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+									<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+									<DataProperty Name="m_locStringKey" Type="Int32" Value="15"/>
+								</DataObject>
+							</DataProperty>
+						</DataObject>
+						<DataObject Name="" Type="WinCondition::BooleanOptionUIDescriptor" Id="9100000000000000037" OwnerId="9100000000000000032">
+							<DataProperty Name="#BaseTypes" Type="String" Value="WinCondition::OptionUIDescriptor#0|"/>
+							<DataProperty Name="m_key" Type="String" Value="option_win_condition_religious"/>
+							<DataProperty Name="m_defaultValue" Type="Bool" Value="true"/>
+							<DataProperty Name="m_feSummaryName" Type="Object">
+								<DataValue Name="util::ReflectLocString">9100000000000000038</DataValue>
+								<DataObject Name="" Type="util::ReflectLocString" Id="9100000000000000038" OwnerId="9100000000000000037">
+									<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+									<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+									<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+									<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+									<DataProperty Name="m_locStringKey" Type="Int32" Value="16"/>
+								</DataObject>
+							</DataProperty>
+							<DataProperty Name="m_feDescriptionTooltip" Type="Object">
+								<DataValue Name="util::ReflectLocString">9100000000000000039</DataValue>
+								<DataObject Name="" Type="util::ReflectLocString" Id="9100000000000000039" OwnerId="9100000000000000037">
+									<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+									<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+									<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+									<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+									<DataProperty Name="m_locStringKey" Type="Int32" Value="16"/>
+								</DataObject>
+							</DataProperty>
+							<DataProperty Name="m_feName" Type="Object">
+								<DataValue Name="util::ReflectLocString">9100000000000000040</DataValue>
+								<DataObject Name="" Type="util::ReflectLocString" Id="9100000000000000040" OwnerId="9100000000000000037">
+									<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+									<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+									<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+									<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+									<DataProperty Name="m_locStringKey" Type="Int32" Value="16"/>
+								</DataObject>
+							</DataProperty>
+						</DataObject>
+						<DataObject Name="" Type="WinCondition::BooleanOptionUIDescriptor" Id="9100000000000000041" OwnerId="9100000000000000032">
+							<DataProperty Name="#BaseTypes" Type="String" Value="WinCondition::OptionUIDescriptor#0|"/>
+							<DataProperty Name="m_key" Type="String" Value="option_win_condition_wonder"/>
+							<DataProperty Name="m_defaultValue" Type="Bool" Value="true"/>
+							<DataProperty Name="m_feSummaryName" Type="Object">
+								<DataValue Name="util::ReflectLocString">9100000000000000042</DataValue>
+								<DataObject Name="" Type="util::ReflectLocString" Id="9100000000000000042" OwnerId="9100000000000000041">
+									<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+									<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+									<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+									<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+									<DataProperty Name="m_locStringKey" Type="Int32" Value="17"/>
+								</DataObject>
+							</DataProperty>
+							<DataProperty Name="m_feDescriptionTooltip" Type="Object">
+								<DataValue Name="util::ReflectLocString">9100000000000000043</DataValue>
+								<DataObject Name="" Type="util::ReflectLocString" Id="9100000000000000043" OwnerId="9100000000000000041">
+									<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+									<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+									<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+									<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+									<DataProperty Name="m_locStringKey" Type="Int32" Value="17"/>
+								</DataObject>
+							</DataProperty>
+							<DataProperty Name="m_feName" Type="Object">
+								<DataValue Name="util::ReflectLocString">9100000000000000044</DataValue>
+								<DataObject Name="" Type="util::ReflectLocString" Id="9100000000000000044" OwnerId="9100000000000000041">
+									<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+									<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+									<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+									<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+									<DataProperty Name="m_locStringKey" Type="Int32" Value="17"/>
+								</DataObject>
+							</DataProperty>
+						</DataObject>
+						<DataObject Name="" Type="WinCondition::BooleanOptionUIDescriptor" Id="9100000000000000045" OwnerId="9100000000000000032">
+							<DataProperty Name="#BaseTypes" Type="String" Value="WinCondition::OptionUIDescriptor#0|"/>
+							<DataProperty Name="m_key" Type="String" Value="option_win_condition_regicide"/>
+							<DataProperty Name="m_defaultValue" Type="Bool" Value="false"/>
+							<DataProperty Name="m_feSummaryName" Type="Object">
+								<DataValue Name="util::ReflectLocString">9100000000000000046</DataValue>
+								<DataObject Name="" Type="util::ReflectLocString" Id="9100000000000000046" OwnerId="9100000000000000045">
+									<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+									<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+									<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+									<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+									<DataProperty Name="m_locStringKey" Type="Int32" Value="18"/>
+								</DataObject>
+							</DataProperty>
+							<DataProperty Name="m_feDescriptionTooltip" Type="Object">
+								<DataValue Name="util::ReflectLocString">9100000000000000047</DataValue>
+								<DataObject Name="" Type="util::ReflectLocString" Id="9100000000000000047" OwnerId="9100000000000000045">
+									<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+									<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+									<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+									<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+									<DataProperty Name="m_locStringKey" Type="Int32" Value="18"/>
+								</DataObject>
+							</DataProperty>
+							<DataProperty Name="m_feName" Type="Object">
+								<DataValue Name="util::ReflectLocString">9100000000000000048</DataValue>
+								<DataObject Name="" Type="util::ReflectLocString" Id="9100000000000000048" OwnerId="9100000000000000045">
+									<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+									<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+									<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+									<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+									<DataProperty Name="m_locStringKey" Type="Int32" Value="18"/>
+								</DataObject>
+							</DataProperty>
+						</DataObject>
+					</DataProperty>
+					<DataProperty Name="m_feName" Type="Object">
+						<DataValue Name="util::ReflectLocString">9100000000000000049</DataValue>
+						<DataObject Name="" Type="util::ReflectLocString" Id="9100000000000000049" OwnerId="9100000000000000032">
+							<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+							<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+							<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+							<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+							<DataProperty Name="m_locStringKey" Type="Int32" Value="14"/>
+						</DataObject>
+					</DataProperty>
+				</DataObject>
+			</DataProperty>
+			</DataObject>
+		</DataProperty>
+		<DataProperty Name="m_precacheList" Type="Object">
+			<DataValue Name="PrecacheList">5252247336692798901</DataValue>
+			<!--WinCondition/PrecacheList/-->
+			<DataObject Name="" Type="PrecacheList" Id="5252247336692798901" OwnerId="5371739226319753278">
+				<DataProperty Name="m_precacheItems" Type="Object"/>
+			</DataObject>
+		</DataProperty>
+		<DataProperty Name="m_name" Type="String" Value="aoe4dump"/>
+		<DataProperty Name="m_objectiveUnitTypes" Type="Object"/>
+		<DataProperty Name="m_devOnly" Type="Bool" Value="false"/>
+		<DataProperty Name="m_egroupNamePrefixDestroyList" Type="String"/>
+		<DataProperty Name="m_permittedInventoryItemCategories" Type="String"/>
+		<DataProperty Name="m_feImageUnselected" Type="String" Value=""/>
+	</DataObject>
+</DataWarehouse>
