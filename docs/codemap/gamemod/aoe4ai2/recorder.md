@@ -1,8 +1,8 @@
 # Recorder
 
-`gamemod/aoe4ai2/assets/scar/recorder.scar` records a game for Phase 1: one `initial.json` with the starting game state, then one `tick_NNNNNN.json` per 0.125 s of game time holding every `GE_*` event received in that interval. Building and reloading are in [building.md](../../../building.md#mod).
+`gamemod/aoe4ai2/assets/scar/recorder.scar` records a game for Phase 1: one `initial.json` with the starting game state, then one `tick_NNNNNN.json` per 0.125 s of game time holding what changed in the local player's view since the previous tick. Building and reloading are in [building.md](../../../building.md#mod).
 
-The output is a Trace, not a Snapshot: nothing is fog-filtered. `initial.json` holds every player's units and all world entities, and events are recorded for all players. Apply the fog filter before any of it enters a decision context.
+`initial.json` is a Trace, not a Snapshot: it is not fog-filtered and holds every player's units and all world entities. Apply the fog filter before any of it enters a decision context. The tick files are fog-filtered: folding them together gives the local player's view.
 
 ## Output location
 
@@ -46,34 +46,43 @@ The map name is not recorded: We have not found a SCAR method for getting it (`g
 
 ## `tick_NNNNNN.json`
 
-Ticks are numbered from 1 and zero-padded to six digits. Events are subscribed in `AoE4AI_Start`; nothing before game start is recorded.
+Ticks are numbered from 1 and zero-padded to six digits. Polling starts in `AoE4AI_Start`; nothing before game start is recorded.
+
+Each file is a [JSON merge patch](https://www.rfc-editor.org/rfc/rfc7396) onto the state built from all previous tick files, starting from `{}`. Apply every file in order to get the local player's current view. Tick 1 holds every item visible at the first tick. After that, only fields that changed are sent: a unit that moves sends `{"x": .., "z": ..}` under its ID and nothing else. A tick where nothing changed is `{"gt": .., "tick": ..}`, so every tick still writes a file.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `tick` | integer | Sequence number; a gap in the files means writes were lost |
+| `tick` | integer | Sequence number; a missing file means a write was lost, and its changes are resent in the next file |
 | `gt` | number | Game time in seconds at the write. Use it, not `tick`, to align with other Trace streams |
-| `events[]` | array | Every `GE_*` event received since the previous tick, in arrival order |
-| `events[].type` | string | Event name, e.g. `GE_SquadCommandIssued` |
-| `events[].data` | object | Deep copy of the event context; its fields vary by event type |
-| `events[].error` | string | Present instead of `data` when copying or encoding the payload raised |
+| `squads` | object | Squad ID → changed fields. Absent when no squad changed |
+| `entities` | object | Entity ID → changed fields, for buildings and resource nodes. Absent when none changed |
+| `error` | string | Present instead of `squads`/`entities` when the poll raised; the changes are sent in a later tick |
 
-## Event payload serialization
+Item fields:
 
-Event contexts are tables whose values are mostly engine userdata, which have no readable fields. Each userdata is replaced by what identifies it:
+| Field | Type | Meaning |
+|---|---|---|
+| `owner` | integer | Owning player ID. Absent for resource nodes |
+| `bp` | string | Blueprint name |
+| `x`, `z` | number | Ground position, rounded to 0.5 world units (`POS_STEP`). Height is not recorded |
+| `hp` | integer | Health (summed over members for a squad) |
+| `res` | integer | Resource nodes only: amount left |
+| `vis` | boolean | Whether the local player can see the item |
 
-| Engine type | Recorded as |
-|---|---|
-| Player | `{player}`: player ID |
-| Squad | `{squad, bp}`: squad ID and blueprint name |
-| Entity | `{entity, bp}`: entity ID and blueprint name |
-| Position | `{x, y, z}` |
-| Blueprint (PBG) | `{bp}`: blueprint name |
-| SGroup | `{sgroup, squads}`: group name and spawned squad IDs |
-| EGroup | `{egroup, entities}`: group name and entity IDs |
-| Anything else, or a conversion that raises | `{scartype, str}`: the SCAR type name and `tostring` of the value |
+### Visibility
 
-Functions and coroutines become their `tostring`. A table that contains itself becomes `"<cycle>"` at the repeat. NaN and infinities become `null`, and an empty table is written as `[]`.
+Squads and buildings of every player, and the world-owned resource nodes listed in `initial.json`, are polled each tick. The local player's own items are always visible; everything else uses `Player_CanSeeSquad`/`Player_CanSeeEntity`.
 
-Each payload is copied and encoded to JSON inside the event callback, and only the text is buffered until the tick write. Keep it that way: the engine may reuse or invalidate the context after the callback returns, so buffering the raw context records stale or broken values.
+- **Never seen:** not sent.
+- **Enters sight:** every field that differs from what was last sent, plus `vis: true`. The first sighting sends all fields.
+- **Leaves sight:** `{"vis": false}`, then nothing. Its other fields are not read while hidden, so the reader keeps the last seen values, growing staler with time.
+- **Dies or despawns in sight:** its ID is set to `null`.
+- **Dies while hidden:** not sent. The reader keeps the last seen item with `vis: false`.
 
-To record a new engine type, add a `{ST_*, serializer}` pair to `USERDATA`. It is a list compared with `==` because `scartype` results don't work as table keys.
+Resource nodes are world entities whose blueprint starts with one of `NODE_PREFIXES` (`resource_`, `gaia_`, `relic`, `holy_site`, `building_trade_post`), excluding minimap `dummy` markers. Trees are not polled. A captured animal stops being a node (`null`) and appears in its new owner's `squads`.
+
+### Lost writes
+
+The recorder keeps the state it has sent and diffs against it. That state only advances when `Misc_WriteFile` reports bytes written, so a failed write's changes go out in the next tick instead of being lost. A write that reports success but never lands is not detected.
+
+Events are not recorded. The `GE_*` event recording was removed after the first game review; see git history for `subscribe_events`.
