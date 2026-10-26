@@ -1,0 +1,28 @@
+<DataWarehouse>
+	<!--Mod/-->
+	<DataObject Name="aoe4dump" Type="Mod" Id="3608272180162246669" Version="1">
+		<DataProperty Name="m_description" Type="Object">
+			<DataValue Name="util::ReflectLocString">3608272184798248481</DataValue>
+			<!--Mod/util::ReflectLocString/-->
+			<DataObject Name="" Type="util::ReflectLocString" Id="3608272184798248481" OwnerId="3608272180162246669">
+				<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+				<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+				<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+				<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+				<DataProperty Name="m_locStringKey" Type="Int32" Value="2"/>
+			</DataObject>
+		</DataProperty>
+		<DataProperty Name="m_name" Type="Object">
+			<DataValue Name="util::ReflectLocString">3608272183516418589</DataValue>
+			<!--Mod/util::ReflectLocString/-->
+			<DataObject Name="" Type="util::ReflectLocString" Id="3608272183516418589" OwnerId="3608272180162246669">
+				<DataProperty Name="m_modPart2" Type="UInt32" Value="2705898143"/>
+				<DataProperty Name="m_modPart3" Type="UInt32" Value="2295239163"/>
+				<DataProperty Name="m_modPart0" Type="UInt32" Value="825337271"/>
+				<DataProperty Name="m_modPart1" Type="UInt32" Value="1254261081"/>
+				<DataProperty Name="m_locStringKey" Type="Int32" Value="1"/>
+			</DataObject>
+		</DataProperty>
+	</DataObject>
+</DataWarehouse>
+

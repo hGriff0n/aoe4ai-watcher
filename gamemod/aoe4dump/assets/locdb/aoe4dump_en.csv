@@ -1,0 +1,19 @@
+﻿ID,Pipeline,PipelineStage,Notes,TranslationNotes,Tags,Text
+1,,,Mod name.,,,AoE4 Data Dump
+2,,,Mod description.,,,Exports engine game data to Scratch
+3,,,,,,AoE4 Data Dump
+4,,,Game option section name.,,,Game Settings
+5,,,Game speed option name.,,,Game Speed
+6,,,Game speed value.,,,1x
+7,,,Game speed value.,,,2x
+8,,,Game speed value.,,,3x
+9,,,Map visibility option name.,,,Map Visibility
+10,,,Map visibility value.,,,Default
+11,,,Map visibility value.,,,Explored
+12,,,Map visibility value.,,,Revealed
+13,,,Score option name.,,,Show Score
+14,,,Win condition section name.,,,Victory Conditions
+15,,,Win condition option name.,,,Conquest
+16,,,Win condition option name.,,,Religious
+17,,,Win condition option name.,,,Wonder
+18,,,Win condition option name.,,,Regicide

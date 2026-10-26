@@ -1,0 +1,391 @@
+-- Phase 1 recorder: writes an initial game state record, then one file per tick holding
+-- what changed in the local player's view since the last tick. Files are JSON under Scratch,
+-- one folder per game.
+
+local TAG = "[AOE4AI] "
+local TICK = 0.125  -- 8 sim ticks per game second
+-- Misc_WriteFile only works under scratch:, and a bad path fails silently. Subfolders are
+-- unverified, so fall back to a flat filename prefix if the folder write doesn't land.
+local ROOTS = {"scratch:aoe4ai/", "scratch:aoe4ai_"}
+
+local function log(s) print(TAG .. s) end
+
+local function try(f, ...)
+	local ok, r = pcall(f, ...)
+	if ok then return r end
+end
+
+-----------------------------------------------------------------------
+-- Serialization: engine values -> plain Lua values -> JSON text
+-----------------------------------------------------------------------
+
+local copy
+-- JSON null, for a merge patch that removes an item; a nil value would drop the key instead
+local NULL = {}
+
+local function group_ids(count, at, id, g)
+	local ids = {}
+	for i = 1, count(g) do ids[#ids + 1] = try(id, at(g, i)) end
+	return ids
+end
+
+-- tostring on a loc string gives "utf8_mt: <address>", not its text
+local function loc_text(v)
+	if try(scartype_tostring, v) == "LOCSTRING" then return v.LocString end
+	return tostring(v)
+end
+
+local function player(v) return {player = Player_GetID(v)} end
+local function squad(v) return {squad = Squad_GetID(v), bp = try(function() return BP_GetName(Squad_GetBlueprint(v)) end)} end
+local function entity(v) return {entity = Entity_GetID(v), bp = try(function() return BP_GetName(Entity_GetBlueprint(v)) end)} end
+
+-- Userdata carry no fields of their own, so each is replaced by what identifies it.
+-- A list, not a table keyed by ST_*: scartype results compare with ==, not by identity.
+local USERDATA = {
+	{ST_PLAYER, player}, {ST_CONSTPLAYER, player},
+	{ST_SQUAD, squad}, {ST_CONSTSQUAD, squad},
+	{ST_ENTITY, entity}, {ST_CONSTENTITY, entity},
+	{ST_SCARPOS, function(v) return {x = v.x, y = v.y, z = v.z} end},
+	{ST_PBG, function(v) return {bp = BP_GetName(v)} end},
+	{ST_SGROUP, function(v) return {sgroup = SGroup_GetName(v), squads = group_ids(SGroup_Count, SGroup_GetSpawnedSquadAt, Squad_GetID, v)} end},
+	{ST_EGROUP, function(v) return {egroup = EGroup_GetName(v), entities = group_ids(EGroup_Count, EGroup_GetEntityAt, Entity_GetID, v)} end},
+}
+
+copy = function(v, seen)
+	local t = type(v)
+	if t == "table" then
+		if seen[v] then return "<cycle>" end
+		seen[v] = true
+		local out = {}
+		for k, x in pairs(v) do out[k] = copy(x, seen) end
+		seen[v] = nil
+		return out
+	elseif t == "userdata" then
+		if try(scartype_tostring, v) == "LOCSTRING" then return loc_text(v) end
+		local st = try(scartype, v)
+		for _, pair in ipairs(USERDATA) do
+			if st == pair[1] then
+				local ok, r = pcall(pair[2], v)
+				if ok then return r end
+				break
+			end
+		end
+		return {scartype = try(scartype_tostring, v), str = tostring(v)}
+	elseif t == "function" or t == "thread" then
+		return tostring(v)
+	end
+	return v
+end
+
+local function json(v)
+	local t = type(v)
+	if t == "string" then
+		return '"' .. v:gsub('[%c"\\]', function(c)
+			return (c == '"' or c == "\\") and "\\" .. c or string.format("\\u%04x", c:byte())
+		end) .. '"'
+	elseif t == "number" then
+		if v ~= v or v == math.huge or v == -math.huge then return "null" end
+		return math.type(v) == "integer" and tostring(v) or string.format("%.10g", v)
+	elseif t == "boolean" then
+		return tostring(v)
+	elseif v == NULL then
+		return "null"
+	elseif t == "table" then
+		local parts, n = {}, #v
+		local is_array = true
+		for k in pairs(v) do
+			if math.type(k) ~= "integer" or k < 1 or k > n then is_array = false; break end
+		end
+		if is_array then
+			for i = 1, n do parts[i] = json(v[i]) end
+			return "[" .. table.concat(parts, ",") .. "]"
+		end
+		for k, x in pairs(v) do parts[#parts + 1] = json(tostring(k)) .. ":" .. json(x) end
+		table.sort(parts)
+		return "{" .. table.concat(parts, ",") .. "}"
+	end
+	return "null"
+end
+
+-----------------------------------------------------------------------
+-- Output folder: scratch:aoe4ai/game_NNNN/, numbered by a counter file
+-----------------------------------------------------------------------
+
+local game_dir
+
+local function writes(path, text)
+	return (try(Misc_WriteFile, path, text) or 0) > 0
+end
+
+local function open_game_dir()
+	for _, root in ipairs(ROOTS) do
+		local counter = root .. "last_game.txt"
+		local n = (tonumber(try(Misc_ReadFile, counter)) or 0) + 1
+		local dir = string.format("%sgame_%04d%s", root, n, root:sub(-1))
+		-- probe the game folder itself: it is one level deeper than the counter
+		if writes(counter, tostring(n)) and writes(dir .. "initial.json", "{}") then
+			return dir
+		end
+	end
+end
+
+-----------------------------------------------------------------------
+-- Initial game state
+-----------------------------------------------------------------------
+
+local function unit_list(count, at, id, bp, pos, hp, g)
+	local out = {}
+	for i = 1, count(g) do
+		local u = at(g, i)
+		out[#out + 1] = {
+			id = try(id, u),
+			bp = try(function() return BP_GetName(bp(u)) end),
+			pos = copy(try(pos, u), {}),
+			health = try(hp, u),
+		}
+	end
+	return out
+end
+
+local function player_state(p)
+	local res = {}
+	for name, rt in pairs({food = RT_Food, wood = RT_Wood, gold = RT_Gold, stone = RT_Stone, popcap = RT_Popcap}) do
+		res[name] = try(Player_GetResource, p, rt)
+	end
+	return {
+		id = try(Player_GetID, p),
+		name = try(function() return loc_text(Player_GetDisplayName(p)) end),
+		race = try(Player_GetRaceName, p),
+		team = try(Player_GetTeam, p),
+		age = try(Player_GetCurrentAge, p),
+		alive = try(Player_IsAlive, p),
+		start = copy(try(Player_GetStartingPosition, p), {}),
+		resources = res,
+		population = try(Player_GetCurrentPopulation, p, CT_Personnel),
+		max_population = try(Player_GetMaxPopulationCap, p),
+		squads = unit_list(SGroup_Count, SGroup_GetSpawnedSquadAt, Squad_GetID, Squad_GetBlueprint,
+			Squad_GetPosition, Squad_GetHealth, Player_GetSquads(p)),
+		entities = unit_list(EGroup_Count, EGroup_GetEntityAt, Entity_GetID, Entity_GetBlueprint,
+			Entity_GetPosition, Entity_GetHealth, Player_GetEntities(p)),
+	}
+end
+
+-- ponytail: includes world (gaia) entities through fog; the record is a Trace, not a decision context
+local function world_entities()
+	local eg = EGroup_Create("aoe4ai_world")
+	World_GetAllEntities(eg)
+	local out = {}
+	for i = 1, EGroup_Count(eg) do
+		local e = EGroup_GetEntityAt(eg, i)
+		if Entity_IsSpawned(e) and World_OwnsEntity(e) then
+			local p = Entity_GetPosition(e)
+			out[#out + 1] = {id = Entity_GetID(e), bp = BP_GetName(Entity_GetBlueprint(e)), pos = {x = p.x, y = p.y, z = p.z}}
+		end
+	end
+	EGroup_Destroy(eg)
+	return out
+end
+
+-- OnInit: just enough for the agent to start planning before the game starts
+local function lobby_state()
+	local players = {}
+	for i = 1, World_GetPlayerCount() do
+		local p = World_GetPlayerAt(i)
+		players[i] = {
+			id = try(Player_GetID, p),
+			name = try(function() return loc_text(Player_GetDisplayName(p)) end),
+			race = try(Player_GetRaceName, p),
+			team = try(Player_GetTeam, p),
+		}
+	end
+	return {
+		stage = "init",
+		local_player = try(function() return Player_GetID(Game_GetLocalPlayer()) end),
+		-- no SCAR getter for the map name; the harness reads it from warnings.log ("MapGen -- Generating with layout <name>")
+		map = {width = try(World_GetWidth), length = try(World_GetLength)},
+		players = players,
+	}
+end
+
+-- Start: the full state, overwriting the lobby record
+local function initial_state()
+	local state = lobby_state()
+	state.stage = "start"
+	state.gt = World_GetGameTime()
+	for i = 1, World_GetPlayerCount() do state.players[i] = player_state(World_GetPlayerAt(i)) end
+	state.world_entities = try(world_entities)
+	return state
+end
+
+-----------------------------------------------------------------------
+-- State diff: each tick sends only the fields that changed since the last successful write
+-----------------------------------------------------------------------
+
+local POS_STEP = 0.5  -- world units; smaller moves are not reported
+-- Blueprint prefixes of world entities polled each tick; trees are only in initial.json.
+local NODE_PREFIXES = {"resource_", "gaia_", "relic", "holy_site", "building_trade_post"}
+
+local lp, lp_id  -- local player, whose sight decides vis
+local nodes = {}  -- entity ID -> true for world-owned resource nodes, found at start
+local sent = {squads = {}, entities = {}}  -- what the reader holds: ID -> fields
+
+local function round(v, step) return math.floor(v / step + 0.5) * step end
+
+local function is_node(bp)
+	if bp:find("dummy", 1, true) then return false end
+	for _, prefix in ipairs(NODE_PREFIXES) do
+		if bp:sub(1, #prefix) == prefix then return true end
+	end
+	return false
+end
+
+local function squad_fields(s, owner, bp)
+	local p = Squad_GetPosition(s)
+	return {owner = owner, bp = bp or BP_GetName(Squad_GetBlueprint(s)),
+		x = round(p.x, POS_STEP), z = round(p.z, POS_STEP), hp = round(Squad_GetHealth(s), 1)}
+end
+
+local function entity_fields(e, owner, bp)
+	local p = Entity_GetPosition(e)
+	return {owner = owner, bp = bp or BP_GetName(Entity_GetBlueprint(e)),
+		x = round(p.x, POS_STEP), z = round(p.z, POS_STEP), hp = round(Entity_GetHealth(e), 1)}
+end
+
+local function node_fields(e, _, bp)
+	local f = entity_fields(e, nil, bp)
+	local res = 0
+	for _, rt in ipairs({RT_Food, RT_Wood, RT_Gold, RT_Stone}) do res = res + (try(Entity_GetResource, e, rt) or 0) end
+	f.res = round(res, 1)
+	return f
+end
+
+-- A hidden item is not read: the reader keeps its last seen fields, and only vis changes.
+local function look(out, known, id, u, owner, visible, read)
+	id = tostring(id)
+	if not visible then out[id] = {vis = false}; return end
+	local k = known[id]
+	local f = read(u, owner, k and k.bp)
+	f.vis = true
+	out[id] = f
+end
+
+local function poll_all()
+	local squads, entities = {}, {}
+	for i = 1, World_GetPlayerCount() do
+		local p = World_GetPlayerAt(i)
+		local owner = Player_GetID(p)
+		local sg, eg = Player_GetSquads(p), Player_GetEntities(p)
+		for j = 1, SGroup_Count(sg) do
+			local s = SGroup_GetSpawnedSquadAt(sg, j)
+			look(squads, sent.squads, Squad_GetID(s), s, owner, owner == lp_id or Player_CanSeeSquad(lp, s, false), squad_fields)
+		end
+		-- squad members are not in Player_GetEntities, so these are buildings
+		for j = 1, EGroup_Count(eg) do
+			local e = EGroup_GetEntityAt(eg, j)
+			look(entities, sent.entities, Entity_GetID(e), e, owner, owner == lp_id or Player_CanSeeEntity(lp, e), entity_fields)
+		end
+	end
+	for id in pairs(nodes) do
+		local e = Entity_IsValid(id) and Entity_FromID(id)
+		-- a captured animal leaves the world player and shows up in its owner's squads
+		if e and World_OwnsEntity(e) then
+			look(entities, sent.entities, id, e, nil, Player_CanSeeEntity(lp, e), node_fields)
+		else
+			nodes[id] = nil
+		end
+	end
+	return {squads = squads, entities = entities}
+end
+
+-- JSON merge patch (RFC 7396) from known to cur: changed fields, and NULL for an item gone
+-- while in sight. Items never seen, or gone while hidden, are not sent.
+local function diff(known, cur)
+	local out = {}
+	for id, f in pairs(cur) do
+		local k = known[id]
+		if k or f.vis then
+			local d
+			for name, v in pairs(f) do
+				if not k or k[name] ~= v then d = d or {}; d[name] = v end
+			end
+			out[id] = d
+		end
+	end
+	for id, k in pairs(known) do
+		if not cur[id] then
+			if k.vis then out[id] = NULL else known[id] = nil end
+		end
+	end
+	return next(out) and out or nil
+end
+
+local function commit(patch)
+	for kind, items in pairs(patch) do
+		local known = sent[kind]
+		for id, d in pairs(items) do
+			if d == NULL then
+				known[id] = nil
+			else
+				local k = known[id] or {}
+				for name, v in pairs(d) do k[name] = v end
+				known[id] = k
+			end
+		end
+	end
+end
+
+-----------------------------------------------------------------------
+-- Tick loop
+-----------------------------------------------------------------------
+
+local tick = 0
+
+function AoE4AI_Tick()
+	tick = tick + 1
+	local ok, patch = pcall(function()
+		local cur = poll_all()
+		return {squads = diff(sent.squads, cur.squads), entities = diff(sent.entities, cur.entities)}
+	end)
+	local rec = {tick = tick, gt = World_GetGameTime()}
+	if ok then
+		rec.squads, rec.entities = patch.squads, patch.entities
+	else
+		rec.error = tostring(patch)
+	end
+	-- a failed write leaves sent as it was, so the next tick resends these changes
+	if writes(string.format("%stick_%06d.json", game_dir, tick), json(rec)) and ok then commit(patch) end
+end
+
+local function record_initial(build)
+	local ok, state = pcall(build)
+	Misc_WriteFile(game_dir .. "initial.json", ok and json(state) or json({error = tostring(state)}))
+	if not ok then log("initial FAIL " .. tostring(state)) end
+	return ok and state
+end
+
+-----------------------------------------------------------------------
+-- Module hooks
+-----------------------------------------------------------------------
+
+Core_RegisterModule("AoE4AI")
+
+function AoE4AI_OnInit()
+	game_dir = open_game_dir()
+	if not game_dir then
+		log("no writable scratch path; recorder disabled")
+		return
+	end
+	record_initial(lobby_state)
+end
+
+function AoE4AI_Start()
+	if not game_dir then return end
+	log("recording to " .. game_dir)
+	lp = Game_GetLocalPlayer()
+	lp_id = Player_GetID(lp)
+	local state = record_initial(initial_state)
+	for _, e in ipairs(state and state.world_entities or {}) do
+		if is_node(e.bp) then nodes[e.id] = true end
+	end
+	Rule_AddInterval(AoE4AI_Tick, TICK)
+end
