@@ -7,6 +7,10 @@ local ROOT = "scratch:aoe4dump/"
 local STEP = 0.125  -- seconds between jobs
 -- Misc_WriteFile's size limit is unknown, so blueprint lists are split into files of this many records
 local CHUNK = 1000
+-- Global booleans/strings/numbers keep being sampled every STEP until this game time, after the jobs finish
+local SAMPLE_UNTIL = 60
+-- Backstop for the metatable walk; the seen set already stops cycles
+local MAX_DEPTH = 16
 
 -- Getters that take a path from BP_GetPropertyBagGroupPathName. PBG types without one get path only.
 local GETTERS = {
@@ -60,23 +64,6 @@ local function json(v)
 		return "{" .. table.concat(parts, ",") .. "}"
 	end
 	return "null"
-end
-
--- Engine values -> JSON-safe values. Userdata become their scartype and tostring.
-local function plain(v, depth)
-	local t = type(v)
-	if t == "table" then
-		if depth <= 0 then return tostring(v) end
-		local out = {}
-		for k, x in pairs(v) do out[tostring(k)] = plain(x, depth - 1) end
-		return out
-	elseif t == "userdata" then
-		if try(scartype_tostring, v) == "LOCSTRING" then return v.LocString end
-		return {scartype = try(scartype_tostring, v), str = tostring(v), pbgid = try(function() return v.PropertyBagGroupID end)}
-	elseif t == "function" or t == "thread" then
-		return tostring(v)
-	end
-	return v
 end
 
 local done = {files = {}, errors = {}}
@@ -140,6 +127,44 @@ local function enums()
 end
 
 -----------------------------------------------------------------------
+-- Export 5: global booleans/strings/numbers, NAME -> unique values in the order first seen
+-----------------------------------------------------------------------
+
+local values = {}
+
+local function sample_globals()
+	for k, v in pairs(_G) do
+		local t = type(v)
+		-- v == v drops NaN, which would never match an earlier sample
+		if type(k) == "string" and (t == "boolean" or t == "string" or t == "number") and v == v then
+			local list = values[k]
+			if not list then
+				values[k] = {v}
+			else
+				local found = false
+				for _, x in ipairs(list) do
+					if x == v then found = true; break end
+				end
+				if not found then list[#list + 1] = v end
+			end
+		end
+	end
+end
+
+-----------------------------------------------------------------------
+-- Export 6: global functions, sorted names. Lua can't reflect arguments or return types.
+-----------------------------------------------------------------------
+
+local function functions()
+	local names = {}
+	for k, v in pairs(_G) do
+		if type(k) == "string" and type(v) == "function" then names[#names + 1] = k end
+	end
+	table.sort(names)
+	write("functions.json", names)
+end
+
+-----------------------------------------------------------------------
 -- Export 1: metatable walk over one sample of each engine object kind
 -----------------------------------------------------------------------
 
@@ -150,32 +175,35 @@ local function is_read(name)
 	return false
 end
 
-local function key_types(t)
-	local out = {}
-	for k, x in pairs(t) do out[tostring(k)] = type(x) end
-	return out
-end
-
-local function walk(v)
-	local out = {type = type(v), scartype = try(scartype_tostring, v), str = tostring(v), fields = {}}
+-- Walks v and everything reachable from it: table entries, probed fields, metatables (and theirs),
+-- and read-getter results. Anything already visited is written as {ref}. _G is pre-seen so a path
+-- back to the globals doesn't dump the whole environment.
+local function walk(v, seen, depth)
+	local t = type(v)
+	if t == "function" or t == "thread" then return tostring(v) end
+	if t ~= "table" and t ~= "userdata" then return v end
+	if seen[v] then return {ref = tostring(v)} end
+	seen[v] = true
+	if depth <= 0 then return {truncated = tostring(v)} end
+	local out = {type = t, scartype = try(scartype_tostring, v), str = tostring(v), fields = {}}
+	if t == "table" then
+		out.entries = {}
+		for k, x in pairs(v) do out.entries[tostring(k)] = walk(x, seen, depth - 1) end
+	end
 	for _, k in ipairs(PROBE_FIELDS) do
 		local ok, r = pcall(function() return v[k] end)
-		if ok and r ~= nil then out.fields[k] = plain(r, 2) end
+		if ok and r ~= nil then out.fields[k] = walk(r, seen, depth - 1) end
 	end
 	local ok, mt = pcall(getmetatable, v)
-	if not ok or type(mt) ~= "table" then
-		out.metatable = mt ~= nil and tostring(mt) or nil
-		return out
-	end
-	out.metatable = key_types(mt)
-	local index = rawget(mt, "__index")
+	if not ok or mt == nil then return out end
+	out.metatable = walk(mt, seen, depth - 1)
+	local index = type(mt) == "table" and rawget(mt, "__index")
 	if type(index) == "table" then
-		out.index = key_types(index)
 		out.getters = {}
 		for k, f in pairs(index) do
 			if type(k) == "string" and type(f) == "function" and is_read(k) then
 				local got, r = pcall(f, v)
-				out.getters[k] = got and plain(r, 2) or {error = tostring(r)}
+				out.getters[k] = got and walk(r, seen, depth - 1) or {error = tostring(r)}
 			end
 		end
 	end
@@ -210,7 +238,7 @@ end
 local function metatables()
 	local out = {}
 	for kind, v in pairs(samples()) do
-		local ok, r = pcall(walk, v)
+		local ok, r = pcall(walk, v, {[_G] = true}, MAX_DEPTH)
 		out[kind] = ok and r or {error = tostring(r)}
 	end
 	write("metatables.json", out)
@@ -223,8 +251,11 @@ end
 local jobs = {}
 
 function AoE4Dump_Step()
+	sample_globals()
 	local job = table.remove(jobs, 1)
 	if not job then
+		if World_GetGameTime() < SAMPLE_UNTIL then return end
+		write("globals.json", values)
 		done.gt = World_GetGameTime()
 		write("done.json", done)
 		log(string.format("done, %d errors", #done.errors))
@@ -241,7 +272,7 @@ end
 Core_RegisterModule("AoE4Dump")
 
 function AoE4Dump_Start()
-	jobs = {{name = "metatables", run = metatables}, {name = "enums", run = enums}}
+	jobs = {{name = "metatables", run = metatables}, {name = "enums", run = enums}, {name = "functions", run = functions}}
 	for _, type_name in ipairs(pbg_types()) do
 		jobs[#jobs + 1] = {name = type_name, run = function() blueprint_list(type_name) end}
 	end
