@@ -26,6 +26,7 @@ local GETTERS = {
 }
 
 -- Metatable getters called with no arguments; the prefix keeps it to reads, never Destroy/Kill etc.
+-- The prefix must end the word (next char uppercase, "_" or end), so Cancel/Issue/Hash don't match.
 local READ_PREFIXES = {"Get", "get", "Is", "is", "Has", "has", "Can", "can"}
 -- Fields read directly: __index is often a function, so its keys can't be listed
 local PROBE_FIELDS = {"PropertyBagGroupID", "PropertyBagGroupModPackID", "PropertyBagGroupType", "LocString", "x", "y", "z"}
@@ -170,7 +171,7 @@ end
 
 local function is_read(name)
 	for _, prefix in ipairs(READ_PREFIXES) do
-		if name:sub(1, #prefix) == prefix then return true end
+		if name:sub(1, #prefix) == prefix and name:sub(#prefix + 1, #prefix + 1):match("^[%u_]?$") then return true end
 	end
 	return false
 end
@@ -208,6 +209,23 @@ local function walk(v, seen, depth)
 		end
 	end
 	return out
+end
+
+-----------------------------------------------------------------------
+-- Export 7: global tables, one file each, walked like the metatable samples
+-----------------------------------------------------------------------
+
+local function table_names()
+	local names = {}
+	for k, v in pairs(_G) do
+		if type(k) == "string" and type(v) == "table" and v ~= _G then names[#names + 1] = k end
+	end
+	table.sort(names)
+	return names
+end
+
+local function table_dump(name)
+	write("tables/" .. name .. ".json", walk(_G[name], {[_G] = true}, MAX_DEPTH))
 end
 
 local function first(count, at, group)
@@ -275,6 +293,9 @@ function AoE4Dump_Start()
 	jobs = {{name = "metatables", run = metatables}, {name = "enums", run = enums}, {name = "functions", run = functions}}
 	for _, type_name in ipairs(pbg_types()) do
 		jobs[#jobs + 1] = {name = type_name, run = function() blueprint_list(type_name) end}
+	end
+	for _, name in ipairs(table_names()) do
+		jobs[#jobs + 1] = {name = name, run = function() table_dump(name) end}
 	end
 	log(string.format("dumping to %s, %d jobs", ROOT, #jobs))
 	Rule_AddInterval(AoE4Dump_Step, STEP)

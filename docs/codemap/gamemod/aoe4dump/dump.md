@@ -14,6 +14,7 @@ All under `Scratch/aoe4dump/` (`Documents/My Games/Age of Empires IV/Scratch/`).
 | `enums.json` | Export 4: every userdata global, `NAME → tostring(value)` |
 | `globals.json` | Export 5: every boolean, string and number global, `NAME → [values]`: each distinct value in the order first seen, sampled every `STEP` from game start to `SAMPLE_UNTIL`. NaN is skipped |
 | `functions.json` | Export 6: sorted names of every function global. Lua can't reflect their arguments or return types |
+| `tables/<NAME>.json` | Export 7: one file per table global except `_G`, walked the same way as the `metatables.json` samples (below), one job each |
 | `blueprints/<PBG type>_NN.json` | Export 2: one array of records per file, at most 1000 records (`CHUNK`), numbered from `01` |
 | `done.json` | Written last. `files` maps each file name to the bytes `Misc_WriteFile` reported (0 means it failed), `errors` lists failed jobs and writes, `gt` is the game time at the end |
 
@@ -43,4 +44,4 @@ Each sample is walked recursively: table entries, probed fields, the metatable (
 | `entries` | Tables only: every key → walked value |
 | `fields` | Values of `PROBE_FIELDS` (`PropertyBagGroupID`, `LocString`, `x`, …) read by indexing; only fields that are non-nil |
 | `metatable` | Walked `getmetatable` result, when not nil |
-| `getters` | When `__index` is a table: result of calling each function in it whose name starts with `Get`/`Is`/`Has`/`Can` (either case) with the object as the only argument, or `{error}`. The prefix rule keeps it from calling anything that changes state. When `__index` is a function its keys can't be listed and `fields` is all there is |
+| `getters` | When `__index` is a table: result of calling each function in it whose name starts with the word `Get`/`Is`/`Has`/`Can` (either case, followed by an uppercase letter, `_` or nothing, so `Cancel` and `Issue` don't match) with the object as the only argument, or `{error}`. The prefix rule keeps it from calling anything that changes state. When `__index` is a function its keys can't be listed and `fields` is all there is |
