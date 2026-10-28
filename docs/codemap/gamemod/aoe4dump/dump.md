@@ -6,7 +6,7 @@ Start any skirmish with the `AoE4 Data Dump` game mode. At game start (`AoE4Dump
 
 ## Output
 
-All under `Scratch/aoe4dump/` (`Documents/My Games/Age of Empires IV/Scratch/`).
+All under `Scratch/aoe4dump/` (`Documents/My Games/Age of Empires IV/Scratch/`). The committed copy is `docs/research/globals.zip`, a zip of that folder's contents. Unzip it into `docs/research/globals/`, which is git-ignored; to update it, re-zip a fresh dump over it.
 
 | File | Contents |
 |---|---|
