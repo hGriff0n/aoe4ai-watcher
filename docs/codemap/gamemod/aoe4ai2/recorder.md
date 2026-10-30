@@ -76,7 +76,7 @@ Squads and buildings of every player, and the world-owned resource nodes listed 
 - **Never seen:** not sent.
 - **Enters sight:** every field that differs from what was last sent, plus `vis: true`. The first sighting sends all fields.
 - **Leaves sight:** `{"vis": false}`, then nothing. Its other fields are not read while hidden, so the reader keeps the last seen values, growing staler with time.
-- **Dies or despawns in sight:** its ID is set to `null`.
+- **Dies or despawns in sight:** is marked as killed
 - **Dies while hidden:** not sent. The reader keeps the last seen item with `vis: false`.
 
 Resource nodes are world entities whose blueprint starts with one of `NODE_PREFIXES` (`resource_`, `gaia_`, `relic`, `holy_site`, `building_trade_post`), excluding minimap `dummy` markers. Trees are not polled. A captured animal stops being a node (`null`) and appears in its new owner's `squads`.
