@@ -47,7 +47,7 @@ local USERDATA = {
 	{ST_ENTITY, entity}, {ST_CONSTENTITY, entity},
 	{ST_SCARPOS, function(v) return {x = v.x, y = v.y, z = v.z} end},
 	{ST_PBG, function(v) return {bp = BP_GetName(v)} end},
-	{ST_SGROUP, function(v) return {sgroup = SGroup_GetName(v), squads = group_ids(SGroup_Count, SGroup_GetSpawnedSquadAt, Squad_GetID, v)} end},
+	{ST_SGROUP, function(v) return {sgroup = SGroup_GetName(v), squads = group_ids(SGroup_CountSpawned, SGroup_GetSpawnedSquadAt, Squad_GetID, v)} end},
 	{ST_EGROUP, function(v) return {egroup = EGroup_GetName(v), entities = group_ids(EGroup_Count, EGroup_GetEntityAt, Entity_GetID, v)} end},
 }
 
@@ -165,7 +165,7 @@ end
 local function player_state(p)
 	local state = lobby_player(p)
 	local mine = Player_GetID(p) == lp_id
-	state.squads = unit_list(SGroup_Count, SGroup_GetSpawnedSquadAt, Squad_GetID, Squad_GetBlueprint,
+	state.squads = unit_list(SGroup_CountSpawned, SGroup_GetSpawnedSquadAt, Squad_GetID, Squad_GetBlueprint,
 		Squad_GetPosition, Squad_GetHealth, function(s) return mine or Player_CanSeeSquad(lp, s, false) end, Player_GetSquads(p))
 	state.entities = unit_list(EGroup_Count, EGroup_GetEntityAt, Entity_GetID, Entity_GetBlueprint,
 		Entity_GetPosition, Entity_GetHealth, function(e) return mine or Player_CanSeeEntity(lp, e) end, Player_GetEntities(p))
@@ -233,6 +233,10 @@ end
 -----------------------------------------------------------------------
 
 local POS_STEP = 0.5  -- world units; smaller moves are not reported
+local VIEW_STEP = 0.1  -- zoom distance and camera angles
+-- Misc_Is*OnScreen share of the screen around its centre, 1 being all of it. The API docs say this,
+-- but designerlib.scar passes 100, so the scale is unconfirmed.
+local SCREEN_SHARE = 1
 -- Blueprint prefixes of world entities polled each tick
 local NODE_PREFIXES = {"resource_", "gaia_", "relic", "holy_site", "building_trade_post"}
 -- Too many trees to check every tick (795 in game_0002), so a pass over the unseen ones takes this many ticks: 1 s
@@ -271,13 +275,15 @@ end
 local function squad_fields(s, owner, bp)
 	local p = Squad_GetPosition(s)
 	return {owner = owner, bp = bp or BP_GetName(Squad_GetBlueprint(s)),
-		x = round(p.x, POS_STEP), z = round(p.z, POS_STEP), hp = round(Squad_GetHealth(s), 1)}
+		x = round(p.x, POS_STEP), z = round(p.z, POS_STEP), hp = round(Squad_GetHealth(s), 1),
+		sel = try(Misc_IsSquadSelected, s), scr = try(Misc_IsSquadOnScreen, s, SCREEN_SHARE)}
 end
 
 local function entity_fields(e, owner, bp)
 	local p = Entity_GetPosition(e)
 	return {owner = owner, bp = bp or BP_GetName(Entity_GetBlueprint(e)),
-		x = round(p.x, POS_STEP), z = round(p.z, POS_STEP), hp = round(Entity_GetHealth(e), 1)}
+		x = round(p.x, POS_STEP), z = round(p.z, POS_STEP), hp = round(Entity_GetHealth(e), 1),
+		sel = try(Misc_IsEntitySelected, e), scr = try(Misc_IsEntityOnScreen, e, SCREEN_SHARE)}
 end
 
 local function node_fields(e, _, bp)
@@ -298,26 +304,79 @@ local function look(out, known, id, u, owner, visible, read)
 	out[id] = f
 end
 
+-- Experiment: most GE_* never reach a global listener, so try each one on the items themselves.
+-- Items are listened to through fog, which adds nothing new: events aren't fog-filtered anyway.
+-- ponytail: every event is tried on every squad, member and building, and never removed. Each scope
+-- accepts about 20, so narrow to those if the attempts cost frame rate. Trees are left out for that reason.
+local scoped = {player = {}, squad = {}, entity = {}}  -- registration type -> {name, f = callback, event = GE_* value}
+local listened = {squad = {}, entity = {}}  -- registration type -> ID -> true
+local listen_logged = {}  -- registration type -> true once its first result is logged
+
+local function listen(via, add, target)
+	local list, accepted, first_error = scoped[via], {}, nil
+	for _, l in ipairs(list) do
+		local ok, err = pcall(add, l.f, target, l.event)
+		if ok then
+			accepted[#accepted + 1] = l.name
+		else
+			first_error = first_error or err
+		end
+	end
+	-- only some events register at each scope, so a silent event may simply have been refused
+	if not listen_logged[via] then
+		listen_logged[via] = true
+		log("listen via=" .. via .. " ok=" .. tostring(#accepted) .. " of " .. tostring(#list)
+			.. " accepted=" .. table.concat(accepted, ",") .. " first_error=" .. tostring(first_error))
+	end
+end
+
+local function listen_entity(id, e)
+	if listened.entity[id] then return end
+	listened.entity[id] = true
+	listen("entity", Rule_AddEntityEvent, e)
+end
+
+local function listen_first_member(s)
+	local e = Squad_GetFirstEntity(s)
+	listen_entity(Entity_GetID(e), e)
+end
+
+local function listen_squad(id, s)
+	if listened.squad[id] then return end
+	listened.squad[id] = true
+	listen("squad", Rule_AddSquadEvent, s)
+	-- ability events name a member entity, and members aren't in Player_GetEntities.
+	-- ponytail: first member only, read at first sight, as the only getter the runtime dump has. Fine
+	-- while every squad in the runs is one unit; other members go unheard if that stops holding.
+	-- inside try: a raise here would cost the whole tick's state
+	try(listen_first_member, s)
+end
+
 local function poll_all()
 	local squads, entities = {}, {}
 	for i = 1, World_GetPlayerCount() do
 		local p = World_GetPlayerAt(i)
 		local owner = Player_GetID(p)
 		local sg, eg = Player_GetSquads(p), Player_GetEntities(p)
-		for j = 1, SGroup_Count(sg) do
+		for j = 1, SGroup_CountSpawned(sg) do
 			local s = SGroup_GetSpawnedSquadAt(sg, j)
-			look(squads, sent.squads, Squad_GetID(s), s, owner, owner == lp_id or Player_CanSeeSquad(lp, s, false), squad_fields)
+			local id = Squad_GetID(s)
+			listen_squad(id, s)
+			look(squads, sent.squads, id, s, owner, owner == lp_id or Player_CanSeeSquad(lp, s, false), squad_fields)
 		end
 		-- squad members are not in Player_GetEntities, so these are buildings
 		for j = 1, EGroup_Count(eg) do
 			local e = EGroup_GetEntityAt(eg, j)
-			look(entities, sent.entities, Entity_GetID(e), e, owner, owner == lp_id or Player_CanSeeEntity(lp, e), entity_fields)
+			local id = Entity_GetID(e)
+			listen_entity(id, e)
+			look(entities, sent.entities, id, e, owner, owner == lp_id or Player_CanSeeEntity(lp, e), entity_fields)
 		end
 	end
 	for id in pairs(nodes) do
 		local e = Entity_IsValid(id) and Entity_FromID(id)
 		-- a captured animal leaves the world player and shows up in its owner's squads
 		if e and World_OwnsEntity(e) then
+			listen_entity(id, e)
 			look(entities, sent.entities, id, e, nil, Player_CanSeeEntity(lp, e), node_fields)
 		else
 			nodes[id] = nil
@@ -347,13 +406,48 @@ local function spot_trees()
 	end
 end
 
+local function view_number(read)
+	local v = try(read)
+	return type(v) == "number" and round(v, VIEW_STEP) or nil
+end
+
+-- NULL when nothing is under the mouse, and absent when a read raises, so that a failed read can't
+-- pass for an empty one.
+local function hovered(is_over, get, id)
+	local over = try(is_over)
+	if over == nil then return nil end
+	if not over then return NULL end
+	return try(function() return id(get()) end)
+end
+
 -- Local-only reads (not deterministic), which is safe because they only reach the local file.
 local function poll_view()
 	local out = {}
-	for name, read in pairs({cursor = Misc_GetMouseOnTerrain, camera = Camera_GetCurrentTargetPos}) do
-		local p = try(read)
-		if p then out[name] = changed(sent.view[name], {x = round(p.x, POS_STEP), z = round(p.z, POS_STEP)}) end
+	local positions = {
+		cursor = Misc_GetMouseOnTerrain,
+		camera = Camera_GetCurrentTargetPos,
+		camera_pos = Camera_GetCurrentPos,
+		camera_goal = Camera_GetTargetPos,
+		camera_pivot = Camera_GetPivot,
+		screen_center = Misc_GetScreenCenterPosition,
+	}
+	for name, read in pairs(positions) do
+		-- all inside try: a raise here would cost the whole tick's state, not just this field
+		local f = try(function()
+			local p = read()
+			return {x = round(p.x, POS_STEP), y = round(p.y, POS_STEP), z = round(p.z, POS_STEP)}
+		end)
+		if f then out[name] = changed(sent.view[name], f) end
 	end
+	out.rig = changed(sent.view.rig, {
+		zoom = view_number(Camera_GetZoomDist),
+		orbit = view_number(Camera_GetOrbit),
+		declination = view_number(Camera_GetDeclination),
+	})
+	out.hover = changed(sent.view.hover, {
+		squad = hovered(Misc_IsMouseOverSquad, Misc_GetMouseOverSquad, Squad_GetID),
+		entity = hovered(Misc_IsMouseOverEntity, Misc_GetMouseOverEntity, Entity_GetID),
+	})
 	return next(out) and out or nil
 end
 
@@ -397,10 +491,15 @@ local received = {}  -- kind -> ping/broadcast payloads since the last successfu
 local events = {}  -- GE_* name -> event payloads since the last successful write
 
 -- copy now: the engine may reuse or invalidate the context after the callback
-local function receive(into, kind, ctx)
+local function receive(into, kind, ctx, via)
 	local ok, payload = pcall(copy, ctx, {})
+	payload = ok and payload or {error = tostring(payload)}
+	if via then
+		payload = type(payload) == "table" and payload or {value = payload}
+		payload.via = via
+	end
 	into[kind] = into[kind] or {}
-	table.insert(into[kind], ok and payload or {error = tostring(payload)})
+	table.insert(into[kind], payload)
 end
 
 -- Pings and broadcasts stay after the all-events experiment, whatever it finds.
@@ -426,23 +525,33 @@ local SPAM = {
 	end,
 }
 
+-- Rule_Add*Event needs a named global, hence _G[fname]. Each registration type gets its own, so a
+-- payload records which one delivered it and the spam filter treats them separately.
+local function listener(via, k)
+	local fname = "AoE4AI_ev_" .. via .. "_" .. k
+	local spam = SPAM[k]
+	_G[fname] = function(ctx)
+		if not (spam and try(spam, ctx, via .. k)) then receive(events, k, ctx, via) end
+	end
+	return _G[fname]
+end
+
 -- Experiment: every other event, unfiltered by fog, in case the state diffs turn out to miss something.
 local function subscribe_events()
 	-- collect first: adding _G keys mid-pairs(_G) is undefined behaviour
 	local names, n = {}, 0
 	for k in pairs(_G) do
-		if type(k) == "string" and k:sub(1, 3) == "GE_" and k ~= "GE_Ping" and k ~= "GE_BroadcastMessage" then
-			names[#names + 1] = k
-		end
+		if type(k) == "string" and k:sub(1, 3) == "GE_" then names[#names + 1] = k end
 	end
 	for _, k in ipairs(names) do
-		local fname = "AoE4AI_ev_" .. k
-		local spam = SPAM[k]
-		_G[fname] = function(ctx)
-			if not (spam and try(spam, ctx, k)) then receive(events, k, ctx) end
+		-- GE_Ping and GE_BroadcastMessage have their own global listeners, but pings have never
+		-- arrived that way, so the scoped registrations still try them.
+		if k ~= "GE_Ping" and k ~= "GE_BroadcastMessage" then
+			if pcall(Rule_AddGlobalEvent, listener("global", k), _G[k]) then n = n + 1 else log("event_sub FAIL " .. k) end
 		end
-		-- Rule_AddGlobalEvent needs a named global, hence _G[fname]
-		if pcall(Rule_AddGlobalEvent, _G[fname], _G[k]) then n = n + 1 else log("event_sub FAIL " .. k) end
+		for via, list in pairs(scoped) do
+			list[#list + 1] = {name = k, f = listener(via, k), event = _G[k]}
+		end
 	end
 	return n
 end
@@ -495,6 +604,7 @@ end
 function AoE4AI_Start()
 	if not game_dir then return end
 	log("recording to " .. game_dir .. ", " .. subscribe_events() .. " events subscribed")
+	for i = 1, World_GetPlayerCount() do listen("player", Rule_AddPlayerEvent, World_GetPlayerAt(i)) end
 	lp = Game_GetLocalPlayer()
 	lp_id = Player_GetID(lp)
 	local world = try(world_entities) or {}

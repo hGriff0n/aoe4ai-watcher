@@ -66,7 +66,7 @@ Each file is a [JSON merge patch](https://www.rfc-editor.org/rfc/rfc7396) onto t
 | `squads` | object | Squad ID → changed fields. Absent when no squad changed |
 | `entities` | object | Entity ID → changed fields, for buildings and resource nodes. Absent when none changed |
 | `trees` | object | Tree ID → `bp`, `x`, `z`. Each tree is sent once, at first sight. Absent when none were spotted |
-| `view` | object | `cursor` (`Misc_GetMouseOnTerrain`) and `camera` (`Camera_GetCurrentTargetPos`), each holding the `x`/`z` that changed. Same rounding as item positions. Absent when neither changed |
+| `view` | object | What the player is looking at, each entry holding only the fields that changed. Absent when none changed. See [View](#view) |
 | `pings` | array | Raw `GE_Ping` payloads received since the last written tick. Not a merge patch: each entry is delivered once. Absent when none. The payload shape is unconfirmed |
 | `broadcasts` | array | Raw `GE_BroadcastMessage` payloads (`type`, `player`, `message`), delivered like `pings`. This is the channel behind `Command_PlayerBroadcastMessage`, so it can carry script traffic. Whether player chat arrives on it is unconfirmed, and nothing filters error messages |
 | `events` | object | `GE_*` name → raw payloads received since the last written tick, delivered like `pings`. Not fog-filtered. Absent when none. See [Events](#events) |
@@ -82,6 +82,23 @@ Item fields:
 | `hp` | integer | Health (summed over members for a squad) |
 | `res` | integer | Resource nodes only: amount left |
 | `vis` | boolean | Whether the local player can see the item |
+| `sel` | boolean | Whether the item is in the local player's selection (`Misc_IsSquadSelected`/`Misc_IsEntitySelected`). Absent if the read raises. Stale while `vis` is false |
+| `scr` | boolean | Whether the item is on screen (`Misc_IsSquadOnScreen`/`Misc_IsEntityOnScreen`). Absent if the read raises. Stale while `vis` is false |
+
+### View
+
+These are polled every tick. Trees aren't polled, so they have no `sel` or `scr`.
+
+| Field | Source | Fields |
+|---|---|---|
+| `cursor` | `Misc_GetMouseOnTerrain` | `x`, `y`, `z` |
+| `camera` | `Camera_GetCurrentTargetPos` | `x`, `y`, `z` |
+| `camera_pos` | `Camera_GetCurrentPos` | `x`, `y`, `z` |
+| `camera_goal` | `Camera_GetTargetPos` | `x`, `y`, `z` |
+| `camera_pivot` | `Camera_GetPivot` | `x`, `y`, `z` |
+| `screen_center` | `Misc_GetScreenCenterPosition` | `x`, `y`, `z` |
+| `rig` | `Camera_GetZoomDist`, `Camera_GetOrbit`, `Camera_GetDeclination` | `zoom`, `orbit`, `declination`, rounded to 0.1 (`VIEW_STEP`) |
+| `hover` | `Misc_GetMouseOverSquad`, `Misc_GetMouseOverEntity` | `squad`, `entity`: the ID under the mouse. `null` when there's none, and absent if the read raises. Not checked against fog |
 
 ### Visibility
 
@@ -109,7 +126,20 @@ The recorder keeps the state it has sent and diffs against it. That state and th
 
 Every `GE_*` event is recorded under `events` for the all-civ runs, so they don't need repeating if the state diffs turn out to miss something. This is an experiment, and the listeners may be removed afterwards. `GE_Ping` and `GE_BroadcastMessage` stay either way, in their own `pings` and `broadcasts` fields.
 
-Two kinds of spam are dropped:
+Each event is registered in up to four ways, and each payload's `via` field says which one delivered it. An event that reaches several listeners is recorded once for each:
+
+| `via` | Registration | Registered on |
+|---|---|---|
+| `global` | `Rule_AddGlobalEvent` | The game. Doesn't cover `GE_Ping` or `GE_BroadcastMessage`, which have their own fields |
+| `player` | `Rule_AddPlayerEvent` | Every player, at start |
+| `squad` | `Rule_AddSquadEvent` | Every polled squad, at first poll |
+| `entity` | `Rule_AddEntityEvent` | Each squad's first member (`Squad_GetFirstEntity`), and every building and resource node, at first poll. Not trees or other squad members |
+
+Registering doesn't depend on fog. `Rule_AddSGroupEvent` and `Rule_AddEGroupEvent` aren't used, since they only call the squad and entity versions for each group member. Each type accepts only some events, and the rest raise when registered. The scarlog shows the result once per type, for its first target: `[AOE4AI] listen via=squad ok=<n> of <total> accepted=<names> first_error=<message>`.
+
+A `squad` payload is the same event as the `global` one, with `executer` set to the `SquadID` where `global` has the member's `EntityID`.
+
+Two kinds of spam are dropped, separately for each `via`:
 
 - `GE_AbilityExecuted` and `GE_AbilityComplete` identical to one received in the previous tick. Always-on abilities such as `mill_influence_eng` and `golden_age_bonus_1_abb` fire on the same entity every tick, so only the first tick of a run is recorded.
 - `GE_PlayerAddResource` with every resource 0.
