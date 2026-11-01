@@ -1,6 +1,6 @@
--- Phase 1 recorder: writes an initial game state record, then one file per tick holding
--- what changed in the local player's view since the last tick. Files are JSON under Scratch,
--- one folder per game.
+-- Phase 1 recorder: writes a lobby record and an initial game state record, then one file per
+-- tick holding what changed in the local player's view since the last tick. Files are JSON
+-- under Scratch, one folder per game.
 
 local TAG = "[AOE4AI] "
 local TICK = 0.125  -- 8 sim ticks per game second
@@ -47,7 +47,7 @@ local USERDATA = {
 	{ST_ENTITY, entity}, {ST_CONSTENTITY, entity},
 	{ST_SCARPOS, function(v) return {x = v.x, y = v.y, z = v.z} end},
 	{ST_PBG, function(v) return {bp = BP_GetName(v)} end},
-	{ST_SGROUP, function(v) return {sgroup = SGroup_GetName(v), squads = group_ids(SGroup_Count, SGroup_GetSpawnedSquadAt, Squad_GetID, v)} end},
+	{ST_SGROUP, function(v) return {sgroup = SGroup_GetName(v), squads = group_ids(SGroup_CountSpawned, SGroup_GetSpawnedSquadAt, Squad_GetID, v)} end},
 	{ST_EGROUP, function(v) return {egroup = EGroup_GetName(v), entities = group_ids(EGroup_Count, EGroup_GetEntityAt, Entity_GetID, v)} end},
 }
 
@@ -123,7 +123,7 @@ local function open_game_dir()
 		local n = (tonumber(try(Misc_ReadFile, counter)) or 0) + 1
 		local dir = string.format("%sgame_%04d%s", root, n, root:sub(-1))
 		-- probe the game folder itself: it is one level deeper than the counter
-		if writes(counter, tostring(n)) and writes(dir .. "initial.json", "{}") then
+		if writes(counter, tostring(n)) and writes(dir .. "lobby.json", "{}") then
 			return dir
 		end
 	end
@@ -133,44 +133,57 @@ end
 -- Initial game state
 -----------------------------------------------------------------------
 
-local function unit_list(count, at, id, bp, pos, hp, g)
+local lp, lp_id  -- local player, whose sight decides vis
+
+local function unit_list(count, at, id, bp, pos, hp, visible, g)
 	local out = {}
 	for i = 1, count(g) do
 		local u = at(g, i)
-		out[#out + 1] = {
-			id = try(id, u),
-			bp = try(function() return BP_GetName(bp(u)) end),
-			pos = copy(try(pos, u), {}),
-			health = try(hp, u),
-		}
+		if visible(u) then
+			out[#out + 1] = {
+				id = try(id, u),
+				bp = try(function() return BP_GetName(bp(u)) end),
+				pos = copy(try(pos, u), {}),
+				health = try(hp, u),
+			}
+		end
 	end
 	return out
 end
 
-local function player_state(p)
-	local res = {}
-	for name, rt in pairs({food = RT_Food, wood = RT_Wood, gold = RT_Gold, stone = RT_Stone, popcap = RT_Popcap}) do
-		res[name] = try(Player_GetResource, p, rt)
-	end
+local function lobby_player(p)
 	return {
 		id = try(Player_GetID, p),
 		name = try(function() return loc_text(Player_GetDisplayName(p)) end),
 		race = try(Player_GetRaceName, p),
 		team = try(Player_GetTeam, p),
-		age = try(Player_GetCurrentAge, p),
-		alive = try(Player_IsAlive, p),
-		start = copy(try(Player_GetStartingPosition, p), {}),
-		resources = res,
-		population = try(Player_GetCurrentPopulation, p, CT_Personnel),
-		max_population = try(Player_GetMaxPopulationCap, p),
-		squads = unit_list(SGroup_Count, SGroup_GetSpawnedSquadAt, Squad_GetID, Squad_GetBlueprint,
-			Squad_GetPosition, Squad_GetHealth, Player_GetSquads(p)),
-		entities = unit_list(EGroup_Count, EGroup_GetEntityAt, Entity_GetID, Entity_GetBlueprint,
-			Entity_GetPosition, Entity_GetHealth, Player_GetEntities(p)),
 	}
 end
 
--- ponytail: includes world (gaia) entities through fog; the record is a Trace, not a decision context
+-- Other players get only the lobby fields and what is in sight: their stockpiles, age, population
+-- and start position can't be filtered per entity, so they are left out.
+local function player_state(p)
+	local state = lobby_player(p)
+	local mine = Player_GetID(p) == lp_id
+	state.squads = unit_list(SGroup_CountSpawned, SGroup_GetSpawnedSquadAt, Squad_GetID, Squad_GetBlueprint,
+		Squad_GetPosition, Squad_GetHealth, function(s) return mine or Player_CanSeeSquad(lp, s, false) end, Player_GetSquads(p))
+	state.entities = unit_list(EGroup_Count, EGroup_GetEntityAt, Entity_GetID, Entity_GetBlueprint,
+		Entity_GetPosition, Entity_GetHealth, function(e) return mine or Player_CanSeeEntity(lp, e) end, Player_GetEntities(p))
+	if not mine then return state end
+	local res = {}
+	for name, rt in pairs({food = RT_Food, wood = RT_Wood, gold = RT_Gold, stone = RT_Stone, popcap = RT_Popcap}) do
+		res[name] = try(Player_GetResource, p, rt)
+	end
+	state.age = try(Player_GetCurrentAge, p)
+	state.alive = try(Player_IsAlive, p)
+	state.start = copy(try(Player_GetStartingPosition, p), {})
+	state.resources = res
+	state.population = try(Player_GetCurrentPopulation, p, CT_Personnel)
+	state.max_population = try(Player_GetMaxPopulationCap, p)
+	return state
+end
+
+-- Every world entity, through fog: the poll lists come from this, so only visible_world may reach a file.
 local function world_entities()
 	local eg = EGroup_Create("aoe4ai_world")
 	World_GetAllEntities(eg)
@@ -186,20 +199,21 @@ local function world_entities()
 	return out
 end
 
+local function visible_world(world)
+	local out = {}
+	for _, w in ipairs(world) do
+		if Player_CanSeeEntity(lp, Entity_FromID(w.id)) then out[#out + 1] = w end
+	end
+	return out
+end
+
 -- OnInit: just enough for the agent to start planning before the game starts
 local function lobby_state()
 	local players = {}
 	for i = 1, World_GetPlayerCount() do
-		local p = World_GetPlayerAt(i)
-		players[i] = {
-			id = try(Player_GetID, p),
-			name = try(function() return loc_text(Player_GetDisplayName(p)) end),
-			race = try(Player_GetRaceName, p),
-			team = try(Player_GetTeam, p),
-		}
+		players[i] = lobby_player(World_GetPlayerAt(i))
 	end
 	return {
-		stage = "init",
 		local_player = try(function() return Player_GetID(Game_GetLocalPlayer()) end),
 		-- no SCAR getter for the map name; the harness reads it from warnings.log ("MapGen -- Generating with layout <name>")
 		map = {width = try(World_GetWidth), length = try(World_GetLength)},
@@ -207,14 +221,11 @@ local function lobby_state()
 	}
 end
 
--- Start: the full state, overwriting the lobby record
-local function initial_state()
-	local state = lobby_state()
-	state.stage = "start"
-	state.gt = World_GetGameTime()
-	for i = 1, World_GetPlayerCount() do state.players[i] = player_state(World_GetPlayerAt(i)) end
-	state.world_entities = try(world_entities)
-	return state
+-- Start: the local player's view
+local function initial_state(world)
+	local players = {}
+	for i = 1, World_GetPlayerCount() do players[i] = player_state(World_GetPlayerAt(i)) end
+	return {gt = World_GetGameTime(), players = players, world_entities = try(visible_world, world)}
 end
 
 -----------------------------------------------------------------------
@@ -222,14 +233,30 @@ end
 -----------------------------------------------------------------------
 
 local POS_STEP = 0.5  -- world units; smaller moves are not reported
--- Blueprint prefixes of world entities polled each tick; trees are only in initial.json.
+local VIEW_STEP = 0.1  -- zoom distance and camera angles
+-- Misc_Is*OnScreen share of the screen around its centre, 1 being all of it. The API docs say this,
+-- but designerlib.scar passes 100, so the scale is unconfirmed.
+local SCREEN_SHARE = 1
+-- Blueprint prefixes of world entities polled each tick
 local NODE_PREFIXES = {"resource_", "gaia_", "relic", "holy_site", "building_trade_post"}
+-- Too many trees to check every tick (795 in game_0002), so a pass over the unseen ones takes this many ticks: 1 s
+local TREE_SLICES = 8
 
-local lp, lp_id  -- local player, whose sight decides vis
 local nodes = {}  -- entity ID -> true for world-owned resource nodes, found at start
-local sent = {squads = {}, entities = {}}  -- what the reader holds: ID -> fields
+local unseen_trees = {}  -- entity IDs of trees not yet seen
+local next_tree = 1  -- position in unseen_trees where the next tick's slice starts
+local spotted = {}  -- ID -> fields of trees seen since the last successful write
+local sent = {squads = {}, entities = {}, view = {}}  -- what the reader holds: ID -> fields
 
 local function round(v, step) return math.floor(v / step + 0.5) * step end
+
+local function changed(known, fields)
+	local d
+	for name, v in pairs(fields) do
+		if not known or known[name] ~= v then d = d or {}; d[name] = v end
+	end
+	return d
+end
 
 local function is_node(bp)
 	if bp:find("dummy", 1, true) then return false end
@@ -239,16 +266,24 @@ local function is_node(bp)
 	return false
 end
 
+-- ponytail: any world entity that isn't a node or a marker, since trees share no blueprint prefix.
+-- Other maps may add decoration; switch to a real type check if that shows up in recordings.
+local function is_tree(bp)
+	return not bp:find("dummy", 1, true) and bp ~= "dynamic_spawn_marker"
+end
+
 local function squad_fields(s, owner, bp)
 	local p = Squad_GetPosition(s)
 	return {owner = owner, bp = bp or BP_GetName(Squad_GetBlueprint(s)),
-		x = round(p.x, POS_STEP), z = round(p.z, POS_STEP), hp = round(Squad_GetHealth(s), 1)}
+		x = round(p.x, POS_STEP), z = round(p.z, POS_STEP), hp = round(Squad_GetHealth(s), 1),
+		sel = try(Misc_IsSquadSelected, s), scr = try(Misc_IsSquadOnScreen, s, SCREEN_SHARE)}
 end
 
 local function entity_fields(e, owner, bp)
 	local p = Entity_GetPosition(e)
 	return {owner = owner, bp = bp or BP_GetName(Entity_GetBlueprint(e)),
-		x = round(p.x, POS_STEP), z = round(p.z, POS_STEP), hp = round(Entity_GetHealth(e), 1)}
+		x = round(p.x, POS_STEP), z = round(p.z, POS_STEP), hp = round(Entity_GetHealth(e), 1),
+		sel = try(Misc_IsEntitySelected, e), scr = try(Misc_IsEntityOnScreen, e, SCREEN_SHARE)}
 end
 
 local function node_fields(e, _, bp)
@@ -269,26 +304,79 @@ local function look(out, known, id, u, owner, visible, read)
 	out[id] = f
 end
 
+-- Experiment: most GE_* never reach a global listener, so try each one on the items themselves.
+-- Items are listened to through fog, which adds nothing new: events aren't fog-filtered anyway.
+-- ponytail: every event is tried on every squad, member and building, and never removed. Each scope
+-- accepts about 20, so narrow to those if the attempts cost frame rate. Trees are left out for that reason.
+local scoped = {player = {}, squad = {}, entity = {}}  -- registration type -> {name, f = callback, event = GE_* value}
+local listened = {squad = {}, entity = {}}  -- registration type -> ID -> true
+local listen_logged = {}  -- registration type -> true once its first result is logged
+
+local function listen(via, add, target)
+	local list, accepted, first_error = scoped[via], {}, nil
+	for _, l in ipairs(list) do
+		local ok, err = pcall(add, l.f, target, l.event)
+		if ok then
+			accepted[#accepted + 1] = l.name
+		else
+			first_error = first_error or err
+		end
+	end
+	-- only some events register at each scope, so a silent event may simply have been refused
+	if not listen_logged[via] then
+		listen_logged[via] = true
+		log("listen via=" .. via .. " ok=" .. tostring(#accepted) .. " of " .. tostring(#list)
+			.. " accepted=" .. table.concat(accepted, ",") .. " first_error=" .. tostring(first_error))
+	end
+end
+
+local function listen_entity(id, e)
+	if listened.entity[id] then return end
+	listened.entity[id] = true
+	listen("entity", Rule_AddEntityEvent, e)
+end
+
+local function listen_first_member(s)
+	local e = Squad_GetFirstEntity(s)
+	listen_entity(Entity_GetID(e), e)
+end
+
+local function listen_squad(id, s)
+	if listened.squad[id] then return end
+	listened.squad[id] = true
+	listen("squad", Rule_AddSquadEvent, s)
+	-- ability events name a member entity, and members aren't in Player_GetEntities.
+	-- ponytail: first member only, read at first sight, as the only getter the runtime dump has. Fine
+	-- while every squad in the runs is one unit; other members go unheard if that stops holding.
+	-- inside try: a raise here would cost the whole tick's state
+	try(listen_first_member, s)
+end
+
 local function poll_all()
 	local squads, entities = {}, {}
 	for i = 1, World_GetPlayerCount() do
 		local p = World_GetPlayerAt(i)
 		local owner = Player_GetID(p)
 		local sg, eg = Player_GetSquads(p), Player_GetEntities(p)
-		for j = 1, SGroup_Count(sg) do
+		for j = 1, SGroup_CountSpawned(sg) do
 			local s = SGroup_GetSpawnedSquadAt(sg, j)
-			look(squads, sent.squads, Squad_GetID(s), s, owner, owner == lp_id or Player_CanSeeSquad(lp, s, false), squad_fields)
+			local id = Squad_GetID(s)
+			listen_squad(id, s)
+			look(squads, sent.squads, id, s, owner, owner == lp_id or Player_CanSeeSquad(lp, s, false), squad_fields)
 		end
 		-- squad members are not in Player_GetEntities, so these are buildings
 		for j = 1, EGroup_Count(eg) do
 			local e = EGroup_GetEntityAt(eg, j)
-			look(entities, sent.entities, Entity_GetID(e), e, owner, owner == lp_id or Player_CanSeeEntity(lp, e), entity_fields)
+			local id = Entity_GetID(e)
+			listen_entity(id, e)
+			look(entities, sent.entities, id, e, owner, owner == lp_id or Player_CanSeeEntity(lp, e), entity_fields)
 		end
 	end
 	for id in pairs(nodes) do
 		local e = Entity_IsValid(id) and Entity_FromID(id)
 		-- a captured animal leaves the world player and shows up in its owner's squads
 		if e and World_OwnsEntity(e) then
+			listen_entity(id, e)
 			look(entities, sent.entities, id, e, nil, Player_CanSeeEntity(lp, e), node_fields)
 		else
 			nodes[id] = nil
@@ -297,19 +385,79 @@ local function poll_all()
 	return {squads = squads, entities = entities}
 end
 
+-- Trees are static, so each is reported once at first sight and then dropped from the checks.
+-- ponytail: a tree felled after that still reads as standing; re-check seen trees if that misleads.
+local function spot_trees()
+	for _ = 1, math.ceil(#unseen_trees / TREE_SLICES) do
+		if next_tree > #unseen_trees then next_tree = 1 end
+		local id = unseen_trees[next_tree]
+		local e = Entity_IsValid(id) and Entity_FromID(id)
+		if not e or Player_CanSeeEntity(lp, e) then
+			if e then
+				local p = Entity_GetPosition(e)
+				spotted[tostring(id)] = {bp = BP_GetName(Entity_GetBlueprint(e)), x = round(p.x, POS_STEP), z = round(p.z, POS_STEP)}
+			end
+			-- the last ID moves into this slot, so it is the next one checked
+			unseen_trees[next_tree] = unseen_trees[#unseen_trees]
+			unseen_trees[#unseen_trees] = nil
+		else
+			next_tree = next_tree + 1
+		end
+	end
+end
+
+local function view_number(read)
+	local v = try(read)
+	return type(v) == "number" and round(v, VIEW_STEP) or nil
+end
+
+-- NULL when nothing is under the mouse, and absent when a read raises, so that a failed read can't
+-- pass for an empty one.
+local function hovered(is_over, get, id)
+	local over = try(is_over)
+	if over == nil then return nil end
+	if not over then return NULL end
+	return try(function() return id(get()) end)
+end
+
+-- Local-only reads (not deterministic), which is safe because they only reach the local file.
+local function poll_view()
+	local out = {}
+	local positions = {
+		cursor = Misc_GetMouseOnTerrain,
+		camera = Camera_GetCurrentTargetPos,
+		camera_pos = Camera_GetCurrentPos,
+		camera_goal = Camera_GetTargetPos,
+		camera_pivot = Camera_GetPivot,
+		screen_center = Misc_GetScreenCenterPosition,
+	}
+	for name, read in pairs(positions) do
+		-- all inside try: a raise here would cost the whole tick's state, not just this field
+		local f = try(function()
+			local p = read()
+			return {x = round(p.x, POS_STEP), y = round(p.y, POS_STEP), z = round(p.z, POS_STEP)}
+		end)
+		if f then out[name] = changed(sent.view[name], f) end
+	end
+	out.rig = changed(sent.view.rig, {
+		zoom = view_number(Camera_GetZoomDist),
+		orbit = view_number(Camera_GetOrbit),
+		declination = view_number(Camera_GetDeclination),
+	})
+	out.hover = changed(sent.view.hover, {
+		squad = hovered(Misc_IsMouseOverSquad, Misc_GetMouseOverSquad, Squad_GetID),
+		entity = hovered(Misc_IsMouseOverEntity, Misc_GetMouseOverEntity, Entity_GetID),
+	})
+	return next(out) and out or nil
+end
+
 -- JSON merge patch (RFC 7396) from known to cur: changed fields, and NULL for an item gone
 -- while in sight. Items never seen, or gone while hidden, are not sent.
 local function diff(known, cur)
 	local out = {}
 	for id, f in pairs(cur) do
 		local k = known[id]
-		if k or f.vis then
-			local d
-			for name, v in pairs(f) do
-				if not k or k[name] ~= v then d = d or {}; d[name] = v end
-			end
-			out[id] = d
-		end
+		if k or f.vis then out[id] = changed(k, f) end
 	end
 	for id, k in pairs(known) do
 		if not cur[id] then
@@ -339,28 +487,103 @@ end
 -----------------------------------------------------------------------
 
 local tick = 0
+local received = {}  -- kind -> ping/broadcast payloads since the last successful write
+local events = {}  -- GE_* name -> event payloads since the last successful write
+
+-- copy now: the engine may reuse or invalidate the context after the callback
+local function receive(into, kind, ctx, via)
+	local ok, payload = pcall(copy, ctx, {})
+	payload = ok and payload or {error = tostring(payload)}
+	if via then
+		payload = type(payload) == "table" and payload or {value = payload}
+		payload.via = via
+	end
+	into[kind] = into[kind] or {}
+	table.insert(into[kind], payload)
+end
+
+-- Pings and broadcasts stay after the all-events experiment, whatever it finds.
+function AoE4AI_OnPing(ctx) receive(received, "pings", ctx) end
+function AoE4AI_OnBroadcast(ctx) receive(received, "broadcasts", ctx) end
+
+-- Always-on abilities fire on the same entity every tick, so an ability event identical to one
+-- from the previous tick is spam. Its first tick is still recorded.
+local ability_events, last_ability_events = {}, {}  -- event text -> true, for this tick and the last
+local function repeated_ability(ctx, kind)
+	local text = kind .. json(copy(ctx, {}))
+	ability_events[text] = true
+	return last_ability_events[text]
+end
+local SPAM = {
+	GE_AbilityExecuted = repeated_ability,
+	GE_AbilityComplete = repeated_ability,
+	GE_PlayerAddResource = function(ctx)
+		for _, v in pairs(ctx.resources) do
+			if v ~= 0 then return false end
+		end
+		return true
+	end,
+}
+
+-- Rule_Add*Event needs a named global, hence _G[fname]. Each registration type gets its own, so a
+-- payload records which one delivered it and the spam filter treats them separately.
+local function listener(via, k)
+	local fname = "AoE4AI_ev_" .. via .. "_" .. k
+	local spam = SPAM[k]
+	_G[fname] = function(ctx)
+		if not (spam and try(spam, ctx, via .. k)) then receive(events, k, ctx, via) end
+	end
+	return _G[fname]
+end
+
+-- Experiment: every other event, unfiltered by fog, in case the state diffs turn out to miss something.
+local function subscribe_events()
+	-- collect first: adding _G keys mid-pairs(_G) is undefined behaviour
+	local names, n = {}, 0
+	for k in pairs(_G) do
+		if type(k) == "string" and k:sub(1, 3) == "GE_" then names[#names + 1] = k end
+	end
+	for _, k in ipairs(names) do
+		-- GE_Ping and GE_BroadcastMessage have their own global listeners, but pings have never
+		-- arrived that way, so the scoped registrations still try them.
+		if k ~= "GE_Ping" and k ~= "GE_BroadcastMessage" then
+			if pcall(Rule_AddGlobalEvent, listener("global", k), _G[k]) then n = n + 1 else log("event_sub FAIL " .. k) end
+		end
+		for via, list in pairs(scoped) do
+			list[#list + 1] = {name = k, f = listener(via, k), event = _G[k]}
+		end
+	end
+	return n
+end
 
 function AoE4AI_Tick()
 	tick = tick + 1
+	last_ability_events, ability_events = ability_events, {}
 	local ok, patch = pcall(function()
 		local cur = poll_all()
-		return {squads = diff(sent.squads, cur.squads), entities = diff(sent.entities, cur.entities)}
+		spot_trees()
+		return {squads = diff(sent.squads, cur.squads), entities = diff(sent.entities, cur.entities), view = poll_view()}
 	end)
-	local rec = {tick = tick, gt = World_GetGameTime()}
+	local rec = {tick = tick, gt = World_GetGameTime(), pings = received.pings, broadcasts = received.broadcasts,
+		events = next(events) and events or nil, trees = next(spotted) and spotted or nil}
 	if ok then
-		rec.squads, rec.entities = patch.squads, patch.entities
+		rec.squads, rec.entities, rec.view = patch.squads, patch.entities, patch.view
 	else
 		rec.error = tostring(patch)
 	end
-	-- a failed write leaves sent as it was, so the next tick resends these changes
-	if writes(string.format("%stick_%06d.json", game_dir, tick), json(rec)) and ok then commit(patch) end
+	-- a failed write leaves sent and the buffers as they were, so the next tick resends these changes
+	if writes(string.format("%stick_%06d.json", game_dir, tick), json(rec)) then
+		received = {}
+		events = {}
+		spotted = {}
+		if ok then commit(patch) end
+	end
 end
 
-local function record_initial(build)
+local function record_state(file, build)
 	local ok, state = pcall(build)
-	Misc_WriteFile(game_dir .. "initial.json", ok and json(state) or json({error = tostring(state)}))
-	if not ok then log("initial FAIL " .. tostring(state)) end
-	return ok and state
+	Misc_WriteFile(game_dir .. file, ok and json(state) or json({error = tostring(state)}))
+	if not ok then log(file .. " FAIL " .. tostring(state)) end
 end
 
 -----------------------------------------------------------------------
@@ -375,17 +598,26 @@ function AoE4AI_OnInit()
 		log("no writable scratch path; recorder disabled")
 		return
 	end
-	record_initial(lobby_state)
+	record_state("lobby.json", lobby_state)
 end
 
 function AoE4AI_Start()
 	if not game_dir then return end
-	log("recording to " .. game_dir)
+	log("recording to " .. game_dir .. ", " .. subscribe_events() .. " events subscribed")
+	for i = 1, World_GetPlayerCount() do listen("player", Rule_AddPlayerEvent, World_GetPlayerAt(i)) end
 	lp = Game_GetLocalPlayer()
 	lp_id = Player_GetID(lp)
-	local state = record_initial(initial_state)
-	for _, e in ipairs(state and state.world_entities or {}) do
-		if is_node(e.bp) then nodes[e.id] = true end
+	local world = try(world_entities) or {}
+	for _, e in ipairs(world) do
+		if is_node(e.bp) then
+			nodes[e.id] = true
+		elseif is_tree(e.bp) then
+			unseen_trees[#unseen_trees + 1] = e.id
+		end
 	end
+	log("world entities=" .. tostring(#world) .. " trees=" .. tostring(#unseen_trees))
+	record_state("init.json", function() return initial_state(world) end)
+	Rule_AddGlobalEvent(AoE4AI_OnPing, GE_Ping)
+	Rule_AddGlobalEvent(AoE4AI_OnBroadcast, GE_BroadcastMessage)
 	Rule_AddInterval(AoE4AI_Tick, TICK)
 end
