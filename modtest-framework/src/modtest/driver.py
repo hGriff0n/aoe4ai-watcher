@@ -56,7 +56,7 @@ class Driver:
         self.world = ctx.world
         self.rules: List[Rule] = []
         self.event_rules: List[EventRule] = []
-        self.started = False
+        self.hooks_run: List[str] = []  # the START_HOOKS already called, in order
         self._current: Optional[Rule] = None  # the rule whose callback is running
         self._empty_context = ctx.env.lua.table
         # GE_* event types are integer constants in the dump: value -> name
@@ -71,11 +71,23 @@ class Driver:
     # Lifecycle
     ###
 
-    def start(self) -> None:
-        """Calls every startup hook in core.scar's order on the registered modules."""
-        for hook in START_HOOKS:
+    def start(self, until: Optional[str] = None) -> None:
+        """Calls the startup hooks in core.scar's order on the registered modules.
+
+        With `until`, stops after that hook (inclusive), so a test can assert on the World
+        between hooks; a later `start()` continues from the next hook and never repeats one.
+        """
+        if until is not None and until not in START_HOOKS:
+            raise ValueError(f"unknown startup hook {until!r}; one of {START_HOOKS}")
+        stop = START_HOOKS.index(until) + 1 if until is not None else len(START_HOOKS)
+        for hook in START_HOOKS[len(self.hooks_run):stop]:
+            self.hooks_run.append(hook)
             call_delegates(self.ctx, hook)
-        self.started = True
+
+    @property
+    def started(self) -> bool:
+        """Whether every startup hook has run."""
+        return len(self.hooks_run) == len(START_HOOKS)
 
     def step(self, ticks: int = 1) -> None:
         """Advances game time by `ticks` ticks, firing the rules due on each."""

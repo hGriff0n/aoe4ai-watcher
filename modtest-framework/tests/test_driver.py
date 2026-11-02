@@ -6,11 +6,13 @@ from modtest import Runner, ScarError, World
 
 MOD = """
 Core_RegisterModule("T")
+Core_RegisterModule("U")
 log = {}
 local function note(s) log[#log + 1] = s end
 function T_OnGameSetup() note("setup") end
 function T_PreInit() note("preinit") end
 function T_OnInit() note("init") end
+function U_OnInit() note("u-init") end
 function T_Start()
     note("start")
     Rule_Add(T_EveryTick)
@@ -43,8 +45,39 @@ def lua(runner: Runner, expr: str):
 
 def test_start_runs_hooks_in_core_order(runner: Runner) -> None:
     runner.start()
-    assert list(lua(runner, "log").values()) == ["setup", "preinit", "init", "start"]
-    assert runner.modules == ["T"]
+    assert list(lua(runner, "log").values()) == ["setup", "preinit", "init", "u-init", "start"]
+    assert runner.modules == ["T", "U"]
+
+
+def test_start_until_stops_after_a_hook_and_resumes_later(runner: Runner) -> None:
+    runner.start(until="PreInit")
+    assert list(lua(runner, "log").values()) == ["setup", "preinit"]
+    assert runner.driver.hooks_run == ["OnGameSetup", "PreInit"]
+    assert runner.driver.started is False
+    runner.start(until="OnInit")
+    assert list(lua(runner, "log").values()) == ["setup", "preinit", "init", "u-init"]
+    runner.start()
+    assert list(lua(runner, "log").values()) == ["setup", "preinit", "init", "u-init", "start"]
+    assert runner.driver.started is True
+    runner.start()
+    assert len(lua(runner, "log")) == 5
+
+
+def test_start_until_rejects_an_unknown_hook(runner: Runner) -> None:
+    with pytest.raises(ValueError, match="Nope"):
+        runner.start(until="Nope")
+
+
+@pytest.mark.parametrize("order, expected", [
+    (None, ["init", "u-init"]),
+    ("reversed", ["u-init", "init"]),
+    (["U"], ["u-init", "init"]),
+    (["U", "T"], ["u-init", "init"]),
+])
+def test_module_order_places_the_mod_among_its_peers(runner: Runner, order, expected) -> None:
+    runner.module_order = order
+    runner.start(until="OnInit")
+    assert list(lua(runner, "log").values())[-2:] == expected
 
 
 def test_step_advances_game_time_by_an_eighth(runner: Runner) -> None:

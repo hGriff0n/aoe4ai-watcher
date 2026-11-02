@@ -11,7 +11,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Optional
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Union
 
 from modtest.capture import Capture, CommandCall, install_capture
 from modtest.driver import Driver
@@ -25,7 +25,8 @@ class Runner:
     `assets/scar/` directory) over `world`.
 
     `prefixes` maps the absolute path prefixes the mod's `loadfile` calls use to directories
-    on this machine (see `Env`).
+    on this machine (see `Env`). `module_order` fixes the order registered modules get each
+    hook: None for registration order, "reversed", or a list of module names.
     """
 
     def __init__(
@@ -34,6 +35,7 @@ class Runner:
         entry: str,
         world: Optional[World] = None,
         prefixes: Optional[Mapping[str, Path]] = None,
+        module_order: Union[None, str, Sequence[str]] = None,
     ) -> None:
         self.mod_root = Path(mod_root)
         self.entry = entry
@@ -41,6 +43,7 @@ class Runner:
         self.env = Env(self.mod_root, prefixes)
         self.capture = Capture()
         self.ctx = Context(self.env, self.world, self.capture)
+        self.ctx.module_order = module_order
         install_all(self.ctx)
         self.driver = Driver(self.ctx)
         for name, fn in self.driver.fakes().items():
@@ -56,10 +59,14 @@ class Runner:
         self.env.run_file(self.mod_root / self.entry, self.entry)
         self.loaded = True
 
-    def start(self) -> None:
-        """Loads the entry file if needed, then runs the startup hooks in order."""
+    def start(self, until: Optional[str] = None) -> None:
+        """Loads the entry file if needed, then runs the startup hooks in order.
+
+        `until` names the last hook to run (e.g. "OnInit"); the next `start()` continues
+        from the following hook. See `driver.START_HOOKS`.
+        """
         self.load()
-        self.driver.start()
+        self.driver.start(until)
 
     def step(self, ticks: int = 1) -> None:
         """Advances game time by `ticks` ticks of 0.125 s, firing due rules."""
@@ -88,3 +95,11 @@ class Runner:
     @property
     def modules(self) -> List[str]:
         return self.ctx.modules
+
+    @property
+    def module_order(self) -> Union[None, str, Sequence[str]]:
+        return self.ctx.module_order
+
+    @module_order.setter
+    def module_order(self, order: Union[None, str, Sequence[str]]) -> None:
+        self.ctx.module_order = order

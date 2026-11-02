@@ -13,9 +13,9 @@ runner.fire_event("GE_PlayerKilled", {'victim': 2})
 
 | Member | Meaning |
 |---|---|
-| `Runner(mod_root, entry, world=None, prefixes=None)` | `mod_root` is the mod's `assets/scar/` directory, `entry` the wincondition file relative to it, `world` a World (a fresh empty one when omitted), `prefixes` the `loadfile` prefix map ([env.md](env.md#loadfile)). Construction installs every fake, the `Rule_*` fakes and the capture, but runs no mod code |
+| `Runner(mod_root, entry, world=None, prefixes=None, module_order=None)` | `mod_root` is the mod's `assets/scar/` directory, `entry` the wincondition file relative to it, `world` a World (a fresh empty one when omitted), `prefixes` the `loadfile` prefix map ([env.md](env.md#loadfile)), `module_order` the order registered modules get each hook (below). Construction installs every fake, the `Rule_*` fakes and the capture, but runs no mod code |
 | `load()` | Runs the entry file, as the game does when it loads the wincondition. `start()` calls it, so the World can still be edited after construction |
-| `start()` | `load()`, then the startup hooks below. Game time is still 0 and no rule has fired |
+| `start(until=None)` | `load()`, then the startup hooks below, stopping after `until` when given (`start(until="OnInit")`). A later `start()` continues from the next hook; no hook runs twice. Game time is still 0 and no rule has fired |
 | `step(ticks=1)` | Advances game time by `ticks` × 0.125 s, firing due rules after each advance |
 | `fire_event(event, payload=None)` | Calls the mod's listeners for one `GE_*` event, see Events |
 | `game_time` | `world.game_time`, the value `World_GetGameTime` returns |
@@ -23,11 +23,14 @@ runner.fire_event("GE_PlayerKilled", {'victim': 2})
 | `prints` | Each `print` call as one tab-joined line |
 | `commands` | `CommandCall` records, see Capture |
 | `modules` | `Core_RegisterModule` names in registration order |
+| `module_order` | Settable: `None` (registration order), `"reversed"`, or a list of module names that go first, the rest following in registration order |
 | `env`, `world`, `driver`, `ctx`, `capture` | The parts, for tests that reach past the façade (`runner.env.imported`, `runner.env.run_string(...)`) |
 
 ## Startup hooks
 
-`start()` calls, for each hook in this order, `<module>_<hook>()` on every module registered through `Core_RegisterModule`, in registration order, skipping modules that don't define it: `OnGameSetup`, `PreInit`, `OnInit`, `PostInit`, `SetupVariables`, `SetDifficulty`, `SetRestrictions`, `Preset`, `InitComplete`, `PreStart`, `Start`. The order is the sequence official `core.scar` calls through `Core_CallDelegateFunctions` from game setup to start (`START_HOOKS`). Only the mod's own modules get called: the official modules in the dumped `t_registeredScriptModules` (`StandardMode`, `ReplayStatViewer`, ...) have no code in the runner, so nothing `standard_mode.scar` would do at startup happens here.
+`start()` calls, for each hook in this order, `<module>_<hook>()` on every module registered through `Core_RegisterModule`, skipping modules that don't define it: `OnGameSetup`, `PreInit`, `OnInit`, `PostInit`, `SetupVariables`, `SetDifficulty`, `SetRestrictions`, `Preset`, `InitComplete`, `PreStart`, `Start`. The order is the sequence official `core.scar` calls through `Core_CallDelegateFunctions` from game setup to start (`START_HOOKS`). Only the mod's own modules get called: the official modules in the dumped `t_registeredScriptModules` (`StandardMode`, `ReplayStatViewer`, ...) have no code in the runner, so nothing `standard_mode.scar` would do at startup happens here.
+
+`start(until=hook)` stops after that hook, so a test can assert on the World and the capture after `OnInit` before `Start` registers the mod's rules; `driver.hooks_run` lists what has run and `driver.started` says whether all of it has. Within one hook, modules are called in `module_order` ([Runner](#runner)): the game gives no guarantee about the order of a mod's modules relative to its peers, so a test that registers a stand-in module next to the mod's can place the mod first, last or in between and check that its hook copes either way. The same order applies to every delegate call, `OnPlayerDefeated` and `OnGameOver` included.
 
 Later hooks the fakes call: `Core_SetPlayerDefeated` calls `OnPlayerDefeated(player, reason)` and `Core_OnGameOver` calls `OnGameOver()`, both on every registered module.
 

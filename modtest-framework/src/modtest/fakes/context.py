@@ -3,7 +3,7 @@ arguments to World records that raise a Lua-visible error naming the function an
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 from modtest.capture import Capture
 from modtest.env import Env
@@ -22,9 +22,25 @@ class Context:
         self.capture = capture
         self.h = env.handles
         self.modules: List[str] = []  # Core_RegisterModule names, in order
+        # The order modules get each hook: None for registration order, "reversed", or an
+        # explicit list of names (the rest follow in registration order). The game gives no
+        # guarantee, so tests can place the mod under test anywhere among its peers.
+        self.module_order: Union[None, str, Sequence[str]] = None
         self.installed: set = set()  # names install_all has given a fake
         self.driver: Any = None  # set by the Driver, for Rule_* and the lifecycle
         self.resource_names: Dict[int, str] = resource_names(env.data['constants'])
+
+    def ordered_modules(self) -> List[str]:
+        """Registered modules in the order `module_order` asks for."""
+        order = self.module_order
+        if order is None:
+            return list(self.modules)
+        if order == "reversed":
+            return list(reversed(self.modules))
+        if isinstance(order, str):
+            raise ValueError(f"module_order must be None, 'reversed' or a list of names, got {order!r}")
+        named = [name for name in order if name in self.modules]
+        return named + [name for name in self.modules if name not in named]
 
     ###
     # Lua argument -> World record
