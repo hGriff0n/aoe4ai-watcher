@@ -1,6 +1,12 @@
 # Simulator
 
-`modtest/sim/` is the Simulator: the engine every run is built on. It owns `world.game_time` and the tick loop, applies Input stream entries, runs the enabled mechanics and delivers events. Clients build on it, never the other way round: the `Runner`'s Lua host ([driver.md](driver.md#runner)) subscribes to its events and hooks the mod's rules onto its ticks, and the Arena will be another client. The package reads and changes the World and the blueprint attributes and never imports `env`, `fakes` or lupa, so it runs without a mod or a Lua runtime; keep that boundary when extending it. A client adds no game behavior of its own: `test_a_runner_and_a_bare_simulator_give_the_same_game` (`tests/test_sim_runner.py`) requires a `Runner` with a mod loaded and a bare Simulator given the same commands to end with the same World, events and Input stream.
+`modtest/sim/` is the Simulator: the engine every run is built on. Runs have three layers:
+
+1. **The Simulator**: mechanics, and the state primitives in `ops.py` that every change to a running game goes through.
+2. **Clients**: the `Runner`'s Lua host (fakes and driver) and the Arena. They issue commands and call the primitives; they never write the World directly.
+3. **The test runner**, the fixture layer: a test follows Arrange, Act, Assert. Arrange builds the starting World with its `add_*` builders, blueprint overrides and visibility; Act issues commands, steps time, injects events and changes state through the primitives; Assert inspects the World, events, Input stream and the mod's output. The `add_*` builders are the same record constructors the primitives are built on, so arranged and acted state are made the same way.
+
+ It owns `world.game_time` and the tick loop, applies Input stream entries, runs the enabled mechanics and delivers events. Clients build on it, never the other way round: the `Runner`'s Lua host ([driver.md](driver.md#runner)) subscribes to its events and hooks the mod's rules onto its ticks, and the Arena will be another client. The package reads and changes the World and the blueprint attributes and never imports `env`, `fakes` or lupa, so it runs without a mod or a Lua runtime; keep that boundary when extending it. A client adds no game behavior of its own: `test_a_runner_and_a_bare_simulator_give_the_same_game` (`tests/test_sim_runner.py`) requires a `Runner` with a mod loaded and a bare Simulator given the same commands to end with the same World, events and Input stream.
 
 ```python
 from modtest.sim import Simulator
@@ -20,7 +26,7 @@ assert cmd.refused is None and events[-1].name == "GE_BuildItemComplete"
 | `production.py` | Training squads |
 | `research.py` | Researching upgrades and their events |
 | `effects.py` | What a player's owned upgrades do to hit points, costs and production time |
-| `ops.py` | World changes that both a mechanic and a SCAR fake make, so they make them the same way: `spawn_squad`, `set_resource` (below) |
+| `ops.py` | The state primitives: every change to a running game that a mechanic, a fake, a test's Act step or the Arena makes (below) |
 
 ## Simulator
 
@@ -132,14 +138,16 @@ An owned upgrade's `effects` records (`{property, select, effect, value}`) apply
 
 Only the properties in `dump.EFFECT_PROPERTIES` reach the data file; an owned upgrade whose effects are all other properties (veterancy upgrades, which have none) is owned with no effect.
 
-## Shared world changes
+## State primitives
 
-`ops.py` holds the changes a mechanic and a fake both make; a fake reaches it through `ctx.sim` ([fakes.md](fakes.md#context)).
+`ops.py` holds the changes to a running game that more than one caller makes, so they all make them the same way. A fake reaches them through `ctx.sim` ([fakes.md](fakes.md#context)), a test through `runner.simulator` or its own `Simulator`. Each is built on the World's record constructors (`add_*`, `destroy_*`), which `sim` imports and never the reverse.
 
 | Function | Rule |
 |---|---|
 | `spawn_squad(sim, owner, bp, pos, count=1, health=None, popcap=None)` | Adds a spawned squad of `count` members. `health` defaults to the data's `hitpoints` after the owner's upgrades, else 100 when the blueprint has no `hitpoints` record; `popcap` to the data's `costs.popcap`, else 0. With `accounting` on, `popcap` is taken from the owner's population through `take_population`, without checking the cap. Production and `Squad_CreateAndSpawnToward` both spawn through it |
 | `set_resource(sim, player_id, resource, amount)` | Sets one stockpile through `accounting.change`, as a change by the difference. `Player_SetResource` uses it |
+| `set_pos(sim, pos, squad=None, entity=None)` | Places a squad with its members, or one entity. Only the position changes: an order the squad is carrying out stays. `Squad_SetPosition` and `Entity_SetPosition` use it |
+| `destroy_squad(sim, squad)`, `destroy_entity(sim, entity)` | Remove the record (a squad with its members); accounting frees a squad's population on the next tick. `Squad_Destroy` and `Entity_Destroy` use them |
 
 ## Adding a mechanic
 
