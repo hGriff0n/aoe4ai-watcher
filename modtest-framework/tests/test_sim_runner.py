@@ -159,6 +159,55 @@ def test_a_runner_and_a_bare_simulator_give_the_same_game(tmp_path: Path) -> Non
     assert len(log(runner)) == 203 + 1  # every tick's rule, plus the upgrade's listener
 
 
+def test_a_runner_and_a_bare_simulator_give_the_same_stage_2_game(tmp_path: Path) -> None:
+    """The parity check over stage 2's mechanics: moving, building a landmark, gathering to a
+    drop-off, the age it grants and a trained squad walking to its rally point."""
+    abbey = "building_landmark_age1_westminster_abbey_eng"  # 400 food 200 gold, grants age 2
+
+    def build() -> World:
+        world = World(width=200, length=200)
+        world.add_player(id=1, local=True, resources={'food': 600, 'wood': 0, 'gold': 300, 'stone': 0})
+        world.add_entity(id=100, owner=1, bp=TC, pos=(0, 0, 0), health=2500)
+        world.add_entity(id=200, owner=None, bp="resource_food_forage_berry_bush", pos=(10, 0, 0), resources={'food': 200})
+        for id in (5, 6, 7):
+            world.add_squad(id=id, owner=1, bp=VILLAGER, pos=(2, 0, 2))
+        world.blueprints.override('squad', VILLAGER, costs={'time': 0.5}, movement={'speed': 8},
+                                  gather={'rate': 40, 'capacity': 10})
+        world.blueprints.override('entity', abbey, costs={'time': 2})
+        return world
+
+    def play(sim: Simulator, step) -> None:
+        sim.command(1, "move", squad=5, target=(-10.0, 0.0, -10.0))
+        sim.command(1, "gather", squad=6, node=200)
+        sim.command(1, "build", blueprint=abbey, pos=(0.0, 0.0, -20.0), builders=[7])
+        sim.command(1, "rally", building=100, target=(-30.0, 0.0, 0.0))
+        step(30)
+        sim.command(1, "train", building=100, squad=VILLAGER)
+        step(40)
+
+    mechanics = ["accounting", "movement", "construction", "gathering", "production", "age_up"]
+    bare = Simulator(build(), mechanics)
+    play(bare, bare.step)
+    (tmp_path / "mod.scar").write_text(MOD, encoding="utf-8")
+    world = build()
+    runner = Runner(tmp_path, "mod.scar", world, simulator=Simulator(world, mechanics))
+    runner.start()
+    play(runner.sim, runner.step)
+    assert snapshot(world) == snapshot(bare.world)
+    assert runner.events == bare.events
+    assert [(c.tick, c.name, c.args, c.refused) for c in runner.sim.applied] == [
+        (c.tick, c.name, c.args, c.refused) for c in bare.applied]
+    # the scenario reached every stage-2 mechanic, and the mod heard about it
+    # 600 food, less 400 for the abbey and 50 for the villager: the rest is what was gathered
+    assert world.players[1].age == 2 and world.players[1].resources['food'] > 150
+    trained = max(world.squads)
+    assert world.squads[trained].pos == (-30.0, 0.0, 0.0)
+    assert {e.name for e in runner.events} >= {"GE_ConstructionComplete", "GE_UpgradeComplete", "GE_BuildItemComplete"}
+    landmark = next(e.id for e in world.entities.values() if e.bp == abbey)
+    assert f"upgrade feudal_age by {landmark}" in log(runner)
+    assert any(line.startswith(f"built {trained} at ") for line in log(runner))
+
+
 def test_a_test_fired_event_goes_through_the_simulator(runner: Runner, world: World) -> None:
     world.add_squad(id=7, owner=1, bp=VILLAGER)
     runner.start()
