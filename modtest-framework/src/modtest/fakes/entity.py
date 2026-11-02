@@ -1,0 +1,77 @@
+"""Entity_* fakes."""
+
+from __future__ import annotations
+
+from typing import Any, Callable, Dict
+
+from modtest.fakes.context import Context, ScarError
+
+
+def fakes(ctx: Context) -> Dict[str, Callable]:
+    world = ctx.world
+
+    def Entity_GetID(e: Any) -> int:
+        return ctx.entity("Entity_GetID", e).id
+
+    def Entity_FromID(eid: Any) -> Any:
+        eid = ctx.integer("Entity_FromID", eid)
+        if eid not in world.entities:
+            raise ScarError(f"Entity_FromID: no entity with id {eid}")
+        return ctx.h.entity(eid)
+
+    def Entity_IsValid(eid: Any) -> bool:
+        return ctx.integer("Entity_IsValid", eid) in world.entities
+
+    def Entity_IsAlive(e: Any) -> bool:
+        return ctx.entity("Entity_IsAlive", e).health > 0
+
+    def Entity_IsSpawned(e: Any) -> bool:
+        return ctx.entity("Entity_IsSpawned", e).spawned
+
+    def Entity_GetBlueprint(e: Any) -> Any:
+        entity = ctx.entity("Entity_GetBlueprint", e)
+        return ctx.blueprint_handle(world.blueprints.get('entity', entity.bp))
+
+    def Entity_GetHealth(e: Any) -> float:
+        return ctx.entity("Entity_GetHealth", e).health
+
+    def Entity_GetHealthMax(e: Any) -> float:
+        return ctx.entity("Entity_GetHealthMax", e).max_health
+
+    def Entity_SetHealth(e: Any, percent: Any) -> None:
+        entity = ctx.entity("Entity_SetHealth", e)
+        entity.health = entity.max_health * float(percent)
+
+    def Entity_GetPosition(e: Any) -> Any:
+        return ctx.position_handle(ctx.entity("Entity_GetPosition", e).pos)
+
+    def Entity_SetPosition(e: Any, pos: Any) -> None:
+        ctx.entity("Entity_SetPosition", e).pos = ctx.position("Entity_SetPosition", pos, 2)
+
+    def Entity_GetResource(e: Any, rt: Any) -> float:
+        entity = ctx.entity("Entity_GetResource", e)
+        return entity.resources.get(ctx.resource("Entity_GetResource", rt), 0)
+
+    def Entity_GetPlayerOwner(e: Any) -> Any:
+        return ctx.owner_handle("Entity_GetPlayerOwner", ctx.entity("Entity_GetPlayerOwner", e).owner)
+
+    def Entity_GetSquad(e: Any) -> Any:
+        entity = ctx.entity("Entity_GetSquad", e)
+        return ctx.h.squad(entity.squad) if entity.squad is not None else None
+
+    def Entity_Create(ebp: Any, p: Any, pos: Any, snap: Any = None) -> Any:
+        bp = ctx.blueprint("Entity_Create", ebp)
+        player = ctx.player("Entity_Create", p, 2)
+        entity = world.add_entity(owner=player.id, bp=bp.name, pos=ctx.position("Entity_Create", pos, 3), spawned=False)
+        return ctx.h.entity(entity.id)
+
+    def Entity_Spawn(e: Any) -> None:
+        ctx.entity("Entity_Spawn", e).spawned = True
+
+    def Entity_DeSpawn(e: Any) -> None:
+        ctx.entity("Entity_DeSpawn", e).spawned = False
+
+    def Entity_Destroy(e: Any) -> None:
+        world.destroy_entity(ctx.entity("Entity_Destroy", e).id)
+
+    return {k: v for k, v in locals().items() if k.startswith("Entity_")}

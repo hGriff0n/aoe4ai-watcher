@@ -19,6 +19,7 @@ blueprint, {"$loc": text} loc string.
 
 from __future__ import annotations
 
+import functools
 import gzip
 import json
 from pathlib import Path
@@ -44,11 +45,14 @@ def is_mod_own(name: str) -> bool:
 ###
 
 
+@functools.lru_cache(maxsize=None)
 def load_environment_data(path: Path = DATA_FILE) -> Dict[str, Any]:
+    """The data file, cached: it is read-only and every Env installs the same globals."""
     with gzip.open(path, "rt", encoding="utf-8") as f:
         return json.load(f)
 
 
+@functools.lru_cache(maxsize=None)
 def load_game_scripts(path: Path = GAME_SCRIPTS_FILE) -> Set[str]:
     """Normalized paths of the game's own SCAR scripts (lower case, forward slashes)."""
     lines = path.read_text(encoding="utf-8").splitlines()

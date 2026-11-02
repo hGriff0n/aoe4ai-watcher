@@ -1,0 +1,89 @@
+"""Player_* fakes."""
+
+from __future__ import annotations
+
+from typing import Any, Callable, Dict
+
+from modtest.fakes.context import Context
+
+
+def fakes(ctx: Context) -> Dict[str, Callable]:
+    world = ctx.world
+
+    def Player_GetID(p: Any) -> int:
+        return ctx.player("Player_GetID", p).id
+
+    def Player_GetDisplayName(p: Any) -> Any:
+        return ctx.h.locstring(ctx.player("Player_GetDisplayName", p).name)
+
+    def Player_GetRaceName(p: Any) -> str:
+        return ctx.player("Player_GetRaceName", p).race
+
+    def Player_GetTeam(p: Any) -> int:
+        return ctx.player("Player_GetTeam", p).team
+
+    def Player_IsAlive(p: Any) -> bool:
+        return ctx.player("Player_IsAlive", p).alive
+
+    def Player_GetCurrentAge(p: Any) -> int:
+        # library function: official reduces to Player_HasUpgrade checks on the age upgrades
+        return ctx.player("Player_GetCurrentAge", p).age
+
+    def Player_GetStartingPosition(p: Any) -> Any:
+        return ctx.position_handle(ctx.player("Player_GetStartingPosition", p).start)
+
+    def Player_GetResource(p: Any, rt: Any) -> float:
+        player = ctx.player("Player_GetResource", p)
+        return player.resources.get(ctx.resource("Player_GetResource", rt), 0)
+
+    def Player_SetResource(p: Any, rt: Any, amount: Any) -> None:
+        player = ctx.player("Player_SetResource", p)
+        player.resources[ctx.resource("Player_SetResource", rt)] = amount
+
+    def Player_GetCurrentPopulation(p: Any, cap_type: Any = None) -> int:
+        return ctx.player("Player_GetCurrentPopulation", p).population
+
+    def Player_GetMaxPopulationCap(p: Any, cap_type: Any = None) -> int:
+        return ctx.player("Player_GetMaxPopulationCap", p).max_population
+
+    def Player_GetSquads(p: Any) -> Any:
+        player = ctx.player("Player_GetSquads", p)
+        return ctx.group_handle(_refresh(ctx, 'sgroup', f"__Player_GetSquads_{player.id}", world.player_squads(player.id)))
+
+    def Player_GetEntities(p: Any) -> Any:
+        player = ctx.player("Player_GetEntities", p)
+        return ctx.group_handle(_refresh(ctx, 'egroup', f"__Player_GetEntities_{player.id}", world.player_entities(player.id)))
+
+    def Player_CanSeeEntity(p: Any, e: Any) -> bool:
+        player = ctx.player("Player_CanSeeEntity", p)
+        entity = ctx.entity("Player_CanSeeEntity", e, 2)
+        return entity.owner == player.id or world.is_visible('entity', entity.id, player.id)
+
+    def Player_CanSeeSquad(p: Any, s: Any, all_units: Any = False) -> bool:
+        player = ctx.player("Player_CanSeeSquad", p)
+        squad = ctx.squad("Player_CanSeeSquad", s, 2)
+        return squad.owner == player.id or world.is_visible('squad', squad.id, player.id)
+
+    def Player_FromId(pid: Any) -> Any:
+        pid = ctx.integer("Player_FromId", pid)
+        if pid not in world.players:
+            raise _unknown("Player_FromId", pid)
+        return ctx.h.player(pid)
+
+    return {k: v for k, v in locals().items() if k.startswith("Player_")}
+
+
+def _refresh(ctx: Context, kind: str, name: str, members: list) -> Any:
+    """The game's Player_GetSquads/GetEntities return a live observer group; here the named
+    group's members are recomputed on each call."""
+    group = ctx.world.group_named(kind, name)
+    if group is None:
+        group = ctx.world.add_group(kind, name)
+    group.members = list(members)
+    return group
+
+
+def _unknown(fn: str, pid: int) -> Exception:
+    from modtest.fakes.context import ScarError
+
+    return ScarError(f"{fn}: no player with id {pid}")
