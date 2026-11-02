@@ -1,0 +1,128 @@
+"""Production over several ticks: queue, countdown, spawn, cancel, population wait."""
+
+import pytest
+
+from modtest import World
+from modtest.sim import Event, MissingAttribute, Simulator
+
+TC = "building_town_center_eng"  # base_id town-center
+BARRACKS = "building_unit_infantry_control_abb"  # base_id barracks
+VILLAGER = "unit_villager_1_abb"  # produced by town-center, 50 food, 20 s, popcap 1, 50 HP
+SPEARMAN = "unit_spearman_2_abb"  # produced by barracks, age 2
+
+
+@pytest.fixture
+def world() -> World:
+    world = World()
+    world.add_player(id=1, resources={'food': 120, 'wood': 100, 'gold': 100, 'stone': 0}, population=2, max_population=10)
+    world.add_entity(id=100, owner=1, bp=TC, pos=(10, 0, 10), health=2500)
+    world.add_entity(id=101, owner=1, bp=BARRACKS, pos=(20, 0, 20), health=1500)
+    return world
+
+
+def test_a_queued_villager_spawns_at_the_building_after_its_train_time(world: World) -> None:
+    sim = Simulator(world, ["production"])
+    command = sim.command(1, "train", building=100, squad=VILLAGER)
+    sim.step(159)
+    assert command.refused is None
+    assert sim.applied == [command]
+    assert world.entities[100].queue[0].bp == VILLAGER
+    assert world.entities[100].queue[0].remaining == pytest.approx(0.125)
+    assert world.player_squads(1) == []
+    events = sim.step()
+    squad = world.squads[world.player_squads(1)[0]]
+    assert squad.bp == VILLAGER and squad.pos == (10, 0, 10)
+    assert len(squad.entities) == 1
+    assert world.entities[squad.entities[0]].health == 50
+    assert events == [Event(160, "GE_BuildItemComplete", {
+        'executer': ('entity', 100), 'spawnedSquad': ('squad', squad.id), 'pbg': ('blueprint', 'squad', VILLAGER)})]
+    assert world.entities[100].queue == []
+    assert sim.step(8) == []
+
+
+def test_the_queue_is_sequential_and_an_override_sets_the_time(world: World) -> None:
+    world.blueprints.override('squad', VILLAGER, costs={'time': 0.25})
+    sim = Simulator(world, ["production"])
+    sim.command(1, "train", building=100, squad=VILLAGER)
+    sim.command(1, "train", building=100, squad=VILLAGER)
+    assert [e.tick for e in sim.step(4)] == [2, 4]
+    assert len(world.player_squads(1)) == 2
+
+
+def test_a_building_refuses_what_it_cant_produce_and_the_wrong_age(world: World) -> None:
+    sim = Simulator(world, ["production"])
+    wrong_building = sim.command(1, "train", building=101, squad=VILLAGER)
+    wrong_age = sim.command(1, "train", building=101, squad=SPEARMAN)
+    sim.step()
+    assert "can't produce" in wrong_building.refused
+    assert "needs age 2" in wrong_age.refused
+    assert world.entities[101].queue == []
+    world.players[1].age = 2
+    ok = sim.command(1, "train", building=101, squad=SPEARMAN)
+    sim.step()
+    assert ok.refused is None
+
+
+def test_foreign_incomplete_and_unknown_buildings_are_refused(world: World) -> None:
+    world.add_player(id=2)
+    world.entities[101].complete = False
+    sim = Simulator(world, ["production"])
+    foreign = sim.command(2, "train", building=100, squad=VILLAGER)
+    incomplete = sim.command(1, "train", building=101, squad=SPEARMAN)
+    unknown = sim.command(1, "train", building=999, squad=VILLAGER)
+    sim.step()
+    assert [c.refused is not None for c in (foreign, incomplete, unknown)] == [True, True, True]
+
+
+def test_a_blueprint_without_data_raises_unless_overridden(world: World) -> None:
+    sim = Simulator(world, ["production"])
+    sim.command(1, "train", building=100, squad="unit_made_up")
+    with pytest.raises(MissingAttribute, match="unit_made_up"):
+        sim.step()
+    world.blueprints.override('squad', "unit_made_up", produced_by=["town-center"], age=1, hitpoints=7,
+                              costs={'food': 1, 'popcap': 1, 'time': 0.125})
+    sim.command(1, "train", building=100, squad="unit_made_up")
+    sim.step()
+    squad = world.squads[world.player_squads(1)[0]]
+    assert world.entities[squad.entities[0]].max_health == 7
+
+
+def test_the_squad_waits_while_the_player_lacks_population(world: World) -> None:
+    world.blueprints.override('squad', VILLAGER, costs={'time': 0.25})
+    world.players[1].population = 10
+    sim = Simulator(world, ["accounting", "production"])
+    sim.command(1, "train", building=100, squad=VILLAGER)
+    assert sim.step(5) == []
+    assert world.entities[100].queue[0].remaining == pytest.approx(0.25)
+    world.players[1].max_population = 11
+    assert [e.name for e in sim.step(2)] == ["GE_BuildItemComplete"]
+    assert world.players[1].population == 11
+    squad = world.squads[world.player_squads(1)[0]]
+    assert squad.population == 1
+    world.destroy_squad(squad.id)
+    sim.step()
+    assert world.players[1].population == 10
+
+
+def test_cancel_removes_the_item_and_refunds_it(world: World) -> None:
+    sim = Simulator(world, ["accounting", "production"])
+    sim.command(1, "train", building=100, squad=VILLAGER)
+    sim.command(1, "train", building=100, squad=VILLAGER)
+    sim.step()
+    assert world.players[1].resources['food'] == 20
+    sim.command(1, "cancel", building=100, index=1)
+    sim.step()
+    assert world.players[1].resources['food'] == 70
+    assert len(world.entities[100].queue) == 1
+    bad = sim.command(1, "cancel", building=100, index=3)
+    sim.step()
+    assert "no queue item 3" in bad.refused
+
+
+def test_production_alone_charges_nothing(world: World) -> None:
+    world.players[1].resources = {}
+    sim = Simulator(world, ["production"])
+    command = sim.command(1, "train", building=100, squad=VILLAGER)
+    sim.step()
+    assert command.refused is None
+    assert world.players[1].resources == {}
