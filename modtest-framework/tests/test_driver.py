@@ -71,19 +71,25 @@ def test_start_until_rejects_an_unknown_hook(runner: Runner) -> None:
         runner.start(until="Nope")
 
 
-def init_order(tmp_path: Path, seed=None) -> list:
+def init_order(tmp_path: Path) -> tuple:
     (tmp_path / "mod.scar").write_text(MOD, encoding="utf-8")
-    runner = Runner(tmp_path, "mod.scar", World(), seed=seed)
+    runner = Runner(tmp_path, "mod.scar", World())
     runner.start(until="OnInit")
-    return list(lua(runner, "log").values())[-2:]
+    return tuple(lua(runner, "log").values())[-2:]
 
 
 def test_module_order_is_shuffled_so_no_test_can_depend_on_it(tmp_path: Path) -> None:
-    orders = {tuple(init_order(tmp_path, seed=s)) for s in range(20)}
+    # fresh seeds every run; both orders turn up within a few draws
+    orders = set()
+    for _ in range(60):
+        orders.add(init_order(tmp_path))
+        if len(orders) == 2:
+            break
     assert orders == {("init", "u-init"), ("u-init", "init")}
 
 
 def test_seed_replays_the_same_module_order(tmp_path: Path, capsys) -> None:
+    # the one place a test passes seed=: it tests the replay itself. Never do this in a mod test.
     (tmp_path / "mod.scar").write_text(MOD, encoding="utf-8")
     first = Runner(tmp_path, "mod.scar", World())
     assert f"seed={first.seed}" in capsys.readouterr().out
