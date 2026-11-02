@@ -12,8 +12,8 @@ from __future__ import annotations
 import math
 from typing import Iterable, Tuple
 
-from modtest.sim import data, queue
-from modtest.sim.simulator import Command, Mechanic, Refused, SimError, Simulator, register
+from modtest.sim import data, ops, queue
+from modtest.sim.simulator import Command, Mechanic, Ref, Refused, SimError, Simulator, register
 from modtest.world import TICK, Squad, Vec3
 
 NAME = "movement"
@@ -40,20 +40,34 @@ def position(value: object, what: str) -> Vec3:
     return (float(value[0]), float(value[1]), float(value[2]))
 
 
+def send(squad: Squad, target: Vec3, reason: str) -> None:
+    """Starts the squad walking to `target`. `reason` names the order that sent it ("move
+    order", "rally point of building 100"), so a missing `movement.speed` names it too."""
+    squad.destination = target
+    squad.move_reason = reason
+
+
 def move(sim: Simulator, command: Command) -> None:
     """A plain move: the last order wins, so it also ends a build or gather task."""
     squad = squad_of(sim, command)
-    squad.destination = position(command.args.get('target'), "move")
+    send(squad, position(command.args.get('target'), "move"), "move order")
     squad.building = None
     squad.gathering = None
     squad.dropoff = None
 
 
 def place(sim: Simulator, squad: Squad, pos: Vec3) -> None:
-    """Puts the squad and its members at `pos`."""
-    squad.pos = pos
-    for member in squad.entities:
-        sim.world.entities[member].pos = pos
+    """Puts the squad and its members at `pos`, through the same primitive the fakes use."""
+    ops.set_pos(sim, Ref('squad', squad.id), pos)
+
+
+def speed(sim: Simulator, squad: Squad) -> float:
+    """The squad's `movement.speed`; without one, the error names the order that needs it,
+    since a squad can be sent walking by an order the test never gave it directly."""
+    try:
+        return float(data.attribute(sim.world, 'squad', squad.bp, 'movement', 'speed'))
+    except data.MissingAttribute as missing:
+        raise data.MissingAttribute(f"squad {squad.id} can't walk for its {squad.move_reason or 'order'}: {missing}") from missing
 
 
 def tick(sim: Simulator) -> None:
@@ -61,11 +75,13 @@ def tick(sim: Simulator) -> None:
         squad = sim.world.squads[id]
         if squad.destination is None:
             continue
-        step = float(data.attribute(sim.world, 'squad', squad.bp, 'movement', 'speed')) * TICK
         left = distance(squad.pos, squad.destination)
+        # standing on the target already needs no speed: an order there costs no walk
+        step = speed(sim, squad) * TICK if left > 1e-9 else 0.0
         if left <= step + 1e-9:
             place(sim, squad, squad.destination)
             squad.destination = None
+            squad.move_reason = ""
             continue
         place(sim, squad, tuple(p + (t - p) * step / left for p, t in zip(squad.pos, squad.destination)))
 

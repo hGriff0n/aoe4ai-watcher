@@ -3,7 +3,7 @@
 import pytest
 
 from modtest import World
-from modtest.sim import Event, Simulator
+from modtest.sim import Event, Simulator, ops
 
 TC = "building_town_center_eng"
 HOUSE = "building_house_control_abb"  # built by villager, 50 wood, age 1
@@ -97,7 +97,7 @@ def test_placement_rules_refuse_and_charge_nothing(world: World) -> None:
     assert "lacks" in poor.refused
     assert len(world.entities) == 4 and world.players[1].resources['wood'] == 400
     assert sim.events == []
-    world.players[1].resources['gold'] = 200
+    ops.set_resource(sim, 1, 'gold', 200)
     ok = sim.command(1, "build", blueprint=LANDMARK, pos=(30, 0, 30), builders=[5])
     sim.step()
     assert ok.refused is None
