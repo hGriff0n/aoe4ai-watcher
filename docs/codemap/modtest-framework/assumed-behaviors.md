@@ -1,6 +1,6 @@
 # Assumed behaviors
 
-Every row is something a fake does that was taken from the `.api` file, official SCAR source or a guess, not seen in the game. The table is the work list for an in-game probe spike; correct the fake and move the row to the observed table in [fakes.md](fakes.md#observed-behaviors) once a probe settles it. Sources: `.api` is `Essence_ScarFunctions.api` from `globals.zip`; "official" is the game's own SCAR through the aoe4 MCP; "spike" is [mod_comms.md](../../research/mod_comms.md).
+Every row is something a fake or a Simulator mechanic does that was taken from the `.api` file, official SCAR source or a guess, not seen in the game. The table is the work list for an in-game probe spike; correct the fake and move the row to the observed table in [fakes.md](fakes.md#observed-behaviors) once a probe settles it. Sources: `.api` is `Essence_ScarFunctions.api` from `globals.zip`; "official" is the game's own SCAR through the aoe4 MCP; "spike" is [mod_comms.md](../../research/mod_comms.md); "recorder" is [recorder-issues.md](../../research/recorder-issues.md), whose runs mostly had cheats on, so only which events fire, in what order and with which IDs counts as observed there, never a duration or amount.
 
 | Function | Assumption | Best source | What to probe in-game |
 |---|---|---|---|
@@ -48,5 +48,43 @@ Every row is something a fake does that was taken from the `.api` file, official
 | `Rule_Remove`, `Rule_ChangeInterval`, `Rule_Exists` | `Remove` of an unregistered function is a no-op; `ChangeInterval` resets the next firing to now + interval; `Exists` is true for event rules too | inferred | Each |
 | `Rule_AddGlobalEvent`, `Rule_Add{Player,Squad,Entity}Event` | Any `GE_*` value is accepted for any scope; a scoped listener fires for every event of that type regardless of target | spike (181 global registrations succeeded; the game refuses some scoped ones) | Which events each scope accepts; whether a scoped listener filters by target |
 | `Rule_RemoveGlobalEvent(f, event)` | Removes every event listener of `f`; `event` is ignored | inferred | Whether only the named event's listener goes |
-| Event payloads | Whatever the test passes to `fire_event` | spike (payload fields are userdata, mostly unknown) | The field names and types per event type |
-| `LocalCommand_*`, `Command_*` | Return nil and change nothing | inferred | Return values (some may return a command ID) |
+| Event payloads | Whatever the test passes to `fire_event`, or what a Simulator mechanic emits (below) | spike (payload fields are userdata, mostly unknown) | The field names and types per event type |
+| `LocalCommand_*`, `Command_*` | Return nil; change nothing unless a Simulator mechanic translates them (below) | inferred | Return values (some may return a command ID) |
+| `Entity_IsBuilding`, `Entity_HasProductionQueue` | True for a player-owned entity that is not a squad member; the same answer for both | inferred | A world-owned entity; a wall, a gate or a deposit; a building with no queue (a house) |
+| `Entity_GetProductionQueueSize`, `Entity_GetProductionQueueItem`, `Entity_GetProductionQueueItemType` | Index 0 is the item in production; out of range raises; `Item` returns the squad or upgrade blueprint; `ItemType` is `PITEM_Spawn` for a squad and `PITEM_Upgrade` for an upgrade | `.api`; the `PITEM_*` constants | Whether indexes are 0-based; the type of a queued upgrade |
+| `Entity_CancelProductionQueueItem(entity, index)` | Records a command and, with the `research` mechanic on, cancels and refunds the item at `index` on the next tick | `.api` | Whether the refund is immediate and complete |
+| `Player_HasUpgrade(player, upgrade)` | True when the upgrade's name is in `Player.upgrades`, whether declared or researched | official (`Player_GetCurrentAge` reduces to it) | Nothing |
+
+## Simulator mechanics
+
+Each mechanic ([sim.md](sim.md)) is driven by the base-data fields named here (data) and otherwise by the rules below. Durations and amounts are never evidence from the recorder's cheat runs; one tick is taken as the mean where the recordings disagree, and no rule draws a random number.
+
+| Mechanic | Data fields read |
+|---|---|
+| `accounting` | `costs` (every key but `popcap` and `time` is a resource; `popcap` is the population taken) |
+| `production` | squad `produced_by`, `age`, `costs` (`time`, `popcap`, resources), `hitpoints`; entity `base_id` |
+| `research` | upgrade `produced_by`, `age`, `costs`, `effects` (`property`, `select.id`, `select.class`, `effect`, `value`); entity `base_id`; squad `base_id` for effect selection |
+
+Observed, from the recorder: `GE_BuildItemComplete` carries `spawnedSquad` ([Event IDs can't be joined](../../research/recorder-issues.md#event-ids-cant-be-currently-joined-to-squads)); squads wait on the population cap, `game_0013` ([Misleading events](../../research/recorder-issues.md#misleading-events)); `GE_UpgradeCancelled` fires on the same tick as `GE_UpgradeComplete` on completion (same section); `GE_UpgradeStart` and `GE_UpgradeComplete` have the building as `executer` and `GE_UpgradeCancelled` the player ([Most subscribed events never fire](../../research/recorder-issues.md#most-subscribed-events-never-fire)). Everything else:
+
+| Mechanic | Assumption | Best source | What to probe in-game |
+|---|---|---|---|
+| `accounting` | A charge takes all of the cost or nothing; spending emits no `GE_PlayerAddResource` | inferred | Whether the event fires on spending; what happens when one resource is short |
+| `accounting` | Population freed by a destroy is seen by the same tick's population check | inferred | Whether a waiting squad spawns on the tick its predecessor dies or the next |
+| `production`, `research` | Producibility is `base_id in produced_by` and `age` only; civ is not checked, because the data's civ codes don't match `Player.race` and a mod's blueprints are civ-specific anyway | data | Whether a civ's town center refuses another civ's villager blueprint |
+| `production` | The front item counts down `costs.time` one tick at a time and completes on the tick `remaining` reaches 0: an item queued by the mod on tick N with 0.125 s left completes on N+1 | recorder (command, then event one tick later, with instant build) | Completion tick of a real 20 s villager |
+| `production` | While the player lacks population for the front squad, its countdown waits (not only the spawn) | inferred (the game shows "population cap" and a stalled bar) | Whether the bar fills and the spawn alone waits |
+| `production` | A spawned squad has one member, at the building's position, with the data's `hitpoints` | data has no loadout size | Member count of a multi-member squad; spawn position and rally |
+| `production` | `GE_BuildItemComplete` payload: `executer` (the building) and `pbg` (the squad blueprint), next to the observed `spawnedSquad` | inferred names | The field names |
+| `production` | Cancelling a squad emits no event | `GE_BuildItemCancelled` never seen in the recorder | Whether it fires |
+| `production`, `research` | A group order (`LocalCommand_EntityBuildSquad`, `LocalCommand_EntityUpgrade`) goes to the player's complete building in the group with the fewest items queued, first in the group on ties | inferred | Which building the game picks |
+| `research` | `LocalCommand_PlayerUpgrade` names no building, so it goes to the player's least-busy complete building whose `base_id` is in the upgrade's `produced_by`; `instant` completes on the first tick; `queued` is ignored | inferred | Which building the game uses; the meaning of `queued` |
+| `research` | An upgrade already owned or already queued in any of the player's buildings is refused | inferred | Whether the same upgrade can be queued twice |
+| `research` | On one completion tick, `GE_UpgradeComplete` fires before `GE_UpgradeCancelled` | the pair is observed; the order within the tick is inferred | The order within the tick |
+| `research` | `GE_UpgradeStart` fires on the first countdown tick, not when queued | inferred | Whether it fires when queued behind another item |
+| `research` | The upgrade payload field is named `upgrade` | inferred | The field name |
+| `research` | An upgrade's `hitpoints` effects raise max and current HP of the player's live squads by the same amount on the completion tick | recorder: same-tick for veterancy in `game_0003`; other techs landed one or two ticks later ([Blueprint changes](../../research/recorder-issues.md#blueprint-changes-in-place-are-not-recorded)) | The tick per tech kind; whether current HP rises too |
+| `research` | Cost effects scale the matching `costs` key and `productionSpeed` divides `costs.time` for items queued after the upgrade; an effect outside `dump.EFFECT_PROPERTIES` has no effect; a veterancy upgrade (`upgrades` category, no effects) is owned with no effect; effects of owned upgrades apply in the order gained | data shape | Veterancy blueprint switches; stacking order of `change` and `multiply` |
+| Runner | A mod command's player is its `('player', id)` argument, else the owner of its first entity argument | inferred | Nothing |
+| Runner | Simulator events reach the mod's listeners before the rules of the same tick | recorder (events in the tick of the spawn) | Whether a tick rule can see a squad before its event |
+| Runner | Payload handles are Lua tables, so a mod that walks a payload by Lua type sees the ID fields (`{EntityID = 100}`), where the game gives userdata | handles are tables (env.md) | Nothing to probe; a mod serializing payloads differs here by design |

@@ -13,11 +13,13 @@ runner.fire_event("GE_PlayerKilled", {'victim': 2})
 
 | Member | Meaning |
 |---|---|
-| `Runner(mod_root, entry, world=None, prefixes=None, seed=None)` | `mod_root` is the mod's `assets/scar/` directory, `entry` the wincondition file relative to it, `world` a World (a fresh empty one when omitted), `prefixes` the `loadfile` prefix map ([env.md](env.md#loadfile)), `seed` the module-order seed (below). Construction installs every fake, the `Rule_*` fakes and the capture, prints `[modtest] module order seed=<n>`, and runs no mod code |
+| `Runner(mod_root, entry, world=None, prefixes=None, seed=None, simulator=None)` | `mod_root` is the mod's `assets/scar/` directory, `entry` the wincondition file relative to it, `world` a World (a fresh empty one when omitted), `prefixes` the `loadfile` prefix map ([env.md](env.md#loadfile)), `seed` the module-order seed (below), `simulator` a `Simulator` over the same `world` ([sim.md](sim.md); another World raises `ValueError`). Construction installs every fake, the `Rule_*` fakes and the capture, prints `[modtest] module order seed=<n>`, and runs no mod code |
 | `load()` | Runs the entry file, as the game does when it loads the wincondition. `start()` calls it, so the World can still be edited after construction |
 | `start(until=None)` | `load()`, then the startup hooks below, stopping after `until` when given (`start(until="OnInit")`). A later `start()` continues from the next hook; no hook runs twice. Game time is still 0 and no rule has fired |
-| `step(ticks=1)` | Advances game time by `ticks` × 0.125 s, firing due rules after each advance |
+| `step(ticks=1)` | Advances game time by `ticks` × 0.125 s; on each tick, with a Simulator, runs its tick and delivers its events, then fires the due rules (see Ticks and rules) |
 | `fire_event(event, payload=None)` | Calls the mod's listeners for one `GE_*` event, see Events |
+| `events` | Every `Event` the Simulator emitted so far ([sim.md](sim.md#events)); `[]` without one |
+| `simulator` | The Simulator given, or `None`. Issue test commands through it (`runner.simulator.command(...)`) and step through `runner.step()`, never `simulator.step()`, which would advance game time a second time |
 | `game_time` | `world.game_time`, the value `World_GetGameTime` returns |
 | `scratch` | `{path after "scratch:": last text written}` through `Misc_WriteFile` |
 | `prints` | Each `print` call as one tab-joined line |
@@ -36,7 +38,13 @@ Later hooks the fakes call: `Core_SetPlayerDefeated` calls `OnPlayerDefeated(pla
 
 ## Ticks and rules
 
-A tick is 0.125 s of game time, 8 per game second ([mod_comms.md](../../research/mod_comms.md)); `World_GetGameTime` starts at 0 and only `step` advances it. On each tick, every rule whose due time has arrived fires, in registration order; a rule never fires on the tick it was registered in, and a callback added by another callback waits for the next tick. Rule callbacks must be named global functions (the game rejects closures, [scar.md](../../styleguide/scar.md)); the driver finds the name by scanning `_G` and raises `ScarError` otherwise. Callbacks are called as `f(context, data)` with an empty table as `context`.
+A tick is 0.125 s of game time (`world.TICK`), 8 per game second ([mod_comms.md](../../research/mod_comms.md)); `World_GetGameTime` starts at 0 and only `step` advances it. On each tick, in this order:
+
+1. Game time advances.
+2. With a Simulator: `Driver.step`'s `before_rules` callback, which the Runner sets to run `simulator.run_tick()` and then deliver each event it emitted through `fire_event`, its tagged-tuple payload values turned into handles (`Runner._lua_payload`). So a rule running on tick N sees the squads and events of tick N, as the recorder's tick files show an event in the tick of the spawn.
+3. Every rule whose due time has arrived fires, in registration order; a rule never fires on the tick it was registered in, and a callback added by another callback waits for the next tick.
+
+A command call the mod makes in step 3 reaches the Simulator at once through `Capture.on_command` and is applied at the start of the next tick's step 2. Rule callbacks must be named global functions (the game rejects closures, [scar.md](../../styleguide/scar.md)); the driver finds the name by scanning `_G` and raises `ScarError` otherwise. Callbacks are called as `f(context, data)` with an empty table as `context`.
 
 | Fake | Scheduling |
 |---|---|
@@ -55,7 +63,7 @@ Lua functions are compared with Lua's `rawequal`: lupa wraps a Lua function in a
 
 `GE_*` event types are integer constants in the dump, not userdata. `Rule_AddGlobalEvent(f, GE_x, data)` and the scoped `Rule_AddPlayerEvent`/`Rule_AddSquadEvent`/`Rule_AddEntityEvent(f, target, GE_x, data)` all accept any `GE_*` value and record a listener; a value that isn't a `GE_*` constant raises. `Rule_RemoveGlobalEvent(f)` removes every event listener of `f`.
 
-`runner.fire_event(event, payload)` takes the event by name (`"GE_PlayerKilled"`) or value and calls every listener of it as `f(payload, data)`, regardless of scope or target, without advancing time. A dict payload becomes a Lua table (nested dicts and lists too); any other value, a handle included, is passed through. Payload fields are whatever the test passes: the game's payload fields are mostly unknown ([mod_comms.md](../../research/mod_comms.md) shows them as userdata), so a test chooses the fields the mod reads.
+`runner.fire_event(event, payload)` takes the event by name (`"GE_PlayerKilled"`) or value and calls every listener of it as `f(payload, data)`, regardless of scope or target, without advancing time. A dict payload becomes a Lua table (nested dicts and lists too); any other value, a handle included, is passed through. Payload fields are whatever the test passes: the game's payload fields are mostly unknown ([mod_comms.md](../../research/mod_comms.md) shows them as userdata), so a test chooses the fields the mod reads. The Simulator's events arrive the same way, with the fields listed per mechanic in [sim.md](sim.md#mechanics). Since handles are Lua tables, not the game's userdata, a mod that walks a payload by Lua type (the recorder's `copy()`) sees the handle's ID fields (`{EntityID = 100}`) where the game would give it opaque userdata.
 
 ## Capture
 
@@ -65,4 +73,6 @@ Lua functions are compared with Lua's `rawequal`: lupa wraps a Lua function in a
 |---|---|
 | `Capture.scratch` | Path after `scratch:` → the last text written. A mod that writes a file per tick leaves one key per tick |
 | `Capture.prints` | One string per `print` call, arguments `tostring`ed and tab-joined; also echoed to stdout so pytest shows them with a failing test |
-| `Capture.commands` | `CommandCall(name, args, game_time)` per command call, which returns nil and changes nothing. `args` are plain values: a handle becomes `(kind, id)`, a blueprint `('blueprint', name)`, a position `(x, y, z)`, a loc string its text, an enum its name. `Core_SetPlayerDefeated` records `(player_id, reason)` and `Core_OnGameOver` `()` the same way. `commands_named(name)` filters |
+| `Capture.commands` | `CommandCall(name, args, game_time)` per command call, which returns nil and changes nothing by itself. `args` are plain values: a handle becomes `(kind, id)`, a blueprint `('blueprint', name)`, a position `(x, y, z)`, a loc string its text, an enum its name. `Core_SetPlayerDefeated` records `(player_id, reason)`, `Core_OnGameOver` `()` and `Entity_CancelProductionQueueItem` `(('entity', id), index)` the same way. `commands_named(name)` filters |
+| `Capture.record(name, args, game_time)` | Appends a `CommandCall` and passes it to `Capture.on_command`, when set. A fake that should be seen as a command (by tests, and by the Simulator) records through this, never by appending to `commands` |
+| `Capture.on_command` | A callback the Runner sets to `simulator.mod_command` when it has a Simulator, so a call that an enabled mechanic translates becomes an Input stream entry as it is recorded ([sim.md](sim.md#input-stream-entries)) |

@@ -1,6 +1,8 @@
 # World
 
-`modtest/world.py` is the World: the plain-data game state a mod test sets up and changes between ticks. Tests build it with `add_*`, change records directly (`world.squads[7].pos = (61, 0, 61)`), and fakes change it for the immediate effects of a call. Changes made between `runner.step()` calls are what the mod sees on its next rule firing; no fake caches World state.
+`modtest/world.py` is the World: the plain-data game state a mod test sets up and changes between ticks. Tests build it with `add_*`, change records directly (`world.squads[7].pos = (61, 0, 61)`), fakes change it for the immediate effects of a call, and the Simulator's mechanics ([sim.md](sim.md)) change it between ticks through the fields they keep on its records. Changes made between `runner.step()` calls are what the mod sees on its next rule firing; no fake caches World state.
+
+`world.TICK` (0.125 s) is the game seconds one tick advances; it lives here, not in the driver, so the Simulator can advance time without importing it.
 
 ```python
 world = World(width=300, length=400)                       # World_GetWidth/GetLength
@@ -28,7 +30,8 @@ Every `add_*` takes `id=None` plus the dataclass fields as keywords. IDs left ou
 | `local` | bool | `Game_GetLocalPlayer` returns the first player flagged, else the first player added |
 | `start` | (x, y, z) | `Player_GetStartingPosition` |
 | `resources` | dict | Stockpiles by resource key (below); a missing key reads as 0 |
-| `population`, `max_population` | int | `Player_GetCurrentPopulation` and `Player_GetMaxPopulationCap`, whatever cap type is asked for |
+| `population`, `max_population` | int | `Player_GetCurrentPopulation` and `Player_GetMaxPopulationCap`, whatever cap type is asked for. Declared squads are counted in the declared `population`; the `accounting` mechanic adds spawned squads to it, and a squad that wouldn't fit under `max_population` waits in its queue |
+| `upgrades` | [str] | Owned upgrade blueprint names in the order gained; `Player_HasUpgrade` reads it, the `research` mechanic appends to it, and `sim.effects` applies their effects in this order. Declare one here to start a test with it owned |
 
 ### `Entity`
 
@@ -42,6 +45,18 @@ Every `add_*` takes `id=None` plus the dataclass fields as keywords. IDs left ou
 | `spawned` | bool | `Entity_IsSpawned`; the `*Spawned*` group functions count only spawned members. `Entity_Create` makes one with `False`, `Entity_Spawn` flips it |
 | `squad` | int or None | The squad this entity is a member of; `None` for buildings and world objects. `Player_GetEntities` lists only entities with `None` |
 | `resources` | dict | What a resource node holds, by resource key, for `Entity_GetResource` |
+| `complete` | bool | Whether a building is finished. Defaults `True`, so every declared building produces; a `False` building refuses `train`/`research` and its queue doesn't advance |
+| `queue` | [`QueueItem`] | The production queue, front first; `Entity_GetProductionQueue*` read it and the Simulator's queue fills and empties it |
+
+#### `QueueItem`
+
+| Field | Type | Meaning |
+|---|---|---|
+| `kind` | str | `'squad'` (training) or `'upgrade'` (research); `Entity_GetProductionQueueItemType` maps it to `PITEM_Spawn`/`PITEM_Upgrade` |
+| `bp` | str | Blueprint name of that kind |
+| `remaining` | float | Game seconds of work left; only the front item counts down, `TICK` per tick, and it completes when this reaches 0 |
+| `cost` | dict | What was paid when queued, by resource key; refunded on cancel |
+| `started` | bool | Whether the countdown has begun; for an upgrade, that `GE_UpgradeStart` has fired |
 
 ### `Squad`
 
@@ -55,6 +70,7 @@ A squad is `count` member entities sharing its `bp` and `pos`; `add_squad(health
 | `pos` | (x, y, z) | `Squad_GetPosition` returns this, not a member average; `Squad_SetPosition` moves the members along |
 | `spawned` | bool | Copied onto members created by `add_squad` |
 | `entities` | [int] | Member entity IDs in creation order; `Squad_Count`, `Squad_GetFirstEntity` |
+| `population` | int | Population the squad takes, set from `costs.popcap` when the `production` mechanic spawns it and freed from its owner when it's destroyed. Declared squads keep 0: their population is in the declared `Player.population` |
 
 ### `Group`
 
@@ -66,11 +82,11 @@ A named `SGroup` or `EGroup`. `add_group(kind, name, members)` with `kind` `'sgr
 
 ### Destroying
 
-`destroy_entity(id)` removes the entity, takes it out of its squad and every `EGroup`; `destroy_squad(id)` destroys its members too and takes it out of every `SGroup`. Both remember the ID in `destroyed_entities`/`destroyed_squads` so `Entity_IsValid`/`Squad_IsValid` answer false for a handle the mod kept. `Entity_Destroy` and `Squad_Destroy` call these.
+`destroy_entity(id)` removes the entity, takes it out of its squad and every `EGroup`; `destroy_squad(id)` destroys its members too and takes it out of every `SGroup`. Both remember the ID so `Entity_IsValid`/`Squad_IsValid` answer false for a handle the mod kept: `destroyed_entities` is a set of IDs, `destroyed_squads` a `{id: Squad}` dict keeping the record, so the `accounting` mechanic can read the owner and `population` to free. `Entity_Destroy` and `Squad_Destroy` call these.
 
 ## Blueprint catalogue
 
-`world.blueprints` maps `(kind, name)` and `pbgid` to `Blueprint(pbgid, name, kind, pbg_type, path)`, loaded from the data file's `blueprints` for these kinds:
+`world.blueprints` maps `(kind, name)` and `pbgid` to `Blueprint(pbgid, name, kind, pbg_type, path, attributes)`, loaded from the data file's `blueprints` for these kinds:
 
 | Kind | Dump type |
 |---|---|
@@ -83,6 +99,18 @@ A named `SGroup` or `EGroup`. `add_group(kind, name, members)` with `kind` `'sgr
 | `slot_item` | `PBG_SlotItem` |
 
 The kind is part of the key: the squad and entity blueprints both named `unit_knight_3_eng` are different blueprints with different pbgids, which is why `Squad.bp` resolves as a squad blueprint and `Entity.bp` as an entity blueprint. `get(kind, name)` never fails: a name the dump lacks gets a synthetic blueprint with a pbgid from 9000000 up, so tests can use any name and `BP_GetName` still round-trips. `from_id(pbgid)` returns `None` for an unknown pbgid, and `BP_GetName` raises on it. To add a kind, add it to `BLUEPRINT_KINDS`; the `PBG_*` constant must be in the data file.
+
+`Blueprint.attributes` is the blueprint's record from the data file's `attributes` key ([env.md](env.md#the-data-file)), the base data the Simulator's mechanics read; `{}` for a blueprint without a record (dummies, `*_free_*`, viz entities, synthetic names). It is deep-copied per catalogue because the data file is cached and shared across Envs, so overrides never leak between Worlds.
+
+`override(kind, name, **attributes)` sets attributes on one blueprint for this World, so a test can say a unit takes 2 s without depending on the real number, or give a record to a blueprint that has none:
+
+```python
+world.blueprints.override('squad', 'unit_villager_1_abb', costs={'time': 2})          # merges into costs: food etc. stay
+world.blueprints.override('squad', 'unit_villager_1_eng', produced_by=['town-center'], age=1,
+                          costs={'food': 50, 'popcap': 1, 'time': 2}, hitpoints=50)   # a blueprint with no record
+```
+
+A dict value merges one level deep into the existing dict; any other value, and a dict where there is none, replaces the attribute. A mechanic that reads a field still missing raises `MissingAttribute` ([sim.md](sim.md#exceptions)).
 
 ## Resource keys
 

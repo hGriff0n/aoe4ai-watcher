@@ -48,6 +48,7 @@ ATTRIBUTE_FIELDS = {
     'baseId': 'base_id',  # aoe4world's id, what producedBy and effect selectors name
     'age': 'age',
     'civs': 'civs',
+    'classes': 'classes',  # what effect selectors name by class
     'producedBy': 'produced_by',
     'costs': 'costs',  # food, wood, stone, gold, other civ resources, popcap, time (seconds)
     'hitpoints': 'hitpoints',

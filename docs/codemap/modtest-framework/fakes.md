@@ -4,9 +4,9 @@
 
 | Module | Globals |
 |---|---|
-| `player.py` | `Player_*` (`Player_FromId` spelled as the game spells it) |
+| `player.py` | `Player_*` (`Player_FromId` spelled as the game spells it); `Player_HasUpgrade` reads `Player.upgrades` |
 | `squad.py` | `Squad_*` |
-| `entity.py` | `Entity_*` |
+| `entity.py` | `Entity_*`, with the building and queue reads over `Entity.queue` (`Entity_IsBuilding`, `Entity_HasProductionQueue`, `Entity_GetProductionQueueSize`, `Entity_GetProductionQueueItem`, `Entity_GetProductionQueueItemType`) and `Entity_CancelProductionQueueItem`, which only records a command: the `research` mechanic turns it into a cancel ([sim.md](sim.md#research)); without a Simulator it changes nothing |
 | `groups.py` | `SGroup_*` and `EGroup_*`: one implementation over `Group`, instantiated per prefix with its member kind; the member-specific names (`SGroup_GetSquadAt`, `EGroup_ContainsEntity`) are built from the member kind |
 | `world.py` | `World_*`, `Game_GetLocalPlayer` |
 | `misc.py` | `Misc_WriteFile`, `Misc_ReadFile`, `scartype`, `scartype_tostring`, `fatal` |
@@ -41,7 +41,7 @@ These fakes follow something seen in the game; the rest of the API is assumed.
 1. The mod raised `NotFaked: no fake for SCAR function <Name>`. Confirm the name is in the dump (`"<Name>" in dump.load_environment_data()['functions']`); a name that isn't is nil in the game too, and the mod is the bug.
 2. Settle what it does from the best source available, in this order: something observed in the game ([mod_comms.md](../../research/mod_comms.md), the dump, a recording), how official SCAR uses it (aoe4 MCP `inspect_symbol`, `find_usage`), then `Essence_ScarFunctions.api` from `globals.zip` (`find_api`). The `.api` file has no return types, writes handles as `EntityID`/`PlayerID` and numeric IDs as `Integer id`, and some of its descriptions are stale, so don't derive argument checks from it. A library function (not in the `.api` file) has Lua source in official SCAR; reduce it to engine calls the way that source does.
 3. Add one function inside the family's `fakes(ctx)`. In `player`, `squad`, `entity`, `world` and `core` the dict is built from `locals()` by prefix, so the Python name is the global name; `groups`, `misc` and `blueprint` list their names explicitly. Convert arguments with the `Context` converters so bad input raises the standard message; read and write the World; return handles through `ctx.*_handle`. A returned table carries only fields some source shows.
-4. A fake for a `LocalCommand_*`/`Command_*` name replaces the capture recorder for it, so append a `CommandCall` yourself if tests should still see the call (`Core_SetPlayerDefeated` does this).
+4. A fake for a `LocalCommand_*`/`Command_*` name replaces the capture recorder for it, so record the call yourself through `ctx.capture.record(name, args, game_time)` if tests or the Simulator should still see it (`Core_SetPlayerDefeated` and `Entity_CancelProductionQueueItem` do this); `record` is what hands the call to the Simulator.
 5. Test it in `tests/test_fakes_<family>.py` with the `ctx`/`lua` fixtures from `tests/conftest.py`, and add a row to [assumed-behaviors.md](assumed-behaviors.md) for every behavior you inferred, or to the observed table above with its source.
 
 A new family is a module with `fakes(ctx)` added to `FAMILIES` in `fakes/__init__.py`.

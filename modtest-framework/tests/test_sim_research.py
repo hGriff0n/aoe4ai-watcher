@@ -51,6 +51,15 @@ def test_hitpoints_effects_apply_to_live_squads_and_to_new_ones(world: World) ->
     assert world.entities[new.entities[0]].max_health == 100
 
 
+def test_effects_can_select_by_class(world: World) -> None:
+    world.blueprints.override('upgrade', "upgrade_tougher", produced_by=["town-center"], age=1, costs={'time': 0.125},
+                              effects=[{'property': "hitpoints", 'select': {'class': [["worker"]]}, 'effect': "multiply", 'value': 2}])
+    sim = Simulator(world, ["research"])
+    sim.command(1, "research", building=100, upgrade="upgrade_tougher")
+    sim.step()
+    assert world.entities[world.squads[5].entities[0]].max_health == 100  # the villager's classes hold "worker"
+
+
 def test_declared_upgrades_apply_their_effects_too(world: World) -> None:
     world.blueprints.override('squad', VILLAGER, costs={'time': 0.125})
     world.players[1].upgrades = [TEXTILES]

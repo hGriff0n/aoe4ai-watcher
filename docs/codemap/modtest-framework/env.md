@@ -76,10 +76,27 @@ This is what makes a mod's dev-time `DynImport` wrapper ([scar.md](../../stylegu
 | `constants` | `name → value` of every number, string and boolean global; dumped nils are dropped |
 | `tables` | `name → shape`, where a shape is `key → shape` and a leaf is a real value or a tag: `{"$fn": 1}` function, `{"$ud": tostring}` userdata, `{"$pbg": [pbgid, pbg_type]}` blueprint, `{"$loc": text}` loc string, `{}` an unexpanded cycle |
 | `blueprints` | `[pbg_type name, name, pbgid, path]` per blueprint, from the dump's `blueprints/` files; records without a `pbgid` are dropped. Feeds the World's blueprint catalogue |
+| `attributes` | `{kind: {name: record}}`: the base data the Simulator's mechanics read, per blueprint that has a record, from the aoe4 MCP's index DB (`base_data_entries`). Feeds `Blueprint.attributes` ([world.md](world.md#blueprint-catalogue)) |
 
-Regenerate it after a new dump (a game patch, or a dump taken differently):
+An attributes record keeps the fields in `dump.ATTRIBUTE_FIELDS`, renamed to snake_case; values keep aoe4world's ids (`produced_by: ["town-center"]`, `select: {id: ["villager"]}`), which is why `base_id` is stored. `dump.ATTRIBUTE_CATEGORIES` says which DB category joins which blueprint kind, on the blueprint name: `units` to `squad`, `buildings` to `entity`, `technologies` and `upgrades` to `upgrade`; a name with no blueprint in the dump is dropped.
+
+| Field | Meaning |
+|---|---|
+| `base_id` | aoe4world's id of the blueprint; what `produced_by` lists and what effect selectors name |
+| `age` | The age the item needs |
+| `civs` | aoe4world civ codes across every civ variant; these don't match `Player.race`, so the mechanics don't check them |
+| `classes` | aoe4world classes (`["worker"]`, `["light", "melee", "infantry"]`); what an effect's `select.class` matches |
+| `produced_by` | `base_id`s of the buildings that produce it, across every civ variant |
+| `costs` | Resource keys, `popcap` and `time` (game seconds). `total` is dropped |
+| `hitpoints` | Health of one member or of the building |
+| `effects` | Upgrades only: `{property, select, effect, value}` records, cut to the properties in `dump.EFFECT_PROPERTIES`, so an upgrade with only other effects has an empty list |
+
+The DB holds one row per civ variant of a blueprint. They are merged: `civs` and `produced_by` are the union, every other field is the lowest-age row's.
+
+Regenerate it after a new dump (a game patch, or a dump taken differently) or after adding a field to `ATTRIBUTE_FIELDS`:
 
 1. Extract `docs/research/globals.zip` into `docs/research/globals/` (gitignored) with the entries' absolute prefix `Users/ghoop/Desktop/modwork/aoe4-ai/docs/research/globals/` stripped, so `functions.json`, `tables/` and `blueprints/` sit directly in it. The dump's file formats are in the [aoe4dump codemap](../gamemod/aoe4dump/dump.md).
-2. `cd modtest-framework && uv run python -m modtest.dump` (an optional argument names another dump directory) and commit the new data file.
+2. Have the aoe4 MCP's index DB at `~/.aoe4-mcp/index.sanitized.sqlite3`: `scripts/fetch-aoe4-db.sh` downloads it there (a session-start hook in the cloud; it prints why when it can't).
+3. `cd modtest-framework && uv run python -m modtest.dump [dump] [--db path]` (the arguments name another dump directory or DB) and commit the new data file.
 
-`dump.build_environment_data(dump_dir)` is the function behind step 2, for pointing an `Env(data=...)` at a dump without writing the file.
+`dump.build_environment_data(dump_dir, db_path=None)` is the function behind step 3, for pointing an `Env(data=...)` at a dump without writing the file; without `db_path` the `attributes` key is empty. Tests read only the committed file, so neither the dump nor the DB is needed to run them.
