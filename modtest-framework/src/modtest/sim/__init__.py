@@ -8,6 +8,7 @@ import modtest.sim.construction as _  # noqa: F401
 import modtest.sim.gathering as _  # noqa: F401
 import modtest.sim.production as _  # noqa: F401
 import modtest.sim.research as _  # noqa: F401
+import modtest.sim.age_up as _  # noqa: F401
 import modtest.sim.ops as _  # noqa: F401  binds the state primitives as Simulator methods
 
 __all__ = ["MECHANICS", "Command", "Event", "Mechanic", "MissingAttribute", "Ref", "Refused", "SimError", "Simulator", "attribute", "entity", "register", "squad"]

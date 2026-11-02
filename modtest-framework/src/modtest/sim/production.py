@@ -3,15 +3,16 @@
 `train(building, squad)` checks `produced_by` and age, pays the cost and queues the squad;
 `cancel(building, index)` refunds it. The front squad counts down its `costs.time`, waiting
 while the player lacks population for it, and spawns at the building when done, with
-`GE_BuildItemComplete`.
+`GE_BuildItemComplete`. `rally(building, target)` sets `Entity.rally`; a squad spawned by a
+building with one walks there (`Squad.destination`, which the movement mechanic serves).
 """
 
 from __future__ import annotations
 
 from typing import Iterable, Tuple
 
-from modtest.sim import accounting, data, effects, ops, queue
-from modtest.sim.simulator import Command, Mechanic, Simulator, register
+from modtest.sim import accounting, data, effects, movement, ops, queue
+from modtest.sim.simulator import Command, Mechanic, Refused, Simulator, register
 
 NAME = "production"
 KIND = 'squad'
@@ -24,6 +25,16 @@ def train(sim: Simulator, command: Command) -> None:
     if not isinstance(squad, str):
         raise data.MissingAttribute(f"train needs squad=<blueprint name>, got {squad!r}")
     queue.enqueue(sim, player, building, KIND, squad)
+
+
+def rally(sim: Simulator, command: Command) -> None:
+    """Sets the rally point of one of the player's buildings, complete or not."""
+    building = sim.world.entities.get(command.args.get('building'))
+    if building is None or building.squad is not None:
+        raise Refused(f"no building {command.args.get('building')}")
+    if building.owner != command.player:
+        raise Refused(f"entity {building.id} belongs to player {building.owner}, not {command.player}")
+    building.rally = movement.position(command.args.get('target'), "rally")
 
 
 def tick(sim: Simulator) -> None:
@@ -46,6 +57,8 @@ def tick(sim: Simulator) -> None:
 def spawn(sim: Simulator, building, bp: str, popcap: float) -> None:
     # One member per squad (assumed): the base data has no loadout size.
     squad = ops.spawn_squad(sim, building.owner, bp, building.pos, count=1, popcap=popcap)
+    # Observed (game_0013): new squads walk to the building's rally point.
+    squad.destination = building.rally
     sim.emit("GE_BuildItemComplete", executer=('entity', building.id), spawnedSquad=('squad', squad.id),
              pbg=('blueprint', KIND, bp))
 
@@ -60,5 +73,16 @@ def mod_build_squad(sim: Simulator, player: int, args: tuple) -> Iterable[Tuple[
     return [("train", {'building': building, 'squad': squad})]
 
 
-register(Mechanic(NAME, tick, commands={'train': train, 'cancel': queue.cancel},
-                  mod_commands={'LocalCommand_EntityBuildSquad': mod_build_squad}))
+def mod_entity_pos(sim: Simulator, player: int, args: tuple) -> Iterable[Tuple[str, dict]]:
+    """`LocalCommand_EntityPos(player, egroup, entityCommand, target)`: `CMD_RallyPoint` sets
+    the rally point of each of the player's buildings in the group; other commands make no
+    entry."""
+    if len(args) < 4 or args[2] != "CMD_RallyPoint" or not isinstance(args[3], tuple):
+        return []
+    return [("rally", {'building': e, 'target': args[3]}) for e in queue.group_entities(sim, args[1])
+            if e in sim.world.entities and sim.world.entities[e].owner == player]
+
+
+register(Mechanic(NAME, tick, commands={'train': train, 'cancel': queue.cancel, 'rally': rally},
+                  mod_commands={'LocalCommand_EntityBuildSquad': mod_build_squad,
+                                'LocalCommand_EntityPos': mod_entity_pos}))

@@ -126,3 +126,33 @@ def test_production_alone_charges_nothing(world: World) -> None:
     sim.step()
     assert command.refused is None
     assert world.players[1].resources == {}
+
+
+def test_a_spawned_squad_walks_to_the_rally_point_when_the_building_has_one(world: World) -> None:
+    world.blueprints.override('squad', VILLAGER, costs={'time': 0.125}, movement={'speed': 8})
+    sim = Simulator(world, ["production", "movement"])
+    command = sim.command(1, "rally", building=100, target=(10, 0, 20))
+    sim.command(1, "train", building=100, squad=VILLAGER)
+    sim.command(1, "train", building=100, squad=VILLAGER)
+    sim.step(2)
+    assert command.refused is None and world.entities[100].rally == (10, 0, 20)
+    first, second = [world.squads[s] for s in world.player_squads(1)]
+    assert first.pos == (10, 0, 11) and first.destination == (10, 0, 20)  # spawned on tick 1, walked on tick 2
+    assert second.pos == (10, 0, 10) and second.destination == (10, 0, 20)
+    sim.step(10)
+    assert first.pos == (10, 0, 20) and first.destination is None
+    foreign = sim.command(1, "rally", building=999, target=(0, 0, 0))
+    sim.step()
+    assert "no building 999" in foreign.refused
+
+
+def test_a_mod_rally_order_sets_the_rally_point_of_own_buildings(world: World) -> None:
+    world.add_player(id=2)
+    world.add_entity(id=300, owner=2, bp=TC, pos=(50, 0, 50), health=2500)
+    group = world.add_group('egroup', "g", [100, 300])
+    sim = Simulator(world, ["production"])
+    [entry] = sim.mod_command("LocalCommand_EntityPos", (('player', 1), ('egroup', group.id), "CMD_RallyPoint", (1, 0, 2)))
+    assert entry.args == {'building': 100, 'target': (1, 0, 2)}
+    assert sim.mod_command("LocalCommand_EntityPos", (('player', 1), ('egroup', group.id), "CMD_Move", (1, 0, 2))) == []
+    sim.step()
+    assert world.entities[100].rally == (1, 0, 2) and world.entities[300].rally is None
