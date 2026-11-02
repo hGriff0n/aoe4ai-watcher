@@ -86,7 +86,7 @@ def gather(sim: Simulator, command: Command) -> None:
     squad.gathering = node.id
     squad.dropoff = None
     squad.building = None  # the last order wins
-    squad.destination = node.pos
+    movement.send(squad, node.pos, f"gather order on node {node.id}")
 
 
 ###
@@ -116,7 +116,7 @@ def work(sim: Simulator, squad: Squad) -> None:
         return
     if not arrived(sim, squad, node):
         if squad.destination is None:
-            squad.destination = node.pos
+            movement.send(squad, node.pos, f"gather order on node {node.id}")
         return
     resource = resource_of(node)
     capacity = gather_attribute(sim, squad, 'capacity', CAPACITY)
@@ -140,7 +140,7 @@ def go_home(sim: Simulator, squad: Squad) -> None:
     if dropoff is None:
         return
     squad.dropoff = dropoff.id
-    squad.destination = dropoff.pos
+    movement.send(squad, dropoff.pos, f"trip to drop-off {dropoff.id} with its load")
 
 
 def return_load(sim: Simulator, squad: Squad) -> None:
@@ -151,14 +151,14 @@ def return_load(sim: Simulator, squad: Squad) -> None:
         return
     if not arrived(sim, squad, dropoff):
         if squad.destination is None:
-            squad.destination = dropoff.pos
+            movement.send(squad, dropoff.pos, f"trip to drop-off {dropoff.id} with its load")
         return
     accounting.change(sim, sim.world.players[squad.owner], dict(squad.carried))
     squad.carried = {}
     squad.dropoff = None
     node = sim.world.entities.get(squad.gathering)
     if node is not None and resource_of(node) is not None:
-        squad.destination = node.pos
+        movement.send(squad, node.pos, f"trip back to node {node.id}")
     else:
         squad.gathering = None
 

@@ -12,7 +12,7 @@ from __future__ import annotations
 from typing import Iterable, Tuple
 
 from modtest.sim import accounting, data, effects, movement, ops, queue
-from modtest.sim.simulator import Command, Mechanic, Refused, Simulator, register
+from modtest.sim.simulator import Command, Mechanic, Refused, SimError, Simulator, register
 
 NAME = "production"
 KIND = 'squad'
@@ -57,8 +57,14 @@ def tick(sim: Simulator) -> None:
 def spawn(sim: Simulator, building, bp: str, popcap: float) -> None:
     # One member per squad (assumed): the base data has no loadout size.
     squad = ops.spawn_squad(sim, building.owner, bp, building.pos, count=1, popcap=popcap)
-    # Observed (game_0013): new squads walk to the building's rally point.
-    squad.destination = building.rally
+    if building.rally is not None:
+        # A rally point means the squad walks there; with nothing to walk it, the test is
+        # missing a mechanic rather than the game ignoring the rally.
+        if not sim.enabled(movement.NAME):
+            raise SimError(f"building {building.id} has a rally point, but the movement mechanic is off, "
+                           f"so squad {squad.id} ({bp}) can't walk to it; enable 'movement'")
+        # Observed (game_0013): new squads walk to the building's rally point.
+        movement.send(squad, building.rally, f"rally point of building {building.id}")
     sim.emit("GE_BuildItemComplete", executer=('entity', building.id), spawnedSquad=('squad', squad.id),
              pbg=('blueprint', KIND, bp))
 

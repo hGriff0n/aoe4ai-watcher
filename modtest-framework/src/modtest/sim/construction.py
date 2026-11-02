@@ -97,7 +97,7 @@ def assign(squad: Squad, site: Entity) -> None:
     squad.building = site.id
     squad.gathering = None
     squad.dropoff = None
-    squad.destination = site.pos
+    movement.send(squad, site.pos, f"build order for site {site.id}")
 
 
 def on_site(sim: Simulator, site: Entity) -> List[Squad]:
