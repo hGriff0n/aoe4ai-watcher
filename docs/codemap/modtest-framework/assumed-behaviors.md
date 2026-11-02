@@ -22,13 +22,13 @@ Every row is something a fake or a Simulator mechanic does that was taken from t
 | `Player_GetCurrentAge` | Reads `Player.age` instead of checking age upgrades | official (reduces to `Player_HasUpgrade` on the age upgrades) | The value before any age-up, and which upgrades count |
 | `Player_GetDisplayName` | Returns a loc string whose `LocString` is `Player.name` | recorder reads `.LocString`; `metatables.json` | The field for AI players and localized names |
 | `Player_GetResource`, `Entity_GetResource` | A resource never set reads 0; a non-`RT_*` value raises | inferred | `Entity_GetResource` on a non-resource entity |
-| `Player_SetResource` | Sets the stockpile with no clamping and fires no event | `.api` | Whether `GE_PlayerAddResource` fires |
+| `Player_SetResource` | Sets the stockpile through accounting with no clamping and fires no event | `.api` | Whether `GE_PlayerAddResource` fires |
 | `Squad_GetHealth` | The sum of member health | `.api` | Compare with the sum of `Entity_GetHealth` over members |
 | `Squad_SetHealth`, `Entity_SetHealth` | The second argument is a fraction of max health | `.api` | Whether 1 means full or 100 % |
 | `Squad_IsAlive`, `Entity_IsAlive` | Health > 0 | inferred | A despawned or dead-but-present object |
 | `Squad_GetPosition`, `Squad_SetPosition` | The squad's own position, not a member average; `SetPosition` moves members along and ignores `toward` | inferred | Position of a spread squad |
 | `Squad_Count`, `Squad_GetFirstEntity` | Count members; `GetFirstEntity` raises on an empty squad | `.api` | Return value for an empty squad |
-| `Squad_CreateAndSpawnToward(sbp, player, loadout, pos, toward)` | Creates `loadout` (at least 1) spawned member entities at `pos`, ignores `toward`, returns the squad handle, fires no event | `.api` | Loadout 0; the return value; whether the spawn is immediate |
+| `Squad_CreateAndSpawnToward(sbp, player, loadout, pos, toward)` | Creates `loadout` (at least 1) spawned member entities at `pos`, ignores `toward`, returns the squad handle, fires no event. Members get the data's `hitpoints` after upgrades, else 100. With `accounting` on, the squad takes the data's `costs.popcap` (0 without a record) from the player's population even past the cap | `.api`; inferred for population | Loadout 0; the return value; whether the spawn is immediate; whether a scripted spawn counts toward and respects the population cap |
 | `Squad_Destroy`, `Entity_Destroy` | Immediate removal: members go with the squad, groups drop the ID, no `GE_SquadKilled`/`GE_EntityKilled` fires | `.api` | Whether groups still list it that tick; which events fire |
 | `Entity_Create(ebp, player, pos, snap)` | Makes an unspawned entity; `snap` is ignored; `Entity_Spawn`/`Entity_DeSpawn` flip the flag | `.api` | Whether creation also spawns |
 | `Entity_GetSquad` | nil for an entity in no squad | inferred | nil or error |

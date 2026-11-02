@@ -2,7 +2,7 @@
 
 `modtest/world.py` is the World: the plain-data game state a mod test sets up and changes between ticks. Tests build it with `add_*`, change records directly (`world.squads[7].pos = (61, 0, 61)`), fakes change it for the immediate effects of a call, and the Simulator's mechanics ([sim.md](sim.md)) change it between ticks through the fields they keep on its records. Changes made between `runner.step()` calls are what the mod sees on its next rule firing; no fake caches World state.
 
-`world.TICK` (0.125 s) is the game seconds one tick advances; it lives here, not in the driver, so the Simulator can advance time without importing it.
+`world.game_time` starts at 0 and only `Simulator.step` advances it, by `world.TICK` (0.125 s) per tick ([sim.md](sim.md#a-tick)). `TICK` lives here, not in the driver, because the Simulator never imports the Lua host.
 
 ```python
 world = World(width=300, length=400)                       # World_GetWidth/GetLength

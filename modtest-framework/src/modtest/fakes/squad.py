@@ -59,7 +59,7 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
         player = ctx.player("Squad_CreateAndSpawnToward", p, 2)
         count = max(1, ctx.integer("Squad_CreateAndSpawnToward", loadout, 3))
         position = ctx.position("Squad_CreateAndSpawnToward", pos, 4)
-        # health stays the runner's 100 default unless the test gives the blueprint data
+        # members get the blueprint's data hitpoints, or 100 when it has no record (sim.ops)
         squad = ops.spawn_squad(ctx.sim, player.id, bp.name, position, count=count)
         return ctx.h.squad(squad.id)
 

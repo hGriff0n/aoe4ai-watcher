@@ -166,6 +166,11 @@ def test_a_test_fired_event_goes_through_the_simulator(runner: Runner, world: Wo
     runner.fire_event("GE_BuildItemComplete", {'spawnedSquad': ('squad', 7)})
     assert runner.events[-1].name == "GE_BuildItemComplete" and runner.events[-1].tick == 1
     assert log(runner)[-1] == "built 7 at 0.125"
+    value = runner.env.globals.GE_BuildItemComplete
+    runner.fire_event(value, {'spawnedSquad': ('squad', 7)})
+    assert runner.events[-1].name == "GE_BuildItemComplete"
+    with pytest.raises(ValueError, match="not a GE_"):
+        runner.fire_event(-1)
 
 
 def test_a_scripted_spawn_takes_population_like_a_trained_one(tmp_path: Path, world: World) -> None:

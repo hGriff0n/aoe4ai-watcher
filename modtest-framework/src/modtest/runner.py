@@ -92,8 +92,11 @@ class Runner:
     def fire_event(self, event: Any, payload: Any = None) -> None:
         """Injects a GE_* event (name or value) through the Simulator; the mod's listeners
         get it at once, with `payload` as the context."""
-        name = self.driver.event_names.get(event, event) if isinstance(event, int) else event
-        self.simulator.fire(name, payload)
+        if isinstance(event, int):
+            if event not in self.driver.event_names:
+                raise ValueError(f"fire_event: {event} is not a GE_* event value")
+            event = self.driver.event_names[event]
+        self.simulator.fire(event, payload)
 
     def _deliver(self, event: Event) -> None:
         self.driver.fire_event(event.name, self._lua_payload(event.payload))

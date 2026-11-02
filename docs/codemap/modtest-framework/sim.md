@@ -1,6 +1,6 @@
 # Simulator
 
-`modtest/sim/` is the Simulator: an engine over the World that advances game state tick by tick, the part the fakes leave out. It reads and changes the World and the blueprint attributes and never imports `env`, `fakes` or lupa, so it runs without a mod or a Lua runtime (the Arena will run it that way); keep that boundary when extending it.
+`modtest/sim/` is the Simulator: the engine every run is built on. It owns `world.game_time` and the tick loop, applies Input stream entries, runs the enabled mechanics and delivers events. Clients build on it, never the other way round: the `Runner`'s Lua host ([driver.md](driver.md#runner)) subscribes to its events and hooks the mod's rules onto its ticks, and the Arena will be another client. The package reads and changes the World and the blueprint attributes and never imports `env`, `fakes` or lupa, so it runs without a mod or a Lua runtime; keep that boundary when extending it. A client adds no game behavior of its own: `test_a_runner_and_a_bare_simulator_give_the_same_game` (`tests/test_sim_runner.py`) requires a `Runner` with a mod loaded and a bare Simulator given the same commands to end with the same World, events and Input stream.
 
 ```python
 from modtest.sim import Simulator
@@ -20,6 +20,7 @@ assert cmd.refused is None and events[-1].name == "GE_BuildItemComplete"
 | `production.py` | Training squads |
 | `research.py` | Researching upgrades and their events |
 | `effects.py` | What a player's owned upgrades do to hit points, costs and production time |
+| `ops.py` | World changes that both a mechanic and a SCAR fake make, so they make them the same way: `spawn_squad`, `set_resource` (below) |
 
 ## Simulator
 
@@ -29,19 +30,24 @@ assert cmd.refused is None and events[-1].name == "GE_BuildItemComplete"
 | `enable(name)`, `enabled(name)` | Turn a mechanic on after construction; ask whether one is on |
 | `command(player, name, **args)` | Issues one command from a test and returns its `Command`; it is applied at the start of the next tick |
 | `mod_command(scar_name, args)` | Turns one captured command call (the capture's plain arguments) into entries, through the enabled mechanics' `mod_commands`; the Runner wires `Capture.on_command` to it. A function no enabled mechanic translates makes no entry |
-| `step(ticks=1)` | Advances `world.game_time` by `ticks` × `TICK` and runs each tick; returns the events of those ticks. For a Simulator inside a `Runner`, call `runner.step()` instead: the driver owns game time |
-| `run_tick()` | One tick without touching game time (what the Runner calls); returns its events |
+| `step(ticks=1)` | Runs `ticks` ticks (below); returns the events emitted during them. The only thing that advances `world.game_time`; `runner.step()` is this same call |
+| `subscribe(subscriber)`, `subscribers` | `subscriber(event)` is called with every event, emitted or fired, in subscription order. The Runner subscribes the mod's listeners |
+| `after_tick` | Callables run with no arguments at the end of every tick, in list order. The Runner appends `Driver.run_rules` |
+| `fire(name, payload=None)` | Records an injected event (stamped with the current `tick`) and delivers it to the subscribers at once, without advancing time; `payload` reaches them as given. `runner.fire_event` goes through it |
 | `tick` | Ticks run so far; the first tick is 1, as in the recorder's tick files |
 | `pending`, `applied` | Entries issued but not yet applied, and the Input stream so far: every entry applied, refused ones included, in application order |
-| `events`, `events_at(tick)` | Every `Event` emitted so far; `emit(name, **payload)` is what mechanics call |
+| `events`, `events_at(tick)` | Every `Event` emitted or fired so far; `emit(name, **payload)` is what mechanics call, and its event reaches subscribers once every mechanic of the tick has run |
 | `mechanics` | The enabled `Mechanic` records in tick order |
 
 ### A tick
 
-1. Every pending entry stamped with this tick or earlier is applied, in issue order. The first enabled mechanic (in tick order) whose `commands` has the entry's name handles it; none raises `SimError`, since that is a test's mistake, not something the game would do.
-2. Each enabled mechanic's `tick` runs, in **registration order** (`MECHANICS`: accounting, production, research), whatever order they were enabled in. Accounting goes first so the population a destroy freed is seen by the population check of the same tick.
+1. `world.game_time` advances by `TICK` and `tick` by 1.
+2. Every pending entry stamped with this tick or earlier is applied, in issue order. The first enabled mechanic (in tick order) whose `commands` has the entry's name handles it; none raises `SimError`, since that is a test's mistake, not something the game would do.
+3. Each enabled mechanic's `tick` runs, in **registration order** (`MECHANICS`: accounting, production, research), whatever order they were enabled in. Accounting goes first so the population a destroy freed is seen by the population check of the same tick.
+4. Every event emitted on this tick goes to every subscriber, so a subscriber sees the tick's whole state.
+5. Every `after_tick` hook runs. In a `Runner` that is where the mod's due rules fire, so a rule on tick N sees the squads and events of tick N, as the recorder's tick files show an event in the tick of the spawn.
 
-A command issued between steps lands at the start of the next tick, before any mechanic ticks, and a mod's command call made during a tick's rules lands at the start of the following tick. Durations are `costs.time` in game seconds, counted down `TICK` (0.125 s) per tick, so an item of `t` seconds issued after tick `N` completes on tick `N + 8t`.
+With no mechanic enabled, a tick only advances time (and runs the subscribers and hooks). A command issued between steps lands at the start of the next tick, before any mechanic ticks, and a mod's command call made during a tick's rules (step 5) lands at the start of the following tick. Durations are `costs.time` in game seconds, counted down `TICK` (0.125 s) per tick, so an item of `t` seconds issued after tick `N` completes on tick `N + 8t`.
 
 ### Input stream entries
 
@@ -57,7 +63,7 @@ A command issued between steps lands at the start of the next tick, before any m
 
 ### Events
 
-`Event(tick, name, payload)`. Payload values are plain, the capture's convention reversed: `('squad', id)`, `('entity', id)`, `('player', id)` or `('blueprint', kind, name)`. The Runner turns them into handles before `fire_event`. Which events fire, with which fields, is under each mechanic.
+`Event(tick, name, payload)`. Payload values are plain, the capture's convention reversed: `('squad', id)`, `('entity', id)`, `('player', id)` or `('blueprint', kind, name)`. The Runner's subscriber turns them into handles before the mod's listeners get them. Which events fire, with which fields, is under each mechanic.
 
 ### Exceptions
 
@@ -69,7 +75,7 @@ A command issued between steps lands at the start of the next tick, before any m
 
 ## Mechanics
 
-A `Mechanic(name, tick, commands={name: handler}, mod_commands={scar_name: translate})`: `tick(sim)` runs once per tick; `handler(sim, command)` applies an entry; `translate(sim, player, args)` turns one captured SCAR call into `(name, args)` pairs. A test enables mechanics by name; with none, the Simulator changes nothing and a command raises `SimError`.
+A `Mechanic(name, tick, commands={name: handler}, mod_commands={scar_name: translate})`: `tick(sim)` runs once per tick; `handler(sim, command)` applies an entry; `translate(sim, player, args)` turns one captured SCAR call into `(name, args)` pairs. A test enables mechanics by name; with none, a tick only advances time and a command raises `SimError`.
 
 ### `accounting`
 
@@ -126,9 +132,18 @@ An owned upgrade's `effects` records (`{property, select, effect, value}`) apply
 
 Only the properties in `dump.EFFECT_PROPERTIES` reach the data file; an owned upgrade whose effects are all other properties (veterancy upgrades, which have none) is owned with no effect.
 
+## Shared world changes
+
+`ops.py` holds the changes a mechanic and a fake both make; a fake reaches it through `ctx.sim` ([fakes.md](fakes.md#context)).
+
+| Function | Rule |
+|---|---|
+| `spawn_squad(sim, owner, bp, pos, count=1, health=None, popcap=None)` | Adds a spawned squad of `count` members. `health` defaults to the data's `hitpoints` after the owner's upgrades, else 100 when the blueprint has no `hitpoints` record; `popcap` to the data's `costs.popcap`, else 0. With `accounting` on, `popcap` is taken from the owner's population through `take_population`, without checking the cap. Production and `Squad_CreateAndSpawnToward` both spawn through it |
+| `set_resource(sim, player_id, resource, amount)` | Sets one stockpile through `accounting.change`, as a change by the difference. `Player_SetResource` uses it |
+
 ## Adding a mechanic
 
-1. A module `sim/<name>.py` that ends with `register(Mechanic(NAME, tick, commands=..., mod_commands=...))`. Resource and population changes go through `accounting`; queue work through `queue`; attributes through `data.attribute`, so a missing record raises `MissingAttribute`; events through `sim.emit` with tagged-tuple payloads. Refuse what the game would ignore with `Refused`.
+1. A module `sim/<name>.py` that ends with `register(Mechanic(NAME, tick, commands=..., mod_commands=...))`. Resource and population changes go through `accounting`; a spawn or any other change a fake also makes goes through `ops`; queue work through `queue`; attributes through `data.attribute`, so a missing record raises `MissingAttribute`; events through `sim.emit` with tagged-tuple payloads. Refuse what the game would ignore with `Refused`.
 2. Import it in `sim/__init__.py` at its place in the tick order: the import order is the registration order is the tick order.
 3. A field it reads that the data file lacks goes into `dump.ATTRIBUTE_FIELDS` (and an effect property into `EFFECT_PROPERTIES`), then regenerate the data file ([env.md](env.md#the-data-file)).
 4. Tests in `tests/test_sim_<name>.py`, and a section in [assumed-behaviors.md](assumed-behaviors.md#simulator-mechanics) naming the fields it reads and every rule it assumes.
