@@ -24,6 +24,23 @@ from typing import Any, Callable, Dict, Iterable, List, Optional
 from modtest.world import TICK, World
 
 
+@dataclass(frozen=True)
+class Ref:
+    """An ID typed as a squad or an entity, for a primitive given an ID that both a squad and
+    an entity use (tests pick IDs freely). Build with `squad(id)` or `entity(id)`."""
+
+    kind: str  # 'squad' or 'entity'
+    id: int
+
+
+def squad(id: int) -> Ref:
+    return Ref('squad', id)
+
+
+def entity(id: int) -> Ref:
+    return Ref('entity', id)
+
+
 @dataclass
 class Command:
     """One Input stream entry. `tick` is the tick it's applied on: the one after it was
@@ -98,6 +115,21 @@ class Simulator:
         self.after_tick: List[Callable[[], None]] = []  # run at the end of every tick, in order
         for name in mechanics:
             self.enable(name)
+
+    def resolve(self, id: "int | Ref", fn: str) -> Ref:
+        """The squad or entity an ID names. A bare ID must name exactly one live record;
+        wrap it in `squad()`/`entity()` when it names both."""
+        if isinstance(id, Ref):
+            records = self.world.squads if id.kind == 'squad' else self.world.entities
+            if id.id not in records:
+                raise SimError(f"{fn}: no {id.kind} {id.id} (destroyed or never added)")
+            return id
+        kinds = [k for k, records in (('squad', self.world.squads), ('entity', self.world.entities)) if id in records]
+        if not kinds:
+            raise SimError(f"{fn}: no squad or entity {id} (destroyed or never added)")
+        if len(kinds) > 1:
+            raise SimError(f"{fn}: {id} is both a squad and an entity; pass squad({id}) or entity({id})")
+        return Ref(kinds[0], id)
 
     def subscribe(self, subscriber: Subscriber) -> None:
         self.subscribers.append(subscriber)

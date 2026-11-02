@@ -42,7 +42,7 @@ Every `add_*` takes `id=None` plus the dataclass fields as keywords. IDs left ou
 | `bp` | str | Blueprint name, resolved through the catalogue (below) by `Entity_GetBlueprint` on each call. `add_entity` leaves it `""`, so always pass one |
 | `pos` | (x, y, z) | `Entity_GetPosition` |
 | `health`, `max_health` | float | `Entity_GetHealth`/`GetHealthMax`. `add_entity(health=h)` sets both; `Entity_SetHealth(e, fraction)` scales `max_health` |
-| `spawned` | bool | `Entity_IsSpawned`; the `*Spawned*` group functions count only spawned members. `Entity_Create` makes one with `False` (`ops.create_entity`), `Entity_Spawn`/`DeSpawn` flip it (`ops.set_spawned`) |
+| `spawned` | bool | `Entity_IsSpawned`; the `*Spawned*` group functions count only spawned members. `Entity_Create` makes one with `False` (`sim.create_entity`), `Entity_Spawn`/`DeSpawn` flip it (`ops.set_spawned`) |
 | `squad` | int or None | The squad this entity is a member of; `None` for buildings and world objects. `Player_GetEntities` lists only entities with `None` |
 | `resources` | dict | What a resource node holds, by resource key, for `Entity_GetResource` |
 | `complete` | bool | Whether a building is finished. Defaults `True`, so every declared building produces; a `False` building refuses `train`/`research` and its queue doesn't advance |

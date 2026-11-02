@@ -50,10 +50,10 @@ class Runner:
         self.world = world if world is not None else World()
         if simulator is not None and simulator.world is not self.world:
             raise ValueError("the Simulator must run over the Runner's World")
-        self.simulator = simulator if simulator is not None else Simulator(self.world)
+        self.sim = simulator if simulator is not None else Simulator(self.world)
         self.env = Env(self.mod_root, prefixes)
         self.capture = Capture()
-        self.ctx = Context(self.env, self.world, self.capture, self.simulator)
+        self.ctx = Context(self.env, self.world, self.capture, self.sim)
         if seed is not None:
             self.ctx.reseed(seed)
         sys.stdout.write(f"[modtest] module order seed={self.ctx.seed}\n")
@@ -63,9 +63,9 @@ class Runner:
             self.env.install(name, fn)
             self.ctx.installed.add(name)
         install_capture(self.ctx)
-        self.capture.on_command = lambda call: self.simulator.mod_command(call.name, call.args)
-        self.simulator.subscribe(self._deliver)
-        self.simulator.after_tick.append(self.driver.run_rules)
+        self.capture.on_command = lambda call: self.sim.mod_command(call.name, call.args)
+        self.sim.subscribe(self._deliver)
+        self.sim.after_tick.append(self.driver.run_rules)
         self.loaded = False
 
     def load(self) -> None:
@@ -87,7 +87,7 @@ class Runner:
     def step(self, ticks: int = 1) -> None:
         """Runs `ticks` Simulator ticks of 0.125 s; on each, the mod gets that tick's events,
         then its due rules fire."""
-        self.simulator.step(ticks)
+        self.sim.step(ticks)
 
     def fire_event(self, event: Any, payload: Any = None) -> None:
         """Injects a GE_* event (name or value) through the Simulator; the mod's listeners
@@ -96,7 +96,7 @@ class Runner:
             if event not in self.driver.event_names:
                 raise ValueError(f"fire_event: {event} is not a GE_* event value")
             event = self.driver.event_names[event]
-        self.simulator.fire(event, payload)
+        self.sim.fire(event, payload)
 
     def _deliver(self, event: Event) -> None:
         self.driver.fire_event(event.name, self._lua_payload(event.payload))
@@ -131,7 +131,7 @@ class Runner:
     @property
     def events(self) -> List[Event]:
         """Every event the Simulator emitted or the test fired so far."""
-        return self.simulator.events
+        return self.sim.events
 
     @property
     def modules(self) -> List[str]:

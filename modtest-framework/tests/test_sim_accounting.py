@@ -1,7 +1,7 @@
 """Accounting: the one place resources and population change."""
 
 from modtest import World
-from modtest.sim import Simulator, accounting, ops
+from modtest.sim import Simulator, accounting
 
 TC = "building_town_center_eng"
 VILLAGER = "unit_villager_1_abb"
@@ -37,10 +37,10 @@ def test_population_is_taken_on_spawn_and_freed_on_destroy() -> None:
     sim.command(1, "train", building=100, squad=VILLAGER)
     sim.step()
     assert player.population == 4
-    ops.destroy_squad(sim, declared.id)  # declared: its population was in the declared count
+    sim.destroy_squad(declared.id)  # declared: its population was in the declared count
     sim.step()
     assert player.population == 4
-    ops.destroy_squad(sim, world.player_squads(1)[0])
+    sim.destroy_squad(world.player_squads(1)[0])
     sim.step()
     assert player.population == 3
     sim.step()

@@ -19,7 +19,7 @@ runner.fire_event("GE_PlayerKilled", {'victim': 2})
 | `step(ticks=1)` | `simulator.step(ticks)`: on each tick the mod gets that tick's events, then its due rules fire (see Ticks and rules). Stepping the Simulator directly is the same clock |
 | `fire_event(event, payload=None)` | Injects one `GE_*` event through `Simulator.fire`, see Events |
 | `events` | `simulator.events`: every `Event` the Simulator emitted or the test fired so far ([sim.md](sim.md#events)) |
-| `simulator` | Always set: the one given, or the no-mechanics one. Issue test commands through it (`runner.simulator.command(...)`) |
+| `sim` | The Simulator, always set: the one given as `simulator=`, or the no-mechanics one. Issue test commands and call state primitives through it (`runner.sim.command(...)`, `runner.sim.set_pos(7, pos)`) |
 | `game_time` | `world.game_time`, the value `World_GetGameTime` returns |
 | `scratch` | `{path after "scratch:": last text written}` through `Misc_WriteFile` |
 | `prints` | Each `print` call as one tab-joined line |

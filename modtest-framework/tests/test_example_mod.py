@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from modtest import Runner, World
-from modtest.sim import Simulator, ops
+from modtest.sim import Simulator
 
 MOD_ROOT = Path(__file__).resolve().parents[2] / "gamemod" / "aoe4ai2" / "assets" / "scar"
 # dynimport.scar loadfiles from this Windows directory; the runner maps it to the mod root
@@ -80,10 +80,10 @@ def test_first_tick_holds_every_visible_item(runner: Runner) -> None:
 def test_hidden_squad_sends_vis_false_once(runner: Runner, world: World) -> None:
     runner.start()
     runner.step()
-    ops.set_visible(runner.simulator, player=1, squad=7, visible=False)
+    runner.sim.set_visible(7, player=1, visible=False)
     runner.step()
     assert tick(runner, 2)["squads"] == {"7": {"vis": False}}
-    ops.set_pos(runner.simulator, (61, 0, 61), squad=7)
+    runner.sim.set_pos(7, (61, 0, 61))
     runner.step()
     assert "squads" not in tick(runner, 3)
     assert tick(runner, 3) == {"gt": 0.375, "tick": 3}
@@ -92,7 +92,7 @@ def test_hidden_squad_sends_vis_false_once(runner: Runner, world: World) -> None
 def test_moved_squad_sends_only_changed_fields(runner: Runner, world: World) -> None:
     runner.start()
     runner.step()
-    ops.set_pos(runner.simulator, (62.3, 0, 60), squad=7)
+    runner.sim.set_pos(7, (62.3, 0, 60))
     runner.step()
     assert tick(runner, 2)["squads"] == {"7": {"x": 62.5}}
 
@@ -100,7 +100,7 @@ def test_moved_squad_sends_only_changed_fields(runner: Runner, world: World) -> 
 def test_destroyed_squad_in_sight_is_null(runner: Runner, world: World) -> None:
     runner.start()
     runner.step()
-    ops.destroy_squad(runner.simulator, 7)
+    runner.sim.destroy_squad(7)
     runner.step()
     assert tick(runner, 2)["squads"] == {"7": None}
 

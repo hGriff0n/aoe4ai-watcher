@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import Dict, Optional
 
 from modtest.sim import accounting, data, effects
-from modtest.sim.simulator import SimError, Simulator
+from modtest.sim.simulator import Ref, SimError, Simulator
 from modtest.world import Entity, Player, Squad, Vec3
 
 
@@ -43,34 +43,33 @@ def set_resource(sim: Simulator, player_id: int, resource: str, amount: float) -
     accounting.change(sim, player, {resource: amount - player.resources.get(resource, 0)})
 
 
-def set_pos(sim: Simulator, pos: Vec3, squad: Optional[int] = None, entity: Optional[int] = None) -> None:
+def set_pos(sim: Simulator, id: "int | Ref", pos: Vec3) -> None:
     """Places a squad, with its members, or one entity at `pos`. Only the position changes:
     any order the squad is carrying out stays as it was."""
-    if (squad is None) == (entity is None):
-        raise SimError("set_pos needs exactly one of squad= or entity=")
-    if squad is not None:
-        record = _squad(sim, squad, "set_pos")
+    ref = sim.resolve(id, "set_pos")
+    if ref.kind == 'squad':
+        record = sim.world.squads[ref.id]
         record.pos = pos
         for member in record.entities:
             sim.world.entities[member].pos = pos
         return
-    _entity(sim, entity, "set_pos").pos = pos
+    sim.world.entities[ref.id].pos = pos
 
 
-def set_health(sim: Simulator, fraction: float, squad: Optional[int] = None, entity: Optional[int] = None) -> None:
+def set_health(sim: Simulator, id: "int | Ref", fraction: float) -> None:
     """Sets one entity's health, or every member's, to `fraction` of its max health."""
-    if (squad is None) == (entity is None):
-        raise SimError("set_health needs exactly one of squad= or entity=")
-    members = _squad(sim, squad, "set_health").entities if squad is not None else [_entity(sim, entity, "set_health").id]
+    ref = sim.resolve(id, "set_health")
+    members = sim.world.squads[ref.id].entities if ref.kind == 'squad' else [ref.id]
     for member in members:
         record = sim.world.entities[member]
         record.health = record.max_health * float(fraction)
 
 
-def set_visible(sim: Simulator, player: int, visible: bool, squad: Optional[int] = None, entity: Optional[int] = None) -> None:
+def set_visible(sim: Simulator, id: "int | Ref", player: int, visible: bool) -> None:
     """Sets whether `player` sees a squad (and its members) or an entity. The World holds
     visibility as test-set data (no fog mechanic), so this only records it."""
-    sim.world.set_visible(player, visible, squad=squad, entity=entity)
+    ref = sim.resolve(id, "set_visible")
+    sim.world.set_visible(player, visible, **{ref.kind: ref.id})
 
 
 ###
@@ -166,3 +165,18 @@ def destroy_squad(sim: Simulator, squad: int) -> None:
 
 def destroy_entity(sim: Simulator, entity: int) -> None:
     sim.world.destroy_entity(entity)
+
+
+###
+# Simulator methods
+###
+
+# Every primitive is also a method of the Simulator (`sim.set_pos(7, pos)`,
+# `runner.sim.set_age(1, 2)`), so tests call them where they hold the engine.
+PRIMITIVES = [
+    spawn_squad, set_resource, set_resources, set_population, set_age, grant_upgrade, defeat_player,
+    set_pos, set_health, set_visible, create_entity, set_spawned, set_complete, set_entity_resource,
+    destroy_squad, destroy_entity,
+]
+for _primitive in PRIMITIVES:
+    setattr(Simulator, _primitive.__name__, _primitive)

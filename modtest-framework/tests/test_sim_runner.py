@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from modtest import Runner, World
-from modtest.sim import Simulator, ops
+from modtest.sim import Simulator
 
 TC = "building_town_center_eng"
 VILLAGER = "unit_villager_1_abb"
@@ -63,7 +63,7 @@ def test_a_mod_command_becomes_an_entry_and_its_event_reaches_the_mod_before_the
     assert runner.commands[-1].name == "LocalCommand_EntityBuildSquad"
     player, group, blueprint = runner.commands[-1].args
     assert (player, group[0], blueprint) == (('player', 1), 'egroup', ('blueprint', VILLAGER))
-    assert [(c.tick, c.name, c.args) for c in runner.simulator.pending] == [(2, "train", {'building': 100, 'squad': VILLAGER})]
+    assert [(c.tick, c.name, c.args) for c in runner.sim.pending] == [(2, "train", {'building': 100, 'squad': VILLAGER})]
     runner.step(4)
     squad = world.player_squads(1)[0]
     assert log(runner) == [
@@ -74,13 +74,13 @@ def test_a_mod_command_becomes_an_entry_and_its_event_reaches_the_mod_before_the
         f"built {squad} at 0.625",  # the event lands before the tick rule of its tick
         "tick 0.625 squads=1",
     ]
-    assert runner.simulator.applied[0].refused is None
+    assert runner.sim.applied[0].refused is None
     assert world.players[1].resources['food'] == 450
 
 
 def test_a_test_command_is_applied_on_the_runners_next_tick(runner: Runner, world: World) -> None:
     runner.start()
-    runner.simulator.command(1, "research", building=100, upgrade=TEXTILES)
+    runner.sim.command(1, "research", building=100, upgrade=TEXTILES)
     runner.step(2)
     assert log(runner) == ["tick 0.125 squads=0", f"upgrade {TEXTILES} by 100", "tick 0.25 squads=0"]
     assert world.players[1].upgrades == [TEXTILES]
@@ -89,8 +89,8 @@ def test_a_test_command_is_applied_on_the_runners_next_tick(runner: Runner, worl
 
 def test_queue_fakes_read_the_world(runner: Runner, world: World) -> None:
     runner.start()
-    runner.simulator.command(1, "train", building=100, squad=VILLAGER)
-    runner.simulator.command(1, "research", building=100, upgrade=TEXTILES)
+    runner.sim.command(1, "train", building=100, squad=VILLAGER)
+    runner.sim.command(1, "research", building=100, upgrade=TEXTILES)
     runner.step()
     lua = lambda code: runner.env.run_string("return " + code, "t")  # noqa: E731
     assert lua("Entity_IsBuilding(Entity_FromID(100))") is True
@@ -118,8 +118,8 @@ def test_without_mechanics_commands_still_change_nothing(tmp_path: Path, world: 
     runner.start()
     runner.env.run_string("Train()", "t")
     runner.step(4)
-    assert runner.simulator.mechanics == [] and runner.simulator.tick == 4
-    assert world.player_squads(1) == [] and runner.events == [] and runner.simulator.pending == []
+    assert runner.sim.mechanics == [] and runner.sim.tick == 4
+    assert world.player_squads(1) == [] and runner.events == [] and runner.sim.pending == []
     assert world.players[1].resources['food'] == 500
 
 
@@ -151,10 +151,10 @@ def test_a_runner_and_a_bare_simulator_give_the_same_game(tmp_path: Path) -> Non
     world = build()
     runner = Runner(tmp_path, "mod.scar", world, simulator=Simulator(world, ["accounting", "production", "research"]))
     runner.start()
-    play(runner.simulator, runner.step)
+    play(runner.sim, runner.step)
     assert snapshot(world) == snapshot(bare.world)
     assert runner.events == bare.events
-    assert [(c.tick, c.name, c.args, c.refused) for c in runner.simulator.applied] == [
+    assert [(c.tick, c.name, c.args, c.refused) for c in runner.sim.applied] == [
         (c.tick, c.name, c.args, c.refused) for c in bare.applied]
     assert len(log(runner)) == 203 + 1  # every tick's rule, plus the upgrade's listener
 
@@ -176,7 +176,7 @@ def test_a_test_fired_event_goes_through_the_simulator(runner: Runner, world: Wo
 def test_a_scripted_spawn_takes_population_like_a_trained_one(tmp_path: Path, world: World) -> None:
     (tmp_path / "mod.scar").write_text(MOD, encoding="utf-8")
     runner = Runner(tmp_path, "mod.scar", world, simulator=Simulator(world, ["accounting"]))
-    ops.set_population(runner.simulator, 1, population=3)
+    runner.sim.set_population(1, population=3)
     runner.start()
     sid = runner.env.run_string(
         "return Squad_GetID(Squad_CreateAndSpawnToward(BP_GetSquadBlueprint('unit_villager_1_abb'), "

@@ -1,7 +1,6 @@
 import pytest
 
 from modtest.fakes import Context, ScarError
-from modtest.sim import ops
 
 
 @pytest.fixture
@@ -61,7 +60,7 @@ def test_visibility_uses_the_world_and_own_units_are_always_seen(world, ctx, lua
     p1, p2 = players
     squad = world.add_squad(id=7, owner=2, bp="unit_knight_3_eng")
     assert lua("Player_CanSeeSquad(P, SGroup_GetSpawnedSquadAt(Player_GetSquads(Q), 1), false)", P=p1, Q=p2) is True
-    ops.set_visible(ctx.sim, player=1, squad=7, visible=False)
+    ctx.sim.set_visible(7, player=1, visible=False)
     assert lua("Player_CanSeeSquad(P, SGroup_GetSpawnedSquadAt(Player_GetSquads(Q), 1), false)", P=p1, Q=p2) is False
     assert lua("Player_CanSeeSquad(Q, SGroup_GetSpawnedSquadAt(Player_GetSquads(Q), 1), false)", P=p1, Q=p2) is True
     assert lua("Player_CanSeeEntity(P, Entity_FromID(E))", P=p1, E=squad.entities[0]) is False

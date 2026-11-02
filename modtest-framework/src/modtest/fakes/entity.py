@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any, Callable, Dict
 
 from modtest.fakes.context import Context, ScarError
-from modtest.sim import ops
+from modtest.sim import Ref, ops
 
 
 def fakes(ctx: Context) -> Dict[str, Callable]:
@@ -40,14 +40,14 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
         return ctx.entity("Entity_GetHealthMax", e).max_health
 
     def Entity_SetHealth(e: Any, percent: Any) -> None:
-        ops.set_health(ctx.sim, float(percent), entity=ctx.entity("Entity_SetHealth", e).id)
+        ops.set_health(ctx.sim, Ref('entity', ctx.entity("Entity_SetHealth", e).id), float(percent))
 
     def Entity_GetPosition(e: Any) -> Any:
         return ctx.position_handle(ctx.entity("Entity_GetPosition", e).pos)
 
     def Entity_SetPosition(e: Any, pos: Any) -> None:
         entity = ctx.entity("Entity_SetPosition", e)
-        ops.set_pos(ctx.sim, ctx.position("Entity_SetPosition", pos, 2), entity=entity.id)
+        ops.set_pos(ctx.sim, Ref('entity', entity.id), ctx.position("Entity_SetPosition", pos, 2))
 
     def Entity_GetResource(e: Any, rt: Any) -> float:
         entity = ctx.entity("Entity_GetResource", e)

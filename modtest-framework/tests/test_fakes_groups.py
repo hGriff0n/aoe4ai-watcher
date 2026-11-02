@@ -1,7 +1,6 @@
 import pytest
 
 from modtest.fakes import ScarError
-from modtest.sim import ops
 
 
 @pytest.fixture
@@ -54,7 +53,7 @@ def test_destroying_a_member_drops_it_from_groups(world, ctx, lua, setup) -> Non
     lua("G = SGroup_Create('army'); SGroup_Add(G, Squad_FromID(7)); Squad_Destroy(Squad_FromID(7))")
     assert lua("SGroup_Count(G)") == 0
     lua("E = EGroup_Create('b'); EGroup_Add(E, Entity_FromID(100))")
-    ops.destroy_entity(ctx.sim, 100)
+    ctx.sim.destroy_entity(100)
     assert lua("EGroup_Count(E)") == 0
 
 

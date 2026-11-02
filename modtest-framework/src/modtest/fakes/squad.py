@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any, Callable, Dict
 
 from modtest.fakes.context import Context, ScarError
-from modtest.sim import ops
+from modtest.sim import Ref, ops
 
 
 def fakes(ctx: Context) -> Dict[str, Callable]:
@@ -38,7 +38,7 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
 
     def Squad_SetPosition(s: Any, pos: Any, toward: Any = None) -> None:
         squad = ctx.squad("Squad_SetPosition", s)
-        ops.set_pos(ctx.sim, ctx.position("Squad_SetPosition", pos, 2), squad=squad.id)
+        ops.set_pos(ctx.sim, Ref('squad', squad.id), ctx.position("Squad_SetPosition", pos, 2))
 
     def Squad_GetPlayerOwner(s: Any) -> Any:
         return ctx.owner_handle("Squad_GetPlayerOwner", ctx.squad("Squad_GetPlayerOwner", s).owner)
@@ -65,6 +65,6 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
         ops.destroy_squad(ctx.sim, ctx.squad("Squad_Destroy", s).id)
 
     def Squad_SetHealth(s: Any, percent: Any) -> None:
-        ops.set_health(ctx.sim, float(percent), squad=ctx.squad("Squad_SetHealth", s).id)
+        ops.set_health(ctx.sim, Ref('squad', ctx.squad("Squad_SetHealth", s).id), float(percent))
 
     return {k: v for k, v in locals().items() if k.startswith("Squad_")}

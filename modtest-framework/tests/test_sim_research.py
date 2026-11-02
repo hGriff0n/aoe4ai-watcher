@@ -3,7 +3,7 @@
 import pytest
 
 from modtest import World
-from modtest.sim import Event, Simulator, ops
+from modtest.sim import Event, Simulator
 
 TC = "building_town_center_eng"  # town-center
 VILLAGER = "unit_villager_1_abb"  # base_id villager
@@ -41,7 +41,7 @@ def test_hitpoints_effects_apply_to_live_squads_and_to_new_ones(world: World) ->
     world.blueprints.override('squad', VILLAGER, costs={'time': 0.125})
     member = world.entities[world.squads[5].entities[0]]
     sim = Simulator(world, ["production", "research"])
-    ops.set_health(sim, 0.6, entity=member.id)  # 30 of 50
+    sim.set_health(member.id, 0.6)  # 30 of 50
     sim.command(1, "research", building=100, upgrade=TEXTILES)
     sim.step()
     assert (member.health, member.max_health) == (80, 100)
@@ -63,7 +63,7 @@ def test_effects_can_select_by_class(world: World) -> None:
 def test_declared_upgrades_apply_their_effects_too(world: World) -> None:
     world.blueprints.override('squad', VILLAGER, costs={'time': 0.125})
     sim = Simulator(world, ["production"])
-    ops.grant_upgrade(sim, 1, TEXTILES)
+    sim.grant_upgrade(1, TEXTILES)
     sim.command(1, "train", building=100, squad=VILLAGER)
     sim.step()
     new = world.squads[world.player_squads(1)[-1]]
@@ -83,19 +83,19 @@ def test_cancel_refunds_and_fires_only_the_cancelled_event(world: World) -> None
 
 def test_refusals_wrong_building_age_owned_and_duplicate(world: World) -> None:
     sim = Simulator(world, ["research"])
-    ops.set_age(sim, 1, 1)
+    sim.set_age(1, 1)
     wrong_building = sim.command(1, "research", building=100, upgrade=WHEELBARROW)
     wrong_age = sim.command(1, "research", building=100, upgrade=TEXTILES)
     sim.step()
     assert "can't produce" in wrong_building.refused
     assert "needs age 2" in wrong_age.refused
-    ops.set_age(sim, 1, 2)
+    sim.set_age(1, 2)
     first = sim.command(1, "research", building=100, upgrade=TEXTILES)
     duplicate = sim.command(1, "research", building=100, upgrade=TEXTILES)
     sim.step()
     assert first.refused is None
     assert "already researching" in duplicate.refused
-    ops.grant_upgrade(sim, 1, TEXTILES)
+    sim.grant_upgrade(1, TEXTILES)
     owned = sim.command(1, "research", building=100, upgrade=TEXTILES)
     sim.step()
     assert "already owns" in owned.refused
