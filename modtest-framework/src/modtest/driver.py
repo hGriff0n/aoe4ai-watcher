@@ -12,8 +12,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 from modtest.fakes.context import Context, ScarError
 from modtest.fakes.core import call_delegates
-
-TICK = 0.125  # game seconds per tick, 8 ticks per game second (mod_comms.md)
+from modtest.world import TICK
 
 # Delegate suffixes core.scar calls from game setup through Start, in order.
 START_HOOKS = [

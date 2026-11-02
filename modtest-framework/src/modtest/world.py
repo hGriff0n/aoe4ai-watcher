@@ -2,17 +2,20 @@
 
 Tests build it with `add_*`/`set_*`, and fakes change it for the immediate effects of a call
 (create, destroy, add to a group, set health). Nothing here models what the engine does
-between ticks.
+between ticks; `modtest.sim` does, through the fields its mechanics keep on these records.
 """
 
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from modtest import dump
 
 Vec3 = Tuple[float, float, float]
+
+TICK = 0.125  # game seconds per tick, 8 ticks per game second (mod_comms.md)
 
 # The game's own numbering, so IDs in test output look like the real thing.
 FIRST_PLAYER_ID = 1001
@@ -41,6 +44,19 @@ class Blueprint:
     kind: str  # a BLUEPRINT_KINDS key
     pbg_type: int  # the PBG_* constant's value, the handle's PropertyBagGroupType
     path: str = ""
+    # base data (`dump.ATTRIBUTE_FIELDS`) plus test overrides; empty for a blueprint without a record
+    attributes: Dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class QueueItem:
+    """One item in a building's production queue: a squad to train or an upgrade to research."""
+
+    kind: str  # 'squad' or 'upgrade'
+    bp: str
+    remaining: float  # game seconds of work left; counts down while at the front of the queue
+    cost: Dict[str, float] = field(default_factory=dict)  # what was paid, for the refund on cancel
+    started: bool = False  # whether the item has begun its countdown (GE_UpgradeStart fired)
 
 
 @dataclass
@@ -56,6 +72,7 @@ class Player:
     resources: Dict[str, float] = field(default_factory=dict)  # 'food', 'wood', ... see RESOURCE_NAMES
     population: int = 0
     max_population: int = 200
+    upgrades: List[str] = field(default_factory=list)  # owned upgrade blueprint names, in order gained
 
 
 @dataclass
@@ -69,6 +86,8 @@ class Entity:
     spawned: bool = True
     squad: Optional[int] = None  # the squad this entity is a member of
     resources: Dict[str, float] = field(default_factory=dict)  # what a resource node holds
+    complete: bool = True  # a building under construction is incomplete; it can't produce
+    queue: List[QueueItem] = field(default_factory=list)  # the production queue, front first
 
 
 @dataclass
@@ -79,6 +98,7 @@ class Squad:
     pos: Vec3 = (0.0, 0.0, 0.0)
     spawned: bool = True
     entities: List[int] = field(default_factory=list)
+    population: int = 0  # population the squad takes, freed when it's destroyed (sim.accounting)
 
 
 @dataclass
@@ -238,11 +258,14 @@ class BlueprintCatalogue:
         kinds_by_type_name = {pbg: kind for kind, pbg in BLUEPRINT_KINDS.items()}
         self.by_id: Dict[int, Blueprint] = {}
         self.by_name: Dict[Tuple[str, str], Blueprint] = {}
+        attributes = data.get('attributes', {})
         for pbg_type_name, name, pbgid, path in data['blueprints']:
             kind = kinds_by_type_name.get(pbg_type_name)
             if kind is None:
                 continue
-            self._add(Blueprint(pbgid, name, kind, self._type_values[kind], path))
+            # copied: the data file is cached and shared, and overrides change the record
+            record = copy.deepcopy(attributes.get(kind, {}).get(name, {}))
+            self._add(Blueprint(pbgid, name, kind, self._type_values[kind], path, record))
         self._next_synthetic = FIRST_SYNTHETIC_PBGID
 
     def get(self, kind: str, name: str) -> Blueprint:
@@ -256,6 +279,18 @@ class BlueprintCatalogue:
 
     def from_id(self, pbgid: int) -> Optional[Blueprint]:
         return self.by_id.get(pbgid)
+
+    def override(self, kind: str, name: str, **attributes: Any) -> Blueprint:
+        """Sets attributes on a blueprint for this World, so a test can say a unit takes 2 s
+        without depending on the real number. A dict value (`costs={'time': 2}`) merges into
+        the existing dict one level deep; anything else replaces the attribute."""
+        bp = self.get(kind, name)
+        for key, value in attributes.items():
+            if isinstance(value, dict) and isinstance(bp.attributes.get(key), dict):
+                bp.attributes[key] = bp.attributes[key] | value
+            else:
+                bp.attributes[key] = value
+        return bp
 
     def _add(self, bp: Blueprint) -> None:
         self.by_id[bp.pbgid] = bp
