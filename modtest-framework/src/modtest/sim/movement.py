@@ -41,8 +41,12 @@ def position(value: object, what: str) -> Vec3:
 
 
 def move(sim: Simulator, command: Command) -> None:
+    """A plain move: the last order wins, so it also ends a build or gather task."""
     squad = squad_of(sim, command)
     squad.destination = position(command.args.get('target'), "move")
+    squad.building = None
+    squad.gathering = None
+    squad.dropoff = None
 
 
 def place(sim: Simulator, squad: Squad, pos: Vec3) -> None:

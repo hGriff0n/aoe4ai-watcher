@@ -18,7 +18,7 @@ SPEARMAN = "unit_spearman_2_abb"  # age 2, 60 food 20 wood, from a barracks
 @pytest.fixture
 def world() -> World:
     world = World(width=200, length=200)
-    world.add_player(id=1, local=True, age=1, resources={'food': 100, 'wood': 0, 'gold': 200, 'stone': 0}, max_population=10)
+    world.add_player(id=1, local=True, age=1, resources={'food': 350, 'wood': 0, 'gold': 200, 'stone': 0}, max_population=10)
     world.add_entity(id=100, owner=1, bp=TC, pos=(0, 0, 0), health=2500)
     world.add_entity(id=200, owner=None, bp=TREE, pos=(0, 0, 10), resources={'wood': 1000})
     world.add_entity(id=201, owner=None, bp=BUSH, pos=(10, 0, 0), resources={'food': 1000})
@@ -57,13 +57,19 @@ def test_play_from_a_town_center_to_a_trained_unit(world: World) -> None:
     names = [e.name for e in sim.events]
     assert names.index("GE_ConstructionComplete") < names.index("GE_UpgradeComplete")
 
+    # The builders are idle now; one goes back to food for the spearman's 60.
+    assert all(world.squads[s].building is None and world.squads[s].gathering is None for s in (5, 6, 7))
+    sim.command(1, "gather", squad=7, node=201)
+    sim.step(60)
+    assert player.resources['food'] >= 60
+
     # A spearman needs age 2 and the barracks; it spawns there and walks to the rally point.
     sim.command(1, "rally", building=barracks_id, target=(-10, 0, 5))
     train = sim.command(1, "train", building=barracks_id, squad=SPEARMAN)
     sim.step()
     assert train.refused is None
     assert world.entities[barracks_id].queue[0].bp == SPEARMAN
-    sim.step(8)
+    sim.step(7)  # 8 ticks of 1 s in all
     spearman = world.squads[max(world.squads)]
     assert spearman.bp == SPEARMAN and sim.events[-1].name == "GE_BuildItemComplete"
     assert spearman.pos == (-10, 0, 0) and spearman.destination == (-10, 0, 5)
@@ -72,7 +78,7 @@ def test_play_from_a_town_center_to_a_trained_unit(world: World) -> None:
     assert spearman.pos == (-10, 0, 5) and spearman.destination is None
 
     # Every entry applied, none refused, and the same game replays identically.
-    assert [c.name for c in sim.applied] == ["gather", "gather", "gather", "build", "build", "rally", "train"]
+    assert [c.name for c in sim.applied] == ["gather", "gather", "gather", "build", "build", "gather", "rally", "train"]
     assert all(c.refused is None for c in sim.applied)
     assert replay(sim) == (sim.tick, player.resources, [(e.tick, e.name) for e in sim.events])
 
@@ -80,7 +86,7 @@ def test_play_from_a_town_center_to_a_trained_unit(world: World) -> None:
 def replay(played: Simulator) -> tuple:
     """Plays the same Input stream on a fresh copy of the starting World."""
     world = World(width=200, length=200)
-    world.add_player(id=1, local=True, age=1, resources={'food': 100, 'wood': 0, 'gold': 200, 'stone': 0}, max_population=10)
+    world.add_player(id=1, local=True, age=1, resources={'food': 350, 'wood': 0, 'gold': 200, 'stone': 0}, max_population=10)
     world.add_entity(id=100, owner=1, bp=TC, pos=(0, 0, 0), health=2500)
     world.add_entity(id=200, owner=None, bp=TREE, pos=(0, 0, 10), resources={'wood': 1000})
     world.add_entity(id=201, owner=None, bp=BUSH, pos=(10, 0, 0), resources={'food': 1000})

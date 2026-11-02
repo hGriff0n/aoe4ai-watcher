@@ -92,7 +92,11 @@ def build(sim: Simulator, command: Command) -> None:
 
 
 def assign(squad: Squad, site: Entity) -> None:
+    """Makes the squad a builder of the site; the last order wins, so a gatherer drops its
+    node (what it carries stays with it)."""
     squad.building = site.id
+    squad.gathering = None
+    squad.dropoff = None
     squad.destination = site.pos
 
 
