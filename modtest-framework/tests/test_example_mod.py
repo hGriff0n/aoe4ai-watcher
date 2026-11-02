@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from modtest import Runner, World
+from modtest.sim import Simulator
 
 MOD_ROOT = Path(__file__).resolve().parents[2] / "gamemod" / "aoe4ai2" / "assets" / "scar"
 # dynimport.scar loadfiles from this Windows directory; the runner maps it to the mod root
@@ -131,3 +132,40 @@ def test_eight_ticks_are_one_game_second(runner: Runner) -> None:
     runner.step(8)
     assert tick(runner, 8)["gt"] == 1.0
     assert len([k for k in runner.scratch if k.startswith(f"{GAME}tick_")]) == 8
+
+
+###
+# With the Simulator
+###
+
+
+def test_a_queued_villager_shows_up_in_the_recording_when_trained(world: World) -> None:
+    """End to end: queue a unit, step until it's done, and the recorder's tick files show
+    the GE_BuildItemComplete event and the new squad with every field."""
+    sim = Simulator(world, ["accounting", "production"])
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT}, simulator=sim)
+    runner.start()
+    runner.step()
+    # the Abbasid villager is produced by any town-center and has base data; the English one has none
+    sim.command(1, "train", building=100, squad="unit_villager_1_abb")
+    runner.step(159)  # 20 s of train time
+    assert world.players[1].resources['food'] == 150
+    assert not any("squads" in tick(runner, n) for n in range(2, 161))
+    runner.step()
+    squad = world.squads[world.player_squads(1)[-1]]
+    last = tick(runner, 161)
+    assert last["gt"] == 20.125
+    # The runner delivers the event to every listener whatever its scope (driver.md), so the
+    # recorder's global, player, squad and entity listeners all get it. The runner's handles
+    # are Lua tables, not userdata, so the recorder's copy() writes their ID fields raw where
+    # the game would give {"squad": id, "bp": name}.
+    events = last["events"]["GE_BuildItemComplete"]
+    assert len(events) > 1
+    assert [e for e in events if e["via"] == "global"] == [{
+        "executer": {"EntityID": 100},
+        "spawnedSquad": {"SquadID": squad.id},
+        "pbg": {"PropertyBagGroupID": 199747, "PropertyBagGroupModPackID": 0, "PropertyBagGroupType": 3014656},
+        "via": "global",
+    }]
+    assert last["squads"] == {str(squad.id): {"owner": 1, "bp": "unit_villager_1_abb", "x": 10, "z": 10, "hp": 50, "vis": True}}
+    assert world.players[1].population == 7
