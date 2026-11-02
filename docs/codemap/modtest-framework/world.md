@@ -1,6 +1,6 @@
 # World
 
-`modtest/world.py` is the World: the plain-data game state a mod test sets up and changes between ticks. Tests build it with `add_*`, change records directly (`world.squads[7].pos = (61, 0, 61)`), fakes change it for the immediate effects of a call, and the Simulator's mechanics ([sim.md](sim.md)) change it between ticks through the fields they keep on its records. Changes made between `runner.step()` calls are what the mod sees on its next rule firing; no fake caches World state.
+`modtest/world.py` is the World: the plain-data game state a mod test sets up and changes between ticks. A test arranges it with `add_*`, `set_visible` and blueprint overrides, then changes a running game through the Simulator's state primitives ([sim.md](sim.md#state-primitives)), which are built on these same methods; fakes change it for the immediate effects of a call, and the Simulator's mechanics change it between ticks through the fields they keep on its records. Changes made between `runner.step()` calls are what the mod sees on its next rule firing; no fake caches World state.
 
 `world.game_time` starts at 0 and only `Simulator.step` advances it, by `world.TICK` (0.125 s) per tick ([sim.md](sim.md#a-tick)). `TICK` lives here, not in the driver, because the Simulator never imports the Lua host.
 
@@ -70,7 +70,7 @@ A squad is `count` member entities sharing its `bp` and `pos`; `add_squad(health
 | `pos` | (x, y, z) | `Squad_GetPosition` returns this, not a member average; `Squad_SetPosition` moves the members along |
 | `spawned` | bool | Copied onto members created by `add_squad` |
 | `entities` | [int] | Member entity IDs in creation order; `Squad_Count`, `Squad_GetFirstEntity` |
-| `population` | int | Population the squad takes, set from `costs.popcap` when the `production` mechanic spawns it and freed from its owner when it's destroyed. Declared squads keep 0: their population is in the declared `Player.population` |
+| `population` | int | Population the squad takes, set from `costs.popcap` when it spawns through `sim.ops.spawn_squad` with `accounting` on (production, `Squad_CreateAndSpawnToward`) and freed from its owner when it's destroyed. Declared squads keep 0: their population is in the declared `Player.population` |
 
 ### `Group`
 
@@ -82,7 +82,7 @@ A named `SGroup` or `EGroup`. `add_group(kind, name, members)` with `kind` `'sgr
 
 ### Destroying
 
-`destroy_entity(id)` removes the entity, takes it out of its squad and every `EGroup`; `destroy_squad(id)` destroys its members too and takes it out of every `SGroup`. Both remember the ID so `Entity_IsValid`/`Squad_IsValid` answer false for a handle the mod kept: `destroyed_entities` is a set of IDs, `destroyed_squads` a `{id: Squad}` dict keeping the record, so the `accounting` mechanic can read the owner and `population` to free. `Entity_Destroy` and `Squad_Destroy` call these.
+`destroy_entity(id)` removes the entity, takes it out of its squad and every `EGroup`; `destroy_squad(id)` destroys its members too and takes it out of every `SGroup`. Both remember the ID so `Entity_IsValid`/`Squad_IsValid` answer false for a handle the mod kept: `destroyed_entities` is a set of IDs, `destroyed_squads` a `{id: Squad}` dict keeping the record, so the `accounting` mechanic can read the owner and `population` to free. `sim.ops.destroy_entity`/`destroy_squad` call these, and `Entity_Destroy`/`Squad_Destroy` call those.
 
 ## Blueprint catalogue
 

@@ -1,12 +1,12 @@
 # Simulator
 
-`modtest/sim/` is the Simulator: the engine every run is built on. Runs have three layers:
+`modtest/sim/` is the Simulator: the engine every run is built on. It owns `world.game_time` and the tick loop, applies Input stream entries, runs the enabled mechanics and delivers events. Runs have three layers, each building only on the one below:
 
-1. **The Simulator**: mechanics, and the state primitives in `ops.py` that every change to a running game goes through.
-2. **Clients**: the `Runner`'s Lua host (fakes and driver) and the Arena. They issue commands and call the primitives; they never write the World directly.
-3. **The test runner**, the fixture layer: a test follows Arrange, Act, Assert. Arrange builds the starting World with its `add_*` builders, blueprint overrides and visibility; Act issues commands, steps time, injects events and changes state through the primitives; Assert inspects the World, events, Input stream and the mod's output. The `add_*` builders are the same record constructors the primitives are built on, so arranged and acted state are made the same way.
+1. **The Simulator**: its mechanics and the state primitives in `ops.py` ([below](#state-primitives)).
+2. **Clients**: the `Runner`'s Lua host ([driver.md](driver.md#runner)), which subscribes to the Simulator's events and hooks the mod's rules onto its ticks, and the Arena, when it is built. A client issues commands and changes state through the primitives; a fake writes the World itself only for a change no other caller makes (`Squad_SetHealth`, `Entity_Spawn`). A client adds no game behavior of its own: `test_a_runner_and_a_bare_simulator_give_the_same_game` (`tests/test_sim_runner.py`) requires a `Runner` with a mod loaded and a bare Simulator given the same commands to end with the same World, events and Input stream.
+3. **Tests**, the fixture layer, written as Arrange, Act, Assert ([testing.md](../../testing.md#writing-mod-tests)).
 
- It owns `world.game_time` and the tick loop, applies Input stream entries, runs the enabled mechanics and delivers events. Clients build on it, never the other way round: the `Runner`'s Lua host ([driver.md](driver.md#runner)) subscribes to its events and hooks the mod's rules onto its ticks, and the Arena will be another client. The package reads and changes the World and the blueprint attributes and never imports `env`, `fakes` or lupa, so it runs without a mod or a Lua runtime; keep that boundary when extending it. A client adds no game behavior of its own: `test_a_runner_and_a_bare_simulator_give_the_same_game` (`tests/test_sim_runner.py`) requires a `Runner` with a mod loaded and a bare Simulator given the same commands to end with the same World, events and Input stream.
+The package reads and changes the World and the blueprint attributes and never imports `env`, `fakes` or lupa, so it runs without a mod or a Lua runtime; keep that boundary when extending it.
 
 ```python
 from modtest.sim import Simulator
@@ -26,7 +26,7 @@ assert cmd.refused is None and events[-1].name == "GE_BuildItemComplete"
 | `production.py` | Training squads |
 | `research.py` | Researching upgrades and their events |
 | `effects.py` | What a player's owned upgrades do to hit points, costs and production time |
-| `ops.py` | The state primitives: every change to a running game that a mechanic, a fake, a test's Act step or the Arena makes (below) |
+| `ops.py` | The state primitives: the changes to a running game that mechanics, fakes and tests share (below) |
 
 ## Simulator
 
@@ -140,18 +140,20 @@ Only the properties in `dump.EFFECT_PROPERTIES` reach the data file; an owned up
 
 ## State primitives
 
-`ops.py` holds the changes to a running game that more than one caller makes, so they all make them the same way. A fake reaches them through `ctx.sim` ([fakes.md](fakes.md#context)), a test through `runner.simulator` or its own `Simulator`. Each is built on the World's record constructors (`add_*`, `destroy_*`), which `sim` imports and never the reverse.
+`ops.py` holds every change to a running game that more than one caller makes (a mechanic, a fake, a test's Act step), so they all make it the same way; when a second caller needs a change, move it here rather than repeat it. A fake reaches them through `ctx.sim` ([fakes.md](fakes.md#context)), a test through `runner.simulator` or its own `Simulator`. `spawn_squad` and the destroys are built on the World's `add_squad` and `destroy_*`, the same constructors a test arranges with, so arranged and acted records are made the same way. `sim` imports `world`, never the reverse.
 
 | Function | Rule |
 |---|---|
 | `spawn_squad(sim, owner, bp, pos, count=1, health=None, popcap=None)` | Adds a spawned squad of `count` members. `health` defaults to the data's `hitpoints` after the owner's upgrades, else 100 when the blueprint has no `hitpoints` record; `popcap` to the data's `costs.popcap`, else 0. With `accounting` on, `popcap` is taken from the owner's population through `take_population`, without checking the cap. Production and `Squad_CreateAndSpawnToward` both spawn through it |
 | `set_resource(sim, player_id, resource, amount)` | Sets one stockpile through `accounting.change`, as a change by the difference. `Player_SetResource` uses it |
-| `set_pos(sim, pos, squad=None, entity=None)` | Places a squad with its members, or one entity. Only the position changes: an order the squad is carrying out stays. `Squad_SetPosition` and `Entity_SetPosition` use it |
-| `destroy_squad(sim, squad)`, `destroy_entity(sim, entity)` | Remove the record (a squad with its members); accounting frees a squad's population on the next tick. `Squad_Destroy` and `Entity_Destroy` use them |
+| `set_pos(sim, pos, squad=None, entity=None)` | Places a squad with its members, or one entity, at `pos`. Only the position changes: a mechanic that gives squads orders (movement) must leave them in place across it ([assumed](assumed-behaviors.md)). `Squad_SetPosition` and `Entity_SetPosition` use it. Exactly one of `squad=`/`entity=`; an unknown or destroyed ID raises `SimError` |
+| `set_health(sim, fraction, squad=None, entity=None)` | Sets one entity's health, or each member's, to `fraction` of its max health. `Squad_SetHealth` and `Entity_SetHealth` use it; same argument rules as `set_pos` |
+| `set_visible(sim, player, visible, squad=None, entity=None)` | Records whether `player` sees a squad (and its members) or an entity; the World's visibility is test-set data, with no fog mechanic to override it |
+| `destroy_squad(sim, squad)`, `destroy_entity(sim, entity)` | Destroy the record as the World's `destroy_*` do ([world.md](world.md#destroying)), firing no event. With `accounting` on, a squad's population is freed on the next tick. `Squad_Destroy` and `Entity_Destroy` use them |
 
 ## Adding a mechanic
 
-1. A module `sim/<name>.py` that ends with `register(Mechanic(NAME, tick, commands=..., mod_commands=...))`. Resource and population changes go through `accounting`; a spawn or any other change a fake also makes goes through `ops`; queue work through `queue`; attributes through `data.attribute`, so a missing record raises `MissingAttribute`; events through `sim.emit` with tagged-tuple payloads. Refuse what the game would ignore with `Refused`.
+1. A module `sim/<name>.py` that ends with `register(Mechanic(NAME, tick, commands=..., mod_commands=...))`. Resource and population changes go through `accounting`; a spawn or any other change a fake or a test also makes goes through `ops`; queue work through `queue`; attributes through `data.attribute`, so a missing record raises `MissingAttribute`; events through `sim.emit` with tagged-tuple payloads. Refuse what the game would ignore with `Refused`.
 2. Import it in `sim/__init__.py` at its place in the tick order: the import order is the registration order is the tick order.
 3. A field it reads that the data file lacks goes into `dump.ATTRIBUTE_FIELDS` (and an effect property into `EFFECT_PROPERTIES`), then regenerate the data file ([env.md](env.md#the-data-file)).
 4. Tests in `tests/test_sim_<name>.py`, and a section in [assumed-behaviors.md](assumed-behaviors.md#simulator-mechanics) naming the fields it reads and every rule it assumes.
