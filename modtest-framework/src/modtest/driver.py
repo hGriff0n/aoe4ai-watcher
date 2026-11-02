@@ -88,10 +88,14 @@ class Driver:
         """Whether every startup hook has run."""
         return len(self.hooks_run) == len(START_HOOKS)
 
-    def step(self, ticks: int = 1) -> None:
-        """Advances game time by `ticks` ticks, firing the rules due on each."""
+    def step(self, ticks: int = 1, before_rules: Optional[Callable[[], None]] = None) -> None:
+        """Advances game time by `ticks` ticks, firing the rules due on each. `before_rules`
+        runs on each tick after the time advance and before the rules (the Runner's
+        Simulator tick), so the mod's rules see that tick's engine changes and events."""
         for _ in range(ticks):
             self.world.game_time += TICK
+            if before_rules is not None:
+                before_rules()
             self._fire_due()
 
     def fire_event(self, event: Any, payload: Any = None) -> None:

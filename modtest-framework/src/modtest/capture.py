@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import sys
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 SCRATCH_ALIAS = "scratch:"
 COMMAND_PREFIXES = ("LocalCommand_", "Command_")
@@ -23,6 +23,15 @@ class Capture:
     scratch: Dict[str, str] = field(default_factory=dict)  # path after "scratch:" -> last text written
     prints: List[str] = field(default_factory=list)
     commands: List[CommandCall] = field(default_factory=list)
+    # called with each CommandCall as it's recorded; the Runner hands them to its Simulator
+    on_command: Optional[Callable[[CommandCall], None]] = None
+
+    def record(self, name: str, args: Tuple[Any, ...], game_time: float) -> CommandCall:
+        call = CommandCall(name, args, game_time)
+        self.commands.append(call)
+        if self.on_command is not None:
+            self.on_command(call)
+        return call
 
     def scratch_key(self, path: str) -> Optional[str]:
         """The scratch key of a `Misc_WriteFile` path, or None if the path isn't under scratch:."""
@@ -52,7 +61,7 @@ def install_capture(ctx: Any) -> None:
 
 def _recorder(ctx: Any, name: str) -> Any:
     def record(*args: Any) -> None:
-        ctx.capture.commands.append(CommandCall(name, tuple(plain(ctx, a) for a in args), ctx.world.game_time))
+        ctx.capture.record(name, tuple(plain(ctx, a) for a in args), ctx.world.game_time)
 
     return record
 

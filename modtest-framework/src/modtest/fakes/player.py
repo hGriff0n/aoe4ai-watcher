@@ -64,6 +64,10 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
         squad = ctx.squad("Player_CanSeeSquad", s, 2)
         return squad.owner == player.id or world.is_visible('squad', squad.id, player.id)
 
+    def Player_HasUpgrade(p: Any, upgrade: Any) -> bool:
+        player = ctx.player("Player_HasUpgrade", p)
+        return ctx.blueprint("Player_HasUpgrade", upgrade, 2).name in player.upgrades
+
     def Player_FromId(pid: Any) -> Any:
         pid = ctx.integer("Player_FromId", pid)
         if pid not in world.players:

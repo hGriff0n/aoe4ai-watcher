@@ -18,6 +18,7 @@ from modtest.capture import Capture, CommandCall, install_capture
 from modtest.driver import Driver
 from modtest.env import Env
 from modtest.fakes import Context, install_all
+from modtest.sim import Event, Simulator
 from modtest.world import World
 
 
@@ -28,6 +29,10 @@ class Runner:
     `prefixes` maps the absolute path prefixes the mod's `loadfile` calls use to directories
     on this machine (see `Env`). Registered modules get each hook in a random order drawn
     from `seed`; the seed is printed so a failing run can be replayed with `seed=...`.
+
+    With a `simulator` (over the same World), each `step()` tick runs the Simulator first,
+    delivers the GE_* events it emitted to the mod's listeners, then fires the mod's due
+    rules; the mod's command calls its mechanics handle become Input stream entries.
     """
 
     def __init__(
@@ -37,10 +42,14 @@ class Runner:
         world: Optional[World] = None,
         prefixes: Optional[Mapping[str, Path]] = None,
         seed: Optional[int] = None,
+        simulator: Optional[Simulator] = None,
     ) -> None:
         self.mod_root = Path(mod_root)
         self.entry = entry
         self.world = world if world is not None else World()
+        self.simulator = simulator
+        if simulator is not None and simulator.world is not self.world:
+            raise ValueError("the Simulator must run over the Runner's World")
         self.env = Env(self.mod_root, prefixes)
         self.capture = Capture()
         self.ctx = Context(self.env, self.world, self.capture)
@@ -53,6 +62,8 @@ class Runner:
             self.env.install(name, fn)
             self.ctx.installed.add(name)
         install_capture(self.ctx)
+        if simulator is not None:
+            self.capture.on_command = lambda call: simulator.mod_command(call.name, call.args)
         self.loaded = False
 
     def load(self) -> None:
@@ -72,8 +83,25 @@ class Runner:
         self.driver.start(until)
 
     def step(self, ticks: int = 1) -> None:
-        """Advances game time by `ticks` ticks of 0.125 s, firing due rules."""
-        self.driver.step(ticks)
+        """Advances game time by `ticks` ticks of 0.125 s, firing due rules; with a Simulator,
+        its tick and its events come first on each tick."""
+        before = self._simulate if self.simulator is not None else None
+        self.driver.step(ticks, before_rules=before)
+
+    def _simulate(self) -> None:
+        for event in self.simulator.run_tick():
+            self.fire_event(event.name, self._lua_payload(event.payload))
+
+    def _lua_payload(self, value: Any) -> Any:
+        """A Simulator payload with its tagged tuples turned into handles; the driver turns
+        the dicts into Lua tables."""
+        if isinstance(value, dict):
+            return {k: self._lua_payload(v) for k, v in value.items()}
+        if isinstance(value, tuple) and value and value[0] in ('player', 'squad', 'entity'):
+            return getattr(self.ctx.h, value[0])(value[1])
+        if isinstance(value, tuple) and value and value[0] == 'blueprint':
+            return self.ctx.blueprint_handle(self.world.blueprints.get(value[1], value[2]))
+        return value
 
     def fire_event(self, event: Any, payload: Any = None) -> None:
         """Calls the mod's listeners for a GE_* event with `payload` as the context."""
@@ -94,6 +122,11 @@ class Runner:
     @property
     def commands(self) -> List[CommandCall]:
         return self.capture.commands
+
+    @property
+    def events(self) -> List[Event]:
+        """Every event the Simulator emitted so far (none without a Simulator)."""
+        return self.simulator.events if self.simulator is not None else []
 
     @property
     def modules(self) -> List[str]:

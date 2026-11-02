@@ -114,14 +114,29 @@ class Simulator:
         self.pending.append(command)
         return command
 
-    def mod_command(self, scar_name: str, player: int, args: tuple) -> List[Command]:
-        """Turns one captured `LocalCommand_*`/`Command_*` call into Input stream entries, if
-        an enabled mechanic handles that SCAR function; otherwise none."""
+    def mod_command(self, scar_name: str, args: tuple) -> List[Command]:
+        """Turns one captured `LocalCommand_*`/`Command_*` call (plain arguments, as the
+        capture records them) into Input stream entries, if an enabled mechanic handles that
+        SCAR function; otherwise none. The player is the call's `('player', id)` argument,
+        else the owner of its first `('entity', id)` argument."""
         for mechanic in self.mechanics:
             translate = mechanic.mod_commands.get(scar_name)
-            if translate is not None:
-                return [self.command(player, name, **cmd_args) for name, cmd_args in translate(self, player, args)]
+            if translate is None:
+                continue
+            player = self._player_of(args)
+            if player is None:
+                return []
+            return [self.command(player, name, **cmd_args) for name, cmd_args in translate(self, player, args)]
         return []
+
+    def _player_of(self, args: tuple) -> Optional[int]:
+        for arg in args:
+            if isinstance(arg, tuple) and arg and arg[0] == 'player':
+                return arg[1]
+        for arg in args:
+            if isinstance(arg, tuple) and arg and arg[0] == 'entity' and arg[1] in self.world.entities:
+                return self.world.entities[arg[1]].owner
+        return None
 
     ###
     # Ticks

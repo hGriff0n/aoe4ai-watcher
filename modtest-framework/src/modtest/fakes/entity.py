@@ -74,4 +74,40 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
     def Entity_Destroy(e: Any) -> None:
         world.destroy_entity(ctx.entity("Entity_Destroy", e).id)
 
+    ###
+    # Buildings and their production queue (filled by the Simulator's mechanics)
+    ###
+
+    def Entity_IsBuilding(e: Any) -> bool:
+        entity = ctx.entity("Entity_IsBuilding", e)
+        return entity.squad is None and entity.owner is not None
+
+    def Entity_HasProductionQueue(e: Any) -> bool:
+        return Entity_IsBuilding(e)
+
+    def Entity_GetProductionQueueSize(e: Any) -> int:
+        return len(ctx.entity("Entity_GetProductionQueueSize", e).queue)
+
+    def _queue_item(fn: str, e: Any, index: Any) -> Any:
+        entity = ctx.entity(fn, e)
+        index = ctx.integer(fn, index, 2)
+        if not 0 <= index < len(entity.queue):
+            raise ScarError(f"{fn}: entity {entity.id} has no queue item {index}")
+        return entity.queue[index]
+
+    def Entity_GetProductionQueueItem(e: Any, index: Any) -> Any:
+        item = _queue_item("Entity_GetProductionQueueItem", e, index)
+        return ctx.blueprint_handle(world.blueprints.get(item.kind, item.bp))
+
+    def Entity_GetProductionQueueItemType(e: Any, index: Any) -> Any:
+        item = _queue_item("Entity_GetProductionQueueItemType", e, index)
+        return ctx.enum("PITEM_Spawn" if item.kind == 'squad' else "PITEM_Upgrade")
+
+    def Entity_CancelProductionQueueItem(e: Any, index: Any) -> None:
+        # recorded like a command: the Runner's Simulator turns it into a cancel entry
+        entity = ctx.entity("Entity_CancelProductionQueueItem", e)
+        ctx.capture.record("Entity_CancelProductionQueueItem",
+                           (('entity', entity.id), ctx.integer("Entity_CancelProductionQueueItem", index, 2)),
+                           world.game_time)
+
     return {k: v for k, v in locals().items() if k.startswith("Entity_")}
