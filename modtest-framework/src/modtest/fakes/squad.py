@@ -38,9 +38,7 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
 
     def Squad_SetPosition(s: Any, pos: Any, toward: Any = None) -> None:
         squad = ctx.squad("Squad_SetPosition", s)
-        squad.pos = ctx.position("Squad_SetPosition", pos, 2)
-        for member in squad.entities:
-            world.entities[member].pos = squad.pos
+        ops.set_pos(ctx.sim, ctx.position("Squad_SetPosition", pos, 2), squad=squad.id)
 
     def Squad_GetPlayerOwner(s: Any) -> Any:
         return ctx.owner_handle("Squad_GetPlayerOwner", ctx.squad("Squad_GetPlayerOwner", s).owner)
@@ -64,7 +62,7 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
         return ctx.h.squad(squad.id)
 
     def Squad_Destroy(s: Any) -> None:
-        world.destroy_squad(ctx.squad("Squad_Destroy", s).id)
+        ops.destroy_squad(ctx.sim, ctx.squad("Squad_Destroy", s).id)
 
     def Squad_SetHealth(s: Any, percent: Any) -> None:
         squad = ctx.squad("Squad_SetHealth", s)

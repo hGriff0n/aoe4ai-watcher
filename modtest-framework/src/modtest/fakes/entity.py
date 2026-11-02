@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any, Callable, Dict
 
 from modtest.fakes.context import Context, ScarError
+from modtest.sim import ops
 
 
 def fakes(ctx: Context) -> Dict[str, Callable]:
@@ -46,7 +47,8 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
         return ctx.position_handle(ctx.entity("Entity_GetPosition", e).pos)
 
     def Entity_SetPosition(e: Any, pos: Any) -> None:
-        ctx.entity("Entity_SetPosition", e).pos = ctx.position("Entity_SetPosition", pos, 2)
+        entity = ctx.entity("Entity_SetPosition", e)
+        ops.set_pos(ctx.sim, ctx.position("Entity_SetPosition", pos, 2), entity=entity.id)
 
     def Entity_GetResource(e: Any, rt: Any) -> float:
         entity = ctx.entity("Entity_GetResource", e)
@@ -72,7 +74,7 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
         ctx.entity("Entity_DeSpawn", e).spawned = False
 
     def Entity_Destroy(e: Any) -> None:
-        world.destroy_entity(ctx.entity("Entity_Destroy", e).id)
+        ops.destroy_entity(ctx.sim, ctx.entity("Entity_Destroy", e).id)
 
     ###
     # Buildings and their production queue (filled by the Simulator's mechanics)

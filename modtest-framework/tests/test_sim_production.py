@@ -3,7 +3,7 @@
 import pytest
 
 from modtest import World
-from modtest.sim import Event, MissingAttribute, Simulator
+from modtest.sim import Event, MissingAttribute, Simulator, ops
 
 TC = "building_town_center_eng"  # base_id town-center
 BARRACKS = "building_unit_infantry_control_abb"  # base_id barracks
@@ -99,7 +99,7 @@ def test_the_squad_waits_while_the_player_lacks_population(world: World) -> None
     assert world.players[1].population == 11
     squad = world.squads[world.player_squads(1)[0]]
     assert squad.population == 1
-    world.destroy_squad(squad.id)
+    ops.destroy_squad(sim, squad.id)
     sim.step()
     assert world.players[1].population == 10
 

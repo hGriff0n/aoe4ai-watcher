@@ -5,7 +5,7 @@ import copy
 import pytest
 
 from modtest import World
-from modtest.sim import MissingAttribute, Simulator, SimError, attribute
+from modtest.sim import MissingAttribute, Simulator, SimError, attribute, ops
 
 
 def snapshot(world: World) -> dict:
@@ -89,3 +89,21 @@ def test_a_tick_delivers_its_events_to_subscribers_then_runs_after_tick_hooks() 
     sim.fire("GE_Ping", {'sender': 1})
     assert order[-1] == (1, "GE_Ping", 1)
     assert [e.name for e in sim.events] == ["GE_BuildItemComplete", "GE_Ping"]
+
+
+def test_primitives_place_and_destroy_through_the_world() -> None:
+    world = World()
+    world.add_player(id=1)
+    squad = world.add_squad(id=7, owner=1, bp="unit_villager_1_abb", count=2)
+    building = world.add_entity(id=100, owner=1, bp="building_town_center_eng")
+    sim = Simulator(world)
+    ops.set_pos(sim, (5.0, 0.0, 6.0), squad=7)
+    ops.set_pos(sim, (9.0, 0.0, 9.0), entity=100)
+    assert squad.pos == (5.0, 0.0, 6.0)
+    assert [world.entities[m].pos for m in squad.entities] == [(5.0, 0.0, 6.0)] * 2
+    assert building.pos == (9.0, 0.0, 9.0)
+    members = list(squad.entities)
+    ops.destroy_squad(sim, 7)
+    ops.destroy_entity(sim, 100)
+    assert 7 in world.destroyed_squads and not set(members) & set(world.entities)
+    assert 100 in world.destroyed_entities

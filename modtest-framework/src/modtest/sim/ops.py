@@ -1,5 +1,7 @@
-"""World changes that more than one client makes, so a mechanic and a SCAR fake that do the
-same thing do it the same way: spawning a squad, setting a stockpile."""
+"""The Simulator's state primitives: every change to a running game that more than one caller
+makes (a mechanic, a SCAR fake, a test's Act step, the Arena) goes through one of these, so
+they all do it the same way. Each is built on the World's record constructors (`add_*`,
+`destroy_*`), the same ones a test's Arrange step uses directly."""
 
 from __future__ import annotations
 
@@ -39,3 +41,24 @@ def set_resource(sim: Simulator, player_id: int, resource: str, amount: float) -
     """Sets one stockpile through accounting, as a change by the difference."""
     player = sim.world.players[player_id]
     accounting.change(sim, player, {resource: amount - player.resources.get(resource, 0)})
+
+
+def set_pos(sim: Simulator, pos: Vec3, squad: Optional[int] = None, entity: Optional[int] = None) -> None:
+    """Places a squad, with its members, or one entity at `pos`. Only the position changes:
+    any order the squad is carrying out stays as it was."""
+    if squad is not None:
+        record = sim.world.squads[squad]
+        record.pos = pos
+        for member in record.entities:
+            sim.world.entities[member].pos = pos
+    if entity is not None:
+        sim.world.entities[entity].pos = pos
+
+
+def destroy_squad(sim: Simulator, squad: int) -> None:
+    """Removes a squad and its members; accounting frees its population on the next tick."""
+    sim.world.destroy_squad(squad)
+
+
+def destroy_entity(sim: Simulator, entity: int) -> None:
+    sim.world.destroy_entity(entity)
