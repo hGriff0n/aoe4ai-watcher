@@ -135,6 +135,11 @@ def set_complete(sim: Simulator, entity: int, complete: bool) -> None:
     _entity(sim, entity, "set_complete").complete = complete
 
 
+def set_rally(sim: Simulator, entity: int, target: Optional[Vec3]) -> None:
+    """A building's rally point: where squads it produces walk to (None clears it)."""
+    _entity(sim, entity, "set_rally").rally = target
+
+
 def set_entity_resource(sim: Simulator, entity: int, resource: str, amount: float) -> None:
     """What a resource node holds of one resource."""
     _entity(sim, entity, "set_entity_resource").resources[resource] = amount
@@ -175,7 +180,7 @@ def destroy_entity(sim: Simulator, entity: int) -> None:
 # `runner.sim.set_age(1, 2)`), so tests call them where they hold the engine.
 PRIMITIVES = [
     spawn_squad, set_resource, set_resources, set_population, set_age, grant_upgrade, defeat_player,
-    set_pos, set_health, set_visible, create_entity, set_spawned, set_complete, set_entity_resource,
+    set_pos, set_health, set_visible, create_entity, set_spawned, set_complete, set_entity_resource, set_rally,
     destroy_squad, destroy_entity,
 ]
 for _primitive in PRIMITIVES:

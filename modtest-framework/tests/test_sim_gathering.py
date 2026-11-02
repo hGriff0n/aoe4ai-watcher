@@ -83,14 +83,14 @@ def test_the_nearest_building_that_takes_the_resource_is_the_drop_off(world: Wor
     sim.step(10)
     assert world.squads[5].dropoff == 102
     world.blueprints.override('entity', LUMBER, dropoff=["food", "wood"])
-    world.entities[200].resources['food'] = 100
+    sim.set_entity_resource(200, 'food', 100)
     sim.step(21)  # 6 ticks there, deposit, 6 back, 10 gathering: full again on tick 31
     assert world.squads[5].dropoff == 101 and world.players[1].resources['food'] == 10
 
 
 def test_a_villager_with_nowhere_to_drop_off_stands_full(world: World) -> None:
-    world.destroy_entity(100)
     sim = Simulator(world, ["gathering"])
+    sim.destroy_entity(100)
     sim.command(1, "gather", squad=5, node=200)
     sim.step(15)
     villager = world.squads[5]

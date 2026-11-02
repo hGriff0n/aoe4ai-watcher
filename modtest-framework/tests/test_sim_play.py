@@ -97,7 +97,6 @@ def replay(played: Simulator) -> tuple:
     world.blueprints.override('entity', BARRACKS, costs={'time': 2})
     world.blueprints.override('entity', ABBEY, costs={'time': 2})
     sim = Simulator(world, [m.name for m in played.mechanics])
-    for entry in played.applied:
-        sim.pending.append(type(entry)(entry.tick, entry.player, entry.name, dict(entry.args)))
+    sim.replay(played.applied)
     sim.step(played.tick)
     return sim.tick, world.players[1].resources, [(e.tick, e.name) for e in sim.events]

@@ -44,13 +44,13 @@ def test_a_completed_landmark_grants_the_age_on_the_next_tick(world: World) -> N
 
 
 def test_a_second_landmark_of_the_same_age_a_wonder_and_a_declared_one_grant_nothing(world: World) -> None:
-    world.players[1].age = 2
     world.add_entity(id=100, owner=1, bp=WHITE_TOWER, pos=(0, 0, 0), health=5000)  # declared complete
     sim = Simulator(world, ["construction", "age_up"])
+    sim.set_age(1, 2)
     sim.command(1, "build", blueprint=ABBEY, pos=(30, 0, 30), builders=[5])
     sim.step(3)
     assert world.players[1].age == 2 and world.players[1].upgrades == []
-    world.players[1].age = 4
+    sim.set_age(1, 4)
     world.blueprints.override('squad', VILLAGER, movement={'speed': 8 * 100})  # there in one tick
     sim.command(1, "build", blueprint=WONDER, pos=(-30, 0, -30), builders=[5])
     sim.step(4)

@@ -3,7 +3,7 @@
 import pytest
 
 from modtest import World
-from modtest.sim import Event, Simulator, ops
+from modtest.sim import Event, Simulator
 
 TC = "building_town_center_eng"
 HOUSE = "building_house_control_abb"  # built by villager, 50 wood, age 1
@@ -55,8 +55,8 @@ def test_a_builder_on_site_raises_the_building_from_ten_percent_to_complete(worl
 
 def test_two_builders_build_twice_as_fast_and_builders_walk_there_first(world: World) -> None:
     world.blueprints.override('squad', VILLAGER, movement={'speed': 8})  # one unit per tick
-    world.squads[6].pos = (20, 0, 10)
     sim = Simulator(world, ["construction"])  # movement comes with it
+    sim.set_pos(6, (20, 0, 10))
     assert sim.enabled("movement")
     sim.command(1, "build", blueprint=BARRACKS, pos=(20, 0, 20), builders=[5, 6])
     sim.step(5)
@@ -97,7 +97,7 @@ def test_placement_rules_refuse_and_charge_nothing(world: World) -> None:
     assert "lacks" in poor.refused
     assert len(world.entities) == 4 and world.players[1].resources['wood'] == 400
     assert sim.events == []
-    ops.set_resource(sim, 1, 'gold', 200)
+    sim.set_resource(1, 'gold', 200)
     ok = sim.command(1, "build", blueprint=LANDMARK, pos=(30, 0, 30), builders=[5])
     sim.step()
     assert ok.refused is None

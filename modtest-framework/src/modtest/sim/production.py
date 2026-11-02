@@ -34,7 +34,7 @@ def rally(sim: Simulator, command: Command) -> None:
         raise Refused(f"no building {command.args.get('building')}")
     if building.owner != command.player:
         raise Refused(f"entity {building.id} belongs to player {building.owner}, not {command.player}")
-    building.rally = movement.position(command.args.get('target'), "rally")
+    ops.set_rally(sim, building.id, movement.position(command.args.get('target'), "rally"))
 
 
 def tick(sim: Simulator) -> None:

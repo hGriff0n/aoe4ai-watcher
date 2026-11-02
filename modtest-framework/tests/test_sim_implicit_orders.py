@@ -35,8 +35,8 @@ def test_a_move_order_names_itself(world: World) -> None:
 
 
 def test_a_rally_point_names_the_building(world: World) -> None:
-    world.entities[100].rally = (20.0, 0.0, 20.0)
     sim = Simulator(world, ["movement", "production"])
+    sim.set_rally(100, (20.0, 0.0, 20.0))
     sim.command(1, "train", building=100, squad=WALKER)
     sim.step()  # spawns, with its destination at the rally point
     with pytest.raises(MissingAttribute, match="rally point of building 100: .*'unit_walker_without_speed'"):
@@ -44,8 +44,8 @@ def test_a_rally_point_names_the_building(world: World) -> None:
 
 
 def test_a_rally_point_with_movement_off_is_the_tests_mistake(world: World) -> None:
-    world.entities[100].rally = (20.0, 0.0, 20.0)
     sim = Simulator(world, ["production"])
+    sim.set_rally(100, (20.0, 0.0, 20.0))
     sim.command(1, "train", building=100, squad=WALKER)
     with pytest.raises(SimError, match="building 100 has a rally point, but the movement mechanic is off"):
         sim.step()
