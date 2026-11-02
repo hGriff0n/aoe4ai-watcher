@@ -186,3 +186,40 @@ def test_a_scripted_spawn_takes_population_like_a_trained_one(tmp_path: Path, wo
     runner.env.run_string(f"Squad_Destroy(Squad_FromID({sid}))", "t")
     runner.step()
     assert world.players[1].population == 3
+
+
+STAGE2_MOD = """
+Core_RegisterModule("T")
+log = {}
+local function note(s) log[#log + 1] = s end
+function T_OnStart(ctx) note("start " .. BP_GetName(ctx.pbg)) end
+function T_OnDone(ctx) note("done " .. Entity_GetID(ctx.executer) .. " hp=" .. Entity_GetHealth(ctx.executer)) end
+function T_Start()
+    Rule_AddGlobalEvent(T_OnStart, GE_ConstructionStart)
+    Rule_AddGlobalEvent(T_OnDone, GE_ConstructionComplete)
+end
+function Orders()
+    local sg = SGroup_CreateIfNotFound("v")
+    SGroup_Add(sg, Squad_FromID(5))
+    LocalCommand_SquadMovePos(Player_FromId(1), sg, World_Pos(5, 0, 5), false, false, false, 0)
+    LocalCommand_PlayerSquadConstructBuilding(Player_FromId(1), sg, BP_GetEntityBlueprint("building_house_control_abb"), World_Pos(20, 0, 20), World_Pos(21, 0, 20), false)
+end
+"""
+
+
+def test_stage_2_mod_commands_become_entries_through_the_capture(tmp_path: Path) -> None:
+    world = World()
+    world.add_player(id=1, local=True, resources={'wood': 100})
+    world.add_squad(id=5, owner=1, bp=VILLAGER, pos=(20, 0, 20))
+    world.blueprints.override('entity', "building_house_control_abb", costs={'time': 0.25})
+    (tmp_path / "mod.scar").write_text(STAGE2_MOD, encoding="utf-8")
+    runner = Runner(tmp_path, "mod.scar", world, simulator=Simulator(world, ["accounting", "construction"]))
+    runner.start()
+    runner.env.run_string("Orders()", "t")
+    assert [(c.name, c.args) for c in runner.sim.pending] == [
+        ("move", {'squad': 5, 'target': (5.0, 0.0, 5.0)}),
+        ("build", {'blueprint': "building_house_control_abb", 'pos': (20.0, 0.0, 20.0), 'builders': [5]}),
+    ]
+    runner.step(3)
+    assert world.players[1].resources['wood'] == 50
+    assert log(runner) == ["start building_house_control_abb", f"done {max(world.entities)} hp=750.0"]
