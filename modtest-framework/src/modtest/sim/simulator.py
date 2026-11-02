@@ -30,6 +30,7 @@ class Command:
     player: int
     name: str  # a mechanic's command name ('train', 'research', 'cancel', ...)
     args: Dict[str, Any] = field(default_factory=dict)
+    refused: Optional[str] = None  # why the World refused it, as the game would (silently) have
 
 
 @dataclass
@@ -69,15 +70,20 @@ def register(mechanic: Mechanic) -> Mechanic:
 
 
 class SimError(Exception):
-    """A command the Simulator can't apply: no mechanic handles it, or the World refuses it
-    (unknown building, can't produce that squad, not enough resources, ...)."""
+    """A test's mistake: no mechanic handles the command, or an unknown mechanic name."""
+
+
+class Refused(SimError):
+    """A handler refuses a command the game would have ignored (an unknown or foreign
+    building, a squad the building can't produce, not enough resources). The Simulator
+    records the reason on the entry and carries on; a test asserts on `Command.refused`."""
 
 
 class Simulator:
     def __init__(self, world: World, mechanics: Iterable[str] = ()) -> None:
         self.world = world
         self.tick = 0  # ticks run so far; the Runner's tick numbering starts at 1 too
-        self.mechanics: List[Mechanic] = []
+        self.mechanics: List[Mechanic] = []  # enabled, in registration order (the tick order)
         self.pending: List[Command] = []  # issued, not yet applied, in issue order
         self.applied: List[Command] = []  # the Input stream so far
         self.events: List[Event] = []  # every event emitted so far
@@ -85,13 +91,18 @@ class Simulator:
             self.enable(name)
 
     def enable(self, name: str) -> Mechanic:
-        """Turns a mechanic on; order of enabling is the order mechanics tick in."""
+        """Turns a mechanic on. Mechanics tick in registration order (`MECHANICS`), whatever
+        the order they were enabled in, so accounting always runs before production."""
         mechanic = MECHANICS.get(name)
         if mechanic is None:
             raise SimError(f"no mechanic named {name!r}; registered: {sorted(MECHANICS)}")
         if mechanic not in self.mechanics:
             self.mechanics.append(mechanic)
+            self.mechanics.sort(key=lambda m: list(MECHANICS).index(m.name))
         return mechanic
+
+    def enabled(self, name: str) -> bool:
+        return any(m.name == name for m in self.mechanics)
 
     ###
     # Commands
@@ -149,7 +160,10 @@ class Simulator:
         for mechanic in self.mechanics:
             handler = mechanic.commands.get(command.name)
             if handler is not None:
-                handler(self, command)
+                try:
+                    handler(self, command)
+                except Refused as refusal:
+                    command.refused = str(refusal)
                 self.applied.append(command)
                 return
         raise SimError(f"no enabled mechanic handles command {command.name!r} (enabled: {[m.name for m in self.mechanics]})")

@@ -120,7 +120,8 @@ class World:
         self.squads: Dict[int, Squad] = {}
         self.entities: Dict[int, Entity] = {}
         self.groups: Dict[int, Group] = {}
-        self.destroyed_squads: set = set()
+        # destroyed squads keep their record (sim.accounting frees their population from it)
+        self.destroyed_squads: Dict[int, Squad] = {}
         self.destroyed_entities: set = set()
         # (kind, object ID, player ID) -> visible; anything unset is visible
         self.visibility: Dict[Tuple[str, int, int], bool] = {}
@@ -211,7 +212,7 @@ class World:
 
     def destroy_squad(self, id: int) -> None:
         squad = self.squads.pop(id)
-        self.destroyed_squads.add(id)
+        self.destroyed_squads[id] = squad
         for member in list(squad.entities):
             self.destroy_entity(member)
         for group in self.groups.values():
