@@ -3,7 +3,8 @@ arguments to World records that raise a Lua-visible error naming the function an
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
+import random
+from typing import Any, Dict, List, Optional, Tuple
 
 from modtest.capture import Capture
 from modtest.env import Env
@@ -22,25 +23,25 @@ class Context:
         self.capture = capture
         self.h = env.handles
         self.modules: List[str] = []  # Core_RegisterModule names, in order
-        # The order modules get each hook: None for registration order, "reversed", or an
-        # explicit list of names (the rest follow in registration order). The game gives no
-        # guarantee, so tests can place the mod under test anywhere among its peers.
-        self.module_order: Union[None, str, Sequence[str]] = None
+        # The game gives no guarantee about the order modules get a hook, so every delegate
+        # call shuffles them and no test can come to depend on an order. The seed makes a
+        # failing run reproducible; the Runner prints it.
+        self.seed: int = random.randrange(2**32)
+        self._module_rng = random.Random(self.seed)
         self.installed: set = set()  # names install_all has given a fake
         self.driver: Any = None  # set by the Driver, for Rule_* and the lifecycle
         self.resource_names: Dict[int, str] = resource_names(env.data['constants'])
 
+    def reseed(self, seed: int) -> None:
+        """Restarts the module shuffle from `seed` (to replay a failing run)."""
+        self.seed = seed
+        self._module_rng = random.Random(seed)
+
     def ordered_modules(self) -> List[str]:
-        """Registered modules in the order `module_order` asks for."""
-        order = self.module_order
-        if order is None:
-            return list(self.modules)
-        if order == "reversed":
-            return list(reversed(self.modules))
-        if isinstance(order, str):
-            raise ValueError(f"module_order must be None, 'reversed' or a list of names, got {order!r}")
-        named = [name for name in order if name in self.modules]
-        return named + [name for name in self.modules if name not in named]
+        """Registered modules in a fresh random order for one delegate call."""
+        modules = list(self.modules)
+        self._module_rng.shuffle(modules)
+        return modules
 
     ###
     # Lua argument -> World record

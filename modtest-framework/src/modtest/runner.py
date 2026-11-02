@@ -11,7 +11,8 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Union
+import sys
+from typing import Any, Dict, List, Mapping, Optional
 
 from modtest.capture import Capture, CommandCall, install_capture
 from modtest.driver import Driver
@@ -25,8 +26,8 @@ class Runner:
     `assets/scar/` directory) over `world`.
 
     `prefixes` maps the absolute path prefixes the mod's `loadfile` calls use to directories
-    on this machine (see `Env`). `module_order` fixes the order registered modules get each
-    hook: None for registration order, "reversed", or a list of module names.
+    on this machine (see `Env`). Registered modules get each hook in a random order drawn
+    from `seed`; the seed is printed so a failing run can be replayed with `seed=...`.
     """
 
     def __init__(
@@ -35,7 +36,7 @@ class Runner:
         entry: str,
         world: Optional[World] = None,
         prefixes: Optional[Mapping[str, Path]] = None,
-        module_order: Union[None, str, Sequence[str]] = None,
+        seed: Optional[int] = None,
     ) -> None:
         self.mod_root = Path(mod_root)
         self.entry = entry
@@ -43,7 +44,9 @@ class Runner:
         self.env = Env(self.mod_root, prefixes)
         self.capture = Capture()
         self.ctx = Context(self.env, self.world, self.capture)
-        self.ctx.module_order = module_order
+        if seed is not None:
+            self.ctx.reseed(seed)
+        sys.stdout.write(f"[modtest] module order seed={self.ctx.seed}\n")
         install_all(self.ctx)
         self.driver = Driver(self.ctx)
         for name, fn in self.driver.fakes().items():
@@ -97,9 +100,6 @@ class Runner:
         return self.ctx.modules
 
     @property
-    def module_order(self) -> Union[None, str, Sequence[str]]:
-        return self.ctx.module_order
-
-    @module_order.setter
-    def module_order(self, order: Union[None, str, Sequence[str]]) -> None:
-        self.ctx.module_order = order
+    def seed(self) -> int:
+        """The module-order seed of this run; pass it as `seed=` to replay it."""
+        return self.ctx.seed

@@ -25,9 +25,10 @@ def test_register_module_once_and_mirror_the_registry(ctx, lua, setup) -> None:
     assert lua("Core_IsModuleRegistered('Gamma')") is None
 
 
-def test_set_player_defeated_calls_delegates_in_order(ctx, world, lua, setup) -> None:
+def test_set_player_defeated_calls_every_module(ctx, world, lua, setup) -> None:
     lua("Core_SetPlayerDefeated(World_GetPlayerAt(2), nil, WR_CONQUEST)")
-    assert list(lua("log").values()) == ["alpha 2 1", "beta"]
+    # module order is shuffled per call, so compare as a set
+    assert sorted(lua("log").values()) == ["alpha 2 1", "beta"]
     assert world.players[2].alive is False
     assert lua("Core_IsPlayerEliminated(World_GetPlayerAt(2))") is True
     assert ctx.capture.commands == [CommandCall("Core_SetPlayerDefeated", (2, 1), 0.0)]

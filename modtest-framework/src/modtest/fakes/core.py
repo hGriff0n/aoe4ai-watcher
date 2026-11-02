@@ -9,9 +9,9 @@ from modtest.fakes.context import Context
 
 
 def call_delegates(ctx: Context, suffix: str, *args: Any) -> None:
-    """Calls `<module>_<suffix>(*args)` for every registered module that defines it, in
-    `ctx.ordered_modules()` order (Core_CallDelegateFunctions uses registration order; the
-    game's own order is unknown, hence the configuration)."""
+    """Calls `<module>_<suffix>(*args)` for every registered module that defines it, in a
+    shuffled order (Core_CallDelegateFunctions walks the registry, but where a mod's modules
+    land in it relative to the game's is unknown, so no order is promised here)."""
     for module in ctx.ordered_modules():
         fn = ctx.env.globals[f"{module}_{suffix}"]
         if fn is not None and ctx.env.globals.type(fn) == "function":

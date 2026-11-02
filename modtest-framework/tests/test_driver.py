@@ -45,7 +45,10 @@ def lua(runner: Runner, expr: str):
 
 def test_start_runs_hooks_in_core_order(runner: Runner) -> None:
     runner.start()
-    assert list(lua(runner, "log").values()) == ["setup", "preinit", "init", "u-init", "start"]
+    log = list(lua(runner, "log").values())
+    assert log[:2] == ["setup", "preinit"]
+    assert sorted(log[2:4]) == ["init", "u-init"]
+    assert log[4:] == ["start"]
     assert runner.modules == ["T", "U"]
 
 
@@ -55,9 +58,9 @@ def test_start_until_stops_after_a_hook_and_resumes_later(runner: Runner) -> Non
     assert runner.driver.hooks_run == ["OnGameSetup", "PreInit"]
     assert runner.driver.started is False
     runner.start(until="OnInit")
-    assert list(lua(runner, "log").values()) == ["setup", "preinit", "init", "u-init"]
+    assert sorted(lua(runner, "log").values()) == ["init", "preinit", "setup", "u-init"]
     runner.start()
-    assert list(lua(runner, "log").values()) == ["setup", "preinit", "init", "u-init", "start"]
+    assert list(lua(runner, "log").values())[-1] == "start"
     assert runner.driver.started is True
     runner.start()
     assert len(lua(runner, "log")) == 5
@@ -68,16 +71,26 @@ def test_start_until_rejects_an_unknown_hook(runner: Runner) -> None:
         runner.start(until="Nope")
 
 
-@pytest.mark.parametrize("order, expected", [
-    (None, ["init", "u-init"]),
-    ("reversed", ["u-init", "init"]),
-    (["U"], ["u-init", "init"]),
-    (["U", "T"], ["u-init", "init"]),
-])
-def test_module_order_places_the_mod_among_its_peers(runner: Runner, order, expected) -> None:
-    runner.module_order = order
+def init_order(tmp_path: Path, seed=None) -> list:
+    (tmp_path / "mod.scar").write_text(MOD, encoding="utf-8")
+    runner = Runner(tmp_path, "mod.scar", World(), seed=seed)
     runner.start(until="OnInit")
-    assert list(lua(runner, "log").values())[-2:] == expected
+    return list(lua(runner, "log").values())[-2:]
+
+
+def test_module_order_is_shuffled_so_no_test_can_depend_on_it(tmp_path: Path) -> None:
+    orders = {tuple(init_order(tmp_path, seed=s)) for s in range(20)}
+    assert orders == {("init", "u-init"), ("u-init", "init")}
+
+
+def test_seed_replays_the_same_module_order(tmp_path: Path, capsys) -> None:
+    (tmp_path / "mod.scar").write_text(MOD, encoding="utf-8")
+    first = Runner(tmp_path, "mod.scar", World())
+    assert f"seed={first.seed}" in capsys.readouterr().out
+    first.start(until="OnInit")
+    replay = Runner(tmp_path, "mod.scar", World(), seed=first.seed)
+    replay.start(until="OnInit")
+    assert list(lua(first, "log").values()) == list(lua(replay, "log").values())
 
 
 def test_step_advances_game_time_by_an_eighth(runner: Runner) -> None:
