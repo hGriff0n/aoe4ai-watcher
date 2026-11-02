@@ -1,0 +1,74 @@
+"""The Simulator with no mechanics, the Input stream, and blueprint attributes and overrides."""
+
+import copy
+
+import pytest
+
+from modtest import World
+from modtest.sim import MissingAttribute, Simulator, SimError, attribute
+
+
+def snapshot(world: World) -> dict:
+    return copy.deepcopy({
+        'players': world.players, 'squads': world.squads, 'entities': world.entities, 'groups': world.groups,
+    })
+
+
+def test_a_simulator_with_no_mechanics_changes_nothing_but_time() -> None:
+    world = World()
+    world.add_player(id=1, resources={'food': 100}, population=3)
+    world.add_entity(id=100, owner=1, bp="building_town_center_eng")
+    world.add_squad(id=5, owner=1, bp="unit_villager_1_eng")
+    before = snapshot(world)
+    sim = Simulator(world)
+    events = sim.step(10)
+    assert snapshot(world) == before
+    assert events == [] and sim.events == []
+    assert sim.tick == 10
+    assert world.game_time == pytest.approx(1.25)
+
+
+def test_a_command_is_stamped_with_the_next_tick_and_needs_a_mechanic() -> None:
+    world = World()
+    world.add_player(id=1)
+    sim = Simulator(world)
+    sim.step(2)
+    command = sim.command(1, "train", building=100, squad="unit_villager_1_eng")
+    assert command.tick == 3
+    assert sim.pending == [command] and sim.applied == []
+    with pytest.raises(SimError, match="train"):
+        sim.step()
+
+
+def test_unknown_mechanic_names_are_refused() -> None:
+    with pytest.raises(SimError, match="teleportation"):
+        Simulator(World(), mechanics=["teleportation"])
+
+
+def test_blueprint_attributes_come_from_the_data_file() -> None:
+    world = World()
+    assert attribute(world, 'squad', "unit_villager_1_abb", 'costs', 'time') == 20
+    assert attribute(world, 'squad', "unit_villager_1_abb", 'produced_by') == ["capital-town-center", "town-center"]
+    assert attribute(world, 'entity', "building_town_center_eng", 'base_id') == "town-center"
+    assert attribute(world, 'upgrade', "upgrade_villager_health", 'effects') == [
+        {'effect': "change", 'property': "hitpoints", 'select': {'id': ["villager"]}, 'value': 50}
+    ]
+
+
+def test_a_blueprint_without_a_record_raises_naming_it() -> None:
+    world = World()
+    with pytest.raises(MissingAttribute, match="'unit_villager_1_abb_free_abb' has no attribute 'costs.time'"):
+        attribute(world, 'squad', "unit_villager_1_abb_free_abb", 'costs', 'time')
+    with pytest.raises(MissingAttribute, match="made_up"):
+        attribute(world, 'squad', "unit_made_up", 'hitpoints')
+
+
+def test_overrides_merge_into_the_record_of_this_world_only() -> None:
+    world = World()
+    world.blueprints.override('squad', "unit_villager_1_abb", costs={'time': 0.25}, hitpoints=1)
+    assert attribute(world, 'squad', "unit_villager_1_abb", 'costs', 'time') == 0.25
+    assert attribute(world, 'squad', "unit_villager_1_abb", 'costs', 'food') == 50
+    assert attribute(world, 'squad', "unit_villager_1_abb", 'hitpoints') == 1
+    assert attribute(World(), 'squad', "unit_villager_1_abb", 'costs', 'time') == 20
+    world.blueprints.override('squad', "unit_made_up", costs={'food': 1, 'time': 2})
+    assert attribute(world, 'squad', "unit_made_up", 'costs') == {'food': 1, 'time': 2}
