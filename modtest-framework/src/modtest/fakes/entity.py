@@ -63,14 +63,14 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
     def Entity_Create(ebp: Any, p: Any, pos: Any, snap: Any = None) -> Any:
         bp = ctx.blueprint("Entity_Create", ebp)
         player = ctx.player("Entity_Create", p, 2)
-        entity = world.add_entity(owner=player.id, bp=bp.name, pos=ctx.position("Entity_Create", pos, 3), spawned=False)
+        entity = ops.create_entity(ctx.sim, player.id, bp.name, ctx.position("Entity_Create", pos, 3), spawned=False)
         return ctx.h.entity(entity.id)
 
     def Entity_Spawn(e: Any) -> None:
-        ctx.entity("Entity_Spawn", e).spawned = True
+        ops.set_spawned(ctx.sim, ctx.entity("Entity_Spawn", e).id, True)
 
     def Entity_DeSpawn(e: Any) -> None:
-        ctx.entity("Entity_DeSpawn", e).spawned = False
+        ops.set_spawned(ctx.sim, ctx.entity("Entity_DeSpawn", e).id, False)
 
     def Entity_Destroy(e: Any) -> None:
         ops.destroy_entity(ctx.sim, ctx.entity("Entity_Destroy", e).id)

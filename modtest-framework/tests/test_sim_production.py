@@ -57,7 +57,7 @@ def test_a_building_refuses_what_it_cant_produce_and_the_wrong_age(world: World)
     assert "can't produce" in wrong_building.refused
     assert "needs age 2" in wrong_age.refused
     assert world.entities[101].queue == []
-    world.players[1].age = 2
+    ops.set_age(sim, 1, 2)
     ok = sim.command(1, "train", building=101, squad=SPEARMAN)
     sim.step()
     assert ok.refused is None
@@ -65,8 +65,8 @@ def test_a_building_refuses_what_it_cant_produce_and_the_wrong_age(world: World)
 
 def test_foreign_incomplete_and_unknown_buildings_are_refused(world: World) -> None:
     world.add_player(id=2)
-    world.entities[101].complete = False
     sim = Simulator(world, ["production"])
+    ops.set_complete(sim, 101, False)
     foreign = sim.command(2, "train", building=100, squad=VILLAGER)
     incomplete = sim.command(1, "train", building=101, squad=SPEARMAN)
     unknown = sim.command(1, "train", building=999, squad=VILLAGER)
@@ -89,12 +89,12 @@ def test_a_blueprint_without_data_raises_unless_overridden(world: World) -> None
 
 def test_the_squad_waits_while_the_player_lacks_population(world: World) -> None:
     world.blueprints.override('squad', VILLAGER, costs={'time': 0.25})
-    world.players[1].population = 10
     sim = Simulator(world, ["accounting", "production"])
+    ops.set_population(sim, 1, population=10)
     sim.command(1, "train", building=100, squad=VILLAGER)
     assert sim.step(5) == []
     assert world.entities[100].queue[0].remaining == pytest.approx(0.25)
-    world.players[1].max_population = 11
+    ops.set_population(sim, 1, cap=11)
     assert [e.name for e in sim.step(2)] == ["GE_BuildItemComplete"]
     assert world.players[1].population == 11
     squad = world.squads[world.player_squads(1)[0]]
@@ -120,8 +120,8 @@ def test_cancel_removes_the_item_and_refunds_it(world: World) -> None:
 
 
 def test_production_alone_charges_nothing(world: World) -> None:
-    world.players[1].resources = {}
     sim = Simulator(world, ["production"])
+    ops.set_resources(sim, 1, {})
     command = sim.command(1, "train", building=100, squad=VILLAGER)
     sim.step()
     assert command.refused is None

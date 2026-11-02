@@ -3,7 +3,7 @@
 `modtest/sim/` is the Simulator: the engine every run is built on. It owns `world.game_time` and the tick loop, applies Input stream entries, runs the enabled mechanics and delivers events. Runs have three layers, each building only on the one below:
 
 1. **The Simulator**: its mechanics and the state primitives in `ops.py` ([below](#state-primitives)).
-2. **Clients**: the `Runner`'s Lua host ([driver.md](driver.md#runner)), which subscribes to the Simulator's events and hooks the mod's rules onto its ticks, and the Arena, when it is built. A client issues commands and changes state through the primitives; a fake writes the World itself only for a change no other caller makes (`Squad_SetHealth`, `Entity_Spawn`). A client adds no game behavior of its own: `test_a_runner_and_a_bare_simulator_give_the_same_game` (`tests/test_sim_runner.py`) requires a `Runner` with a mod loaded and a bare Simulator given the same commands to end with the same World, events and Input stream.
+2. **Clients**: the `Runner`'s Lua host ([driver.md](driver.md#runner)), which subscribes to the Simulator's events and hooks the mod's rules onto its ticks, and the Arena, when it is built. A client issues commands and changes state only through the primitives; no fake writes a World record itself. A client adds no game behavior of its own: `test_a_runner_and_a_bare_simulator_give_the_same_game` (`tests/test_sim_runner.py`) requires a `Runner` with a mod loaded and a bare Simulator given the same commands to end with the same World, events and Input stream.
 3. **Tests**, the fixture layer, written as Arrange, Act, Assert ([testing.md](../../testing.md#writing-mod-tests)).
 
 The package reads and changes the World and the blueprint attributes and never imports `env`, `fakes` or lupa, so it runs without a mod or a Lua runtime; keep that boundary when extending it.
@@ -41,6 +41,7 @@ assert cmd.refused is None and events[-1].name == "GE_BuildItemComplete"
 | `after_tick` | Callables run with no arguments at the end of every tick, in list order. The Runner appends `Driver.run_rules` |
 | `fire(name, payload=None)` | Records an injected event (stamped with the current `tick`) and delivers it to the subscribers at once, without advancing time; `payload` reaches them as given. `runner.fire_event` goes through it |
 | `tick` | Ticks run so far; the first tick is 1, as in the recorder's tick files |
+| `replay(commands)` | Queues copies of recorded entries (another run's `applied`, or a hand-written Input stream) at their own ticks; entries for ticks already run apply on the next one |
 | `pending`, `applied` | Entries issued but not yet applied, and the Input stream so far: every entry applied, refused ones included, in application order |
 | `events`, `events_at(tick)` | Every `Event` emitted or fired so far; `emit(name, **payload)` is what mechanics call, and its event reaches subscribers once every mechanic of the tick has run |
 | `mechanics` | The enabled `Mechanic` records in tick order |
@@ -140,7 +141,7 @@ Only the properties in `dump.EFFECT_PROPERTIES` reach the data file; an owned up
 
 ## State primitives
 
-`ops.py` holds every change to a running game that more than one caller makes (a mechanic, a fake, a test's Act step), so they all make it the same way; when a second caller needs a change, move it here rather than repeat it. A fake reaches them through `ctx.sim` ([fakes.md](fakes.md#context)), a test through `runner.simulator` or its own `Simulator`. `spawn_squad` and the destroys are built on the World's `add_squad` and `destroy_*`, the same constructors a test arranges with, so arranged and acted records are made the same way. `sim` imports `world`, never the reverse.
+`ops.py` holds every change to a record after it was built, whoever makes it (a mechanic, a fake, a test, the Arena), so they all make it the same way. A test builds records with the World's `add_*` builders and changes them only through these, in Arrange and Act alike; when no primitive fits, add one here rather than write the record. A fake reaches them through `ctx.sim` ([fakes.md](fakes.md#context)), a test through `runner.simulator` or its own `Simulator`. `spawn_squad` and the destroys are built on the World's `add_squad` and `destroy_*`, the same constructors a test arranges with, so arranged and acted records are made the same way. `sim` imports `world`, never the reverse.
 
 | Function | Rule |
 |---|---|
@@ -149,6 +150,15 @@ Only the properties in `dump.EFFECT_PROPERTIES` reach the data file; an owned up
 | `set_pos(sim, pos, squad=None, entity=None)` | Places a squad with its members, or one entity, at `pos`. Only the position changes: a mechanic that gives squads orders (movement) must leave them in place across it ([assumed](assumed-behaviors.md)). `Squad_SetPosition` and `Entity_SetPosition` use it. Exactly one of `squad=`/`entity=`; an unknown or destroyed ID raises `SimError` |
 | `set_health(sim, fraction, squad=None, entity=None)` | Sets one entity's health, or each member's, to `fraction` of its max health. `Squad_SetHealth` and `Entity_SetHealth` use it; same argument rules as `set_pos` |
 | `set_visible(sim, player, visible, squad=None, entity=None)` | Records whether `player` sees a squad (and its members) or an entity; the World's visibility is test-set data, with no fog mechanic to override it |
+| `set_resources(sim, player_id, resources)` | Replaces the whole stockpile through `accounting.change`; a resource left out is removed |
+| `set_population(sim, player_id, population=None, cap=None)` | Sets the population in use and/or the cap (`Player.population`, `max_population`) |
+| `set_age(sim, player_id, age)` | Sets `Player.age` with no age upgrade and no event: an arranged age, not an age-up |
+| `grant_upgrade(sim, player_id, upgrade)` | Adds an upgrade to `Player.upgrades` once, with no event. Its effects reach what is spawned or queued afterwards; research uses it on completion and then raises live squads' hit points itself |
+| `defeat_player(sim, player_id)` | Clears `Player.alive`. `Core_SetPlayerDefeated` uses it, then calls the mod's `OnPlayerDefeated` |
+| `create_entity(sim, owner, bp, pos, spawned=True, **fields)` | Adds an entity during a run, with any other `Entity` fields (`complete=False`). `Entity_Create` uses it with `spawned=False` |
+| `set_spawned(sim, entity, spawned)` | `Entity_Spawn` and `Entity_DeSpawn` use it |
+| `set_complete(sim, entity, complete)` | Whether a building is complete; an incomplete one can't produce |
+| `set_entity_resource(sim, entity, resource, amount)` | What a resource node holds of one resource |
 | `destroy_squad(sim, squad)`, `destroy_entity(sim, entity)` | Destroy the record as the World's `destroy_*` do ([world.md](world.md#destroying)), firing no event. With `accounting` on, a squad's population is freed on the next tick. `Squad_Destroy` and `Entity_Destroy` use them |
 
 ## Adding a mechanic

@@ -6,6 +6,7 @@ from typing import Any, Callable, Dict
 
 from modtest.capture import CommandCall
 from modtest.fakes.context import Context
+from modtest.sim import ops
 
 
 def call_delegates(ctx: Context, suffix: str, *args: Any) -> None:
@@ -42,7 +43,7 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
     def Core_SetPlayerDefeated(p: Any, presentation: Any = None, reason: Any = None) -> None:
         player = ctx.player("Core_SetPlayerDefeated", p)
         ctx.capture.commands.append(CommandCall("Core_SetPlayerDefeated", (player.id, reason), ctx.world.game_time))
-        player.alive = False
+        ops.defeat_player(ctx.sim, player.id)
         call_delegates(ctx, "OnPlayerDefeated", ctx.player_handle(player), reason)
 
     def Core_IsPlayerEliminated(p: Any) -> bool:

@@ -6,12 +6,12 @@
 |---|---|
 | `player.py` | `Player_*` (`Player_FromId` spelled as the game spells it); `Player_HasUpgrade` reads `Player.upgrades`; `Player_SetResource` sets the stockpile through `sim.ops.set_resource` |
 | `squad.py` | `Squad_*`; `Squad_SetPosition`, `Squad_SetHealth` and `Squad_Destroy` go through `sim.ops.set_pos`/`set_health`/`destroy_squad`; `Squad_CreateAndSpawnToward` spawns through `sim.ops.spawn_squad`, as production does, so the squad gets the data's hit points and, with `accounting` on, its population ([sim.md](sim.md#state-primitives)) |
-| `entity.py` | `Entity_*`; `Entity_SetPosition`, `Entity_SetHealth` and `Entity_Destroy` go through `sim.ops.set_pos`/`set_health`/`destroy_entity`; the building and queue reads over `Entity.queue` (`Entity_IsBuilding`, `Entity_HasProductionQueue`, `Entity_GetProductionQueueSize`, `Entity_GetProductionQueueItem`, `Entity_GetProductionQueueItemType`) and `Entity_CancelProductionQueueItem`, which only records a command: the `research` mechanic turns it into a cancel ([sim.md](sim.md#research)); with that mechanic off it changes nothing |
+| `entity.py` | `Entity_*`; `Entity_SetPosition`, `Entity_SetHealth`, `Entity_Create`, `Entity_Spawn`/`DeSpawn` and `Entity_Destroy` go through `sim.ops` (`set_pos`, `set_health`, `create_entity`, `set_spawned`, `destroy_entity`); the building and queue reads over `Entity.queue` (`Entity_IsBuilding`, `Entity_HasProductionQueue`, `Entity_GetProductionQueueSize`, `Entity_GetProductionQueueItem`, `Entity_GetProductionQueueItemType`) and `Entity_CancelProductionQueueItem`, which only records a command: the `research` mechanic turns it into a cancel ([sim.md](sim.md#research)); with that mechanic off it changes nothing |
 | `groups.py` | `SGroup_*` and `EGroup_*`: one implementation over `Group`, instantiated per prefix with its member kind; the member-specific names (`SGroup_GetSquadAt`, `EGroup_ContainsEntity`) are built from the member kind |
 | `world.py` | `World_*`, `Game_GetLocalPlayer` |
 | `misc.py` | `Misc_WriteFile`, `Misc_ReadFile`, `scartype`, `scartype_tostring`, `fatal` |
 | `blueprint.py` | `BP_GetName`, `BP_Get{Squad,Entity,Upgrade,Ability}Blueprint` |
-| `core.py` | `Core_*`: module registration and delegate calls following official `core.scar`; `call_delegates(ctx, suffix, *args)` is what the driver's startup uses |
+| `core.py` | `Core_*`: module registration and delegate calls following official `core.scar`; `Core_SetPlayerDefeated` goes through `sim.ops.defeat_player`; `call_delegates(ctx, suffix, *args)` is what the driver's startup uses |
 
 What each fake does with invalid IDs, empty groups, ignored arguments and so on is in [assumed-behaviors.md](assumed-behaviors.md), not repeated here.
 

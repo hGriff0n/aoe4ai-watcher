@@ -126,6 +126,14 @@ class Simulator:
         self.pending.append(command)
         return command
 
+    def replay(self, commands: Iterable[Command]) -> List[Command]:
+        """Queues copies of recorded Input stream entries at their own ticks (a TAS, or another
+        run's `applied`), for a test that replays a game. Entries for ticks already run are
+        applied on the next tick."""
+        copies = [Command(c.tick, c.player, c.name, dict(c.args)) for c in commands]
+        self.pending.extend(copies)
+        return copies
+
     def mod_command(self, scar_name: str, args: tuple) -> List[Command]:
         """Turns one captured `LocalCommand_*`/`Command_*` call (plain arguments, as the
         capture records them) into Input stream entries, if an enabled mechanic handles that

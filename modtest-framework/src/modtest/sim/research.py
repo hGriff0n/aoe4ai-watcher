@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import Iterable, Tuple
 
-from modtest.sim import data, effects, queue
+from modtest.sim import data, effects, ops, queue
 from modtest.sim.simulator import Command, Mechanic, Refused, Simulator, register
 from modtest.world import Player
 
@@ -47,7 +47,7 @@ def tick(sim: Simulator) -> None:
 
 
 def complete(sim: Simulator, player: Player, building: int, upgrade: str) -> None:
-    player.upgrades.append(upgrade)
+    ops.grant_upgrade(sim, player.id, upgrade)
     apply_hitpoints(sim, player, upgrade)
     sim.emit("GE_UpgradeComplete", executer=('entity', building), upgrade=('blueprint', KIND, upgrade))
     sim.emit("GE_UpgradeCancelled", executer=('player', player.id), upgrade=('blueprint', KIND, upgrade))

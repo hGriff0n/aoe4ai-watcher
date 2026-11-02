@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from modtest import Runner, World
-from modtest.sim import Simulator
+from modtest.sim import Simulator, ops
 
 TC = "building_town_center_eng"
 VILLAGER = "unit_villager_1_abb"
@@ -175,8 +175,8 @@ def test_a_test_fired_event_goes_through_the_simulator(runner: Runner, world: Wo
 
 def test_a_scripted_spawn_takes_population_like_a_trained_one(tmp_path: Path, world: World) -> None:
     (tmp_path / "mod.scar").write_text(MOD, encoding="utf-8")
-    world.players[1].population = 3
     runner = Runner(tmp_path, "mod.scar", world, simulator=Simulator(world, ["accounting"]))
+    ops.set_population(runner.simulator, 1, population=3)
     runner.start()
     sid = runner.env.run_string(
         "return Squad_GetID(Squad_CreateAndSpawnToward(BP_GetSquadBlueprint('unit_villager_1_abb'), "

@@ -129,3 +129,50 @@ def test_health_and_visibility_primitives_and_argument_checks() -> None:
         ops.set_pos(sim, (1, 0, 1), squad=99)
     with pytest.raises(SimError, match="no entity 99"):
         ops.set_health(sim, 1.0, entity=99)
+
+
+def test_player_and_entity_primitives() -> None:
+    world = World()
+    player = world.add_player(id=1, resources={'food': 50, 'gold': 5})
+    node = world.add_entity(id=200, owner=None, bp="resource_gold_deposit", resources={'gold': 900})
+    sim = Simulator(world, ["accounting"])
+    ops.set_resources(sim, 1, {'food': 10, 'wood': 20})
+    assert player.resources == {'food': 10, 'wood': 20}
+    ops.set_population(sim, 1, population=4, cap=50)
+    assert (player.population, player.max_population) == (4, 50)
+    ops.set_age(sim, 1, 3)
+    ops.grant_upgrade(sim, 1, "upgrade_villager_health")
+    ops.grant_upgrade(sim, 1, "upgrade_villager_health")
+    assert player.age == 3 and player.upgrades == ["upgrade_villager_health"]
+    ops.defeat_player(sim, 1)
+    assert player.alive is False
+    house = ops.create_entity(sim, 1, "building_house_control_abb", (5, 0, 5), spawned=False, complete=False)
+    assert (house.owner, house.spawned, house.complete) == (1, False, False)
+    ops.set_spawned(sim, house.id, True)
+    ops.set_complete(sim, house.id, True)
+    assert house.spawned and house.complete
+    ops.set_entity_resource(sim, 200, 'gold', 100)
+    assert node.resources == {'gold': 100}
+    assert sim.events == []
+    with pytest.raises(SimError, match="no player 9"):
+        ops.set_age(sim, 9, 2)
+
+
+def test_replay_queues_recorded_entries_at_their_own_ticks() -> None:
+    def build() -> World:
+        world = World()
+        world.add_player(id=1, resources={'food': 200})
+        world.add_entity(id=100, owner=1, bp="building_town_center_eng")
+        world.blueprints.override('squad', "unit_villager_1_abb", costs={'time': 0.25})
+        return world
+
+    first = Simulator(build(), ["accounting", "production"])
+    first.step(2)
+    first.command(1, "train", building=100, squad="unit_villager_1_abb")
+    first.step(5)
+    again = Simulator(build(), ["accounting", "production"])
+    copies = again.replay(first.applied)
+    assert [c.tick for c in copies] == [3] and copies[0] is not first.applied[0]
+    again.step(7)
+    assert again.events == first.events
+    assert again.world.players[1].resources == first.world.players[1].resources

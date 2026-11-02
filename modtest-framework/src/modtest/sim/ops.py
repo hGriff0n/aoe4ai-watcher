@@ -1,15 +1,15 @@
-"""The Simulator's state primitives: every change to a running game that more than one caller
-makes (a mechanic, a SCAR fake, a test's Act step, the Arena) goes through one of these, so
-they all do it the same way. Each is built on the World's record constructors (`add_*`,
-`destroy_*`), the same ones a test's Arrange step uses directly."""
+"""The Simulator's state primitives: every change to a record after it was built goes through
+one of these, whoever makes it (a mechanic, a SCAR fake, a test, the Arena), so they all do
+it the same way. Tests build records with the World's `add_*` builders (Arrange) and change
+them only through these (Arrange and Act alike)."""
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import Dict, Optional
 
 from modtest.sim import accounting, data, effects
 from modtest.sim.simulator import SimError, Simulator
-from modtest.world import Squad, Vec3
+from modtest.world import Entity, Player, Squad, Vec3
 
 
 def spawn_squad(
@@ -71,6 +71,80 @@ def set_visible(sim: Simulator, player: int, visible: bool, squad: Optional[int]
     """Sets whether `player` sees a squad (and its members) or an entity. The World holds
     visibility as test-set data (no fog mechanic), so this only records it."""
     sim.world.set_visible(player, visible, squad=squad, entity=entity)
+
+
+###
+# Players
+###
+
+
+def set_resources(sim: Simulator, player_id: int, resources: Dict[str, float]) -> None:
+    """Replaces a player's whole stockpile, through accounting (a resource left out goes to 0)."""
+    player = _player(sim, player_id, "set_resources")
+    delta = {r: resources.get(r, 0) - player.resources.get(r, 0) for r in set(player.resources) | set(resources)}
+    accounting.change(sim, player, delta)
+    for resource in [r for r in player.resources if r not in resources]:
+        del player.resources[resource]
+
+
+def set_population(sim: Simulator, player_id: int, population: Optional[int] = None, cap: Optional[int] = None) -> None:
+    """Sets the population a player uses and/or their population cap."""
+    player = _player(sim, player_id, "set_population")
+    if population is not None:
+        player.population = population
+    if cap is not None:
+        player.max_population = cap
+
+
+def set_age(sim: Simulator, player_id: int, age: int) -> None:
+    """Sets a player's age (1 dark to 4 imperial) without granting the age upgrade or firing
+    an event: the state a test arranges, not an age-up."""
+    _player(sim, player_id, "set_age").age = age
+
+
+def grant_upgrade(sim: Simulator, player_id: int, upgrade: str) -> None:
+    """Gives a player an upgrade, without events. Its effects apply to what's spawned or
+    queued afterwards; research also raises live squads' hit points on completion."""
+    player = _player(sim, player_id, "grant_upgrade")
+    if upgrade not in player.upgrades:
+        player.upgrades.append(upgrade)
+
+
+def defeat_player(sim: Simulator, player_id: int) -> None:
+    """Marks a player defeated (`Player.alive` false); the SCAR fake also calls the mod's
+    `OnPlayerDefeated` hooks."""
+    _player(sim, player_id, "defeat_player").alive = False
+
+
+###
+# Entities
+###
+
+
+def create_entity(sim: Simulator, owner: Optional[int], bp: str, pos: Vec3, spawned: bool = True, **fields) -> Entity:
+    """Adds an entity during a run (`Entity_Create` makes it unspawned); `fields` are any other
+    `Entity` fields, e.g. `complete=False`."""
+    return sim.world.add_entity(owner=owner, bp=bp, pos=pos, spawned=spawned, **fields)
+
+
+def set_spawned(sim: Simulator, entity: int, spawned: bool) -> None:
+    _entity(sim, entity, "set_spawned").spawned = spawned
+
+
+def set_complete(sim: Simulator, entity: int, complete: bool) -> None:
+    """Whether a building is complete; an incomplete one can't produce."""
+    _entity(sim, entity, "set_complete").complete = complete
+
+
+def set_entity_resource(sim: Simulator, entity: int, resource: str, amount: float) -> None:
+    """What a resource node holds of one resource."""
+    _entity(sim, entity, "set_entity_resource").resources[resource] = amount
+
+
+def _player(sim: Simulator, player: int, fn: str) -> Player:
+    if player not in sim.world.players:
+        raise SimError(f"{fn}: no player {player}")
+    return sim.world.players[player]
 
 
 def _squad(sim: Simulator, squad: int, fn: str) -> Squad:

@@ -26,7 +26,7 @@ Every `add_*` takes `id=None` plus the dataclass fields as keywords. IDs left ou
 | `race` | str | `Player_GetRaceName` (`"english"`) |
 | `team` | int | `Player_GetTeam`; equal values are allies |
 | `age` | int | `Player_GetCurrentAge` reads it directly; the game derives the age from upgrades |
-| `alive` | bool | `Player_IsAlive`; `Core_SetPlayerDefeated` clears it |
+| `alive` | bool | `Player_IsAlive`; `Core_SetPlayerDefeated` clears it through `ops.defeat_player` |
 | `local` | bool | `Game_GetLocalPlayer` returns the first player flagged, else the first player added |
 | `start` | (x, y, z) | `Player_GetStartingPosition` |
 | `resources` | dict | Stockpiles by resource key (below); a missing key reads as 0 |
@@ -42,7 +42,7 @@ Every `add_*` takes `id=None` plus the dataclass fields as keywords. IDs left ou
 | `bp` | str | Blueprint name, resolved through the catalogue (below) by `Entity_GetBlueprint` on each call. `add_entity` leaves it `""`, so always pass one |
 | `pos` | (x, y, z) | `Entity_GetPosition` |
 | `health`, `max_health` | float | `Entity_GetHealth`/`GetHealthMax`. `add_entity(health=h)` sets both; `Entity_SetHealth(e, fraction)` scales `max_health` |
-| `spawned` | bool | `Entity_IsSpawned`; the `*Spawned*` group functions count only spawned members. `Entity_Create` makes one with `False`, `Entity_Spawn` flips it |
+| `spawned` | bool | `Entity_IsSpawned`; the `*Spawned*` group functions count only spawned members. `Entity_Create` makes one with `False` (`ops.create_entity`), `Entity_Spawn`/`DeSpawn` flip it (`ops.set_spawned`) |
 | `squad` | int or None | The squad this entity is a member of; `None` for buildings and world objects. `Player_GetEntities` lists only entities with `None` |
 | `resources` | dict | What a resource node holds, by resource key, for `Entity_GetResource` |
 | `complete` | bool | Whether a building is finished. Defaults `True`, so every declared building produces; a `False` building refuses `train`/`research` and its queue doesn't advance |
