@@ -27,6 +27,7 @@ def install_all(ctx: Context) -> None:
         if name not in known:
             raise ValueError(f"fake {name} is not a function in the game's environment dump")
         ctx.env.install(name, fn)
+        ctx.installed.add(name)
 
 
 __all__ = ["Context", "ScarError", "FAMILIES", "all_fakes", "install_all"]

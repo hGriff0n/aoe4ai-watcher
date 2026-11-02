@@ -22,6 +22,7 @@ class Context:
         self.capture = capture
         self.h = env.handles
         self.modules: List[str] = []  # Core_RegisterModule names, in order
+        self.installed: set = set()  # names install_all has given a fake
         self.driver: Any = None  # set by the Driver, for Rule_* and the lifecycle
         self.resource_names: Dict[int, str] = resource_names(env.data['constants'])
 

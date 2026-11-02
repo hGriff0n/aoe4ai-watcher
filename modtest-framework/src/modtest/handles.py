@@ -46,6 +46,12 @@ H.mt = {
     blueprint = mt("blueprint", "pbg _mt", {"PropertyBagGroupID", "PropertyBagGroupType"}),
 }
 function H.new(kind, t) return setmetatable(t, H.mt[kind]) end
+function H.global_name(f)
+    for k, v in pairs(_G) do
+        if v == f then return k end
+    end
+    return nil
+end
 function H.kind(v)
     if type(v) ~= "table" then return nil end
     local m = getmetatable(v)
@@ -93,6 +99,10 @@ class Handles:
             PropertyBagGroupModPackID=0,
             PropertyBagGroupType=pbg_type,
         )
+
+    def global_name(self, fn: Any) -> Optional[str]:
+        """The global a Lua function is bound to, or None for a closure the game would reject."""
+        return self._h.global_name(fn)
 
     def kind(self, value: Any) -> Optional[str]:
         """The handle kind of a Lua value, or None for anything that isn't a handle."""
