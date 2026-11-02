@@ -104,6 +104,9 @@ class Squad:
     population: int = 0  # population the squad takes, freed when it's destroyed (sim.accounting)
     destination: Optional[Vec3] = None  # where the squad is walking to (sim.movement); None when still
     building: Optional[int] = None  # the construction site this squad is assigned to (sim.construction)
+    gathering: Optional[int] = None  # the resource node this squad works (sim.gathering)
+    carried: Dict[str, float] = field(default_factory=dict)  # what it carries, by resource key, until dropped off
+    dropoff: Optional[int] = None  # the drop-off building it's walking to with a full load; None on the way out
 
 
 @dataclass
