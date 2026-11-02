@@ -141,7 +141,7 @@ Only the properties in `dump.EFFECT_PROPERTIES` reach the data file; an owned up
 
 ## State primitives
 
-`ops.py` holds every change to a record after it was built, whoever makes it (a mechanic, a fake, a test, the Arena), so they all make it the same way. A test builds records with the World's `add_*` builders and changes them only through these, in Arrange and Act alike; when no primitive fits, add one here rather than write the record. A fake reaches them through `ctx.sim` ([fakes.md](fakes.md#context)), a test through `runner.simulator` or its own `Simulator`. `spawn_squad` and the destroys are built on the World's `add_squad` and `destroy_*`, the same constructors a test arranges with, so arranged and acted records are made the same way. `sim` imports `world`, never the reverse.
+`ops.py` holds every change a test or a client makes to a record after it was built, and every change a mechanic shares with them, so they all make it the same way. A mechanic still writes the state only it manages (queues, construction progress, carried loads) itself. A test builds records with the World's `add_*` builders and changes them only through these, in Arrange and Act alike; when no primitive fits, add one here rather than write the record. A fake reaches them through `ctx.sim` ([fakes.md](fakes.md#context)), a test through `runner.simulator` or its own `Simulator`. `spawn_squad` and the destroys are built on the World's `add_squad` and `destroy_*`, the same constructors a test arranges with, so arranged and acted records are made the same way. `sim` imports `world`, never the reverse.
 
 | Function | Rule |
 |---|---|

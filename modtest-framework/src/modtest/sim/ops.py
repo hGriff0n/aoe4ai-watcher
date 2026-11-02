@@ -1,6 +1,6 @@
-"""The Simulator's state primitives: every change to a record after it was built goes through
-one of these, whoever makes it (a mechanic, a SCAR fake, a test, the Arena), so they all do
-it the same way. Tests build records with the World's `add_*` builders (Arrange) and change
+"""The Simulator's state primitives: every change a test or a client (a SCAR fake, the Arena)
+makes to a record after it was built goes through one of these, and so does any change a
+mechanic shares with them, so they all do it the same way. Tests build records with the World's `add_*` builders (Arrange) and change
 them only through these (Arrange and Act alike)."""
 
 from __future__ import annotations
