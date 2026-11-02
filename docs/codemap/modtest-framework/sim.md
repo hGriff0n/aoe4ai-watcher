@@ -22,9 +22,13 @@ assert cmd.refused is None and events[-1].name == "GE_BuildItemComplete"
 | `simulator.py` | `Simulator`, the `Mechanic` registry, `Command` (Input stream entries), `Event`, `SimError`, `Refused` |
 | `data.py` | `attribute(world, kind, name, field, *path)`: a blueprint attribute, or `MissingAttribute`; `has_attribute` |
 | `accounting.py` | The one place resources and population change |
-| `queue.py` | What production and research share: the building's queue, its checks, charging, the countdown, cancel, and the group-order helpers for mod commands |
-| `production.py` | Training squads |
+| `movement.py` | Walking squads to `Squad.destination`; `send`, `distance`, `position` and `squad_of`, which the other mechanics use |
+| `construction.py` | Placing buildings, building them up, cancelling; `footprint` and `REACH`, which gathering shares |
+| `gathering.py` | Workers taking resources from nodes to drop-offs |
+| `queue.py` | What production and research share: the building's queue, its checks, charging, the countdown, cancel, and the group-order helpers for mod commands (`group_entities`, `group_squads`, `blueprint_name`) |
+| `production.py` | Training squads and rally points |
 | `research.py` | Researching upgrades and their events |
+| `age_up.py` | Granting an age when its landmark completes |
 | `effects.py` | What a player's owned upgrades do to hit points, costs and production time |
 | `ops.py` | The state primitives: the changes to a running game that mechanics, fakes and tests share (below) |
 
@@ -32,8 +36,8 @@ assert cmd.refused is None and events[-1].name == "GE_BuildItemComplete"
 
 | Member | Meaning |
 |---|---|
-| `Simulator(world, mechanics=())` | Enables each named mechanic; an unknown name raises `SimError` |
-| `enable(name)`, `enabled(name)` | Turn a mechanic on after construction; ask whether one is on |
+| `Simulator(world, mechanics=())` | Enables each named mechanic and the ones it `requires` (`construction` brings `movement`; `gathering` brings `movement` and `accounting`); an unknown name raises `SimError` |
+| `enable(name)`, `enabled(name)` | Turn a mechanic on after construction, with what it requires; ask whether one is on |
 | `command(player, name, **args)` | Issues one command from a test and returns its `Command`; it is applied at the start of the next tick |
 | `mod_command(scar_name, args)` | Turns one captured command call (the capture's plain arguments) into entries, through the enabled mechanics' `mod_commands`; the Runner wires `Capture.on_command` to it. A function no enabled mechanic translates makes no entry |
 | `step(ticks=1)` | Runs `ticks` ticks (below); returns the events emitted during them. The only thing that advances `world.game_time`; `runner.step()` is this same call |
@@ -50,11 +54,11 @@ assert cmd.refused is None and events[-1].name == "GE_BuildItemComplete"
 
 1. `world.game_time` advances by `TICK` and `tick` by 1.
 2. Every pending entry stamped with this tick or earlier is applied, in issue order. The first enabled mechanic (in tick order) whose `commands` has the entry's name handles it; none raises `SimError`, since that is a test's mistake, not something the game would do.
-3. Each enabled mechanic's `tick` runs, in **registration order** (`MECHANICS`: accounting, production, research), whatever order they were enabled in. Accounting goes first so the population a destroy freed is seen by the population check of the same tick.
+3. Each enabled mechanic's `tick` runs, in **registration order** (`MECHANICS`: accounting, movement, construction, gathering, production, research, age_up), whatever order they were enabled in. Accounting goes first so the population a destroy freed is seen by the population check of the same tick. Movement goes before construction and gathering so a squad that arrives on a tick is counted as on site, and gathers or deposits, on that same tick. Age-up goes last and reads the previous tick's events, so the age lands the tick after the landmark completes.
 4. Every event emitted on this tick goes to every subscriber, so a subscriber sees the tick's whole state.
 5. Every `after_tick` hook runs. In a `Runner` that is where the mod's due rules fire, so a rule on tick N sees the squads and events of tick N, as the recorder's tick files show an event in the tick of the spawn.
 
-With no mechanic enabled, a tick only advances time (and runs the subscribers and hooks). A command issued between steps lands at the start of the next tick, before any mechanic ticks, and a mod's command call made during a tick's rules (step 5) lands at the start of the following tick. Durations are `costs.time` in game seconds, counted down `TICK` (0.125 s) per tick, so an item of `t` seconds issued after tick `N` completes on tick `N + 8t`.
+With no mechanic enabled, a tick only advances time (and runs the subscribers and hooks). A command issued between steps lands at the start of the next tick, before any mechanic ticks, and a mod's command call made during a tick's rules (step 5) lands at the start of the following tick. Durations are `costs.time` in game seconds, counted down `TICK` (0.125 s) per tick, so an item of `t` seconds issued after tick `N` completes on tick `N + 8t`. A squad spawned on tick `N` with a rally point takes its first step on `N + 1`.
 
 ### Input stream entries
 
@@ -64,8 +68,8 @@ With no mechanic enabled, a tick only advances time (and runs the subscribers an
 |---|---|
 | `tick` | The tick it is applied on: the one after it was issued |
 | `player` | The issuing player's ID. For a mod command, the call's `('player', id)` argument, else the owner of its first `('entity', id)` argument |
-| `name` | A mechanic's command name (`train`, `research`, `cancel`) |
-| `args` | The command's keyword arguments, below per mechanic |
+| `name` | A mechanic's command name (`train`, `research`, `cancel`, `move`, `build`, ...) |
+| `args` | The command's keyword arguments, below per mechanic. A position argument is a `(x, y, z)` tuple; anything else raises `SimError` |
 | `refused` | `None`, or why the World refused it. A refused command is what the game would silently ignore (a foreign or incomplete building, an item it can't produce, short of resources); it changes nothing and stays in `applied`, so a test asserts on this field rather than catching an exception |
 
 ### Events
@@ -76,17 +80,19 @@ With no mechanic enabled, a tick only advances time (and runs the subscribers an
 
 | Exception | Meaning |
 |---|---|
-| `SimError` | A test's mistake: an unknown mechanic name, or a command no enabled mechanic handles |
+| `SimError` | A test's mistake: an unknown mechanic name, a command no enabled mechanic handles, a position argument that isn't `(x, y, z)`, a state primitive given an unknown ID or not exactly one of `squad=`/`entity=`, a rally point with `movement` off ([production](#production)) or an injected event missing a field a mechanic reads ([age_up](#age_up)) |
 | `Refused` | Raised inside a handler and caught by the Simulator, which stores its message in `Command.refused`. Raise it for anything the game would ignore; never let it mean a test mistake |
-| `MissingAttribute` | A mechanic read a base-data field the blueprint has no record for (a dummy, a `*_free_*` or viz blueprint, a name the data lacks) and the test didn't supply it through `world.blueprints.override` ([world.md](world.md#blueprint-catalogue)). The message names the blueprint and the dotted field. A `train`/`research` without a blueprint name raises it too |
+| `MissingAttribute` | A mechanic read a base-data field the blueprint has no record for (a dummy, a `*_free_*` or viz blueprint, a name the data lacks) and the test didn't supply it through `world.blueprints.override` ([world.md](world.md#blueprint-catalogue)). The message names the blueprint and the dotted field. A `train`/`research`/`build` without a blueprint name raises it too |
 
 ## Mechanics
 
-A `Mechanic(name, tick, commands={name: handler}, mod_commands={scar_name: translate})`: `tick(sim)` runs once per tick; `handler(sim, command)` applies an entry; `translate(sim, player, args)` turns one captured SCAR call into `(name, args)` pairs. A test enables mechanics by name; with none, a tick only advances time and a command raises `SimError`.
+A `Mechanic(name, tick, commands={name: handler}, mod_commands={scar_name: translate}, requires=())`: `tick(sim)` runs once per tick; `handler(sim, command)` applies an entry; `translate(sim, player, args)` turns one captured SCAR call into `(name, args)` pairs; `requires` names the mechanics enabled along with this one. A test enables mechanics by name; with none, a tick only advances time and a command raises `SimError`.
+
+A squad has one task at a time, kept in `Squad.destination`, `building`, `gathering` and `dropoff` ([world.md](world.md#squad)): the **last order wins**, so a `move`, `build` or `gather` clears the other two tasks (what a gatherer carries stays with it). Mod commands to a group name only the player's own live squads or entities in it; a group argument may also be a single `('squad', id)`/`('entity', id)`.
 
 ### `accounting`
 
-The only module that writes `Player.resources` and `Player.population`; a later mechanic (gathering, income) goes through `change(sim, player, delta)` too. No commands.
+The only module that writes `Player.resources` and `Player.population`; `gathering` deposits through `change(sim, player, delta)` and `construction` through `charge`/`refund`. No commands.
 
 | Function | Rule |
 |---|---|
@@ -95,7 +101,50 @@ The only module that writes `Player.resources` and `Player.population`; a later 
 | `population_free(sim, player, popcap)`, `take_population(sim, player, squad, popcap)` | Whether `popcap` more fits under `Player.max_population`; on spawn, sets `Squad.population` and adds it to the player |
 | `tick` | Frees the population of every squad in `World.destroyed_squads` whose `population` is still set, then zeroes it |
 
-With accounting off, `charge` takes nothing and population is unlimited, so a test of production alone needs no resources. Spending emits no `GE_PlayerAddResource`.
+With accounting off, `charge` takes nothing and population is unlimited, so a test of production or construction alone needs no resources. Spending emits no `GE_PlayerAddResource`.
+
+### `movement`
+
+| Command | Arguments | Rule |
+|---|---|---|
+| `move` | `squad` (squad ID), `target` (position) | Refused unless the squad is live and the player's. Sets `Squad.destination`; a new order replaces the old one |
+
+Each tick, every squad with a `destination` (in squad-ID order) advances `movement.speed` × `TICK` toward it along the straight 3D line, members moved with it; no pathfinding, collision or terrain. On the tick the rest of the way fits in one step the squad is put exactly on the target and `destination` and `move_reason` cleared, so a reach check in a later mechanic can compare positions, not distances. Every order that sets a destination goes through `movement.send(squad, target, reason)`, which also sets `Squad.move_reason`. A squad sent walking whose blueprint has no `movement.speed` raises `MissingAttribute` on that tick, naming the squad and that order ("move order", "build order for site N", "gather order on node N", "trip to drop-off N with its load", "trip back to node N", "rally point of building N"), since several of them are orders the test never gave directly. A squad already standing on its destination arrives without reading `movement.speed`.
+
+Reads: squad `movement.speed` (World units per game second).
+
+Mod commands: `LocalCommand_SquadMovePos(player, sgroup, target, queued, reverseMove, split, acceptableProximity)` becomes one `move` per own squad in the group; the flags are ignored.
+
+### `construction`
+
+| Command | Arguments | Rule |
+|---|---|---|
+| `build` | `blueprint` (entity blueprint name), `pos` (position), `builders` (list of squad IDs, may be empty) | Refused when the footprint leaves the map (centred on the origin: x within ±`width`/2, z within ±`length`/2), shares ground with any non-squad entity's footprint (nodes included; touching edges is allowed), needs an age above `Player.age`, or a builder is not the player's or its `base_id` isn't in the building's `produced_by`; all before anything is charged. Then charges `costs` and adds the building with `complete=False`, `progress` 0, `health` at `START_HEALTH` (10 %) of `hitpoints`, `cost` what was paid; assigns the builders (`Squad.building`, destination the site) and fires `GE_ConstructionStart` (`executer`, `pbg`) |
+| `cancel_construction` | `building` (entity ID) | Refused for a foreign or complete building. Refunds `Entity.cost` in full, frees the builders, fires `GE_ConstructionCancelled` (`executer`, `pbg`) and then destroys the entity, all on that tick. A listener sees the site still in the World; a handle kept past the tick raises |
+
+A footprint is a square of side `footprint` (an entity attribute no data record has, so an override, else `FOOTPRINT` 4) around `pos`. Each tick, for every incomplete player-owned building in entity-ID order, the builders in reach (assigned, and within half the footprint plus `REACH` 1 of `pos`) each add `TICK`/`costs.time` to `progress`, so `n` builders take 1/`n` of the time; `health` is `max_health` × (10 % + 90 % × `progress`). `GE_ConstructionWorkerStart` (`executer`, `pbg`) fires on the first such tick, not at placement. At `progress` 1 the building is `complete`, at full health, its builders freed (`Squad.building` None; they stay where they are) and `GE_ConstructionComplete` (`executer`, `pbg`) fires. A site with nobody in reach waits; nothing assigns builders to an existing site except a test setting `Squad.building` itself and walking the squad there with `movement.send`.
+
+Reads: entity `age`, `produced_by`, `costs` (resources and `time`, the build time), `hitpoints`, `footprint` (optional); squad `base_id`. Owned upgrade effects apply to the cost and hit points as for training.
+
+Mod commands: `LocalCommand_PlayerSquadConstructBuilding(player, sgroup, ebp, position, facingPos, queued)` becomes one `build` with the group's own squads as builders; `LocalCommand_PlayerPlaceAndConstructEntitiesPlanned(player, ebp, position, facingPos, queued, payOnApply)` one `build` with no builders; `LocalCommand_Entity(player, egroup, CMD_CancelConstruction)` one `cancel_construction` per own incomplete building in the group, and any other `entityCommand` nothing. Facing and the flags are ignored.
+
+### `gathering`
+
+| Command | Arguments | Rule |
+|---|---|---|
+| `gather` | `squad` (squad ID), `node` (entity ID) | Refused unless the squad is the player's and its `classes` has `"worker"`, and the node is an entity whose `resources` hold an amount above 0 (any entity: nodes are declared by what they hold, not by blueprint). Sets `Squad.gathering` and the destination to the node |
+
+Each tick, for every squad with `gathering` set, in squad-ID order:
+
+- **At the node** (destination `None`, within half the node's footprint plus `REACH`): takes `rate` × `TICK` of the node's first resource with an amount left, bounded by the room left in `carried` (`capacity` minus everything carried) and by the node. A node holding two resources yields the first until it is gone. When the node's amount reaches 0 it stays at 0 on the map and `GE_EntityKilled` fires with `victim` the node, once per resource. A squad at `capacity` heads for a drop-off; with none, it stands at the node, full, until one exists.
+- **Going home** (`dropoff` set): on arrival deposits everything carried through `accounting.change`, clears `carried` and `dropoff`, and walks back to the node if it still holds something; otherwise `gathering` is cleared and the squad idles where it is, with no event. A drop-off destroyed or made incomplete on the way is replaced by the next nearest.
+- **Node gone or empty**: the squad brings home what it carries, then idles.
+
+The drop-off is the nearest complete building of the squad's player (lowest ID on ties) that takes the resource carried most: per its entity `dropoff` attribute (a list of resource keys), else per `DROPOFFS` by `base_id` (`town-center` and `capital-town-center` everything, `mill` food, `lumber-camp` wood, `mining-camp` gold and stone); a building with neither takes nothing. Rate and capacity are the squad's `gather.rate` and `gather.capacity`, else `RATE` 0.6 per game second and `CAPACITY` 10, the same for every resource.
+
+Reads: squad `classes`, `gather` (optional: `rate`, `capacity`); entity `dropoff` (optional), `base_id`, `footprint` (optional). The data file has no node amounts, rates, capacities or drop-off lists: amounts are declared in `Entity.resources`, the rest overridden or defaulted.
+
+Mod commands: `LocalCommand_SquadEntity(player, sgroup, SCMD_Gather, egroup, queued)` becomes one `gather` per own squad in the group on the target group's first entity; any other `squadCommand` makes no entry.
 
 ### `production`
 
@@ -103,12 +152,13 @@ With accounting off, `charge` takes nothing and population is unlimited, so a te
 |---|---|---|
 | `train` | `building` (entity ID), `squad` (squad blueprint name) | Refused unless the building is the player's, complete and not a squad member, the building's `base_id` is in the squad's `produced_by`, and `Player.age` ≥ the squad's `age`. Civ is not checked. Charges `costs` and appends a `QueueItem` |
 | `cancel` | `building`, `index` | Removes the item at `index` (0 is the one in production, as `Entity_CancelProductionQueueItem` counts) and refunds what it paid; out of range is refused. Shared with `research`; the same handler does both kinds |
+| `rally` | `building`, `target` (position) | Sets `Entity.rally` on any of the player's buildings, complete or not; refused for a foreign one or a squad member |
 
-Each tick, for every complete building whose front item is a squad: if the player lacks population for the squad's `costs.popcap`, the countdown waits; otherwise `remaining` drops by `TICK` and, at 0, the squad spawns at the building's position as one member with the data's `hitpoints` (after owned upgrade effects) and `GE_BuildItemComplete` fires with `executer` (the building), `spawnedSquad` and `pbg` (the squad blueprint). Cancelling a squad emits nothing.
+Each tick, for every complete building whose front item is a squad: if the player lacks population for the squad's `costs.popcap`, the countdown waits; otherwise `remaining` drops by `TICK` and, at 0, the squad spawns at the building's position as one member with the data's `hitpoints` (after owned upgrade effects), sent to the building's `rally` when it has one, and `GE_BuildItemComplete` fires with `executer` (the building), `spawnedSquad` and `pbg` (the squad blueprint). The walk itself is `movement`'s: a building with a rally point spawning while `movement` is off raises `SimError`, since a rally point means the squad walks and the test is missing a mechanic. Cancelling a squad emits nothing.
 
 Reads: squad `produced_by`, `age`, `costs` (resources, `popcap`, `time`), `hitpoints`; entity `base_id`.
 
-Mod commands: `LocalCommand_EntityBuildSquad(player, egroup, sbp)` becomes one `train` on the group's least-busy building (fewest items queued; first in the group on ties) among the player's complete ones. An empty group, or a blueprint argument that isn't one, makes no entry.
+Mod commands: `LocalCommand_EntityBuildSquad(player, egroup, sbp)` becomes one `train` on the group's least-busy building (fewest items queued; first in the group on ties) among the player's complete ones. An empty group, or a blueprint argument that isn't one, makes no entry. `LocalCommand_EntityPos(player, egroup, CMD_RallyPoint, target)` becomes one `rally` per own building in the group; any other `entityCommand` makes no entry.
 
 ### `research`
 
@@ -122,6 +172,12 @@ Each tick, for every complete building whose front item is an upgrade: `GE_Upgra
 Reads: upgrade `produced_by`, `age`, `costs`, `effects`; entity `base_id`.
 
 Mod commands: `LocalCommand_EntityUpgrade(player, egroup, upgrade, instant, queued)` becomes one `research` on the group's least-busy building; `LocalCommand_PlayerUpgrade(player, upgrade, instant, queued)` names no building, so it goes to the player's least-busy complete building whose `base_id` is in the upgrade's `produced_by`; `Entity_CancelProductionQueueItem(entity, index)` (recorded by its fake as a command) becomes a `cancel` by the entity's owner. `queued` is ignored.
+
+### `age_up`
+
+No commands. Each tick it reads the previous tick's `GE_ConstructionComplete` events (`sim.events_at(sim.tick - 1)`, not a World field, so construction knows nothing about ages): for each whose building is still live, player-owned and has a `classes` record reading `age`, a roman numeral (`i` to `iv`) and `landmark` ("Age II - Military Landmark" is stored as `['age', 'ii', '-', 'military', 'landmark']`), the numeral is the age granted. An injected `GE_ConstructionComplete` counts like an emitted one; one whose payload lacks `executer=('entity', id)` raises `SimError` naming the event, its tick and the field. Only an age above `Player.age` is granted: `Player.age` is set, `feudal_age`/`castle_age`/`imperial_age` appended to `Player.upgrades` and `GE_UpgradeComplete` fired with `executer` the landmark and `upgrade` the blueprint, with no `GE_UpgradeStart` or `GE_UpgradeCancelled`. So a second landmark of an age grants nothing, as does a wonder (`classes` has `wonder` only), a town center (`landmark` without `age`) or a landmark declared complete (no event to read); the blueprint name never counts. Wings and dynasties are not modelled. The game's "Age up complete" about 5 s later is not modelled either: nothing marks what it changes.
+
+Reads: entity `classes`.
 
 ### The shared queue
 
@@ -149,7 +205,7 @@ Every primitive is also a Simulator method, so a test calls `sim.set_age(1, 2)` 
 |---|---|
 | `spawn_squad(sim, owner, bp, pos, count=1, health=None, popcap=None)` | Adds a spawned squad of `count` members. `health` defaults to the data's `hitpoints` after the owner's upgrades, else 100 when the blueprint has no `hitpoints` record; `popcap` to the data's `costs.popcap`, else 0. With `accounting` on, `popcap` is taken from the owner's population through `take_population`, without checking the cap. Production and `Squad_CreateAndSpawnToward` both spawn through it |
 | `set_resource(sim, player_id, resource, amount)` | Sets one stockpile through `accounting.change`, as a change by the difference. `Player_SetResource` uses it |
-| `set_pos(sim, id, pos)` | Places a squad with its members, or one entity, at `pos`. Only the position changes: a mechanic that gives squads orders (movement) must leave them in place across it ([assumed](assumed-behaviors.md)). `Squad_SetPosition` and `Entity_SetPosition` use it. An unknown or destroyed ID raises `SimError` |
+| `set_pos(sim, id, pos)` | Places a squad with its members, or one entity, at `pos`. Only the position changes: a mechanic that gives squads orders (movement) must leave them in place across it ([assumed](assumed-behaviors.md)). `movement` places squads through it on every step, and `Squad_SetPosition` and `Entity_SetPosition` use it. An unknown or destroyed ID raises `SimError` |
 | `set_health(sim, id, fraction)` | Sets one entity's health, or each member's, to `fraction` of its max health. `Squad_SetHealth` and `Entity_SetHealth` use it; takes an ID as `set_pos` does |
 | `set_visible(sim, id, player, visible)` | Records whether `player` sees a squad (and its members) or an entity; the World's visibility is test-set data, with no fog mechanic to override it |
 | `set_resources(sim, player_id, resources)` | Replaces the whole stockpile through `accounting.change`; a resource left out is removed |
@@ -160,12 +216,13 @@ Every primitive is also a Simulator method, so a test calls `sim.set_age(1, 2)` 
 | `create_entity(sim, owner, bp, pos, spawned=True, **fields)` | Adds an entity during a run, with any other `Entity` fields (`complete=False`). `Entity_Create` uses it with `spawned=False` |
 | `set_spawned(sim, entity, spawned)` | `Entity_Spawn` and `Entity_DeSpawn` use it |
 | `set_complete(sim, entity, complete)` | Whether a building is complete; an incomplete one can't produce |
+| `set_rally(sim, entity, target)` | A building's rally point (`Entity.rally`); `None` clears it. Production's `rally` command uses it |
 | `set_entity_resource(sim, entity, resource, amount)` | What a resource node holds of one resource |
 | `destroy_squad(sim, squad)`, `destroy_entity(sim, entity)` | Destroy the record as the World's `destroy_*` do ([world.md](world.md#destroying)), firing no event. With `accounting` on, a squad's population is freed on the next tick. `Squad_Destroy` and `Entity_Destroy` use them |
 
 ## Adding a mechanic
 
-1. A module `sim/<name>.py` that ends with `register(Mechanic(NAME, tick, commands=..., mod_commands=...))`. Resource and population changes go through `accounting`; a spawn or any other change a fake or a test also makes goes through `ops`; queue work through `queue`; attributes through `data.attribute`, so a missing record raises `MissingAttribute`; events through `sim.emit` with tagged-tuple payloads. Refuse what the game would ignore with `Refused`.
-2. Import it in `sim/__init__.py` at its place in the tick order: the import order is the registration order is the tick order.
+1. A module `sim/<name>.py` that ends with `register(Mechanic(NAME, tick, commands=..., mod_commands=..., requires=...))`. Resource and population changes go through `accounting`; a spawn or any other change a fake or a test also makes goes through `ops`; queue work through `queue`; walking through `movement.send(squad, target, reason)`, naming the order so a missing `movement.speed` names it too, and leaving the steps to `movement` (name it in `requires`); attributes through `data.attribute`, so a missing record raises `MissingAttribute`, or `data.has_attribute` for an optional one; events through `sim.emit` with tagged-tuple payloads. Refuse what the game would ignore with `Refused`. A squad task it adds clears the other tasks, and theirs clears it.
+2. Import it in `sim/__init__.py` at its place in the tick order: the import order is the registration order is the tick order. A mechanic that acts on arrivals goes after `movement`; one that reacts to events of the same tick goes after their emitter, or reads `events_at(sim.tick - 1)` like `age_up`, and fails with `SimError` naming the field when an injected event lacks one it reads.
 3. A field it reads that the data file lacks goes into `dump.ATTRIBUTE_FIELDS` (and an effect property into `EFFECT_PROPERTIES`), then regenerate the data file ([env.md](env.md#the-data-file)).
 4. Tests in `tests/test_sim_<name>.py`, and a section in [assumed-behaviors.md](assumed-behaviors.md#simulator-mechanics) naming the fields it reads and every rule it assumes.

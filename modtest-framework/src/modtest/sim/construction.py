@@ -162,8 +162,10 @@ def cancel_construction(sim: Simulator, command: Command) -> None:
     site = site_of(sim, command)
     accounting.refund(sim, queue.player_of(sim, command), site.cost)
     release(sim, site)
-    sim.world.destroy_entity(site.id)
+    # The event goes out before the site is removed, so a listener's `executer` handle still
+    # works (the recorder shows the entity at 0 HP on that tick, then gone on the next).
     sim.emit("GE_ConstructionCancelled", executer=('entity', site.id), pbg=('blueprint', KIND, site.bp))
+    sim.world.destroy_entity(site.id)
 
 
 ###

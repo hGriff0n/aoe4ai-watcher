@@ -90,6 +90,9 @@ An attributes record keeps the fields in `dump.ATTRIBUTE_FIELDS`, renamed to sna
 | `costs` | Resource keys, `popcap` and `time` (game seconds). `total` is dropped |
 | `hitpoints` | Health of one member or of the building |
 | `effects` | Upgrades only: `{property, select, effect, value}` records, cut to the properties in `dump.EFFECT_PROPERTIES`, so an upgrade with only other effects has an empty list |
+| `movement` | Squads only: `{speed}`, World units per game second, read by the `movement` mechanic. Kept as a dict so the path mirrors aoe4world's `movement.speed`, as `costs.time` does |
+
+The DB has no gather rates, carry limits, node amounts, building footprints or drop-off lists; the mechanics that need them default or take a test override ([sim.md](sim.md#mechanics)).
 
 The DB holds one row per civ variant of a blueprint. They are merged: `civs` and `produced_by` are the union, every other field is the lowest-age row's.
 
