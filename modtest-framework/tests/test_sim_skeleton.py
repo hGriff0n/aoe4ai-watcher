@@ -107,3 +107,25 @@ def test_primitives_place_and_destroy_through_the_world() -> None:
     ops.destroy_entity(sim, 100)
     assert 7 in world.destroyed_squads and not set(members) & set(world.entities)
     assert 100 in world.destroyed_entities
+
+
+def test_health_and_visibility_primitives_and_argument_checks() -> None:
+    world = World()
+    world.add_player(id=1)
+    squad = world.add_squad(id=7, owner=1, bp="unit_villager_1_abb", health=50, count=2)
+    tc = world.add_entity(id=100, owner=1, bp="building_town_center_eng", health=2500)
+    sim = Simulator(world)
+    ops.set_health(sim, 0.5, squad=7)
+    assert [world.entities[e].health for e in squad.entities] == [25, 25]
+    ops.set_health(sim, 0.1, entity=100)
+    assert tc.health == 250
+    ops.set_visible(sim, player=2, visible=False, squad=7)
+    assert not world.is_visible('entity', squad.entities[0], 2)
+    with pytest.raises(SimError, match="exactly one"):
+        ops.set_pos(sim, (1, 0, 1))
+    with pytest.raises(SimError, match="exactly one"):
+        ops.set_health(sim, 1.0, squad=7, entity=100)
+    with pytest.raises(SimError, match="no squad 99"):
+        ops.set_pos(sim, (1, 0, 1), squad=99)
+    with pytest.raises(SimError, match="no entity 99"):
+        ops.set_health(sim, 1.0, entity=99)

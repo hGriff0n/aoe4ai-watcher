@@ -80,7 +80,7 @@ def test_first_tick_holds_every_visible_item(runner: Runner) -> None:
 def test_hidden_squad_sends_vis_false_once(runner: Runner, world: World) -> None:
     runner.start()
     runner.step()
-    world.set_visible(player=1, squad=7, visible=False)
+    ops.set_visible(runner.simulator, player=1, squad=7, visible=False)
     runner.step()
     assert tick(runner, 2)["squads"] == {"7": {"vis": False}}
     ops.set_pos(runner.simulator, (61, 0, 61), squad=7)
