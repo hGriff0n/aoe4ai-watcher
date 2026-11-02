@@ -99,6 +99,7 @@ class Squad:
     spawned: bool = True
     entities: List[int] = field(default_factory=list)
     population: int = 0  # population the squad takes, freed when it's destroyed (sim.accounting)
+    destination: Optional[Vec3] = None  # where the squad is walking to (sim.movement); None when still
 
 
 @dataclass

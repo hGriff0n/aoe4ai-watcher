@@ -112,6 +112,20 @@ def group_entities(sim: Simulator, arg: Any) -> List[int]:
     return []
 
 
+def group_squads(sim: Simulator, arg: Any, player: Optional[int] = None) -> List[int]:
+    """The squad IDs of a captured `('sgroup', id)` argument, or a `('squad', id)` itself;
+    with `player`, only that player's squads."""
+    if isinstance(arg, tuple) and arg[0] == 'sgroup' and arg[1] in sim.world.groups:
+        ids = list(sim.world.groups[arg[1]].members)
+    elif isinstance(arg, tuple) and arg[0] == 'squad':
+        ids = [arg[1]]
+    else:
+        return []
+    if player is None:
+        return ids
+    return [s for s in ids if s in sim.world.squads and sim.world.squads[s].owner == player]
+
+
 def blueprint_name(arg: Any) -> Optional[str]:
     """The name of a captured `('blueprint', name)` argument."""
     if isinstance(arg, tuple) and arg[0] == 'blueprint' and isinstance(arg[1], str):
