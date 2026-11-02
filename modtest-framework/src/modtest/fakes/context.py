@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from modtest.capture import Capture
 from modtest.env import Env
 from modtest.handles import describe
+from modtest.sim import Simulator
 from modtest.world import Blueprint, Entity, Group, Player, Squad, Vec3, World, resource_names
 
 
@@ -17,10 +18,12 @@ class ScarError(Exception):
 
 
 class Context:
-    def __init__(self, env: Env, world: World, capture: Capture) -> None:
+    def __init__(self, env: Env, world: World, capture: Capture, sim: Optional[Simulator] = None) -> None:
         self.env = env
         self.world = world
         self.capture = capture
+        # the engine under the fakes: state changes a mechanic also makes go through it
+        self.sim = sim if sim is not None else Simulator(world)
         self.h = env.handles
         self.modules: List[str] = []  # Core_RegisterModule names, in order
         # The game gives no guarantee about the order modules get a hook, so every delegate

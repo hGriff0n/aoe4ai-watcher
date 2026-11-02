@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Iterable, Tuple
 
-from modtest.sim import accounting, data, effects, queue
+from modtest.sim import accounting, data, effects, ops, queue
 from modtest.sim.simulator import Command, Mechanic, Simulator, register
 
 NAME = "production"
@@ -44,11 +44,8 @@ def tick(sim: Simulator) -> None:
 
 
 def spawn(sim: Simulator, building, bp: str, popcap: float) -> None:
-    player = sim.world.players[building.owner]
-    health = effects.hitpoints(sim.world, player, KIND, bp)
     # One member per squad (assumed): the base data has no loadout size.
-    squad = sim.world.add_squad(owner=player.id, bp=bp, pos=building.pos, health=health, count=1)
-    accounting.take_population(sim, player, squad, popcap)
+    squad = ops.spawn_squad(sim, building.owner, bp, building.pos, count=1, popcap=popcap)
     sim.emit("GE_BuildItemComplete", executer=('entity', building.id), spawnedSquad=('squad', squad.id),
              pbg=('blueprint', KIND, bp))
 

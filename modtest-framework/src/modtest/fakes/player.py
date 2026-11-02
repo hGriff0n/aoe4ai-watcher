@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any, Callable, Dict
 
 from modtest.fakes.context import Context
+from modtest.sim import ops
 
 
 def fakes(ctx: Context) -> Dict[str, Callable]:
@@ -38,7 +39,7 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
 
     def Player_SetResource(p: Any, rt: Any, amount: Any) -> None:
         player = ctx.player("Player_SetResource", p)
-        player.resources[ctx.resource("Player_SetResource", rt)] = amount
+        ops.set_resource(ctx.sim, player.id, ctx.resource("Player_SetResource", rt), amount)
 
     def Player_GetCurrentPopulation(p: Any, cap_type: Any = None) -> int:
         return ctx.player("Player_GetCurrentPopulation", p).population

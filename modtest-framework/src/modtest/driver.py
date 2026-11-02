@@ -1,4 +1,6 @@
-"""Runs the lifecycle and ticks: startup hooks, rule scheduling, game time, events.
+"""The mod's side of a run: startup hooks, `Rule_*` scheduling and event delivery into Lua.
+The Simulator owns game time and the tick loop; the Runner hooks `run_rules` and
+`fire_event` into it.
 
 Rules follow rulesystem.scar's shape (`Rule_Add`, `Rule_AddInterval`, `Rule_AddOneShot`,
 `Rule_Remove`, `Rule_RemoveMe`, `Rule_AddGlobalEvent`); the game's time rule engine behind
@@ -88,15 +90,10 @@ class Driver:
         """Whether every startup hook has run."""
         return len(self.hooks_run) == len(START_HOOKS)
 
-    def step(self, ticks: int = 1, before_rules: Optional[Callable[[], None]] = None) -> None:
-        """Advances game time by `ticks` ticks, firing the rules due on each. `before_rules`
-        runs on each tick after the time advance and before the rules (the Runner's
-        Simulator tick), so the mod's rules see that tick's engine changes and events."""
-        for _ in range(ticks):
-            self.world.game_time += TICK
-            if before_rules is not None:
-                before_rules()
-            self._fire_due()
+    def run_rules(self) -> None:
+        """Fires every rule due at the current game time, in registration order. The
+        Simulator calls it at the end of each tick, after its events are delivered."""
+        self._fire_due()
 
     def fire_event(self, event: Any, payload: Any = None) -> None:
         """Calls every listener of `event` (a GE_* name or its value) with `payload` as its

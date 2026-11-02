@@ -72,3 +72,20 @@ def test_overrides_merge_into_the_record_of_this_world_only() -> None:
     assert attribute(World(), 'squad', "unit_villager_1_abb", 'costs', 'time') == 20
     world.blueprints.override('squad', "unit_made_up", costs={'food': 1, 'time': 2})
     assert attribute(world, 'squad', "unit_made_up", 'costs') == {'food': 1, 'time': 2}
+
+
+def test_a_tick_delivers_its_events_to_subscribers_then_runs_after_tick_hooks() -> None:
+    world = World()
+    world.add_player(id=1, resources={'food': 100})
+    world.add_entity(id=100, owner=1, bp="building_town_center_eng")
+    world.blueprints.override('squad', "unit_villager_1_abb", costs={'time': 0.125})
+    sim = Simulator(world, ["production"])
+    order = []
+    sim.subscribe(lambda e: order.append((e.tick, e.name, len(world.squads))))
+    sim.after_tick.append(lambda: order.append((sim.tick, "after", world.game_time)))
+    sim.command(1, "train", building=100, squad="unit_villager_1_abb")
+    sim.step()
+    assert order == [(1, "GE_BuildItemComplete", 1), (1, "after", 0.125)]
+    sim.fire("GE_Ping", {'sender': 1})
+    assert order[-1] == (1, "GE_Ping", 1)
+    assert [e.name for e in sim.events] == ["GE_BuildItemComplete", "GE_Ping"]

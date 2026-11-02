@@ -1,16 +1,19 @@
-"""The Simulator: an engine over the World that advances game state tick by tick.
+"""The Simulator: the game engine every run is built on. It owns the World's clock and the
+tick loop; the mod test runner's Lua host and the Arena are clients of it.
 
     sim = Simulator(world, mechanics=["production", "accounting"])
     sim.command(player=1, name="train", building=100, squad="unit_villager_1_abb")
     events = sim.step(ticks=160)
 
-Mechanics are modules of `modtest.sim`, one per mechanic, registered by name in `MECHANICS`.
-A Simulator runs only the ones a test turns on; with none on it changes nothing. Commands
-reach it as Input stream entries (`Command`), one engine-level command each, stamped with the
-tick they're applied on, whether a test issued them or the mod did through the Runner.
+Each tick: time advances, the tick's commands are applied, the enabled mechanics run, the
+events they emitted go to every subscriber, then every after-tick hook runs (the Lua host
+fires the mod's rules there). Mechanics are modules of `modtest.sim`, one per mechanic,
+registered by name in `MECHANICS`; with none on, a tick only advances time. Commands reach
+the Simulator as Input stream entries (`Command`), whether a test, the mod or an Agent
+issued them.
 
 This package reads and changes the World and the blueprint data only. It never imports
-`env`, `fakes` or lupa, so the Arena can run it without a mod or a Lua runtime.
+`env`, `fakes` or lupa: clients build on it, never the other way round.
 """
 
 from __future__ import annotations
@@ -79,16 +82,25 @@ class Refused(SimError):
     records the reason on the entry and carries on; a test asserts on `Command.refused`."""
 
 
+# An event subscriber: called with each Event as it's delivered.
+Subscriber = Callable[[Event], None]
+
+
 class Simulator:
     def __init__(self, world: World, mechanics: Iterable[str] = ()) -> None:
         self.world = world
-        self.tick = 0  # ticks run so far; the Runner's tick numbering starts at 1 too
+        self.tick = 0  # ticks run so far; the first tick is 1
         self.mechanics: List[Mechanic] = []  # enabled, in registration order (the tick order)
         self.pending: List[Command] = []  # issued, not yet applied, in issue order
         self.applied: List[Command] = []  # the Input stream so far
-        self.events: List[Event] = []  # every event emitted so far
+        self.events: List[Event] = []  # every event emitted or fired so far
+        self.subscribers: List[Subscriber] = []  # get every event, in subscription order
+        self.after_tick: List[Callable[[], None]] = []  # run at the end of every tick, in order
         for name in mechanics:
             self.enable(name)
+
+    def subscribe(self, subscriber: Subscriber) -> None:
+        self.subscribers.append(subscriber)
 
     def enable(self, name: str) -> Mechanic:
         """Turns a mechanic on. Mechanics tick in registration order (`MECHANICS`), whatever
@@ -143,16 +155,15 @@ class Simulator:
     ###
 
     def step(self, ticks: int = 1) -> List[Event]:
-        """Advances game time by `ticks` ticks on its own, returning the events emitted."""
+        """Runs `ticks` ticks, returning the events emitted during them. This is the only
+        thing that advances `world.game_time`."""
         first = len(self.events)
         for _ in range(ticks):
-            self.world.game_time += TICK
-            self.run_tick()
+            self._tick()
         return self.events[first:]
 
-    def run_tick(self) -> List[Event]:
-        """One tick without touching game time (the Runner advances it): applies the
-        commands due, then runs every enabled mechanic in enabling order."""
+    def _tick(self) -> None:
+        self.world.game_time += TICK
         self.tick += 1
         first = len(self.events)
         due = [c for c in self.pending if c.tick <= self.tick]
@@ -161,15 +172,33 @@ class Simulator:
             self._apply(command)
         for mechanic in self.mechanics:
             mechanic.tick(self)
-        return self.events[first:]
+        # delivered after every mechanic has run, so a subscriber sees the tick's whole state
+        for event in self.events[first:]:
+            self._deliver(event)
+        for hook in list(self.after_tick):
+            hook()
 
     def events_at(self, tick: int) -> List[Event]:
         return [e for e in self.events if e.tick == tick]
 
     def emit(self, name: str, **payload: Any) -> Event:
+        """Records an event from a mechanic; subscribers get it once every mechanic of the
+        tick has run."""
         event = Event(self.tick, name, payload)
         self.events.append(event)
         return event
+
+    def fire(self, name: str, payload: Any = None) -> Event:
+        """Records an event a test injects and delivers it at once, without advancing time.
+        `payload` is passed to subscribers as given (the Lua host turns dicts into tables)."""
+        event = Event(self.tick, name, payload if payload is not None else {})
+        self.events.append(event)
+        self._deliver(event)
+        return event
+
+    def _deliver(self, event: Event) -> None:
+        for subscriber in list(self.subscribers):
+            subscriber(event)
 
     def _apply(self, command: Command) -> None:
         for mechanic in self.mechanics:

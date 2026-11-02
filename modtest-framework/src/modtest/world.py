@@ -115,7 +115,7 @@ class World:
     def __init__(self, width: float = 256.0, length: float = 256.0) -> None:
         self.width = width
         self.length = length
-        self.game_time = 0.0  # only the driver advances it
+        self.game_time = 0.0  # only Simulator.step advances it
         self.players: Dict[int, Player] = {}
         self.squads: Dict[int, Squad] = {}
         self.entities: Dict[int, Entity] = {}

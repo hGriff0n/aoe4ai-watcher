@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any, Callable, Dict
 
 from modtest.fakes.context import Context, ScarError
+from modtest.sim import ops
 
 
 def fakes(ctx: Context) -> Dict[str, Callable]:
@@ -57,7 +58,9 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
         bp = ctx.blueprint("Squad_CreateAndSpawnToward", sbp)
         player = ctx.player("Squad_CreateAndSpawnToward", p, 2)
         count = max(1, ctx.integer("Squad_CreateAndSpawnToward", loadout, 3))
-        squad = world.add_squad(owner=player.id, bp=bp.name, pos=ctx.position("Squad_CreateAndSpawnToward", pos, 4), count=count)
+        position = ctx.position("Squad_CreateAndSpawnToward", pos, 4)
+        # health stays the runner's 100 default unless the test gives the blueprint data
+        squad = ops.spawn_squad(ctx.sim, player.id, bp.name, position, count=count)
         return ctx.h.squad(squad.id)
 
     def Squad_Destroy(s: Any) -> None:

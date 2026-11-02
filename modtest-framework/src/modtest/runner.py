@@ -30,9 +30,10 @@ class Runner:
     on this machine (see `Env`). Registered modules get each hook in a random order drawn
     from `seed`; the seed is printed so a failing run can be replayed with `seed=...`.
 
-    With a `simulator` (over the same World), each `step()` tick runs the Simulator first,
-    delivers the GE_* events it emitted to the mod's listeners, then fires the mod's due
-    rules; the mod's command calls its mechanics handle become Input stream entries.
+    The Runner is a client of a Simulator over `world`: `simulator`, or one with no
+    mechanics, which only advances time. Each `step()` tick is a Simulator tick: its
+    mechanics run, their GE_* events reach the mod's listeners, then the mod's due rules fire.
+    The mod's command calls that an enabled mechanic handles become Input stream entries.
     """
 
     def __init__(
@@ -47,12 +48,12 @@ class Runner:
         self.mod_root = Path(mod_root)
         self.entry = entry
         self.world = world if world is not None else World()
-        self.simulator = simulator
         if simulator is not None and simulator.world is not self.world:
             raise ValueError("the Simulator must run over the Runner's World")
+        self.simulator = simulator if simulator is not None else Simulator(self.world)
         self.env = Env(self.mod_root, prefixes)
         self.capture = Capture()
-        self.ctx = Context(self.env, self.world, self.capture)
+        self.ctx = Context(self.env, self.world, self.capture, self.simulator)
         if seed is not None:
             self.ctx.reseed(seed)
         sys.stdout.write(f"[modtest] module order seed={self.ctx.seed}\n")
@@ -62,8 +63,9 @@ class Runner:
             self.env.install(name, fn)
             self.ctx.installed.add(name)
         install_capture(self.ctx)
-        if simulator is not None:
-            self.capture.on_command = lambda call: simulator.mod_command(call.name, call.args)
+        self.capture.on_command = lambda call: self.simulator.mod_command(call.name, call.args)
+        self.simulator.subscribe(self._deliver)
+        self.simulator.after_tick.append(self.driver.run_rules)
         self.loaded = False
 
     def load(self) -> None:
@@ -83,14 +85,18 @@ class Runner:
         self.driver.start(until)
 
     def step(self, ticks: int = 1) -> None:
-        """Advances game time by `ticks` ticks of 0.125 s, firing due rules; with a Simulator,
-        its tick and its events come first on each tick."""
-        before = self._simulate if self.simulator is not None else None
-        self.driver.step(ticks, before_rules=before)
+        """Runs `ticks` Simulator ticks of 0.125 s; on each, the mod gets that tick's events,
+        then its due rules fire."""
+        self.simulator.step(ticks)
 
-    def _simulate(self) -> None:
-        for event in self.simulator.run_tick():
-            self.fire_event(event.name, self._lua_payload(event.payload))
+    def fire_event(self, event: Any, payload: Any = None) -> None:
+        """Injects a GE_* event (name or value) through the Simulator; the mod's listeners
+        get it at once, with `payload` as the context."""
+        name = self.driver.event_names.get(event, event) if isinstance(event, int) else event
+        self.simulator.fire(name, payload)
+
+    def _deliver(self, event: Event) -> None:
+        self.driver.fire_event(event.name, self._lua_payload(event.payload))
 
     def _lua_payload(self, value: Any) -> Any:
         """A Simulator payload with its tagged tuples turned into handles; the driver turns
@@ -102,10 +108,6 @@ class Runner:
         if isinstance(value, tuple) and value and value[0] == 'blueprint':
             return self.ctx.blueprint_handle(self.world.blueprints.get(value[1], value[2]))
         return value
-
-    def fire_event(self, event: Any, payload: Any = None) -> None:
-        """Calls the mod's listeners for a GE_* event with `payload` as the context."""
-        self.driver.fire_event(event, payload)
 
     @property
     def game_time(self) -> float:
@@ -125,8 +127,8 @@ class Runner:
 
     @property
     def events(self) -> List[Event]:
-        """Every event the Simulator emitted so far (none without a Simulator)."""
-        return self.simulator.events if self.simulator is not None else []
+        """Every event the Simulator emitted or the test fired so far."""
+        return self.simulator.events
 
     @property
     def modules(self) -> List[str]:

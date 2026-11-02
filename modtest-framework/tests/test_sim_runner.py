@@ -1,6 +1,7 @@
 """The Runner with a Simulator: mod commands become Input stream entries, Simulator events
 reach the mod's listeners before its rules, and the queue fakes read the World."""
 
+import copy
 from pathlib import Path
 
 import pytest
@@ -111,11 +112,72 @@ def test_a_simulator_over_another_world_is_refused(tmp_path: Path, world: World)
         Runner(tmp_path, "mod.scar", world, simulator=Simulator(World()))
 
 
-def test_without_a_simulator_commands_still_change_nothing(tmp_path: Path, world: World) -> None:
+def test_without_mechanics_commands_still_change_nothing(tmp_path: Path, world: World) -> None:
     (tmp_path / "mod.scar").write_text(MOD, encoding="utf-8")
     runner = Runner(tmp_path, "mod.scar", world)
     runner.start()
     runner.env.run_string("Train()", "t")
     runner.step(4)
-    assert world.player_squads(1) == [] and runner.events == []
+    assert runner.simulator.mechanics == [] and runner.simulator.tick == 4
+    assert world.player_squads(1) == [] and runner.events == [] and runner.simulator.pending == []
     assert world.players[1].resources['food'] == 500
+
+
+def snapshot(world: World) -> dict:
+    return copy.deepcopy({'time': world.game_time, 'players': world.players, 'squads': world.squads,
+                          'entities': world.entities})
+
+
+def test_a_runner_and_a_bare_simulator_give_the_same_game(tmp_path: Path) -> None:
+    """The Lua host is a client of the Simulator, not a second engine: the same commands give
+    the same World and events whether or not a mod is loaded on top."""
+    def build() -> World:
+        world = World()
+        world.add_player(id=1, local=True, age=2, resources={'food': 500, 'gold': 500})
+        world.add_entity(id=100, owner=1, bp=TC, pos=(10, 0, 10), health=2500)
+        world.blueprints.override('squad', VILLAGER, costs={'time': 0.5})
+        return world
+
+    def play(sim: Simulator, step) -> None:
+        sim.command(1, "train", building=100, squad=VILLAGER)
+        sim.command(1, "research", building=100, upgrade=TEXTILES)
+        step(3)
+        sim.command(1, "cancel", building=100, index=0)
+        step(200)
+
+    bare = Simulator(build(), ["accounting", "production", "research"])
+    play(bare, bare.step)
+    (tmp_path / "mod.scar").write_text(MOD, encoding="utf-8")
+    world = build()
+    runner = Runner(tmp_path, "mod.scar", world, simulator=Simulator(world, ["accounting", "production", "research"]))
+    runner.start()
+    play(runner.simulator, runner.step)
+    assert snapshot(world) == snapshot(bare.world)
+    assert runner.events == bare.events
+    assert [(c.tick, c.name, c.args, c.refused) for c in runner.simulator.applied] == [
+        (c.tick, c.name, c.args, c.refused) for c in bare.applied]
+    assert len(log(runner)) == 203 + 1  # every tick's rule, plus the upgrade's listener
+
+
+def test_a_test_fired_event_goes_through_the_simulator(runner: Runner, world: World) -> None:
+    world.add_squad(id=7, owner=1, bp=VILLAGER)
+    runner.start()
+    runner.step()
+    runner.fire_event("GE_BuildItemComplete", {'spawnedSquad': ('squad', 7)})
+    assert runner.events[-1].name == "GE_BuildItemComplete" and runner.events[-1].tick == 1
+    assert log(runner)[-1] == "built 7 at 0.125"
+
+
+def test_a_scripted_spawn_takes_population_like_a_trained_one(tmp_path: Path, world: World) -> None:
+    (tmp_path / "mod.scar").write_text(MOD, encoding="utf-8")
+    world.players[1].population = 3
+    runner = Runner(tmp_path, "mod.scar", world, simulator=Simulator(world, ["accounting"]))
+    runner.start()
+    sid = runner.env.run_string(
+        "return Squad_GetID(Squad_CreateAndSpawnToward(BP_GetSquadBlueprint('unit_villager_1_abb'), "
+        "Player_FromId(1), 1, World_Pos(1, 0, 1)))", "t")
+    assert world.squads[sid].population == 1 and world.players[1].population == 4
+    assert world.entities[world.squads[sid].entities[0]].max_health == 50  # the data's hitpoints
+    runner.env.run_string(f"Squad_Destroy(Squad_FromID({sid}))", "t")
+    runner.step()
+    assert world.players[1].population == 3
