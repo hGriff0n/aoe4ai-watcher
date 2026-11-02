@@ -19,7 +19,7 @@ This package reads and changes the World and the blueprint data only. It never i
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, Iterable, List, Optional
+from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 from modtest.world import TICK, World
 
@@ -79,6 +79,7 @@ class Mechanic:
     tick: Callable[["Simulator"], None]
     commands: Dict[str, CommandHandler] = field(default_factory=dict)
     mod_commands: Dict[str, ModCommandTranslator] = field(default_factory=dict)
+    requires: Tuple[str, ...] = ()  # mechanics enabled along with this one (construction needs movement)
 
 
 MECHANICS: Dict[str, Mechanic] = {}
@@ -135,11 +136,14 @@ class Simulator:
         self.subscribers.append(subscriber)
 
     def enable(self, name: str) -> Mechanic:
-        """Turns a mechanic on. Mechanics tick in registration order (`MECHANICS`), whatever
-        the order they were enabled in, so accounting always runs before production."""
+        """Turns a mechanic on, with the ones it requires. Mechanics tick in registration
+        order (`MECHANICS`), whatever the order they were enabled in, so accounting always
+        runs before production."""
         mechanic = MECHANICS.get(name)
         if mechanic is None:
             raise SimError(f"no mechanic named {name!r}; registered: {sorted(MECHANICS)}")
+        for required in mechanic.requires:
+            self.enable(required)
         if mechanic not in self.mechanics:
             self.mechanics.append(mechanic)
             self.mechanics.sort(key=lambda m: list(MECHANICS).index(m.name))

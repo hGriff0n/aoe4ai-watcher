@@ -88,6 +88,9 @@ class Entity:
     resources: Dict[str, float] = field(default_factory=dict)  # what a resource node holds
     complete: bool = True  # a building under construction is incomplete; it can't produce
     queue: List[QueueItem] = field(default_factory=list)  # the production queue, front first
+    progress: float = 0.0  # construction done, 0 to 1 (sim.construction); meaningless once complete
+    cost: Dict[str, float] = field(default_factory=dict)  # what was paid to place it, refunded on cancel
+    rally: Optional[Vec3] = None  # where squads this building produces walk to (sim.production)
 
 
 @dataclass
@@ -100,6 +103,7 @@ class Squad:
     entities: List[int] = field(default_factory=list)
     population: int = 0  # population the squad takes, freed when it's destroyed (sim.accounting)
     destination: Optional[Vec3] = None  # where the squad is walking to (sim.movement); None when still
+    building: Optional[int] = None  # the construction site this squad is assigned to (sim.construction)
 
 
 @dataclass
