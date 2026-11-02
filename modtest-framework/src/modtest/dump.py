@@ -53,6 +53,8 @@ ATTRIBUTE_FIELDS = {
     'costs': 'costs',  # food, wood, stone, gold, other civ resources, popcap, time (seconds)
     'hitpoints': 'hitpoints',
     'effects': 'effects',
+    # stage 2: movement (construction, gathering and age-up read stage-1 fields)
+    'movement': 'movement',  # {'speed': units per second}, squads only
 }
 # Effect properties a stage-1 mechanic can apply (cost, time, HP). Others are dropped from the
 # data file, so an owned upgrade whose effect isn't here has no effect yet.
