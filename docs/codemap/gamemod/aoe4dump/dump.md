@@ -35,7 +35,7 @@ PBG types are every global named `PBG_*` with a number value, so new types are p
 
 ### `metatables.json`
 
-Samples: player 1 (`player`, `race_blueprint`, `loc_string` from its display name, `position` from its start), its first squad and entity and their blueprints, its squad and entity groups, and the first weapon blueprint. A sample that can't be read is missing.
+Samples: player 1 (`player`, `race_blueprint`, `loc_string` from its display name, `position` from its start), its first squad and entity and their blueprints, its squad and entity groups, the first weapon blueprint, and `resource_node`, the first world entity whose blueprint starts with `resource_`. A sample that can't be read is missing. `resource_node` also has `remaining`, the amount left from `Entity_GetRemainingResourceDepositAmount`, since that isn't on the metatable.
 
 Each sample is walked recursively: table entries, probed fields, the metatable (and its own metatable, and so on, including userdata such as `_scr`), and getter results are each walked the same way. A table or userdata already visited in the same sample is written as `{ref}` instead, `_G` is always written as a `{ref}`, and anything deeper than `MAX_DEPTH` (16) as `{truncated}`. Functions and threads are their `tostring`. Each walked table or userdata has:
 

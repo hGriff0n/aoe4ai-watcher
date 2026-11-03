@@ -232,6 +232,20 @@ local function first(count, at, group)
 	return count(group) > 0 and at(group, 1) or nil
 end
 
+-- The first world entity whose blueprint starts with resource_, such as a gold deposit
+local function resource_node()
+	local eg = EGroup_Create("aoe4dump_world")
+	World_GetAllEntities(eg)
+	local node
+	for i = 1, EGroup_Count(eg) do
+		local e = EGroup_GetEntityAt(eg, i)
+		local bp = try(function() return BP_GetName(Entity_GetBlueprint(e)) end)
+		if bp and bp:sub(1, 9) == "resource_" then node = e; break end
+	end
+	EGroup_Destroy(eg)
+	return node
+end
+
 local function samples()
 	local p = World_GetPlayerAt(1)
 	local sg, eg = Player_GetSquads(p), Player_GetEntities(p)
@@ -250,14 +264,20 @@ local function samples()
 		position = try(Player_GetStartingPosition, p),
 		sgroup = sg,
 		egroup = eg,
+		resource_node = try(resource_node),
 	}
 end
 
 local function metatables()
 	local out = {}
-	for kind, v in pairs(samples()) do
+	local s = samples()
+	for kind, v in pairs(s) do
 		local ok, r = pcall(walk, v, {[_G] = true}, MAX_DEPTH)
 		out[kind] = ok and r or {error = tostring(r)}
+	end
+	-- the amount left isn't on the metatable; Entity_GetResource reads what an entity carries instead
+	if out.resource_node and not out.resource_node.error then
+		out.resource_node.remaining = try(Entity_GetRemainingResourceDepositAmount, s.resource_node)
 	end
 	write("metatables.json", out)
 end
