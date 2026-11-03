@@ -49,8 +49,8 @@ Written by `AoE4AI_Start`, after `StandardMode_Start` has run and before the fir
 | `players[].resources` | object | *own*. `food`, `wood`, `gold`, `stone`, `popcap` stockpiles |
 | `players[].population` | number | *own*. Current personnel population |
 | `players[].max_population` | number | *own*. Maximum population cap the player can reach |
-| `players[].squads[]` | array | Spawned squads in sight: `id`, `bp` (blueprint name), `pos` `{x,y,z}`, `health`. `id` matches `squad` in event payloads |
-| `players[].entities[]` | array | Buildings in sight, same fields as `squads[]`. Squad members are not listed. Unlike the tick `entities`, 0 HP visuals and markers are not filtered out. `id` matches `entity` in event payloads |
+| `players[].squads[]` | array | Spawned squads in sight, then packed buildings in sight as their squads: `id`, `bp` (blueprint name), `pos` `{x,y,z}`, `health`. `id` matches `squad` in event payloads |
+| `players[].entities[]` | array | Buildings in sight, same fields as `squads[]`, filtered like the tick `entities`. Squad members are not listed. `id` matches `entity` in event payloads |
 | `world_entities[]` | array | Spawned world-owned entities in sight: `id`, `bp`, `pos`. Includes resources, gaia, trees and markers; the ticks sort these into nodes and trees and drop the markers |
 
 ## `tick_NNNNNN.json`
@@ -64,7 +64,7 @@ Each file is a [JSON merge patch](https://www.rfc-editor.org/rfc/rfc7396) onto t
 | `tick` | integer | Sequence number; a missing file means a write was lost, and its changes are resent in the next file |
 | `gt` | number | Game time in seconds at the write. Use it, not `tick`, to align with other Trace streams |
 | `squads` | object | Squad ID → changed [item fields](#item-fields). Absent when no squad changed |
-| `entities` | object | Entity ID → changed item fields, for buildings and resource nodes. `Player_GetEntities` items that aren't buildings and have 0 HP (visuals, scout falcons, dummies) are skipped. Absent when none changed |
+| `entities` | object | Entity ID → changed item fields, for buildings and resource nodes. Absent when none changed. See [Entities](#entities) |
 | `trees` | object | Tree ID → `bp`, `x`, `z`, sent once at first sight, or `null` once a felled tree's position is in sight. Absent when neither happened. See [Trees](#trees) |
 | `player` | object | Local player ID → changed `age`, `pop` (personnel population), `max_pop`, `food`, `wood`, `gold`, `stone`, `popcap`, plus any other numeric entry of `Player_GetResources`, such as civ currencies (`merc_byz`). Resources are rounded to 1. Absent when none changed |
 | `view` | object | What the player is looking at, each entry holding only the fields that changed. Absent when none changed. See [View](#view) |
@@ -81,8 +81,9 @@ Each file is a [JSON merge patch](https://www.rfc-editor.org/rfc/rfc7396) onto t
 | `bp` | string | Blueprint name. See [Blueprint re-reads](#blueprint-re-reads) for when a change is sent |
 | `x`, `z` | number | Ground position, rounded to 0.5 world units (`POS_STEP`). Height is not recorded. A garrisoned squad sits at its building's centre |
 | `hp` | integer | Health (summed over members for a squad) |
-| `held` | integer or `false` | Squads only: ID of the building the squad is garrisoned in, or `false` when it isn't |
-| `items` | integer | Squads only: slot items carried (`Squad_GetSlotItemCount`), such as a relic |
+| `garrison` | integer or `false` | Squads only: ID of the building the squad is garrisoned in, or `false` when it isn't |
+| `held` | integer | Squads only: slot items carried (`Squad_GetSlotItemCount`), such as a relic |
+| `res` | number | Squads and resource nodes: resource left to gather (`Entity_GetRemainingResourceDepositAmount`, on a squad's first member), rounded to 1. A herded sheep stays a squad at 0 HP as a carcass, and this is its food. Absent if the read raises |
 | `vis` | boolean | Whether the local player can see the item |
 | `sel` | boolean | Whether the item is in the local player's selection (`Misc_IsSquadSelected`/`Misc_IsEntitySelected`). Absent if the read raises. Stale while `vis` is false |
 | `scr` | boolean | Whether the item is on screen (`Misc_IsSquadOnScreen`/`Misc_IsEntityOnScreen`). Absent if the read raises. Stale while `vis` is false |
@@ -116,9 +117,17 @@ Squads and buildings of every player, and the world-owned resource nodes found a
 - **Dies or despawns in sight:** the value under its ID is `null`, e.g. `"1000005164": null`. The reader deletes its held state for that ID. `null` only means the item left the polled list; it does not give a cause.
 - **Dies or despawns while hidden:** not sent. The reader keeps the last seen item with `vis: false`.
 
-A garrisoned squad stays on the polled list: it sends `held` and its position, not `null`.
+A garrisoned squad stays on the polled list: it sends `garrison` and its position, not `null`.
 
-Resource nodes are world entities whose blueprint starts with one of `NODE_PREFIXES` (`resource_`, `gaia_`, `relic`, `holy_site`, `building_trade_post`), excluding minimap `dummy` markers. They use the item fields of a building, without `owner`. A captured animal stops being a node (`null`) and appears in its new owner's `squads`.
+### Entities
+
+`Player_GetEntities` holds more than buildings, so each entity in it is sorted:
+
+- **Packed building:** an entity with a squad (`Entity_GetSquad`), such as a packed Mongol building. It moves, so it is reported under `squads` by its squad ID. Unpacking ends that squad (`null`) and the building appears under `entities`.
+- **Visual or marker:** not a building (`Entity_IsBuilding`) and at 0 HP, such as viz entities, scout falcons and dummies. Not reported. Carcasses and trees are world entities, so this rule doesn't reach them.
+- **Anything else:** reported under `entities`.
+
+Resource nodes are world entities whose blueprint starts with one of `NODE_PREFIXES` (`resource_`, `gaia_`, `relic`, `holy_site`, `building_trade_post`), excluding minimap `dummy` markers. They use the item fields of a building plus `res`, without `owner`. A captured animal stops being a node (`null`) and appears in its new owner's `squads`.
 
 ### Trees
 
