@@ -232,6 +232,20 @@ local function first(count, at, group)
 	return count(group) > 0 and at(group, 1) or nil
 end
 
+-- The first world entity whose blueprint starts with resource_, such as a gold deposit
+local function resource_node()
+	local eg = EGroup_Create("aoe4dump_world")
+	World_GetAllEntities(eg)
+	local node
+	for i = 1, EGroup_Count(eg) do
+		local e = EGroup_GetEntityAt(eg, i)
+		local bp = try(function() return BP_GetName(Entity_GetBlueprint(e)) end)
+		if bp and bp:sub(1, 9) == "resource_" then node = e; break end
+	end
+	EGroup_Destroy(eg)
+	return node
+end
+
 local function samples()
 	local p = World_GetPlayerAt(1)
 	local sg, eg = Player_GetSquads(p), Player_GetEntities(p)
@@ -250,16 +264,197 @@ local function samples()
 		position = try(Player_GetStartingPosition, p),
 		sgroup = sg,
 		egroup = eg,
+		resource_node = try(resource_node),
 	}
 end
 
 local function metatables()
 	local out = {}
-	for kind, v in pairs(samples()) do
+	local s = samples()
+	for kind, v in pairs(s) do
 		local ok, r = pcall(walk, v, {[_G] = true}, MAX_DEPTH)
 		out[kind] = ok and r or {error = tostring(r)}
 	end
+	-- the amount left isn't on the metatable; Entity_GetResource reads what an entity carries instead
+	if out.resource_node and not out.resource_node.error then
+		out.resource_node.remaining = try(Entity_GetRemainingResourceDepositAmount, s.resource_node)
+	end
 	write("metatables.json", out)
+end
+
+-----------------------------------------------------------------------
+-- Events: every GE_* at every registration scope, for the whole game, one file per tick that has any
+-----------------------------------------------------------------------
+
+local EVENTS_ROOT = ROOT .. "events/"
+local TICK = 0.125  -- 8 sim ticks per game second
+-- An ability event identical to one this recent is spam: always-on abilities repeat every tick or second
+local ABILITY_REPEAT = 1.125
+
+local events_dir
+local event_tick = 0
+local events = {}  -- GE_* name -> payloads since the last successful write
+
+-- Payload userdata become what identifies them, unlike walk(): events are joined to the state by ID
+local function player(v) return {player = Player_GetID(v)} end
+local function squad(v) return {squad = Squad_GetID(v), bp = try(function() return BP_GetName(Squad_GetBlueprint(v)) end)} end
+-- squad joins a member's events to its squad; absent for buildings
+local function entity(v)
+	return {entity = Entity_GetID(v), bp = try(function() return BP_GetName(Entity_GetBlueprint(v)) end),
+		squad = try(function() return Squad_GetID(Entity_GetSquad(v)) end)}
+end
+-- A list, not a table keyed by ST_*: scartype results compare with ==, not by identity.
+local USERDATA = {
+	{ST_PLAYER, player}, {ST_CONSTPLAYER, player},
+	{ST_SQUAD, squad}, {ST_CONSTSQUAD, squad},
+	{ST_ENTITY, entity}, {ST_CONSTENTITY, entity},
+	{ST_SCARPOS, function(v) return {x = v.x, y = v.y, z = v.z} end},
+	{ST_PBG, function(v) return {bp = BP_GetName(v)} end},
+}
+
+local function copy(v, seen)
+	local t = type(v)
+	if t == "table" then
+		if seen[v] then return "<cycle>" end
+		seen[v] = true
+		local out = {}
+		for k, x in pairs(v) do out[k] = copy(x, seen) end
+		seen[v] = nil
+		return out
+	elseif t == "userdata" then
+		if try(scartype_tostring, v) == "LOCSTRING" then return v.LocString end
+		local st = try(scartype, v)
+		for _, pair in ipairs(USERDATA) do
+			if st == pair[1] then
+				local ok, r = pcall(pair[2], v)
+				if ok then return r end
+				break
+			end
+		end
+		return {scartype = try(scartype_tostring, v), str = tostring(v)}
+	elseif t == "function" or t == "thread" then
+		return tostring(v)
+	end
+	return v
+end
+
+local ability_seen = {}  -- payload text -> game time last received, within ABILITY_REPEAT
+local SPAM = {
+	GE_AbilityExecuted = true,
+	GE_AbilityComplete = true,
+}
+
+-- copy now: the engine may reuse or invalidate the context after the callback
+local function receive(name, via, ctx)
+	local ok, payload = pcall(copy, ctx, {})
+	if not ok then
+		payload = {error = tostring(payload)}
+	elseif type(payload) ~= "table" then
+		payload = {value = payload}
+	end
+	if SPAM[name] then
+		local text, gt = via .. name .. json(payload), World_GetGameTime()
+		local last = ability_seen[text]
+		ability_seen[text] = gt
+		if last and gt - last <= ABILITY_REPEAT then return end
+	end
+	payload.via = via
+	events[name] = events[name] or {}
+	table.insert(events[name], payload)
+end
+
+-- Rule_Add*Event needs a named global, so each scope gets its own per event
+local scoped = {global = {}, player = {}, squad = {}, entity = {}}  -- scope -> {name, f, event}
+local listened = {squad = {}, entity = {}}  -- scope -> ID -> true
+
+local function subscribe_events()
+	-- collect first: adding _G keys mid-pairs(_G) is undefined behaviour
+	local names = {}
+	for k in pairs(_G) do
+		if type(k) == "string" and k:sub(1, 3) == "GE_" then names[#names + 1] = k end
+	end
+	for _, k in ipairs(names) do
+		for via, list in pairs(scoped) do
+			local fname = "AoE4Dump_ev_" .. via .. "_" .. k
+			_G[fname] = function(ctx) receive(k, via, ctx) end
+			list[#list + 1] = {name = k, f = _G[fname], event = _G[k]}
+		end
+	end
+end
+
+-- Each scope accepts only some events and the rest raise, so the first target's result is logged
+local listen_logged = {}
+local function listen(via, add, target)
+	local accepted, first_error = {}, nil
+	for _, l in ipairs(scoped[via]) do
+		local ok, err
+		if via == "global" then ok, err = pcall(add, l.f, l.event) else ok, err = pcall(add, l.f, target, l.event) end
+		if ok then accepted[#accepted + 1] = l.name else first_error = first_error or err end
+	end
+	if not listen_logged[via] then
+		listen_logged[via] = true
+		log("listen via=" .. via .. " ok=" .. tostring(#accepted) .. " of " .. tostring(#scoped[via])
+			.. " accepted=" .. table.concat(accepted, ",") .. " first_error=" .. tostring(first_error))
+	end
+end
+
+local function listen_item(via, add, id, item)
+	if listened[via][id] then return end
+	listened[via][id] = true
+	listen(via, add, item)
+end
+
+-- ponytail: every event is tried on every squad, its first member and every building, never removed.
+-- Narrow to each scope's accepted names if the attempts cost frame rate.
+local function listen_new_items()
+	for i = 1, World_GetPlayerCount() do
+		local p = World_GetPlayerAt(i)
+		local sg, eg = Player_GetSquads(p), Player_GetEntities(p)
+		for j = 1, SGroup_CountSpawned(sg) do
+			local s = SGroup_GetSpawnedSquadAt(sg, j)
+			listen_item("squad", Rule_AddSquadEvent, Squad_GetID(s), s)
+			-- ability events name a member entity, and members aren't in Player_GetEntities
+			local e = try(Squad_GetFirstEntity, s)
+			if e then listen_item("entity", Rule_AddEntityEvent, Entity_GetID(e), e) end
+		end
+		for j = 1, EGroup_Count(eg) do
+			local e = EGroup_GetEntityAt(eg, j)
+			listen_item("entity", Rule_AddEntityEvent, Entity_GetID(e), e)
+		end
+	end
+end
+
+local function open_events_dir()
+	local counter = EVENTS_ROOT .. "last_game.txt"
+	local n = (tonumber(try(Misc_ReadFile, counter)) or 0) + 1
+	try(Misc_WriteFile, counter, tostring(n))
+	return string.format("%sgame_%04d/", EVENTS_ROOT, n)
+end
+
+function AoE4Dump_EventTick()
+	event_tick = event_tick + 1
+	-- each executer and target fire their own payloads, so drop those that have stopped repeating
+	local gt = World_GetGameTime()
+	for text, t in pairs(ability_seen) do
+		if gt - t > ABILITY_REPEAT then ability_seen[text] = nil end
+	end
+	local ok, err = pcall(listen_new_items)
+	if not ok then log("listen FAIL " .. tostring(err)) end
+	if not next(events) then return end
+	local rec = {tick = event_tick, gt = World_GetGameTime(), events = events}
+	-- a failed write keeps the buffer, so the next tick resends these events
+	if (try(Misc_WriteFile, string.format("%stick_%06d.json", events_dir, event_tick), json(rec)) or 0) > 0 then
+		events = {}
+	end
+end
+
+local function start_events()
+	events_dir = open_events_dir()
+	subscribe_events()
+	listen("global", Rule_AddGlobalEvent)
+	for i = 1, World_GetPlayerCount() do listen("player", Rule_AddPlayerEvent, World_GetPlayerAt(i)) end
+	log("events to " .. events_dir)
+	Rule_AddInterval(AoE4Dump_EventTick, TICK)
 end
 
 -----------------------------------------------------------------------
@@ -299,4 +494,5 @@ function AoE4Dump_Start()
 	end
 	log(string.format("dumping to %s, %d jobs", ROOT, #jobs))
 	Rule_AddInterval(AoE4Dump_Step, STEP)
+	start_events()
 end

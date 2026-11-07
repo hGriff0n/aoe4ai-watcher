@@ -30,4 +30,4 @@ Only `option_speed_2x`/`_3x` and `option_fow_explore`/`_reveal` are read by name
 
 ## `aoe4dump/`
 
-A Game Mode mod that exports what the engine exposes about game data, for diffing against the DB after each patch. It is a copy of `aoe4ai2`'s project (same Standard lobby options and stub, its own mod GUID) whose stub loads `dump.scar` instead of `recorder.scar`. See [aoe4dump/dump.md](aoe4dump/dump.md).
+A Game Mode mod that exports what the engine exposes about game data, for diffing against the DB after each patch, and records every `GE_*` event at every registration scope for the whole game. It is a copy of `aoe4ai2`'s project (same Standard lobby options and stub, its own mod GUID) whose stub loads `dump.scar` instead of `recorder.scar`. See [aoe4dump/dump.md](aoe4dump/dump.md).
