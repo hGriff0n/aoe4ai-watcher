@@ -1,0 +1,38 @@
+"""Misc_*, scartype and fatal fakes."""
+
+from __future__ import annotations
+
+from typing import Any, Callable, Dict
+
+from modtest.fakes.context import Context, ScarError
+
+
+def fakes(ctx: Context) -> Dict[str, Callable]:
+    capture = ctx.capture
+
+    def Misc_WriteFile(path: Any, text: Any) -> int:
+        # Only scratch: lands; any other path returns 0 and raises nothing (mod_comms.md).
+        key = capture.scratch_key(ctx.string("Misc_WriteFile", path))
+        if key is None:
+            return 0
+        text = ctx.string("Misc_WriteFile", text, 2)
+        capture.scratch[key] = text
+        return len(text.encode("utf-8"))
+
+    def Misc_ReadFile(path: Any) -> str:
+        key = capture.scratch_key(ctx.string("Misc_ReadFile", path))
+        if key is None:
+            return ""
+        return capture.scratch.get(key, "")
+
+    def scartype(value: Any) -> Any:
+        return ctx.enum("ST_" + ctx.scartype_name(value))
+
+    def scartype_tostring(value: Any) -> str:
+        return ctx.scartype_name(value)
+
+    def fatal(message: Any = None) -> None:
+        raise ScarError(f"fatal: {message}")
+
+    return {'Misc_WriteFile': Misc_WriteFile, 'Misc_ReadFile': Misc_ReadFile,
+            'scartype': scartype, 'scartype_tostring': scartype_tostring, 'fatal': fatal}
