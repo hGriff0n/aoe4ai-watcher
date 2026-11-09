@@ -142,6 +142,14 @@ def test_an_event_naming_items_by_bare_id_tables_is_resolved(runner: Runner) -> 
     }]
 
 
+def test_a_table_with_an_id_field_and_more_keeps_its_fields(runner: Runner) -> None:
+    runner.start()
+    runner.step()
+    runner.fire_event("GE_EntityKilled", {'victim': {'EntityID': 300}, 'info': {'EntityID': 300, 'n': 2}})
+    runner.step()
+    assert tick(runner, 2)["events"]["GE_EntityKilled"][0]["info"] == {"EntityID": 300, "n": 2}
+
+
 def test_an_event_naming_only_hidden_or_gone_items_is_dropped(runner: Runner) -> None:
     runner.start()
     runner.step()

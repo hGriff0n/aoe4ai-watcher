@@ -62,9 +62,10 @@ local function handle_id(v)
 			if st ~= nil and st == t then return kind, try(k.id, v) or id_field(v, k.field) end
 		end
 	end
+	-- a bare ID table holds only its ID field; a larger table with one is a payload, not a name
 	for kind, k in pairs(HANDLES) do
 		local id = id_field(v, k.field)
-		if id then return kind, id end
+		if id and next(v, next(v)) == nil then return kind, id end
 	end
 end
 

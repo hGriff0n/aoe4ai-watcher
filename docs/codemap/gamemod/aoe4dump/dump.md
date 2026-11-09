@@ -64,6 +64,6 @@ New squads and entities are picked up every tick, through fog, and their listene
 
 A `squad` payload is the same event as the `global` one, naming the squad where `global` names the member entity.
 
-Payload players, squads and entities are written as `{player}`, `{squad, bp}` and `{entity, bp, squad}`, with `bp` and `squad` whatever the visibility, unlike the recorder. `squad` on an entity is the ID of the squad it belongs to, which joins a member's events to its squad's; absent for buildings. Positions are `{x, y, z}` and blueprints `{bp}`. Loc strings are written as their text, other userdata as `{scartype, str}`, and functions as their `tostring`. A payload that can't be copied is `{error}`, and one that isn't a table is `{value}`.
+Payload players, squads and entities, which are tables with a per-kind metatable (or userdata), are written as `{player}`, `{squad, bp}` and `{entity, bp, squad}`, with `bp` and `squad` whatever the visibility, unlike the recorder. `squad` on an entity is the ID of the squad it belongs to, which joins a member's events to its squad's; absent for buildings. Positions are `{x, y, z}` and blueprints `{bp}`. Loc strings are written as their text, other userdata as `{scartype, str}`, and functions as their `tostring`. A payload that can't be copied is `{error}`, and one that isn't a table is `{value}`.
 
 `GE_AbilityExecuted` and `GE_AbilityComplete` identical to one received through the same `via` within 1.125 s (`ABILITY_REPEAT`) are dropped, since always-on abilities repeat every tick or every second.

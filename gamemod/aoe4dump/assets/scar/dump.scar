@@ -295,7 +295,9 @@ local events_dir
 local event_tick = 0
 local events = {}  -- GE_* name -> payloads since the last successful write
 
--- Payload userdata become what identifies them, unlike walk(): events are joined to the state by ID
+-- Payload handles become what identifies them, unlike walk(): events are joined to the state by ID.
+-- Players, squads and entities are tables with a per-kind metatable (metatables.json), so
+-- scartype is checked on tables as well as userdata.
 local function player(v) return {player = Player_GetID(v)} end
 local function squad(v) return {squad = Squad_GetID(v), bp = try(function() return BP_GetName(Squad_GetBlueprint(v)) end)} end
 -- squad joins a member's events to its squad; absent for buildings
@@ -304,7 +306,7 @@ local function entity(v)
 		squad = try(function() return Squad_GetID(Entity_GetSquad(v)) end)}
 end
 -- A list, not a table keyed by ST_*: scartype results compare with ==, not by identity.
-local USERDATA = {
+local HANDLES = {
 	{ST_PLAYER, player}, {ST_CONSTPLAYER, player},
 	{ST_SQUAD, squad}, {ST_CONSTSQUAD, squad},
 	{ST_ENTITY, entity}, {ST_CONSTENTITY, entity},
@@ -312,30 +314,32 @@ local USERDATA = {
 	{ST_PBG, function(v) return {bp = BP_GetName(v)} end},
 }
 
+-- The converted handle, or nil when v isn't one or its conversion raises
+local function handle(v)
+	if try(scartype_tostring, v) == "LOCSTRING" then return v.LocString end
+	local st = try(scartype, v)
+	if st == nil then return end
+	for _, pair in ipairs(HANDLES) do
+		if st == pair[1] then
+			local ok, r = pcall(pair[2], v)
+			return ok and r or nil
+		end
+	end
+end
+
 local function copy(v, seen)
 	local t = type(v)
-	if t == "table" then
-		if seen[v] then return "<cycle>" end
-		seen[v] = true
-		local out = {}
-		for k, x in pairs(v) do out[k] = copy(x, seen) end
-		seen[v] = nil
-		return out
-	elseif t == "userdata" then
-		if try(scartype_tostring, v) == "LOCSTRING" then return v.LocString end
-		local st = try(scartype, v)
-		for _, pair in ipairs(USERDATA) do
-			if st == pair[1] then
-				local ok, r = pcall(pair[2], v)
-				if ok then return r end
-				break
-			end
-		end
-		return {scartype = try(scartype_tostring, v), str = tostring(v)}
-	elseif t == "function" or t == "thread" then
-		return tostring(v)
-	end
-	return v
+	if t == "function" or t == "thread" then return tostring(v) end
+	if t ~= "table" and t ~= "userdata" then return v end
+	local r = handle(v)
+	if r ~= nil then return r end
+	if t == "userdata" then return {scartype = try(scartype_tostring, v), str = tostring(v)} end
+	if seen[v] then return "<cycle>" end
+	seen[v] = true
+	local out = {}
+	for k, x in pairs(v) do out[k] = copy(x, seen) end
+	seen[v] = nil
+	return out
 end
 
 local ability_seen = {}  -- payload text -> game time last received, within ABILITY_REPEAT
