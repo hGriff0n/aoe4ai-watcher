@@ -26,7 +26,7 @@ def world() -> World:
     world.add_squad(id=5, owner=1, bp="unit_villager_1_eng", pos=(12, 0, 12), health=50)
     world.add_squad(id=7, owner=2, bp="unit_knight_3_eng", pos=(60, 0, 60), health=180)
     world.add_entity(id=300, owner=None, bp="resource_gold_deposit", pos=(20, 0, 20), resources={'gold': 900})
-    world.add_entity(id=301, owner=None, bp="tree_ponytail", pos=(30, 0, 30))
+    world.add_entity(id=301, owner=None, bp="tree_ponytail", pos=(30, 0, 30), resources={'wood': 100})
     return world
 
 
@@ -72,9 +72,10 @@ def test_first_tick_holds_every_visible_item(runner: Runner) -> None:
     first = tick(runner, 1)
     assert first["tick"] == 1
     assert first["gt"] == 0.125
-    assert first["squads"]["7"] == {"owner": 2, "bp": "unit_knight_3_eng", "x": 60, "z": 60, "hp": 180, "vis": True}
+    assert first["squads"]["7"] == {"owner": 2, "bp": "unit_knight_3_eng", "x": 60, "z": 60, "hp": 180,
+                                    "gather_committed": False, "gather_entity": False, "gather_physical": False, "res": 0, "vis": True}
     assert first["entities"]["300"]["res"] == 900
-    assert first["trees"] == {"301": {"bp": "tree_ponytail", "x": 30, "z": 30}}
+    assert first["trees"] == {"301": {"bp": "tree_ponytail", "x": 30, "z": 30, "res": 100}}
 
 
 def test_hidden_squad_sends_vis_false_once(runner: Runner, world: World) -> None:
@@ -110,21 +111,77 @@ def test_squad_spawned_by_the_world_appears_with_all_fields(runner: Runner, worl
     runner.step(2)
     world.add_squad(id=9, owner=1, bp="unit_archer_2_eng", pos=(14, 0, 14), health=70)
     runner.step()
-    assert tick(runner, 3)["squads"] == {"9": {"owner": 1, "bp": "unit_archer_2_eng", "x": 14, "z": 14, "hp": 70, "vis": True}}
+    assert tick(runner, 3)["squads"] == {"9": {"owner": 1, "bp": "unit_archer_2_eng", "x": 14, "z": 14, "hp": 70,
+                                              "gather_committed": False, "gather_entity": False, "gather_physical": False, "res": 0, "vis": True}}
 
 
 def test_events_fired_by_the_test_land_in_the_next_tick(runner: Runner) -> None:
     runner.start()
     runner.step()
-    runner.fire_event("GE_PlayerKilled", {'victim': 2})
+    runner.fire_event("GE_SquadKilled", {'victim': ('squad', 7), 'killer': ('entity', 100)})
     runner.fire_event("GE_Ping", {'sender': 1})
     runner.step()
     second = tick(runner, 2)
-    payloads = second["events"]["GE_PlayerKilled"]
-    assert {p["via"] for p in payloads} == {"global", "player", "squad", "entity"}
-    assert payloads[0]["victim"] == 2
+    # handles become their IDs, with the blueprint of each one in sight
+    assert second["events"]["GE_SquadKilled"] == [{
+        "victim": {"squad": 7, "bp": "unit_knight_3_eng"},
+        "killer": {"entity": 100, "bp": "building_town_center_eng"},
+    }]
     assert second["pings"] == [{"sender": 1}]
     assert "events" not in tick(runner, 1)
+
+
+def test_an_event_naming_items_by_bare_id_tables_is_resolved(runner: Runner) -> None:
+    """Event payloads in the game name items as {EntityID = n} and the like (game_0027)."""
+    runner.start()
+    runner.step()
+    runner.fire_event("GE_EntityKilled", {'victim': {'EntityID': 300}, 'killerOwner': {'PlayerID': 2}})
+    runner.step()
+    assert tick(runner, 2)["events"]["GE_EntityKilled"] == [{
+        "victim": {"entity": 300, "bp": "resource_gold_deposit"}, "killerOwner": {"player": 2},
+    }]
+
+
+def test_an_event_naming_only_hidden_or_gone_items_is_dropped(runner: Runner) -> None:
+    runner.start()
+    runner.step()
+    runner.sim.set_visible(7, player=1, visible=False)
+    runner.fire_event("GE_SquadKilled", {'victim': {'SquadID': 7}, 'killer': {'EntityID': 999}})
+    runner.step()
+    assert "events" not in tick(runner, 2)
+
+
+def test_a_hidden_item_in_a_visible_event_gives_only_its_id(runner: Runner) -> None:
+    runner.start()
+    runner.step()
+    runner.sim.set_visible(7, player=1, visible=False)
+    runner.fire_event("GE_SquadKilled", {'victim': ('squad', 5), 'killer': ('squad', 7)})
+    runner.step()
+    assert tick(runner, 2)["events"]["GE_SquadKilled"] == [{
+        "victim": {"squad": 5, "bp": "unit_villager_1_eng"}, "killer": {"squad": 7},
+    }]
+
+
+def test_a_tree_reports_its_wood_and_is_felled_when_empty(runner: Runner) -> None:
+    runner.start()
+    runner.step(8)  # one pass over the trees
+    assert tick(runner, 1)["trees"]["301"]["res"] == 100
+    runner.sim.set_entity_resource(301, 'wood', 40)
+    runner.step(8)
+    assert [tick(runner, n)["trees"] for n in range(9, 17) if "trees" in tick(runner, n)] == [{"301": {"res": 40}}]
+    runner.sim.set_entity_resource(301, 'wood', 0)
+    runner.step(8)
+    assert [tick(runner, n)["trees"] for n in range(17, 25) if "trees" in tick(runner, n)] == [{"301": None}]
+    runner.step(8)
+    assert not any("trees" in tick(runner, n) for n in range(25, 33))
+
+
+def test_a_destroyed_tree_is_felled(runner: Runner) -> None:
+    runner.start()
+    runner.step()
+    runner.sim.destroy_entity(301)
+    runner.step(8)
+    assert [tick(runner, n)["trees"] for n in range(2, 10) if "trees" in tick(runner, n)] == [{"301": None}]
 
 
 def test_eight_ticks_are_one_game_second(runner: Runner) -> None:
@@ -155,17 +212,25 @@ def test_a_queued_villager_shows_up_in_the_recording_when_trained(world: World) 
     squad = world.squads[world.player_squads(1)[-1]]
     last = tick(runner, 161)
     assert last["gt"] == 20.125
-    # The runner delivers the event to every listener whatever its scope (driver.md), so the
-    # recorder's global, player, squad and entity listeners all get it. The runner's handles
-    # are Lua tables, not userdata, so the recorder's copy() writes their ID fields raw where
-    # the game would give {"squad": id, "bp": name}.
-    events = last["events"]["GE_BuildItemComplete"]
-    assert len(events) > 1
-    assert [e for e in events if e["via"] == "global"] == [{
-        "executer": {"EntityID": 100},
-        "spawnedSquad": {"SquadID": squad.id},
-        "pbg": {"PropertyBagGroupID": 199747, "PropertyBagGroupModPackID": 0, "PropertyBagGroupType": 3014656},
-        "via": "global",
+    assert last["events"]["GE_BuildItemComplete"] == [{
+        "executer": {"entity": 100, "bp": "building_town_center_eng"},
+        "spawnedSquad": {"squad": squad.id, "bp": "unit_villager_1_abb"},
+        "pbg": {"bp": "unit_villager_1_abb"},
     }]
-    assert last["squads"] == {str(squad.id): {"owner": 1, "bp": "unit_villager_1_abb", "x": 10, "z": 10, "hp": 50, "vis": True}}
+    assert last["squads"] == {str(squad.id): {"owner": 1, "bp": "unit_villager_1_abb", "x": 10, "z": 10, "hp": 50,
+                                              "gather_committed": False, "gather_entity": False, "gather_physical": False, "res": 0, "vis": True}}
     assert world.players[1].population == 7
+
+
+def test_a_gathering_villager_names_its_node(world: World) -> None:
+    world.blueprints.override('squad', "unit_villager_1_abb", movement={'speed': 8}, gather={'rate': 1, 'capacity': 10})
+    world.add_squad(id=6, owner=1, bp="unit_villager_1_abb", pos=(20, 0, 20), health=50)
+    sim = Simulator(world, ["gathering"])
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT}, simulator=sim)
+    runner.start()
+    runner.step()
+    slots = ("gather_committed", "gather_entity", "gather_physical")
+    assert [tick(runner, 1)["squads"]["6"][s] for s in slots] == [False, False, False]
+    sim.command(1, "gather", squad=6, node=300)
+    runner.step()
+    assert [tick(runner, 2)["squads"]["6"][s] for s in slots] == [300, 300, 300]

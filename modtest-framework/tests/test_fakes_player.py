@@ -75,3 +75,10 @@ def test_unknown_player_raises(lua, players) -> None:
     with pytest.raises(ScarError, match="Player_FromId"):
         lua("Player_FromId(99)")
     assert lua("Player_GetID(Player_FromId(2))") == 2
+
+
+def test_every_position_is_in_sight(lua, players) -> None:
+    p1, _ = players
+    assert lua("Player_CanSeePosition(P, World_Pos(100, 0, -100))", P=p1) is True
+    with pytest.raises(Exception, match="Player_CanSeePosition: argument 2 expected a position"):
+        lua("Player_CanSeePosition(P, 5)", P=p1)

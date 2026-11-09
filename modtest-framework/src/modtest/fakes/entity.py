@@ -8,6 +8,14 @@ from modtest.fakes.context import Context, ScarError
 from modtest.sim import Ref, ops
 
 
+# (target type, key) of the statetree_*_target_type slots that can hold a gatherer's deposit
+_DEPOSIT_SLOTS = {
+    ("statetree_commited_target_type", "COMMITTED_RESOURCE_DEPOSIT"),
+    ("statetree_entity_target_type", "RESOURCE_DEPOSIT"),
+    ("statetree_physical_target_type", "PHYSICAL_RESOURCE_DEPOSIT"),
+}
+
+
 def fakes(ctx: Context) -> Dict[str, Callable]:
     world = ctx.world
 
@@ -52,6 +60,18 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
     def Entity_GetResource(e: Any, rt: Any) -> float:
         entity = ctx.entity("Entity_GetResource", e)
         return entity.resources.get(ctx.resource("Entity_GetResource", rt), 0)
+
+    def Entity_GetRemainingResourceDepositAmount(e: Any) -> float:
+        return sum(ctx.entity("Entity_GetRemainingResourceDepositAmount", e).resources.values())
+
+    def Entity_GetStateTreeTargeting_EntityTarget(e: Any, target_type: Any, target_enum: Any) -> Any:
+        """Only the resource-deposit slots are modelled, each as the node the entity's squad
+        gathers from; every other slot is empty."""
+        entity = ctx.entity("Entity_GetStateTreeTargeting_EntityTarget", e)
+        if (target_type, target_enum) not in _DEPOSIT_SLOTS:
+            return None
+        squad = world.squads.get(entity.squad) if entity.squad is not None else None
+        return ctx.h.entity(squad.gathering) if squad and squad.gathering is not None else None
 
     def Entity_GetPlayerOwner(e: Any) -> Any:
         return ctx.owner_handle("Entity_GetPlayerOwner", ctx.entity("Entity_GetPlayerOwner", e).owner)
