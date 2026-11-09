@@ -4,6 +4,8 @@
 
 `init.json` and the tick files are fog-filtered: `init.json` plus the ticks folded onto it gives the local player's view. `lobby.json` holds only what the lobby already shows. `events` keeps only events that name something the local team owns or can see (see [Events](#events)). `pings` and `broadcasts` are not filtered.
 
+`gamemod/aoe4ai2/recorder.schema.json` is the JSON Schema of all three files (`$defs` `lobby`, `init` and `tick`), the contract between the recorder and the harness's game shim. The recorder's mod tests check every file they make it write against it, so a change to the output fails the tests until the schema and this page are updated with it.
+
 ## Output location
 
 `Misc_WriteFile` only writes under `scratch:` (`Documents/My Games/Age of Empires IV/Scratch/`) and returns 0 bytes without raising on any other path, so a bad path loses data silently.

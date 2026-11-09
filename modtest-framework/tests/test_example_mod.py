@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from jsonschema import Draft202012Validator
+
 from modtest import Runner, World
 from modtest.sim import Simulator
 
@@ -30,9 +32,23 @@ def world() -> World:
     return world
 
 
+SCHEMA = json.loads((MOD_ROOT.parents[1] / "recorder.schema.json").read_text(encoding="utf-8"))
+
+
+def schema_errors(name: str, text: str) -> list:
+    """Where a recorder file breaks recorder.schema.json, the contract with the harness's game shim."""
+    kind = "tick" if name.startswith("tick_") else name.removesuffix(".json")
+    validator = Draft202012Validator({"$ref": f"#/$defs/{kind}", **SCHEMA})
+    return [f"{name}: {e.json_path}: {e.message}" for e in validator.iter_errors(json.loads(text))]
+
+
 @pytest.fixture
-def runner(world: World) -> Runner:
-    return Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT})
+def runner(world: World):
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT})
+    yield runner
+    # every test also checks that what it made the recorder write fits the schema
+    files = {path.removeprefix(GAME): text for path, text in runner.scratch.items() if path.startswith(GAME)}
+    assert [e for name, text in files.items() for e in schema_errors(name, text)] == []
 
 
 def tick(runner: Runner, n: int) -> dict:
