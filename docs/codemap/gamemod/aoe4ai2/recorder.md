@@ -65,7 +65,7 @@ Each file is a [JSON merge patch](https://www.rfc-editor.org/rfc/rfc7396) onto t
 | `gt` | number | Game time in seconds at the write. Use it, not `tick`, to align with other Trace streams |
 | `squads` | object | Squad ID → changed [item fields](#item-fields). Absent when no squad changed |
 | `entities` | object | Entity ID → changed item fields, for buildings and resource nodes. Absent when none changed. See [Entities](#entities) |
-| `trees` | object | Tree ID → `bp`, `x`, `z`, sent once at first sight, or `null` once a felled tree's position is in sight. Absent when neither happened. See [Trees](#trees) |
+| `trees` | object | Tree ID → `bp`, `x`, `z`, `res` at first sight, then `res` alone when it changes, or `null` once the tree is felled. Absent when none of these happened. See [Trees](#trees) |
 | `player` | object | Local player ID → changed `age`, `pop` (personnel population), `max_pop`, `food`, `wood`, `gold`, `stone`, `popcap`, plus any other numeric entry of `Player_GetResources`, such as civ currencies (`merc_byz`). Resources are rounded to 1. Absent when none changed |
 | `view` | object | What the player is looking at, each entry holding only the fields that changed. Absent when none changed. See [View](#view) |
 | `pings` | array | Raw `GE_Ping` payloads received since the last written tick. Not a merge patch: each entry is delivered once. Absent when none. The payload shape is unconfirmed |
@@ -84,6 +84,7 @@ Each file is a [JSON merge patch](https://www.rfc-editor.org/rfc/rfc7396) onto t
 | `garrison` | integer or `false` | Squads only: ID of the building the squad is garrisoned in, or `false` when it isn't |
 | `held` | integer | Squads only: slot items carried (`Squad_GetSlotItemCount`), such as a relic |
 | `res` | number | Squads and resource nodes: resource left to gather (`Entity_GetRemainingResourceDepositAmount`, on a squad's first member), rounded to 1. A herded sheep stays a squad at 0 HP as a carcass, and this is its food. Absent if the read raises |
+| `gather_committed`, `gather_entity`, `gather_physical` | integer or `false` | Squads only: entity ID in the first member's state-tree slot `COMMITTED_RESOURCE_DEPOSIT`, `RESOURCE_DEPOSIT` or `PHYSICAL_RESOURCE_DEPOSIT` (`Entity_GetStateTreeTargeting_EntityTarget`), `false` when the slot is empty. Candidates for the node, tree or carcass a villager works; which slot follows a villager's tree is not yet known (`GATHER_SLOTS`), and `SCMD_Gather`/`CMD_Gather` events name only the ordered target. Absent if the read raises |
 | `vis` | boolean | Whether the local player can see the item |
 | `sel` | boolean | Whether the item is in the local player's selection (`Misc_IsSquadSelected`/`Misc_IsEntitySelected`). Absent if the read raises. Stale while `vis` is false |
 | `scr` | boolean | Whether the item is on screen (`Misc_IsSquadOnScreen`/`Misc_IsEntityOnScreen`). Absent if the read raises. Stale while `vis` is false |
@@ -94,7 +95,7 @@ A squad or entity can change blueprint in place, keeping its ID (veterancy, wall
 
 - when the item is first seen or comes back into sight,
 - for every item, for 4 ticks (`REREAD_TICKS`) after any `GE_UpgradeComplete` or `GE_ConstructionComplete`,
-- for an ability's executer entity and its squad, for 4 ticks after `GE_AbilityExecuted`. Jeanne's levels 2 and 4 fire only this.
+- for an ability's executer, and its squad when the executer is an entity, for 4 ticks after `GE_AbilityExecuted`. Jeanne's levels 2 and 4 fire only this.
 
 The triggers come from the event listeners, before the fog filter, so these three events must stay in `EVENTS`. A change with none of these triggers is not sent.
 
@@ -133,7 +134,7 @@ Resource nodes are world entities whose blueprint starts with one of `NODE_PREFI
 
 Any world entity at game start that isn't a node and whose blueprint contains none of `NOT_TREES` (`dummy`, `dynamic_spawn_marker`, `trade_post`, `deposit`, `_viz`) counts as a tree (`is_tree`). Trees share no blueprint prefix, so another map's decoration or markers can show up under `trees`; add the name to `NOT_TREES`.
 
-There are too many trees to check every tick, so each list is checked in 8 slices (`TREE_SLICES`), one pass per second. Unseen trees are checked with `Player_CanSeeEntity` and sent at first sight. Seen trees are checked for felling: one that is no longer valid or spawned is sent as `null` once `Player_CanSeePosition` sees its position, so a tree felled in fog still reads as standing until then.
+There are too many trees to check every tick, so each list is checked in 8 slices (`TREE_SLICES`), one pass per second. Unseen trees are checked with `Player_CanSeeEntity` and sent at first sight, with `res` (`Entity_GetRemainingResourceDepositAmount`, rounded to 1). Seen trees are re-read (`check_tree`) only while `Player_CanSeePosition` sees their position, so a tree cut or felled in fog keeps its last `res` until then. A tree that is no longer valid or spawned, or whose `res` reaches 0 after having been above 0, is sent as `null`: a chopped-out tree can stay spawned. Any other change sends the new `res`.
 
 ### Open questions
 
@@ -147,9 +148,11 @@ The recorder keeps the state it has sent and diffs against it. That state and th
 
 Only the events in `EVENTS` are recorded: research, construction, production, income, trade, abilities, kills and commands, the ones that show what the state can't. Each is registered with `Rule_AddGlobalEvent`; one that is missing or raises logs `[AOE4AI] event_sub FAIL <name>`. To find the payload of another event, or test a different registration scope, run the [dump mod](../aoe4dump/dump.md#events), which records them all.
 
-An event is kept only if a top-level value of its payload is a player on the local player's team, or a squad or entity that the local team owns or the local player can see. A payload that names no player, squad or entity is dropped. `GE_Ping` and `GE_BroadcastMessage` have their own fields and are not filtered.
+An event is kept only if a top-level value of its payload is a player on the local player's team, or a live squad or entity that the local team owns or the local player can see. A squad or entity already gone when the event arrives, such as a victim, can't be checked and doesn't count, so an event is dropped when every item it names is hidden or gone, or it names none. `GE_Ping` and `GE_BroadcastMessage` have their own fields and are not filtered.
 
 Payload values are converted as they arrive, since the engine may reuse the context after the callback:
+
+A player, squad or entity can arrive as a handle (a table with a per-kind metatable, or userdata) or as a bare ID table, `{PlayerID = n}`, `{SquadID = n}` or `{EntityID = n}`; all forms are recorded the same way (`HANDLES`). `bp` and `squad` are added only for a squad or entity the local team owns or sees, since a visible event can also name one in fog, such as an attacker.
 
 | Engine value | Recorded as |
 |---|---|
