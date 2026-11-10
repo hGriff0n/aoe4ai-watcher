@@ -92,3 +92,21 @@ def test_set_health_is_a_fraction_of_max(world, lua, setup) -> None:
     assert lua("Squad_GetHealth(Squad_FromID(7))") == 90
     lua("Entity_SetHealth(Entity_FromID(300), 0)")
     assert lua("Entity_IsAlive(Entity_FromID(300))") is False
+
+
+def test_deposit_amount_is_what_the_node_holds(lua, setup) -> None:
+    assert lua("Entity_GetRemainingResourceDepositAmount(Entity_FromID(300))") == 900
+    squad, _ = setup
+    assert lua("Entity_GetRemainingResourceDepositAmount(Entity_FromID(E))", E=squad.entities[0]) == 0
+
+
+def test_committed_deposit_is_the_node_the_squad_gathers(lua, setup) -> None:
+    squad, _ = setup
+    target = 'Entity_GetStateTreeTargeting_EntityTarget(Entity_FromID(E), "statetree_commited_target_type", "COMMITTED_RESOURCE_DEPOSIT")'
+    assert lua(target, E=squad.entities[0]) is None
+    squad.gathering = 300
+    assert lua(f"Entity_GetID({target})", E=squad.entities[0]) == 300
+    physical = 'Entity_GetStateTreeTargeting_EntityTarget(Entity_FromID(E), "statetree_physical_target_type", "PHYSICAL_RESOURCE_DEPOSIT")'
+    assert lua(f"Entity_GetID({physical})", E=squad.entities[0]) == 300
+    combat = 'Entity_GetStateTreeTargeting_EntityTarget(Entity_FromID(E), "statetree_entity_target_type", "COMBAT_TARGET")'
+    assert lua(combat, E=squad.entities[0]) is None

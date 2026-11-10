@@ -23,6 +23,8 @@ local copy
 -- JSON null, for a merge patch that removes an item; a nil value would drop the key instead
 local NULL = {}
 
+local lp, lp_id, lp_team  -- local player, whose sight decides vis, and its team
+
 local function group_ids(count, at, id, g)
 	local ids = {}
 	for i = 1, count(g) do ids[#ids + 1] = try(id, at(g, i)) end
@@ -35,50 +37,115 @@ local function loc_text(v)
 	return tostring(v)
 end
 
-local function player(v) return {player = Player_GetID(v)} end
-local function squad(v) return {squad = Squad_GetID(v), bp = try(function() return BP_GetName(Squad_GetBlueprint(v)) end)} end
--- squad joins a member's events to the squads in the state; absent for buildings
-local function entity(v)
-	return {entity = Entity_GetID(v), bp = try(function() return BP_GetName(Entity_GetBlueprint(v)) end),
-		squad = try(function() return Squad_GetID(Entity_GetSquad(v)) end)}
+-- Players, squads and entities reach the mod as tables with a per-kind metatable (metatables.json
+-- in the dump), and an event payload may name one by a bare ID table such as {EntityID = n}. Each
+-- kind reads its ID from a handle, whether table or userdata, or from the bare table's field.
+-- A list per kind, not a table keyed by ST_*: scartype results compare with ==, not by identity.
+local HANDLES = {
+	player = {st = {ST_PLAYER, ST_CONSTPLAYER}, field = "PlayerID",
+		id = function(h) return Player_GetID(h) end,
+		from = function(id) return Player_FromId(id) end},
+	squad = {st = {ST_SQUAD, ST_CONSTSQUAD}, field = "SquadID",
+		id = function(h) return Squad_GetID(h) end,
+		from = function(id) return Squad_IsValid(id) and Squad_FromID(id) or nil end},
+	entity = {st = {ST_ENTITY, ST_CONSTENTITY}, field = "EntityID",
+		id = function(h) return Entity_GetID(h) end,
+		from = function(id) return Entity_IsValid(id) and Entity_FromID(id) or nil end},
+}
+
+local function id_field(v, name) return type(v) == "table" and rawget(v, name) or nil end
+
+local function handle_id(v)
+	local st = try(scartype, v)
+	for kind, k in pairs(HANDLES) do
+		for _, t in ipairs(k.st) do
+			if st ~= nil and st == t then return kind, try(k.id, v) or id_field(v, k.field) end
+		end
+	end
+	-- a bare ID table holds only its ID field; a larger table with one is a payload, not a name
+	for kind, k in pairs(HANDLES) do
+		local id = id_field(v, k.field)
+		if id and next(v, next(v)) == nil then return kind, id end
+	end
 end
 
--- Userdata carry no fields of their own, so each is replaced by what identifies it.
--- A list, not a table keyed by ST_*: scartype results compare with ==, not by identity.
-local USERDATA = {
-	{ST_PLAYER, player}, {ST_CONSTPLAYER, player},
-	{ST_SQUAD, squad}, {ST_CONSTSQUAD, squad},
-	{ST_ENTITY, entity}, {ST_CONSTENTITY, entity},
+-- Kind, ID and live handle of a player, squad or entity in any form. The handle is nil once the
+-- item is gone, and all three are nil for anything else.
+local function as_handle(v)
+	local kind, id = handle_id(v)
+	if id == nil then return end
+	return kind, id, try(HANDLES[kind].from, id)
+end
+
+local function friendly(p) return Player_GetTeam(p) == lp_team end
+
+-- Whether the local team owns or sees a live handle of each kind
+local SIGHT = {
+	player = friendly,
+	squad = function(s)
+		return try(function() return friendly(Squad_GetPlayerOwner(s)) end) or Player_CanSeeSquad(lp, s, false)
+	end,
+	entity = function(e)
+		return try(function() return friendly(Entity_GetPlayerOwner(e)) end) or Player_CanSeeEntity(lp, e)
+	end,
+}
+
+local function in_sight(v)
+	local kind, _, h = as_handle(v)
+	return h ~= nil and try(SIGHT[kind], h) == true
+end
+
+-- Each kind is replaced by its ID. Blueprint and squad are added only for an item in sight, since
+-- an event in sight can also name one that isn't, such as an attacker in fog.
+local COPY = {
+	player = function(id) return {player = id} end,
+	squad = function(id, s)
+		local out = {squad = id}
+		if in_sight(s) then out.bp = try(function() return BP_GetName(Squad_GetBlueprint(s)) end) end
+		return out
+	end,
+	entity = function(id, e)
+		local out = {entity = id}
+		if not in_sight(e) then return out end
+		out.bp = try(function() return BP_GetName(Entity_GetBlueprint(e)) end)
+		-- joins a member's events to the squads in the state; absent for buildings
+		out.squad = try(function() return Squad_GetID(Entity_GetSquad(e)) end)
+		return out
+	end,
+}
+
+-- Other engine values, each replaced by what identifies it
+local VALUES = {
 	{ST_SCARPOS, function(v) return {x = v.x, y = v.y, z = v.z} end},
 	{ST_PBG, function(v) return {bp = BP_GetName(v)} end},
 	{ST_SGROUP, function(v) return {sgroup = SGroup_GetName(v), squads = group_ids(SGroup_CountSpawned, SGroup_GetSpawnedSquadAt, Squad_GetID, v)} end},
 	{ST_EGROUP, function(v) return {egroup = EGroup_GetName(v), entities = group_ids(EGroup_Count, EGroup_GetEntityAt, Entity_GetID, v)} end},
 }
 
+-- An engine value can be a table or userdata, so both go through the same checks before a plain
+-- table is copied field by field.
 copy = function(v, seen)
 	local t = type(v)
-	if t == "table" then
-		if seen[v] then return "<cycle>" end
-		seen[v] = true
-		local out = {}
-		for k, x in pairs(v) do out[k] = copy(x, seen) end
-		seen[v] = nil
-		return out
-	elseif t == "userdata" then
-		if try(scartype_tostring, v) == "LOCSTRING" then return loc_text(v) end
-		local st = try(scartype, v)
-		for _, pair in ipairs(USERDATA) do
-			if st == pair[1] then
-				local ok, r = pcall(pair[2], v)
-				if ok then return r end
-				break
-			end
+	if t == "function" or t == "thread" then return tostring(v) end
+	if t ~= "table" and t ~= "userdata" then return v end
+	if try(scartype_tostring, v) == "LOCSTRING" then return loc_text(v) end
+	local kind, id, h = as_handle(v)
+	if kind then return COPY[kind](id, h) end
+	local st = try(scartype, v)
+	for _, pair in ipairs(VALUES) do
+		if st ~= nil and st == pair[1] then
+			local ok, r = pcall(pair[2], v)
+			if ok then return r end
+			break
 		end
-		return {scartype = try(scartype_tostring, v), str = tostring(v)}
-	elseif t == "function" or t == "thread" then
-		return tostring(v)
 	end
-	return v
+	if t == "userdata" then return {scartype = try(scartype_tostring, v), str = tostring(v)} end
+	if seen[v] then return "<cycle>" end
+	seen[v] = true
+	local out = {}
+	for k, x in pairs(v) do out[k] = copy(x, seen) end
+	seen[v] = nil
+	return out
 end
 
 local function json(v)
@@ -136,8 +203,6 @@ end
 -----------------------------------------------------------------------
 -- Initial game state
 -----------------------------------------------------------------------
-
-local lp, lp_id  -- local player, whose sight decides vis
 
 -- Player_GetEntities also holds packed buildings, which move and so are reported as their squad,
 -- and visuals and markers (viz entities, scout falcons) at 0 hp, which aren't reported. Carcasses
@@ -325,14 +390,38 @@ local function deposit(e)
 	return v and round(v, 1)
 end
 
+-- State-tree target slots that may hold the node, tree or carcass a gatherer works: field -> {target
+-- type, key}, from the statetree_*_target_type enums in Attrib.sga. Each is false when empty.
+-- TODO: which of these does a villager fill while chopping, walking to drop off and idle? Keep the
+-- one that tracks the tree being cut and drop the rest. SCMD_Gather (squad) and CMD_Gather (entity)
+-- events name only the ordered target: a villager moves on to the next tree with no new order.
+local GATHER_SLOTS = {
+	gather_committed = {"statetree_commited_target_type", "COMMITTED_RESOURCE_DEPOSIT"},
+	gather_entity = {"statetree_entity_target_type", "RESOURCE_DEPOSIT"},
+	gather_physical = {"statetree_physical_target_type", "PHYSICAL_RESOURCE_DEPOSIT"},
+}
+
+local function gather_slot(e, slot)
+	local _, id = as_handle(Entity_GetStateTreeTargeting_EntityTarget(e, slot[1], slot[2]))
+	return id or false
+end
+
+local function add_gather_slots(f, s)
+	local e = try(Squad_GetFirstEntity, s)
+	if not e then return end
+	for name, slot in pairs(GATHER_SLOTS) do f[name] = try(gather_slot, e, slot) end
+end
+
 local function squad_fields(s, owner, bp)
 	local p = Squad_GetPosition(s)
-	return {owner = owner, bp = bp or BP_GetName(Squad_GetBlueprint(s)),
+	local f = {owner = owner, bp = bp or BP_GetName(Squad_GetBlueprint(s)),
 		x = round(p.x, POS_STEP), z = round(p.z, POS_STEP), hp = round(Squad_GetHealth(s), 1),
 		garrison = try(garrisoned_in, s), held = try(Squad_GetSlotItemCount, s),
 		-- a herded sheep stays a squad after it dies, as a carcass to gather from
 		res = try(function() return deposit(Squad_GetFirstEntity(s)) end),
 		sel = try(Misc_IsSquadSelected, s), scr = try(Misc_IsSquadOnScreen, s, SCREEN_SHARE)}
+	add_gather_slots(f, s)
+	return f
 end
 
 local function entity_fields(e, owner, bp)
@@ -415,24 +504,42 @@ local function spot(id)
 	if e and not Player_CanSeeEntity(lp, e) then return false end
 	if e then
 		local p = Entity_GetPosition(e)
-		spotted[tostring(id)] = {bp = BP_GetName(Entity_GetBlueprint(e)), x = round(p.x, POS_STEP), z = round(p.z, POS_STEP)}
-		seen_trees[#seen_trees + 1] = {id = id, pos = p}
+		local res = try(deposit, e)
+		spotted[tostring(id)] = {bp = BP_GetName(Entity_GetBlueprint(e)), x = round(p.x, POS_STEP), z = round(p.z, POS_STEP), res = res}
+		seen_trees[#seen_trees + 1] = {id = id, pos = p, res = res}
 	end
 	return true
 end
 
--- A felled tree is reported once its spot is in sight, so a tree cut down in fog stays until seen
-local function felled(t)
-	if Entity_IsValid(t.id) and Entity_IsSpawned(Entity_FromID(t.id)) then return false end
+-- A seen tree's wood, and its felling, are reported only while its spot is in sight, so a tree cut
+-- in fog keeps its last amount until seen. A chopped tree can stay spawned (game_0028), so one that
+-- had wood and has none left counts as felled, like one that's gone.
+-- TODO: every seen tree is re-read once a second, so the cost grows as trees are uncovered. Re-read
+-- only trees villagers are assigned to? That misses opponents' trees; settle it after a game shows
+-- how assignments are recorded (docs/plans/todo.md).
+local function check_tree(t)
 	if not Player_CanSeePosition(lp, t.pos) then return false end
-	spotted[tostring(t.id)] = NULL
-	return true
+	local e = Entity_IsValid(t.id) and Entity_FromID(t.id)
+	local res = e and Entity_IsSpawned(e) and try(deposit, e)
+	local id = tostring(t.id)
+	if res == false or (res == 0 and (t.res or 0) > 0) then
+		spotted[id] = NULL
+		return true
+	end
+	if res ~= nil and res ~= t.res then
+		-- merged, in case this tree's first sighting is still waiting on a write
+		local s = spotted[id] or {}
+		s.res = res
+		spotted[id] = s
+		t.res = res
+	end
+	return false
 end
 
--- Trees are static, so each is reported at first sight and then only checked for felling
+-- Trees don't move, so each is reported in full at first sight and then only for wood and felling
 local function spot_trees()
 	slice(unseen_trees, tree_pass.unseen, spot)
-	slice(seen_trees, tree_pass.seen, felled)
+	slice(seen_trees, tree_pass.seen, check_tree)
 end
 
 -- The local player's economy. Player_GetResources also holds civ currencies such as merc_byz.
@@ -526,7 +633,6 @@ local EVENTS = {
 -- An ability event identical to one this recent is spam: always-on abilities repeat every tick or second
 local ABILITY_REPEAT = 1.125
 
-local lp_team
 local received = {}  -- kind -> ping/broadcast payloads since the last successful write
 local events = {}  -- GE_* name -> event payloads since the last successful write
 local ability_seen = {}  -- payload text -> game time last received, within ABILITY_REPEAT
@@ -548,24 +654,11 @@ end
 function AoE4AI_OnPing(ctx) receive(received, "pings", ctx) end
 function AoE4AI_OnBroadcast(ctx) receive(received, "broadcasts", ctx) end
 
-local function friendly(p) return Player_GetTeam(p) == lp_team end
-
-local function in_sight(v)
-	local st = try(scartype, v)
-	if st == ST_PLAYER or st == ST_CONSTPLAYER then return try(friendly, v) end
-	if st == ST_SQUAD or st == ST_CONSTSQUAD then
-		return try(function() return friendly(Squad_GetPlayerOwner(v)) end) or try(Player_CanSeeSquad, lp, v, false)
-	end
-	if st == ST_ENTITY or st == ST_CONSTENTITY then
-		return try(function() return friendly(Entity_GetPlayerOwner(v)) end) or try(Player_CanSeeEntity, lp, v)
-	end
-	return false
-end
-
--- An event is reported if anything it names is the local team's or in its sight
+-- An event is reported if anything it names is the local team's or in its sight. An item gone by
+-- the time the event arrives, such as a victim, can't be checked, so it doesn't count.
 local function visible_event(ctx)
 	for _, v in pairs(ctx) do
-		if type(v) == "userdata" and in_sight(v) then return true end
+		if in_sight(v) then return true end
 	end
 	return false
 end
@@ -591,10 +684,10 @@ local function mark_reread(name, ctx)
 	if name == "GE_UpgradeComplete" or name == "GE_ConstructionComplete" then
 		reread_all = tick + REREAD_TICKS
 	elseif name == "GE_AbilityExecuted" then
-		local id = try(Entity_GetID, ctx.executer)
-		if not id then return end
+		local kind, id, h = as_handle(ctx.executer)
+		if id == nil then return end
 		reread[tostring(id)] = tick + REREAD_TICKS
-		local s = try(Entity_GetSquad, ctx.executer)
+		local s = kind == "entity" and h and try(Entity_GetSquad, h)
 		if s then reread[tostring(Squad_GetID(s))] = tick + REREAD_TICKS end
 	end
 end
