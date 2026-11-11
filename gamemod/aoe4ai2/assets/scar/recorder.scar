@@ -178,7 +178,7 @@ local function json(v)
 end
 
 -----------------------------------------------------------------------
--- Output folder: scratch:aoe4ai/game_NNNN/, the first number with no lobby.json
+-- Output folder: scratch:aoe4ai/game_NNNN/, numbered by a counter file
 -----------------------------------------------------------------------
 
 local game_dir
@@ -187,15 +187,11 @@ local function writes(path, text)
 	return (try(Misc_WriteFile, path, text) or 0) > 0
 end
 
--- ponytail: one read per earlier game; keep a hint file if Scratch grows to thousands of games.
--- SCAR has no clock (os is nil), so the folder is named by probing for the first unused number.
 local function open_game_dir()
-	local n = 1
-	while (try(Misc_ReadFile, string.format("%sgame_%04d/lobby.json", ROOT, n)) or "") ~= "" do
-		n = n + 1
-	end
+	local counter = ROOT .. "last_game.txt"
+	local n = (tonumber(try(Misc_ReadFile, counter)) or 0) + 1
 	local dir = string.format("%sgame_%04d/", ROOT, n)
-	if writes(dir .. "lobby.json", "{}") then
+	if writes(counter, tostring(n)) and writes(dir .. "lobby.json", "{}") then
 		return dir
 	end
 end
