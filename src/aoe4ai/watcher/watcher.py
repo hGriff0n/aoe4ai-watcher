@@ -1,0 +1,191 @@
+"""The Watcher: tails AoE4's log through a `Session`, launches an Agent per game and
+relays game-level signals to it.
+
+It keeps a table of every Agent process still running, by game id (the game's `started_at`), each
+Agent with its own IPC connection and queue, so an Agent left over from an earlier game is closed
+rather than lost. Only one game runs at a time: `Session` messages go to the newest game.
+"""
+from __future__ import annotations
+
+import subprocess
+import sys
+import time
+from datetime import datetime, timedelta
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Set
+
+from harness.gameshim import facts as factlib
+from harness.gameshim.ipc import Message, Registry, format_address
+from harness.gameshim.ipc_server import AgentHandle, AgentServer
+from harness.gameshim.session import Session
+
+POLL_SECONDS = 0.25
+AGENT_SCRIPT = Path(__file__).resolve().parents[2] / "aoe4_agent.py"
+
+
+def _detached() -> Dict[str, Any]:
+    if sys.platform == "win32":
+        return {'creationflags': subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP}
+    return {'start_new_session': True}
+
+
+def _created(path: Path) -> float:
+    st = path.stat()
+    return getattr(st, 'st_birthtime', st.st_ctime)
+
+
+def started_at_from(at: Optional[str], now: Optional[datetime] = None) -> datetime:
+    """A log timestamp (time of day only) as the latest datetime at or before now.
+
+    The Watcher reads lines as they are written, so a time later than now was logged yesterday,
+    before midnight."""
+    now = now or datetime.now()
+    if at is None:
+        return now
+    started = datetime.combine(now.date(), datetime.strptime(at, "%H:%M:%S.%f").time())
+    return started - timedelta(days=1) if started > now else started
+
+
+class Watcher:
+    def __init__(self, documents_root: Path, runs_dir: Path):
+        self._logfiles = documents_root / "LogFiles"
+        self._recorder_root = documents_root / "Scratch" / "aoe4ai"
+        self._runs_dir = runs_dir
+        registry = Registry("Watcher")
+        registry.on('game_over', self._on_agent_game_over)
+        self._server = AgentServer(registry)
+        self.session = Session(launch=self._launch, emit=self._send, datacrc=self._read_datacrc)
+        self._current: Optional[str] = None  # the newest game's id, which Session messages go to
+        self._sessions: Optional[Set[Path]] = None  # LogFiles/AoE4_* folders seen
+        self._session_dir: Optional[Path] = None  # the client session being tailed
+        self._pos: Optional[int] = None  # None until the first read, which tails from the end
+        self._partial = b""
+        self._started_at: Optional[datetime] = None
+
+    def run(self) -> None:
+        print(f"[Watcher] Watching logs={self._logfiles} ipc={format_address(self._server.address)}")
+        while True:
+            for line in self._read_lines():
+                self.session.feed(line)
+            self._check_agents()
+            time.sleep(POLL_SECONDS)
+
+    ###
+    # Tailing
+    ###
+
+    def _read_lines(self) -> List[str]:
+        """New lines of the current client session's log, `LogFiles/AoE4_<session>/warnings.*.txt`."""
+        self._follow_session()
+        log = next(self._session_dir.glob("warnings*.txt"), None) if self._session_dir else None
+        if log is None:
+            return []
+        if self._pos is None:
+            print(f"[Watcher] Tailing from the end log={log}")
+            text = log.read_bytes()
+            self.session.prime(text.decode("utf-8", errors="replace"))
+            self._pos = len(text)
+            return []
+        if log.stat().st_size == self._pos:
+            return []
+        with open(log, "rb") as f:
+            f.seek(self._pos)
+            data = self._partial + f.read()
+            self._pos = f.tell()
+        *lines, self._partial = data.split(b"\n")
+        return [line.rstrip(b"\r").decode("utf-8", errors="replace") for line in lines]
+
+    def _follow_session(self) -> None:
+        """Switches to a new `LogFiles/AoE4_*` folder, which the game makes each time the client
+        starts. The first poll picks the newest folder and tails it from the end; a later one is
+        read from its start, and ends any game of the session before it."""
+        found = {p for p in self._logfiles.glob("AoE4_*") if p.is_dir()}
+        if self._sessions is None:
+            self._sessions = found
+            if found:
+                self._session_dir = max(found, key=_created)
+            return
+        new = found - self._sessions
+        self._sessions = found
+        if not new:
+            return
+        self._session_dir = max(new, key=_created)
+        print(f"[Watcher] New client session folder={self._session_dir.name}")
+        self.session.restart()
+        self._pos, self._partial = 0, b""
+
+    def _read_datacrc(self) -> Optional[str]:
+        """The client session's newest DataCRCNNN.txt, if it was written for the current game."""
+        files = list(self._session_dir.glob("DataCRC*.txt")) if self._session_dir else []
+        if not files:
+            return None
+        newest = max(files, key=lambda p: p.stat().st_mtime)
+        if self._started_at and datetime.fromtimestamp(newest.stat().st_mtime) < self._started_at:
+            return None
+        return newest.read_text(encoding="utf-8", errors="replace")
+
+    ###
+    # Agents
+    ###
+
+    def _launch(self, facts: Dict[str, Any], at: Optional[str]) -> None:
+        self._close_agents(at)
+        started_at = started_at_from(at)
+        self._started_at = started_at
+        argv = [sys.executable, "-u", str(AGENT_SCRIPT),
+                "--recorder-root", str(self._recorder_root),
+                "--started-at", started_at.isoformat(),
+                "--ipc", format_address(self._server.address)] + factlib.to_args(facts)
+        game = started_at.isoformat()
+        agent_id = f"agent_{len(self._server.games.get(game, [])) + 1}"
+        argv += ["--agent-id", agent_id]
+        log_path = self._runs_dir / f"{started_at:%Y-%m-%d_%H-%M-%S}" / f"{agent_id}.log"
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(log_path, "wb") as out:
+            process = subprocess.Popen(argv, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                       close_fds=True, **_detached())
+        print(f"[Watcher] Launched agent game={game} agent={agent_id} pid={process.pid} log={log_path}")
+        agent = AgentHandle(game=game, id=agent_id, process=process)
+        self._server.add(agent)
+        self._current = agent.game
+
+    def _close_agents(self, at: Optional[str]) -> None:
+        """Sends `game_over` `superseded` to every Agent whose game isn't over, so a new game starts
+        with no Agent still playing. A disconnected one gets it on reconnect."""
+        for agent in self._server.agents():
+            if not agent.over:
+                self._send_over(agent, {'type': 'game_over', 'at': at, 'reason': 'superseded'})
+
+    def _send(self, msg: Message) -> None:
+        """Session's emit: sends to the current game's Agents."""
+        agents = [a for a in self._server.agents() if a.game == self._current]
+        if not agents:
+            return
+        if msg['type'] != 'game_over':
+            self._server.send(self._current, msg)
+            return
+        for agent in agents:
+            self._send_over(agent, msg)
+
+    def _send_over(self, agent: AgentHandle, msg: Message) -> None:
+        agent.over = True
+        print(f"[Watcher] game_over reason={msg['reason']} game={agent.game} agent={agent.id}")
+        self._server.send_to(agent, msg)
+
+    def _on_agent_game_over(self, msg: Message, agent: AgentHandle) -> None:
+        agent.over = True
+        print(f"[Watcher] Agent sent game_over reason={msg.get('reason')} game={agent.game} agent={agent.id}")
+
+    def _check_agents(self) -> None:
+        """Drops every Agent whose process has exited."""
+        for agent in self._server.agents():
+            if agent.process is None or agent.process.poll() is None:
+                continue
+            if not agent.over:
+                # An Agent that exits mid-game is its player disconnecting, which ends the game.
+                # Ending the match in AoE4 belongs to the Command channel.
+                agent.over = True
+                print(f"[Watcher] game_over reason=agent_exit game={agent.game} agent={agent.id} "
+                      f"code={agent.process.returncode}")
+            print(f"[Watcher] Agent exited game={agent.game} agent={agent.id}")
+            self._server.remove(agent)

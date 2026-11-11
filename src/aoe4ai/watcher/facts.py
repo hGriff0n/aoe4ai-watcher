@@ -1,0 +1,130 @@
+"""Facts: what the native logs say about a game that the Agent uses.
+
+Every Fact is a named `aoe4_agent.py` argument, and can also arrive later in an IPC `facts` message keyed
+by the argument's dest name (`map_layout`). Both go through the same argparse `type=` parsers, so
+the Agent treats a Fact the same whichever way it arrived.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from dataclasses import asdict, dataclass
+from typing import Any, Dict, List
+
+
+@dataclass
+class Player:
+    """One `Player N (team T): <name>, <civ>` line. `id` is the log's player number N."""
+    id: int
+    name: str
+    civ: str
+    team: int
+
+    @staticmethod
+    def parse_arg(raw: str) -> Player:
+        try:
+            data = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            raise argparse.ArgumentTypeError(f"Invalid player JSON: {exc}") from exc
+        if not isinstance(data, dict):
+            raise argparse.ArgumentTypeError(f"Player must be an object: {raw}")
+        for key, kind in (('id', int), ('name', str), ('civ', str), ('team', int)):
+            value = data.get(key)
+            if not isinstance(value, kind) or isinstance(value, bool):
+                raise argparse.ArgumentTypeError(f"Player field {key} must be {kind.__name__}: {raw}")
+        return Player(id=data['id'], name=data['name'], civ=data['civ'], team=data['team'])
+
+    def to_arg(self) -> str:
+        """Inverse of `parse_arg`."""
+        return json.dumps(asdict(self))
+
+
+def _int(raw: str) -> int:
+    try:
+        return int(raw)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"Not an integer: {raw}") from exc
+
+
+def _names(raw: str) -> List[str]:
+    names = [n.strip() for n in raw.split(",") if n.strip()]
+    if not names:
+        raise argparse.ArgumentTypeError(f"Expected a comma-separated list: {raw!r}")
+    return names
+
+
+def add_fact_arguments(parser: argparse.ArgumentParser) -> None:
+    """Adds one argument per Fact. A Fact is added here when the Agent first uses it."""
+    parser.add_argument("--player", type=Player.parse_arg, action="append",
+                        help='One per player: {"id": 2, "name": "...", "civ": "english", "team": 1}')
+    parser.add_argument("--local-player", type=_int, help="The --player id of the human at this machine")
+    parser.add_argument("--map-layout", help="MapGen layout, e.g. dry_arabia")
+    parser.add_argument("--map-biome", help="MapGen biome")
+    parser.add_argument("--map-size", help="MapGen size, e.g. map_size_416")
+    parser.add_argument("--game-speed", type=_int, help="DataCRC option_gamespeed (the Simrate)")
+    parser.add_argument("--win-conditions", type=_names, help="Enabled win conditions, comma-separated")
+    parser.add_argument("--fog-of-war", type=_int, help="DataCRC option_fow")
+
+
+def _fact_actions() -> Dict[str, argparse.Action]:
+    parser = argparse.ArgumentParser(add_help=False)
+    add_fact_arguments(parser)
+    return {a.dest: a for a in parser._actions}
+
+
+_ACTIONS = _fact_actions()
+
+
+def _raw(value: Any) -> str:
+    """A message value in its argument form: a list as the comma-separated list its argument takes."""
+    if isinstance(value, str):
+        return value
+    if isinstance(value, list):
+        return ",".join(map(str, value))
+    return json.dumps(value)
+
+
+def parse_facts_message(msg: Dict[str, Any]) -> Dict[str, Any]:
+    """Parses a `facts` message's Facts with the argument parsers; unknown keys are logged and skipped.
+
+    Raises:
+        argparse.ArgumentTypeError: a Fact fails its parser.
+    """
+    facts = {}
+    for name, value in msg.items():
+        if name == 'type':
+            continue
+        action = _ACTIONS.get(name)
+        if action is None:
+            print(f"[Facts] Skipped unknown fact={name}")
+            continue
+        parse = action.type or str
+        if isinstance(action, argparse._AppendAction):
+            facts[name] = [parse(_raw(v)) for v in value]
+        else:
+            facts[name] = parse(_raw(value))
+    return facts
+
+
+def facts_from_args(args: argparse.Namespace) -> Dict[str, Any]:
+    """The Facts given on the command line, without the unset ones."""
+    return {name: getattr(args, name) for name in _ACTIONS if getattr(args, name, None) is not None}
+
+
+def to_message(facts: Dict[str, Any]) -> Dict[str, Any]:
+    """Inverse of `parse_facts_message`: JSON-ready Facts for a `facts` message."""
+    return {name: [asdict(p) for p in value] if name == 'player' else value for name, value in facts.items()}
+
+
+def to_args(facts: Dict[str, Any]) -> List[str]:
+    """Inverse of `facts_from_args`: the `aoe4_agent.py` arguments for these Facts."""
+    argv = []
+    for name, value in facts.items():
+        flag = "--" + name.replace("_", "-")
+        if name == 'player':
+            argv += [x for p in value for x in (flag, p.to_arg())]
+        elif isinstance(value, list):
+            argv += [flag, ",".join(value)]
+        else:
+            argv += [flag, str(value)]
+    return argv

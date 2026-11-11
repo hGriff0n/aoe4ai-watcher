@@ -1,0 +1,140 @@
+# Game shim
+
+`harness/harness/gameshim/` is the harness's boundary with the running game ([shim.md](../../plans/harness/shim.md) has the design). This page covers the input side; `commands.py`, the Command channel, is empty.
+
+| Module | Contents |
+|---|---|
+| `session.py` | `Session` (log lines to launches and messages) and `read_datacrc` |
+| `watcher.py` | `Watcher`: tailing, the Agent processes and their table |
+| `facts.py` | The Fact arguments and their parsers, shared by `aoe4_agent.py` and `facts` messages |
+| `ipc.py` | The wire format and the message `Registry`, shared by both sides |
+| `ipc_server.py` | `AgentServer` and `AgentHandle`, the Watcher side |
+| `ipc_client.py` | `AgentClient`, the Agent side |
+| `channel.py` | The `StateChannel` interface and its Records |
+| `file_channel.py` | `FileStateChannel`, the State channel over the recorder's files |
+| `snapshot.py` | `Snapshot`, the fold of Records with late-tick reconciliation |
+
+## Watcher
+
+`Session` turns the game's log lines into launches and IPC messages and does no I/O, so tests feed it sample text. `Watcher` tails the log, reads `DataCRCNNN.txt` and owns the Agent processes.
+
+### Tailing
+
+Each time the client starts, the game makes a `LogFiles/AoE4_<session>/` folder and writes that session's log to `warnings.*.txt` in it, alongside its `DataCRCNNN.txt` files; it also rewrites `<documents root>/warnings.log` with the same lines. The Watcher tails the session folder's `warnings.*.txt`, polling every 0.25 s and opening it on each poll.
+
+- **First poll.** The Watcher follows the newest session folder, by creation time. It calls `Session.prime` with the log's existing text, which takes only the Steam name, and tails from the end: a game already under way when the Watcher starts gets no Agent.
+- **New session folder.** The client restarted. `Session.restart()` sends `game_over` `shutdown` to a running game and forgets the Steam name, and the Watcher switches to the new folder's log, read from its start. A Watcher started before the client therefore reads the whole session.
+
+Lines are read in both formats the game writes, so either file works as test input:
+
+| File | Line prefix |
+|---|---|
+| `LogFiles/AoE4_<session>/warnings.*.txt` (tailed) | `hh:mm:ss.mmm   `, or blanks for some lines |
+| `<documents root>/warnings.log` | `(I) [hh:mm:ss.mmm] [thread]: ` |
+
+### Game start
+
+A game's load shows in the log as, in order:
+
+```
+GAME -- Win Condition Name: aoe4ai2
+...
+MapGen -- Generating with biome subtropical_eastern
+MapGen -- Generating with layout dry_arabia
+MapGen -- Generating with size map_size_416
+MapGen -- Generating with player count 2
+...
+Player 1 (team 2): 2 A.I. Intermediate, japanese_ha_sen
+Player 2 (team 1): hGriff0n, english
+...
+GAME -- Starting mission:
+```
+
+- **Launch.** Once the `MapGen` block has given biome, layout, size and player count, the Watcher launches the Agent with the map Facts, so the Agent sets up while the game loads. The first `MapGen` line's time of day is the game's `started_at`, dated to the latest moment at or before the Watcher read it, so a line logged before midnight keeps the previous day (`started_at_from`).
+- **Recorder check.** The last `GAME -- Win Condition Name` before the block names the game mode. The Watcher launches only when it is `aoe4ai2` (`RECORDER_WIN_CONDITION`). Otherwise, including when no name was read (a Watcher started mid-load), it logs `[Session] Skipped game without the recorder win_condition=<name>`, launches nothing and sends nothing for that game. An Agent that gets no ticks anyway is stopped by its silence timeout.
+- **Players.** Once the Watcher has read as many `Player N (team T): <name>, <civ>` lines as the player count, it sends `player` and `local_player` in a `facts` message. The local player is the one named in `GAME -- Current Steam name is [<name>]`; with no match only `player` is sent.
+- **Game Facts.** At `GAME -- Starting mission` it reads the session folder's newest `DataCRC*.txt`, ignoring one older than `started_at`, and sends `game_speed`, `win_conditions` and `fog_of_war` in a second `facts` message. The game writes one `DataCRCNNN.txt` per game at the end of loading, after the `MapGen` block. The lobby slots' teams come from the same file (`playersetuparray` `team` values) for the kill lookup below. With no file, both are logged as unavailable.
+
+The launch waits on the `MapGen` block. Every game in the logs on hand that logged a `GAME -- Win Condition Name` also logged a `MapGen` block, except two `rogue_mode` games on scenario maps (`GAME -- Scenario: data:scenarios\rogue\...`), which logged none. An `aoe4ai2` game with no `MapGen` block launches no Agent.
+
+### Facts
+
+Facts are what the native logs say about a game that the Agent uses. Each is an `aoe4_agent.py` argument with an argparse `type=` parser, and can also arrive in a `facts` message keyed by the argument's dest name (`map_layout`, `local_player`), where the same parser checks it: `parse_facts_message` passes a message value to the argument's parser as its argument text, a list as a comma-separated string and a player object as JSON. An unknown key is logged and skipped. `to_args` and `to_message` are the Watcher's inverses. A Fact is added to `add_fact_arguments` when the Agent first uses it.
+
+| Argument | Source |
+|---|---|
+| `--player '{"id": 2, "name": "hGriff0n", "civ": "english", "team": 1}'` (repeated; a list of objects in a message) | `Player N (team T): <name>, <civ>` lines. `id` is the log's player number `N`, the one `Core_SetPlayer*` lines use; `team` is the log's `T`. `Player.parse_arg` checks the four keys and their types |
+| `--local-player <id>` | The `--player` id whose name matches the Steam name |
+| `--map-layout`, `--map-biome`, `--map-size` | `MapGen -- Generating with layout` / `biome` / `size` |
+| `--game-speed <n>` | `DataCRCNNN.txt` `option_gamespeed`; the Simrate |
+| `--win-conditions <name,...>` | `DataCRCNNN.txt` `option_win_condition_*` options set to 1 (`conquest`, `regicide`, `religious`, `wonder`) |
+| `--fog-of-war <n>` | `DataCRCNNN.txt` `option_fow` |
+
+To join these players to the recorder's `lobby.json` `players[]`, match by `name`: the log numbers players in `World_GetPlayerAt` order from 1, while `lobby.json` gives each its player ID (`1003`), and the log's team is `lobby.json`'s plus one.
+
+### Signals
+
+After `GAME -- Starting mission`, the Watcher sends the current Agent:
+
+| Line | Message |
+|---|---|
+| `SimulationController::Pause 1` / `Pause 0` | `paused` / `resumed` |
+| `World_KillPlayer - Player [<slot>] killed ...` followed by `Player [<name>] killed on game tick [<n>] due to [<reason>]` | `player_killed`, with the player found by slot |
+| `Player [<name>] killed on game tick [<n>] due to [<reason>]` alone | `player_killed`, with the player found by name. A quit logs only this line, with reason `network abort` |
+| `GAME OVER` | `game_over` `match_end`, with `winners` and `losers` from the preceding `Core_SetPlayerVictorious() - Player <n> wins` and `Core_SetPlayerDefeated() - Player <n> defeated` lines |
+| `GameObj::ShutdownGameObj` | `game_over` `shutdown`, unless this game already got a `game_over`. In the logs on hand it follows every game, whether it reached a result or the player quit, except one (10/17) whose log ends without it |
+
+Kills before `Starting mission` are the tick-0 `unused player` slots and send nothing. The log names a player three ways:
+
+- **Player number**, in `Player N (team T)` and `Core_SetPlayer*` lines: the `--player` id.
+- **Slot**, in `World_KillPlayer` lines: the order of `playersetuparray` in `DataCRCNNN.txt`, from 1. `_player_in_slot` maps a slot to the one player whose team is the slot's `team` plus one, so it finds the player only in a 1v1; otherwise the kill falls back to the name.
+- **Name**, in `Player [<name>] killed` lines.
+
+### Agent processes
+
+The Watcher launches each Agent as `python -u aoe4_agent.py ...`, detached (`DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP` on Windows, `start_new_session` elsewhere), with its stdout and stderr written to its own file, `<runs dir>/<game>/<agent id>.log`: one folder per game, named `YYYY-MM-DD_HH-MM-SS` after its `started_at`, and one file per Agent. The agent id is `agent_<n>`, numbered from 1 within the game in launch order. The Agent gets it as `--agent-id` and sends it in `hello`, and the Watcher's and Agent's log lines carry it as `agent=<id>`, so a line ties back to its file. The runs dir is `harness.py --runs-dir`, by default `<repo>/data/runs` ([readme.md](readme.md#two-programs)).
+
+The Watcher keeps a table of every Agent whose process is still running, keyed by game id, the game's `started_at` (`AgentServer.games`). A game can hold several Agents, each with its own connection and queue, though the Watcher launches one per game. Only one game runs at a time: the newest game is current, and `Session` messages go to its Agents.
+
+- **New game.** Before launching, the Watcher sends `game_over` `superseded` to every Agent in the table whose game isn't over (`_close_agents`). A disconnected one gets it when it reconnects.
+- **Exit.** Each poll drops the Agents whose process has exited. One that exited before its game was over is that player disconnecting, logged as `game_over reason=agent_exit`. Ending the match in AoE4 belongs to the Command channel.
+
+## IPC
+
+The Watcher is the single producer and each Agent a consumer of its own messages: it listens with one `multiprocessing.connection.Listener` on localhost, on a port the OS picks, passed to every Agent as `--ipc`, and `AgentServer.send(game, msg)` sends to each Agent of one game. Messages are JSON objects `{'type': ..., ...}` sent with `send_bytes`/`recv_bytes` and dispatched by `type` through a `Registry`; an unknown type is logged and ignored. On the Watcher side the handler also gets the sender's `AgentHandle`. A new message type is one `registry.on(type, handler)` call on the receiving side.
+
+| Message | Direction | Fields |
+|---|---|---|
+| `hello` | Agent → Watcher | `game`: the Agent's `--started-at`; `agent`: its `--agent-id`. Sent on every connect. The Watcher refuses a `hello` whose game and agent id aren't in its table |
+| `facts` | Watcher → Agent | New Facts, keyed by dest name |
+| `paused`, `resumed` | Watcher → Agent | `at`: log time of day |
+| `player_killed` | Watcher → Agent | `at`, `player` (a `--player` id), `game_tick`, `reason` (`loss`, `network abort`, ...) |
+| `game_over` | both | `at`, `reason`: `match_end`, `shutdown` or `superseded` from the Watcher, `silence` from the Agent; for `match_end`, `winners` and `losers` (`--player` ids). The Watcher marks that Agent over on either direction |
+
+`AgentClient` reconnects every second (`RECONNECT_DELAY`) while the Watcher is unreachable or the connection drops. While an Agent is disconnected, `AgentServer` queues its messages and sends them in order after its next `hello`, so the `facts` sent during loading wait for the Agent to connect. The Agent's own sends are not queued.
+
+## State channel
+
+`channel.py` holds the interface and `file_channel.py` the file implementation; a shared-memory or API channel can replace the files behind the same interface. `start(sink)` begins delivering Records to `sink` from any thread; after `stop()` returns no sink call starts. Every implementation delivers `Lobby` first, then `Init`, then each `Tick` once, as it arrives; a `Tick` whose number is below one already delivered has `late=True`. Each Record holds the file's parsed object as `data`.
+
+### `FileStateChannel`
+
+The game folder is the earliest folder under `--recorder-root` created, or given a new `lobby.json`, at or after `--started-at`. Files last written before `--started-at` are skipped, so a reused folder's leftover ticks are never delivered; the recorder names it ([recorder.md](../gamemod/aoe4ai2/recorder.md#output-location)).
+
+- **Watch, then scan.** `start` starts a `watchdog` watch on the root, then looks for the game folder and reads the files already in it, so files written before the watch started still arrive. Until the folder exists, every event retries the search.
+- **Lobby.** `lobby.json` is delivered once it parses with `players` or `error`; the recorder's `{}` placeholder waits.
+- **Init.** `init.json` is delivered once it parses and the lobby has been; ticks that arrive before it wait and follow it in number order.
+- **Ticks.** On every create, modify or move-in of a `tick_*.json`, the channel parses the file and reads its `tick` field, which is the tick's identity, never the file name, so the recorder may reuse files. A number already delivered is dropped.
+- **Partial writes.** A file that fails to parse is read again on its next event.
+- **Shape checks.** A file whose top level isn't an object, or a tick without an integer `tick` and a numeric `gt`, is logged and skipped. Full `recorder.schema.json` validation runs only in tests.
+
+## Snapshot fold
+
+`Snapshot.fold(record)` stores `lobby.json` and `init.json` as `lobby` and `init`, and merge-patches ([RFC 7396](https://www.rfc-editor.org/rfc/rfc7396)) each tick's `squads`, `entities`, `trees`, `player` and `view` into `state`, where a `null` deletes the ID. `state` is built from ticks alone, since tick 1 holds every visible item. A patch that isn't an object (Lua writes an empty table as `[]`) patches nothing. `tick` and `gt` follow the newest non-late tick. For a Tick, `fold` returns what the tick passes on: `tick`, `gt`, `late` and any of `pings`, `broadcasts` and `events`.
+
+The fold records, per leaf path, the tick that last set it. A late tick sets only the paths that no later tick has set, an ancestor (a delete) or descendant included, so a tick whose file landed after later ticks can't undo their changes.
+
+## Open questions
+
+- **Maps without a `MapGen` block.** Whether every hand-made map (scenario or custom) skips the `MapGen` block is untested beyond the two `rogue_mode` games. If an `aoe4ai2` game can run on one, the launch needs another trigger.
+- **Slot numbering.** Reading `World_KillPlayer`'s number as the lobby slot rests on games with the human in slot 1. A game with the human in slot 2 confirms it. Team games need a join key other than team.

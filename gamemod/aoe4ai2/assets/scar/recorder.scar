@@ -4,9 +4,8 @@
 
 local TAG = "[AOE4AI] "
 local TICK = 0.125  -- 8 sim ticks per game second
--- Misc_WriteFile only works under scratch:, and a bad path fails silently. Subfolders are
--- unverified, so fall back to a flat filename prefix if the folder write doesn't land.
-local ROOTS = {"scratch:aoe4ai/", "scratch:aoe4ai_"}
+-- Misc_WriteFile only works under scratch:, and a bad path fails silently.
+local ROOT = "scratch:aoe4ai/"
 
 local function log(s) print(TAG .. s) end
 
@@ -189,14 +188,11 @@ local function writes(path, text)
 end
 
 local function open_game_dir()
-	for _, root in ipairs(ROOTS) do
-		local counter = root .. "last_game.txt"
-		local n = (tonumber(try(Misc_ReadFile, counter)) or 0) + 1
-		local dir = string.format("%sgame_%04d%s", root, n, root:sub(-1))
-		-- probe the game folder itself: it is one level deeper than the counter
-		if writes(counter, tostring(n)) and writes(dir .. "lobby.json", "{}") then
-			return dir
-		end
+	local counter = ROOT .. "last_game.txt"
+	local n = (tonumber(try(Misc_ReadFile, counter)) or 0) + 1
+	local dir = string.format("%sgame_%04d/", ROOT, n)
+	if writes(counter, tostring(n)) and writes(dir .. "lobby.json", "{}") then
+		return dir
 	end
 end
 

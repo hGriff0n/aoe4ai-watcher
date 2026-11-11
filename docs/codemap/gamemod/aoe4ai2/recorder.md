@@ -10,14 +10,9 @@
 
 `Misc_WriteFile` only writes under `scratch:` (`Documents/My Games/Age of Empires IV/Scratch/`) and returns 0 bytes without raising on any other path, so a bad path loses data silently.
 
-On init (`AoE4AI_OnInit`) the recorder increments a counter file and writes the game's files under the new number:
+On init (`AoE4AI_OnInit`) the recorder increments the counter `Scratch/aoe4ai/last_game.txt` and writes the game's files to `Scratch/aoe4ai/game_NNNN/` under the new number, starting with a `{}` placeholder `lobby.json`. If writing the counter or the placeholder returns 0 bytes, the scarlog shows `[AOE4AI] no writable scratch path; recorder disabled` and nothing is recorded. On success it shows `[AOE4AI] recording to <dir>, <n> events subscribed`.
 
-| Layout | Counter | Game files |
-|---|---|---|
-| Folder (tried first) | `Scratch/aoe4ai/last_game.txt` | `Scratch/aoe4ai/game_NNNN/` |
-| Flat prefix (fallback) | `Scratch/aoe4ai_last_game.txt` | `Scratch/aoe4ai_game_NNNN_lobby.json`, `..._init.json`, `..._tick_NNNNNN.json` |
-
-The fallback is used when writing the folder counter or a placeholder `lobby.json` in the game folder returns 0 bytes. If both fail, the scarlog shows `[AOE4AI] no writable scratch path; recorder disabled` and nothing is recorded. On success it shows `[AOE4AI] recording to <dir>, <n> events subscribed`. Deleting the counter restarts numbering at `0001` and overwrites old games.
+Deleting the counter restarts numbering at `0001` and overwrites old games. The harness doesn't read the counter: it finds the game's folder by its new `lobby.json` and skips older files in a reused folder ([gameshim.md](../../harness/gameshim.md#filestatechannel)).
 
 If building `lobby.json` or `init.json` raises, the file is `{"error": "<message>"}` instead. A field that fails to read is omitted.
 

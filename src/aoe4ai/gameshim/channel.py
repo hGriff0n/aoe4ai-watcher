@@ -1,13 +1,51 @@
-# TODO: Comment
-from harness.driver import Driver
+"""State channel: delivers the recorder's lobby, initial state and ticks to the Agent in order.
+
+`StateChannel` is the interface. `file_channel.FileStateChannel` reads the recorder's files; a
+shared-memory or API channel can replace it behind the same interface.
+"""
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from dataclasses import dataclass
+from typing import Any, Callable, Dict, Union
+
+RecordData = Dict[str, Any]
 
 
-# TODO: File watcher that waits for a new heartbeat from the gamemod and then parses the update into a snapshot which is sent to trigger a driver tick
-class ModWatcher:
-    """TODO: Comment"""
+@dataclass
+class Lobby:
+    data: RecordData
 
-    def __init__(self):
+
+@dataclass
+class Init:
+    data: RecordData
+
+
+@dataclass
+class Tick:
+    data: RecordData
+    late: bool = False
+
+    @property
+    def number(self) -> int:
+        return self.data['tick']
+
+
+Record = Union[Lobby, Init, Tick]
+Sink = Callable[[Record], None]
+
+
+class StateChannel(ABC):
+    """Delivers `Lobby` first, then `Init`, then each `Tick` once, as it arrives. A `Tick` whose
+    number is below one already delivered carries `late=True`."""
+
+    @abstractmethod
+    def start(self, sink: Sink) -> None:
+        """Begins delivering Records to sink, from any thread."""
         pass
 
-    def start(self, driver: Driver):
+    @abstractmethod
+    def stop(self) -> None:
+        """Stops delivery; no sink call starts after this returns."""
         pass
