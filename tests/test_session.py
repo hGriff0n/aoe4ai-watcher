@@ -1,0 +1,169 @@
+from typing import Any, Dict, List, Optional
+
+from harness.gameshim.facts import Player
+from harness.gameshim.session import Session, read_datacrc
+
+DATACRC = """\
+moddllsetup: 
+{
+  option_gamespeed: [ 2 ]
+  option_winconditionoptions: 
+  {
+    sectionkey: [ section_inner_win_conditions ]
+    section: 
+    {
+      optionkey: [ option_win_condition_conquest ]
+      optionvalue: [ 1 ]
+      optionkey: [ option_win_condition_regicide ]
+      optionvalue: [ 0 ]
+      optionkey: [ option_win_condition_religious ]
+      optionvalue: [ 1 ]
+    }
+    sectionkey: [ section_starting_conditions ]
+    section: 
+    {
+      optionkey: [ option_fow ]
+      optionvalue: [ 0 ]
+    }
+  }
+  playersetuparray: 
+  {
+    index: [ 0 ]
+    human: [ true <1> ]
+    team: [ 0 ]
+    index: [ 1 ]
+    human: [ false <0> ]
+    team: [ 1 ]
+  }
+}
+"""
+
+HEAD = """\
+10:36:46.366   GAME -- Current Steam name is [hGriff0n]
+"""
+
+LOAD = """\
+07:28:12.641   GAME -- Win Condition Name: aoe4ai2
+07:28:18.265   MapGen -- Generating with biome subtropical_eastern
+07:28:18.265   MapGen -- Generating with layout dry_arabia
+07:28:18.265   MapGen -- Generating with size map_size_416
+07:28:18.265   MapGen -- Generating with seed 409556019 (0x18695433)
+07:28:18.265   MapGen -- Generating with player count 2
+07:28:18.265   MapGen -- Generating with players locations: Random
+07:28:21.433   Player [] killed on game tick [0] due to [unused player]
+07:28:22.647   Player 1 (team 2): 2 A.I. Intermediate, japanese_ha_sen
+07:28:22.647   Player 2 (team 1): hGriff0n, english
+07:28:27.656   GAME -- Starting mission: 
+"""
+
+LOSS = """\
+(I) [07:30:00.000] [000051572]: GAME -- SimulationController::Pause 1
+(I) [07:30:05.000] [000051572]: GAME -- SimulationController::Pause 0
+07:43:46.862   Core_SetPlayerDefeated() - Player 1 defeated. Reason = 1
+07:43:46.863   World_KillPlayer - Player [2] killed on game tick [7353] due to [7]
+07:43:46.863   Player [2 A.I. Intermediate] killed on game tick [7353] due to [loss]
+07:43:46.863   Core_SetPlayerVictorious() - Player 2 wins. Reason = 1
+07:43:55.372   GAME OVER
+07:44:04.705   GameObj::ShutdownGameObj
+"""
+
+QUIT = """\
+07:35:00.000   Player [hGriff0n] killed on game tick [2000] due to [network abort]
+07:35:01.000   GameObj::ShutdownGameObj
+"""
+
+
+class Recorder:
+    def __init__(self, datacrc: Optional[str] = DATACRC):
+        self.launches: List[tuple] = []
+        self.messages: List[Dict[str, Any]] = []
+        self.session = Session(launch=lambda f, at: self.launches.append((f, at)),
+                               emit=self.messages.append, datacrc=lambda: datacrc)
+
+    def feed(self, text: str) -> None:
+        for line in text.splitlines():
+            self.session.feed(line)
+
+
+PLAYERS = [Player(id=1, name="2 A.I. Intermediate", civ="japanese_ha_sen", team=2),
+           Player(id=2, name="hGriff0n", civ="english", team=1)]
+
+
+def test_launches_on_the_mapgen_block_with_map_facts() -> None:
+    r = Recorder()
+    r.feed(HEAD + LOAD.split("seed")[0])
+    assert r.launches == []
+    r.feed(LOAD)
+    facts, at = r.launches[0]
+    assert at == "07:28:18.265"
+    assert facts == {'map_biome': "subtropical_eastern", 'map_layout': "dry_arabia", 'map_size': "map_size_416"}
+    assert len(r.launches) == 1
+
+
+def test_sends_players_then_datacrc_facts() -> None:
+    r = Recorder()
+    r.feed(HEAD + LOAD)
+    assert r.messages == [
+        {'type': 'facts', 'player': [vars(p) for p in PLAYERS], 'local_player': 2},
+        {'type': 'facts', 'game_speed': 2, 'fog_of_war': 0, 'win_conditions': ["conquest", "religious"]},
+    ]
+
+
+def test_loss_relays_pause_kill_by_slot_and_match_end() -> None:
+    r = Recorder()
+    r.feed(HEAD + LOAD)
+    del r.messages[:]
+    r.feed(LOSS)
+    assert r.messages == [
+        {'type': 'paused', 'at': "07:30:00.000"},
+        {'type': 'resumed', 'at': "07:30:05.000"},
+        {'type': 'player_killed', 'at': "07:43:46.863", 'player': 1, 'game_tick': 7353, 'reason': "loss"},
+        {'type': 'game_over', 'at': "07:43:55.372", 'reason': 'match_end', 'winners': [2], 'losers': [1]},
+    ]
+
+
+def test_quit_relays_kill_by_name_and_shutdown() -> None:
+    r = Recorder()
+    r.feed(HEAD + LOAD)
+    del r.messages[:]
+    r.feed(QUIT)
+    assert r.messages == [
+        {'type': 'player_killed', 'at': "07:35:00.000", 'player': 2, 'game_tick': 2000, 'reason': "network abort"},
+        {'type': 'game_over', 'at': "07:35:01.000", 'reason': 'shutdown'},
+    ]
+
+
+def test_next_game_supersedes_a_running_one() -> None:
+    r = Recorder()
+    r.feed(HEAD + LOAD + LOAD)
+    assert len(r.launches) == 2
+    assert {'type': 'game_over', 'at': "07:28:18.265", 'reason': 'superseded'} in r.messages
+
+
+def test_game_without_the_recorder_launches_no_agent() -> None:
+    r = Recorder()
+    r.feed(HEAD + LOAD.replace("aoe4ai2", "standard_mode") + LOSS)
+    assert r.launches == []
+    assert r.messages == []
+    r.feed(LOAD)
+    assert len(r.launches) == 1
+
+
+def test_restart_ends_the_running_game() -> None:
+    r = Recorder()
+    r.feed(HEAD + LOAD)
+    r.session.restart()
+    assert r.messages[-1] == {'type': 'game_over', 'at': None, 'reason': 'shutdown'}
+
+
+def test_prime_reads_the_steam_name_from_a_running_log() -> None:
+    r = Recorder()
+    r.session.prime(HEAD + "10:36:47.000   Loading step: [Render Window]\n")
+    r.feed(LOAD)
+    assert r.messages[0]['local_player'] == 2
+
+
+def test_read_datacrc() -> None:
+    crc = read_datacrc(DATACRC)
+    assert crc.facts == {'game_speed': 2, 'fog_of_war': 0, 'win_conditions': ["conquest", "religious"]}
+    assert crc.slot_teams == [0, 1]
