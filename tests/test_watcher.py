@@ -48,18 +48,21 @@ def test_agent_exit_after_game_over_is_not_agent_exit(tmp_path: Path, capsys) ->
     assert watcher._server.games == {}
 
 
-def test_new_session_folder_ends_the_running_game(tmp_path: Path) -> None:
+def test_new_session_folder_ends_the_game_and_is_tailed_from_its_start(tmp_path: Path) -> None:
     logfiles = tmp_path / "LogFiles"
-    (logfiles / "AoE4_11_09_06h-13m-40s").mkdir(parents=True)
+    old = logfiles / "AoE4_11_09_06h-13m-40s"
+    old.mkdir(parents=True)
+    (old / "warnings.2026-11-09.06-13-40.txt").write_text("\n".join(GAME_START) + "\n", encoding="utf-8")
     watcher = Watcher(tmp_path, tmp_path / "runs")
     watcher.session = Session(launch=lambda facts, at: None, emit=watcher._send, datacrc=lambda: None)
+    assert watcher._read_lines() == []  # the first read tails from the end
     for line in GAME_START:
         watcher.session.feed(line)
     agent = AgentHandle(game="a")
     watcher._server.add(agent)
     watcher._current = "a"
-    watcher._check_new_session()
-    assert agent.queue == []
-    (logfiles / "AoE4_11_09_07h-26m-49s").mkdir()
-    watcher._check_new_session()
+    new = logfiles / "AoE4_11_09_07h-26m-49s"
+    new.mkdir()
+    (new / "warnings.2026-11-09.07-26-49.txt").write_text("07:26:59.463   first line\n", encoding="utf-8")
+    assert watcher._read_lines() == ["07:26:59.463   first line"]
     assert agent.queue == [{'type': 'game_over', 'at': None, 'reason': 'shutdown'}]

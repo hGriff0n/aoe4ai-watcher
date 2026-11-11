@@ -1,4 +1,4 @@
-"""The Watcher: tails AoE4's `warnings.log` through a `Session`, launches an Agent per game and
+"""The Watcher: tails AoE4's log through a `Session`, launches an Agent per game and
 relays game-level signals to it.
 
 It keeps a table of every Agent process still running, by game id (the game's `started_at`), each
@@ -29,6 +29,11 @@ def _detached() -> Dict[str, Any]:
     return {'start_new_session': True}
 
 
+def _created(path: Path) -> float:
+    st = path.stat()
+    return getattr(st, 'st_birthtime', st.st_ctime)
+
+
 def started_at_from(at: Optional[str], now: Optional[datetime] = None) -> datetime:
     """A log timestamp (time of day only) as the latest datetime at or before now.
 
@@ -43,7 +48,6 @@ def started_at_from(at: Optional[str], now: Optional[datetime] = None) -> dateti
 
 class Watcher:
     def __init__(self, documents_root: Path, runs_dir: Path):
-        self._log = documents_root / "warnings.log"
         self._logfiles = documents_root / "LogFiles"
         self._recorder_root = documents_root / "Scratch" / "aoe4ai"
         self._runs_dir = runs_dir
@@ -52,16 +56,15 @@ class Watcher:
         self._server = AgentServer(registry)
         self.session = Session(launch=self._launch, emit=self._send, datacrc=self._read_datacrc)
         self._current: Optional[str] = None  # the newest game's id, which Session messages go to
-        self._sessions: Optional[Set[str]] = None  # LogFiles/AoE4_* folders seen
-        self._started_at: Optional[datetime] = None
-        self._pos = 0
-        self._ino: Optional[int] = None
+        self._sessions: Optional[Set[Path]] = None  # LogFiles/AoE4_* folders seen
+        self._session_dir: Optional[Path] = None  # the client session being tailed
+        self._pos: Optional[int] = None  # None until the first read, which tails from the end
         self._partial = b""
+        self._started_at: Optional[datetime] = None
 
     def run(self) -> None:
-        print(f"[Watcher] Watching log={self._log} ipc={format_address(self._server.address)}")
+        print(f"[Watcher] Watching logs={self._logfiles} ipc={format_address(self._server.address)}")
         while True:
-            self._check_new_session()
             for line in self._read_lines():
                 self.session.feed(line)
             self._check_agents()
@@ -72,45 +75,48 @@ class Watcher:
     ###
 
     def _read_lines(self) -> List[str]:
-        # The game rewrites warnings.log when the client restarts. Whether that's a new file or a
-        # truncation is untested, so a new inode and a shrink both mean a restart.
-        try:
-            st = self._log.stat()
-        except FileNotFoundError:
+        """New lines of the current client session's log, `LogFiles/AoE4_<session>/warnings.*.txt`."""
+        self._follow_session()
+        log = next(self._session_dir.glob("warnings*.txt"), None) if self._session_dir else None
+        if log is None:
             return []
-        if self._ino is None:
-            print("[Watcher] Tailing from the end")
-            self.session.prime(self._log.read_text(encoding="utf-8", errors="replace"))
-            self._ino, self._pos = st.st_ino, st.st_size
+        if self._pos is None:
+            print(f"[Watcher] Tailing from the end log={log}")
+            text = log.read_bytes()
+            self.session.prime(text.decode("utf-8", errors="replace"))
+            self._pos = len(text)
             return []
-        if st.st_ino != self._ino or st.st_size < self._pos:
-            print("[Watcher] Log replaced; game restarted")
-            self.session.restart()
-            self._ino, self._pos, self._partial = st.st_ino, 0, b""
-        if st.st_size == self._pos:
+        if log.stat().st_size == self._pos:
             return []
-        with open(self._log, "rb") as f:
+        with open(log, "rb") as f:
             f.seek(self._pos)
             data = self._partial + f.read()
             self._pos = f.tell()
         *lines, self._partial = data.split(b"\n")
-        return [line.decode("utf-8", errors="replace") for line in lines]
+        return [line.rstrip(b"\r").decode("utf-8", errors="replace") for line in lines]
 
-    def _check_new_session(self) -> None:
-        """A new `LogFiles/AoE4_<session>` folder means the game client restarted. A fallback for
-        a rewrite of warnings.log that `_read_lines` misses."""
-        # ponytail: only ends the running game and leaves the tail position to _read_lines, since
-        # whether the folder or the rewritten log appears first is untested.
-        found = {p.name for p in self._logfiles.glob("AoE4_*")}
-        new = found - self._sessions if self._sessions is not None else set()
+    def _follow_session(self) -> None:
+        """Switches to a new `LogFiles/AoE4_*` folder, which the game makes each time the client
+        starts. The first poll picks the newest folder and tails it from the end; a later one is
+        read from its start, and ends any game of the session before it."""
+        found = {p for p in self._logfiles.glob("AoE4_*") if p.is_dir()}
+        if self._sessions is None:
+            self._sessions = found
+            if found:
+                self._session_dir = max(found, key=_created)
+            return
+        new = found - self._sessions
         self._sessions = found
-        if new:
-            print(f"[Watcher] New game session folder={sorted(new)}; game restarted")
-            self.session.restart()
+        if not new:
+            return
+        self._session_dir = max(new, key=_created)
+        print(f"[Watcher] New client session folder={self._session_dir.name}")
+        self.session.restart()
+        self._pos, self._partial = 0, b""
 
     def _read_datacrc(self) -> Optional[str]:
-        """The newest DataCRCNNN.txt, if it was written for the current game."""
-        files = list(self._logfiles.glob("*/DataCRC*.txt"))
+        """The client session's newest DataCRCNNN.txt, if it was written for the current game."""
+        files = list(self._session_dir.glob("DataCRC*.txt")) if self._session_dir else []
         if not files:
             return None
         newest = max(files, key=lambda p: p.stat().st_mtime)
@@ -130,13 +136,15 @@ class Watcher:
                 "--recorder-root", str(self._recorder_root),
                 "--started-at", started_at.isoformat(),
                 "--ipc", format_address(self._server.address)] + factlib.to_args(facts)
-        self._runs_dir.mkdir(parents=True, exist_ok=True)
-        log_path = self._runs_dir / f"{started_at:%Y-%m-%d_%H-%M-%S}.log"
+        game = started_at.isoformat()
+        number = len(self._server.games.get(game, [])) + 1
+        log_path = self._runs_dir / f"{started_at:%Y-%m-%d_%H-%M-%S}" / f"agent_{number}.log"
+        log_path.parent.mkdir(parents=True, exist_ok=True)
         with open(log_path, "wb") as out:
             process = subprocess.Popen(argv, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                        close_fds=True, **_detached())
         print(f"[Watcher] Launched agent pid={process.pid} log={log_path}")
-        agent = AgentHandle(game=started_at.isoformat(), process=process)
+        agent = AgentHandle(game=game, process=process)
         self._server.add(agent)
         self._current = agent.game
 

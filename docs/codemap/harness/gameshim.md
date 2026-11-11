@@ -16,22 +16,25 @@
 
 ## Watcher
 
-`Session` turns `warnings.log` lines into launches and IPC messages and does no I/O, so tests feed it sample text. `Watcher` tails the file, reads `DataCRCNNN.txt` and owns the Agent processes.
+`Session` turns the game's log lines into launches and IPC messages and does no I/O, so tests feed it sample text. `Watcher` tails the log, reads `DataCRCNNN.txt` and owns the Agent processes.
 
 ### Tailing
 
-The game rewrites `warnings.log` when the client exits and restarts, so the live file holds every game of one client session; each session also gets a new `LogFiles/AoE4_<session>/` folder, holding its archived `warnings.*.txt`. The Watcher polls `<documents root>/warnings.log` every 0.25 s, opening it on each poll rather than holding a handle. On its first read it calls `Session.prime` with the existing text, which takes only the Steam name, and then tails from the end: a game already under way when the Watcher starts gets no Agent. A new inode or a shrunk file means the client restarted (which of the two a rewrite produces is untested, so both count): `Session.restart()` sends `game_over` `shutdown` to a running game and forgets the Steam name, and the tail starts over from the file's beginning. As a fallback, a new `LogFiles/AoE4_*` folder also calls `Session.restart()`, leaving the tail position to the file check.
+Each time the client starts, the game makes a `LogFiles/AoE4_<session>/` folder and writes that session's log to `warnings.*.txt` in it, alongside its `DataCRCNNN.txt` files; it also rewrites `<documents root>/warnings.log` with the same lines. The Watcher tails the session folder's `warnings.*.txt`, polling every 0.25 s and opening it on each poll.
 
-Lines are read in both formats the game writes, so archived logs work as test input:
+- **First poll.** The Watcher follows the newest session folder, by creation time. It calls `Session.prime` with the log's existing text, which takes only the Steam name, and tails from the end: a game already under way when the Watcher starts gets no Agent.
+- **New session folder.** The client restarted. `Session.restart()` sends `game_over` `shutdown` to a running game and forgets the Steam name, and the Watcher switches to the new folder's log, read from its start. A Watcher started before the client therefore reads the whole session.
+
+Lines are read in both formats the game writes, so either file works as test input:
 
 | File | Line prefix |
 |---|---|
-| Live `warnings.log` | `(I) [hh:mm:ss.mmm] [thread]: ` |
-| Archived `LogFiles/AoE4_<session>/warnings.*.txt` | `hh:mm:ss.mmm   `, or blanks for some lines |
+| `LogFiles/AoE4_<session>/warnings.*.txt` (tailed) | `hh:mm:ss.mmm   `, or blanks for some lines |
+| `<documents root>/warnings.log` | `(I) [hh:mm:ss.mmm] [thread]: ` |
 
 ### Game start
 
-A game's load shows in `warnings.log` as, in order:
+A game's load shows in the log as, in order:
 
 ```
 GAME -- Win Condition Name: aoe4ai2
@@ -50,7 +53,7 @@ GAME -- Starting mission:
 - **Launch.** Once the `MapGen` block has given biome, layout, size and player count, the Watcher launches the Agent with the map Facts, so the Agent sets up while the game loads. The first `MapGen` line's time of day is the game's `started_at`, dated to the latest moment at or before the Watcher read it, so a line logged before midnight keeps the previous day (`started_at_from`).
 - **Recorder check.** The last `GAME -- Win Condition Name` before the block names the game mode. The Watcher launches only when it is `aoe4ai2` (`RECORDER_WIN_CONDITION`). Otherwise, including when no name was read (a Watcher started mid-load), it logs `[Session] Skipped game without the recorder win_condition=<name>`, launches nothing and sends nothing for that game. An Agent that gets no ticks anyway is stopped by its silence timeout.
 - **Players.** Once the Watcher has read as many `Player N (team T): <name>, <civ>` lines as the player count, it sends `player` and `local_player` in a `facts` message. The local player is the one named in `GAME -- Current Steam name is [<name>]`; with no match only `player` is sent.
-- **Game Facts.** At `GAME -- Starting mission` it reads the newest `LogFiles/*/DataCRC*.txt`, ignoring one older than `started_at`, and sends `game_speed`, `win_conditions` and `fog_of_war` in a second `facts` message. The game writes one `DataCRCNNN.txt` per game at the end of loading, after the `MapGen` block. The lobby slots' teams come from the same file (`playersetuparray` `team` values) for the kill lookup below. With no file, both are logged as unavailable.
+- **Game Facts.** At `GAME -- Starting mission` it reads the session folder's newest `DataCRC*.txt`, ignoring one older than `started_at`, and sends `game_speed`, `win_conditions` and `fog_of_war` in a second `facts` message. The game writes one `DataCRCNNN.txt` per game at the end of loading, after the `MapGen` block. The lobby slots' teams come from the same file (`playersetuparray` `team` values) for the kill lookup below. With no file, both are logged as unavailable.
 
 The launch waits on the `MapGen` block. Every game in the logs on hand that logged a `GAME -- Win Condition Name` also logged a `MapGen` block, except two `rogue_mode` games on scenario maps (`GAME -- Scenario: data:scenarios\rogue\...`), which logged none. An `aoe4ai2` game with no `MapGen` block launches no Agent.
 
@@ -89,7 +92,7 @@ Kills before `Starting mission` are the tick-0 `unused player` slots and send no
 
 ### Agent processes
 
-The Watcher launches each Agent as `python -u aoe4_agent.py ...`, detached (`DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP` on Windows, `start_new_session` elsewhere), with its stdout and stderr written to its own file, `<runs dir>/YYYY-MM-DD_HH-MM-SS.log` named after its game's `started_at`. The runs dir is `harness.py --runs-dir`, by default `<repo>/data/runs` ([readme.md](readme.md#two-programs)).
+The Watcher launches each Agent as `python -u aoe4_agent.py ...`, detached (`DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP` on Windows, `start_new_session` elsewhere), with its stdout and stderr written to its own file, `<runs dir>/<game>/agent_<n>.log`: one folder per game, named `YYYY-MM-DD_HH-MM-SS` after its `started_at`, and one file per Agent, numbered from 1 in launch order. The runs dir is `harness.py --runs-dir`, by default `<repo>/data/runs` ([readme.md](readme.md#two-programs)).
 
 The Watcher keeps a table of every Agent whose process is still running, keyed by game id, the game's `started_at` (`AgentServer.games`). A game can hold several Agents, each with its own connection and queue, though the Watcher launches one per game and `hello` names only the game. Only one game runs at a time: the newest game is current, and `Session` messages go to its Agents.
 

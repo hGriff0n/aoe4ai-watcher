@@ -1,4 +1,4 @@
-"""`Session`: turns AoE4's `warnings.log` lines into Agent launches and IPC messages.
+"""`Session`: turns AoE4's log lines into Agent launches and IPC messages.
 
 It does no I/O of its own, so it runs on sample text in tests; `watcher.Watcher` tails the file and
 owns the Agent processes.
@@ -16,8 +16,8 @@ from harness.gameshim.ipc import Message
 # The recorder mod's win condition. A game run under another one has no recorder, so no Agent.
 RECORDER_WIN_CONDITION = "aoe4ai2"
 
-# The live warnings.log prefixes lines with `(I) [hh:mm:ss.mmm] [thread]: `; the archived
-# warnings.*.txt copies with `hh:mm:ss.mmm   `, or blanks for some lines.
+# Documents/.../warnings.log prefixes lines with `(I) [hh:mm:ss.mmm] [thread]: `; the session's
+# LogFiles/AoE4_<session>/warnings.*.txt with `hh:mm:ss.mmm   `, or blanks for some lines.
 _LINE = re.compile(r"^(?:\(\w\) )?\[?(?P<at>\d\d:\d\d:\d\d\.\d+)?\]?(?: \[\d+\]:)?\s*(?P<msg>.*?)\s*$")
 
 
@@ -97,7 +97,7 @@ class _Game:
 
 
 class Session:
-    """One game process's `warnings.log`, fed a line at a time.
+    """One client session's log, fed a line at a time.
 
     Args:
         launch: called with a game's Facts and the log timestamp of its first `MapGen` line.
@@ -130,7 +130,7 @@ class Session:
                 return
 
     def restart(self) -> None:
-        """The log was replaced: the game process restarted, ending any game in it."""
+        """A new client session began, ending any game in the last one."""
         self._end(None, 'shutdown')
         self.game = None
         self.steam_name = None
