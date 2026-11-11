@@ -163,6 +163,12 @@ def test_prime_reads_the_steam_name_from_a_running_log() -> None:
     assert r.messages[0]['local_player'] == 2
 
 
+def test_game_with_no_win_condition_seen_launches_no_agent() -> None:
+    r = Recorder()
+    r.feed(HEAD + LOAD.replace("07:28:12.641   GAME -- Win Condition Name: aoe4ai2", ""))
+    assert r.launches == []
+
+
 def test_read_datacrc() -> None:
     crc = read_datacrc(DATACRC)
     assert crc.facts == {'game_speed': 2, 'fog_of_war': 0, 'win_conditions': ["conquest", "religious"]}

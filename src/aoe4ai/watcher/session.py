@@ -170,7 +170,8 @@ class Session:
     def _start(self, game: _Game) -> None:
         game.launched = True
         win_condition, self.win_condition = self.win_condition, None
-        if win_condition is not None and win_condition != RECORDER_WIN_CONDITION:
+        # A Watcher started mid-load misses the name too, and skips that game
+        if win_condition != RECORDER_WIN_CONDITION:
             game.skipped = True
             print(f"[Session] Skipped game without the recorder win_condition={win_condition}")
             return
