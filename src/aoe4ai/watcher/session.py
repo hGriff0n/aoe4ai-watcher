@@ -12,7 +12,7 @@ import subprocess
 import sys
 import time
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
@@ -307,13 +307,16 @@ def _detached() -> Dict[str, Any]:
     return {'start_new_session': True}
 
 
-def started_at_from(at: Optional[str]) -> datetime:
-    """A log timestamp (time of day only) as a datetime today."""
-    # ponytail: assumes the game started today; a load spanning midnight gets tomorrow's date wrong
-    now = datetime.now()
+def started_at_from(at: Optional[str], now: Optional[datetime] = None) -> datetime:
+    """A log timestamp (time of day only) as the latest datetime at or before now.
+
+    The Watcher reads lines as they are written, so a time later than now was logged yesterday,
+    before midnight."""
+    now = now or datetime.now()
     if at is None:
         return now
-    return datetime.combine(now.date(), datetime.strptime(at, "%H:%M:%S.%f").time())
+    started = datetime.combine(now.date(), datetime.strptime(at, "%H:%M:%S.%f").time())
+    return started - timedelta(days=1) if started > now else started
 
 
 class Watcher:

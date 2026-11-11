@@ -43,7 +43,7 @@ Player 2 (team 1): hGriff0n, english
 GAME -- Starting mission:
 ```
 
-- **Launch.** Once the `MapGen` block has given biome, layout, size and player count, the Watcher launches the Agent with the map Facts, so the Agent sets up while the game loads. The first `MapGen` line's time of day, on today's date, is the game's `started_at` (`started_at_from`; a load that spans midnight gets the wrong date).
+- **Launch.** Once the `MapGen` block has given biome, layout, size and player count, the Watcher launches the Agent with the map Facts, so the Agent sets up while the game loads. The first `MapGen` line's time of day is the game's `started_at`, dated to the latest moment at or before the Watcher read it, so a line logged before midnight keeps the previous day (`started_at_from`).
 - **Recorder check.** The last `GAME -- Win Condition Name` before the block names the game mode. When it is anything but `aoe4ai2` (`RECORDER_WIN_CONDITION`), the game has no recorder: the Watcher logs `[Session] Skipped game without the recorder win_condition=<name>`, launches nothing and sends nothing for that game. When no name was logged it launches, and the Agent's silence timeout stops an Agent that gets no ticks.
 - **Players.** Once the Watcher has read as many `Player N (team T): <name>, <civ>` lines as the player count, it sends `player` and `local_player` in a `facts` message. The local player is the one named in `GAME -- Current Steam name is [<name>]`; with no match only `player` is sent.
 - **Game Facts.** At `GAME -- Starting mission` it reads the newest `LogFiles/*/DataCRC*.txt`, ignoring one older than `started_at`, and sends `game_speed`, `win_conditions` and `fog_of_war` in a second `facts` message. The game writes one `DataCRCNNN.txt` per game at the end of loading, after the `MapGen` block. The lobby slots' teams come from the same file (`playersetuparray` `team` values) for the kill lookup below. With no file, both are logged as unavailable.
@@ -108,7 +108,7 @@ The Watcher listens with `multiprocessing.connection.Listener` on localhost, on 
 
 ### `FileStateChannel`
 
-The game folder is the earliest folder created under `--recorder-root` at or after `--started-at`; the recorder names it ([recorder.md](../gamemod/aoe4ai2/recorder.md#output-location)).
+The game folder is the earliest folder under `--recorder-root` created, or given a new `lobby.json`, at or after `--started-at`. Files last written before `--started-at` are skipped, so a reused folder's leftover ticks are never delivered; the recorder names it ([recorder.md](../gamemod/aoe4ai2/recorder.md#output-location)).
 
 - **Watch, then scan.** `start` starts a `watchdog` watch on the root, then looks for the game folder and reads the files already in it, so files written before the watch started still arrive. Until the folder exists, every event retries the search.
 - **Lobby.** `lobby.json` is delivered once it parses with `players` or `error`; the recorder's `{}` placeholder waits.

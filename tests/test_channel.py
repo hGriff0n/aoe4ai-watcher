@@ -148,3 +148,21 @@ def test_tick_without_tick_number_is_skipped(tmp_path: Path, channel: FileStateC
     (game / "tick_000002.json").write_text('[1]', encoding="utf-8")
     write(game / "tick_000003.json", tick(3))
     assert ticks(sink.wait_for(3)) == [(3, False)]
+
+
+def test_reused_folder_with_a_new_lobby_is_found(tmp_path: Path) -> None:
+    old = tmp_path / "game_0001"
+    old.mkdir()
+    write(old / "init.json", INIT)
+    write(old / "tick_000009.json", tick(9))
+    time.sleep(0.05)
+    channel = FileStateChannel(tmp_path, datetime.now())
+    sink = Sink()
+    channel.start(sink)
+    try:
+        write(old / "lobby.json", LOBBY)
+        write(old / "init.json", INIT)
+        write(old / "tick_000001.json", tick(1))
+        assert ticks(sink.wait_for(3)) == [(1, False)]
+    finally:
+        channel.stop()

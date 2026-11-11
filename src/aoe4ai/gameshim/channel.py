@@ -69,6 +69,13 @@ def _created(path: Path) -> datetime:
     return datetime.fromtimestamp(getattr(st, 'st_birthtime', st.st_ctime))
 
 
+def _claimed(game_dir: Path) -> datetime:
+    """When the recorder took this folder: its creation, or its lobby.json's when the recorder
+    reused a folder whose lobby.json was deleted."""
+    lobby = game_dir / "lobby.json"
+    return max(_created(game_dir), _created(lobby)) if lobby.exists() else _created(game_dir)
+
+
 def _read_json(path: Path) -> Optional[RecordData]:
     """The file's top-level object, or None while it is missing, partly written or not an object."""
     try:
@@ -86,8 +93,8 @@ def _is_number(v: Any) -> bool:
 
 
 class FileStateChannel(StateChannel):
-    """Watches the recorder's game folder: the first folder created under `recorder_root` at or
-    after `started_at`. Ticks are identified by their `tick` field, never by file name, so the
+    """Watches the recorder's game folder: the first folder under `recorder_root` created, or given
+    a new lobby.json, at or after `started_at`. Ticks are identified by their `tick` field, never by file name, so the
     recorder is free to reuse files."""
 
     def __init__(self, recorder_root: Path, started_at: datetime):
@@ -140,7 +147,7 @@ class FileStateChannel(StateChannel):
 
     def _find_game_dir(self) -> bool:
         """Picks the game folder once it exists. Scans its files on discovery."""
-        candidates = [(_created(d), d) for d in self._root.iterdir() if d.is_dir()]
+        candidates = [(_claimed(d), d) for d in self._root.iterdir() if d.is_dir()]
         candidates = [c for c in candidates if c[0] >= self._started_at]
         if not candidates:
             return False
@@ -156,6 +163,12 @@ class FileStateChannel(StateChannel):
 
     def _handle(self, path: Path) -> None:
         if self._sink is None:
+            return
+        # A reused folder still holds the last game's files until the recorder overwrites them
+        try:
+            if datetime.fromtimestamp(path.stat().st_mtime) < self._started_at:
+                return
+        except OSError:
             return
         name = path.name
         if name == "lobby.json":

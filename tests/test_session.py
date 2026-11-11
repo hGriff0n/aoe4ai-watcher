@@ -167,3 +167,10 @@ def test_read_datacrc() -> None:
     crc = read_datacrc(DATACRC)
     assert crc.facts == {'game_speed': 2, 'fog_of_war': 0, 'win_conditions': ["conquest", "religious"]}
     assert crc.slot_teams == [0, 1]
+
+
+def test_start_time_before_midnight_keeps_its_date() -> None:
+    from datetime import datetime
+    from harness.gameshim.session import started_at_from
+    assert started_at_from("23:59:58.500", now=datetime(2026, 11, 12, 0, 0, 3)) == datetime(2026, 11, 11, 23, 59, 58, 500000)
+    assert started_at_from("07:28:18.265", now=datetime(2026, 11, 12, 7, 30)) == datetime(2026, 11, 12, 7, 28, 18, 265000)
