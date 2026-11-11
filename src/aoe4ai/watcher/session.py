@@ -299,7 +299,7 @@ _HANDLERS = [
 ###
 
 POLL_SECONDS = 0.25
-HARNESS_SCRIPT = Path(__file__).resolve().parents[2] / "harness.py"
+AGENT_SCRIPT = Path(__file__).resolve().parents[2] / "aoe4_agent.py"
 
 
 def _detached() -> Dict[str, Any]:
@@ -388,7 +388,7 @@ class Watcher:
     def _launch(self, facts: Dict[str, Any], at: Optional[str]) -> None:
         started_at = started_at_from(at)
         self._started_at = started_at
-        argv = [sys.executable, "-u", str(HARNESS_SCRIPT), "play",
+        argv = [sys.executable, "-u", str(AGENT_SCRIPT),
                 "--recorder-root", str(self._recorder_root),
                 "--started-at", started_at.isoformat(),
                 "--ipc", format_address(self._server.address)] + factlib.to_args(facts)

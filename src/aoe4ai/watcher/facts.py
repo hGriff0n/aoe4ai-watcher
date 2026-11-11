@@ -1,6 +1,6 @@
 """Facts: what the native logs say about a game that the Agent uses.
 
-Every Fact is a named `play` argument, and can also arrive later in an IPC `facts` message keyed
+Every Fact is a named `aoe4_agent.py` argument, and can also arrive later in an IPC `facts` message keyed
 by the argument's dest name (`map_layout`). Both go through the same argparse `type=` parsers, so
 the Agent treats a Fact the same whichever way it arrived.
 """
@@ -117,7 +117,7 @@ def to_message(facts: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def to_args(facts: Dict[str, Any]) -> List[str]:
-    """Inverse of `facts_from_args`: the `play` arguments for these Facts."""
+    """Inverse of `facts_from_args`: the `aoe4_agent.py` arguments for these Facts."""
     argv = []
     for name, value in facts.items():
         flag = "--" + name.replace("_", "-")

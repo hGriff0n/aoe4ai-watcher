@@ -5,7 +5,7 @@
 | Module | Contents |
 |---|---|
 | `session.py` | `Session` (log lines to launches and messages), `read_datacrc`, and `Watcher` (tailing, Agent processes) |
-| `facts.py` | The Fact arguments and their parsers, shared by `play` and `facts` messages |
+| `facts.py` | The Fact arguments and their parsers, shared by `aoe4_agent.py` and `facts` messages |
 | `ipc.py` | Message `Registry`, `AgentServer` (Watcher side) and `AgentClient` (Agent side) |
 | `channel.py` | `StateChannel` and `FileStateChannel` |
 | `snapshot.py` | `Snapshot`, the fold of Records with late-tick reconciliation |
@@ -52,7 +52,7 @@ Only generated maps log a `MapGen` block, so a game on a hand-made map launches 
 
 ### Facts
 
-Facts are what the native logs say about a game that the Agent uses. Each is a `play` argument with an argparse `type=` parser, and can also arrive in a `facts` message keyed by the argument's dest name (`map_layout`, `local_player`), where the same parser checks it: `parse_facts_message` passes a message value to the argument's parser as its argument text, a list as a comma-separated string and a player object as JSON. An unknown key is logged and skipped. `to_args` and `to_message` are the Watcher's inverses. A Fact is added to `add_fact_arguments` when the Agent first uses it.
+Facts are what the native logs say about a game that the Agent uses. Each is an `aoe4_agent.py` argument with an argparse `type=` parser, and can also arrive in a `facts` message keyed by the argument's dest name (`map_layout`, `local_player`), where the same parser checks it: `parse_facts_message` passes a message value to the argument's parser as its argument text, a list as a comma-separated string and a player object as JSON. An unknown key is logged and skipped. `to_args` and `to_message` are the Watcher's inverses. A Fact is added to `add_fact_arguments` when the Agent first uses it.
 
 | Argument | Source |
 |---|---|
@@ -86,7 +86,7 @@ Kills before `Starting mission` are the tick-0 `unused player` slots and send no
 
 ### Agent processes
 
-The Watcher launches each Agent as `python -u harness.py play ...`, detached (`DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP` on Windows, `start_new_session` elsewhere), with stdout and stderr appended to its file in the runs dir. Only the newest Agent is current: messages go to it, and a superseded Agent's messages are ignored. Each poll checks the current process; one that exited before its game was over is that player disconnecting, logged as `game_over reason=agent_exit`. Ending the match in AoE4 belongs to the Command channel.
+The Watcher launches each Agent as `python -u aoe4_agent.py ...`, detached (`DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP` on Windows, `start_new_session` elsewhere), with stdout and stderr appended to its file in the runs dir. Only the newest Agent is current: messages go to it, and a superseded Agent's messages are ignored. Each poll checks the current process; one that exited before its game was over is that player disconnecting, logged as `game_over reason=agent_exit`. Ending the match in AoE4 belongs to the Command channel.
 
 ## IPC
 
