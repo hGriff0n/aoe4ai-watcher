@@ -64,7 +64,6 @@ def test_entry_file_imports_and_registers_its_modules(runner: Runner) -> None:
 
 def test_start_writes_lobby_and_initial_state(runner: Runner) -> None:
     runner.start()
-    assert runner.scratch["aoe4ai/last_game.txt"] == "1"
     lobby = json.loads(runner.scratch[f"{GAME}lobby.json"])
     assert lobby["local_player"] == 1
     assert lobby["map"] == {"width": 300, "length": 400}
@@ -79,6 +78,15 @@ def test_start_writes_lobby_and_initial_state(runner: Runner) -> None:
     assert "resources" not in bot
     assert [w["id"] for w in init["world_entities"]] == [300, 301]
     assert runner.prints[0].startswith("[AOE4AI] recording to scratch:aoe4ai/game_0001/")
+
+
+def test_game_folder_is_the_first_unused_number(world: World) -> None:
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT})
+    runner.scratch["aoe4ai/game_0001/lobby.json"] = "{}"
+    runner.scratch["aoe4ai/game_0002/lobby.json"] = "{}"
+    runner.start()
+    assert runner.prints[0].startswith("[AOE4AI] recording to scratch:aoe4ai/game_0003/")
+    assert not any("last_game" in k for k in runner.scratch)
 
 
 def test_first_tick_holds_every_visible_item(runner: Runner) -> None:

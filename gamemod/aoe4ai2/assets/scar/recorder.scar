@@ -4,9 +4,8 @@
 
 local TAG = "[AOE4AI] "
 local TICK = 0.125  -- 8 sim ticks per game second
--- Misc_WriteFile only works under scratch:, and a bad path fails silently. Subfolders are
--- unverified, so fall back to a flat filename prefix if the folder write doesn't land.
-local ROOTS = {"scratch:aoe4ai/", "scratch:aoe4ai_"}
+-- Misc_WriteFile only works under scratch:, and a bad path fails silently.
+local ROOT = "scratch:aoe4ai/"
 
 local function log(s) print(TAG .. s) end
 
@@ -179,7 +178,7 @@ local function json(v)
 end
 
 -----------------------------------------------------------------------
--- Output folder: scratch:aoe4ai/game_NNNN/, numbered by a counter file
+-- Output folder: scratch:aoe4ai/game_NNNN/, the first number with no lobby.json
 -----------------------------------------------------------------------
 
 local game_dir
@@ -188,15 +187,16 @@ local function writes(path, text)
 	return (try(Misc_WriteFile, path, text) or 0) > 0
 end
 
+-- ponytail: one read per earlier game; keep a hint file if Scratch grows to thousands of games.
+-- SCAR has no clock (os is nil), so the folder is named by probing for the first unused number.
 local function open_game_dir()
-	for _, root in ipairs(ROOTS) do
-		local counter = root .. "last_game.txt"
-		local n = (tonumber(try(Misc_ReadFile, counter)) or 0) + 1
-		local dir = string.format("%sgame_%04d%s", root, n, root:sub(-1))
-		-- probe the game folder itself: it is one level deeper than the counter
-		if writes(counter, tostring(n)) and writes(dir .. "lobby.json", "{}") then
-			return dir
-		end
+	local n = 1
+	while (try(Misc_ReadFile, string.format("%sgame_%04d/lobby.json", ROOT, n)) or "") ~= "" do
+		n = n + 1
+	end
+	local dir = string.format("%sgame_%04d/", ROOT, n)
+	if writes(dir .. "lobby.json", "{}") then
+		return dir
 	end
 end
 
