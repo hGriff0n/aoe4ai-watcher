@@ -4,10 +4,14 @@
 
 | Module | Contents |
 |---|---|
-| `session.py` | `Session` (log lines to launches and messages), `read_datacrc`, and `Watcher` (tailing, Agent processes) |
+| `session.py` | `Session` (log lines to launches and messages) and `read_datacrc` |
+| `watcher.py` | `Watcher`: tailing, the Agent processes and their table |
 | `facts.py` | The Fact arguments and their parsers, shared by `aoe4_agent.py` and `facts` messages |
-| `ipc.py` | Message `Registry`, `AgentServer` (Watcher side) and `AgentClient` (Agent side) |
-| `channel.py` | `StateChannel` and `FileStateChannel` |
+| `ipc.py` | The wire format and the message `Registry`, shared by both sides |
+| `ipc_server.py` | `AgentServer` and `AgentHandle`, the Watcher side |
+| `ipc_client.py` | `AgentClient`, the Agent side |
+| `channel.py` | The `StateChannel` interface and its Records |
+| `file_channel.py` | `FileStateChannel`, the State channel over the recorder's files |
 | `snapshot.py` | `Snapshot`, the fold of Records with late-tick reconciliation |
 
 ## Watcher
@@ -16,7 +20,7 @@
 
 ### Tailing
 
-The Watcher polls `<documents root>/warnings.log` every 0.25 s, reopening it on each poll rather than holding a handle, so the game can replace it. On its first read it calls `Session.prime` with the existing text, which takes only the Steam name, and then tails from the end: a game already under way when the Watcher starts gets no Agent. A new inode or a shrunk file means the game process restarted: `Session.restart()` sends `game_over` `shutdown` to a running game and forgets the Steam name, and the tail starts over from the file's beginning.
+The game rewrites `warnings.log` each time its process starts, so the live file holds the games of one process; each process's log is also archived as `LogFiles/AoE4_<session>/warnings.*.txt`. The Watcher polls `<documents root>/warnings.log` every 0.25 s, opening it on each poll rather than holding a handle. On its first read it calls `Session.prime` with the existing text, which takes only the Steam name, and then tails from the end: a game already under way when the Watcher starts gets no Agent. A new inode or a shrunk file means the game process restarted (which of the two a rewrite produces is untested, so both count): `Session.restart()` sends `game_over` `shutdown` to a running game and forgets the Steam name, and the tail starts over from the file's beginning.
 
 Lines are read in both formats the game writes, so archived logs work as test input:
 
@@ -48,7 +52,7 @@ GAME -- Starting mission:
 - **Players.** Once the Watcher has read as many `Player N (team T): <name>, <civ>` lines as the player count, it sends `player` and `local_player` in a `facts` message. The local player is the one named in `GAME -- Current Steam name is [<name>]`; with no match only `player` is sent.
 - **Game Facts.** At `GAME -- Starting mission` it reads the newest `LogFiles/*/DataCRC*.txt`, ignoring one older than `started_at`, and sends `game_speed`, `win_conditions` and `fog_of_war` in a second `facts` message. The game writes one `DataCRCNNN.txt` per game at the end of loading, after the `MapGen` block. The lobby slots' teams come from the same file (`playersetuparray` `team` values) for the kill lookup below. With no file, both are logged as unavailable.
 
-Only generated maps log a `MapGen` block, so a game on a hand-made map launches no Agent.
+The launch waits on the `MapGen` block. Every game in the logs on hand that logged a `GAME -- Win Condition Name` also logged a `MapGen` block, except two `rogue_mode` games on scenario maps (`GAME -- Scenario: data:scenarios\rogue\...`), which logged none. An `aoe4ai2` game with no `MapGen` block launches no Agent.
 
 ### Facts
 
@@ -75,8 +79,7 @@ After `GAME -- Starting mission`, the Watcher sends the current Agent:
 | `World_KillPlayer - Player [<slot>] killed ...` followed by `Player [<name>] killed on game tick [<n>] due to [<reason>]` | `player_killed`, with the player found by slot |
 | `Player [<name>] killed on game tick [<n>] due to [<reason>]` alone | `player_killed`, with the player found by name. A quit logs only this line, with reason `network abort` |
 | `GAME OVER` | `game_over` `match_end`, with `winners` and `losers` from the preceding `Core_SetPlayerVictorious() - Player <n> wins` and `Core_SetPlayerDefeated() - Player <n> defeated` lines |
-| `GameObj::ShutdownGameObj` | `game_over` `shutdown`, unless this game already got a `game_over`. Closes every game, whether it reached a result or the player quit |
-| The next game's `MapGen` block | `game_over` `superseded`, to an Agent whose game is not over |
+| `GameObj::ShutdownGameObj` | `game_over` `shutdown`, unless this game already got a `game_over`. In the logs on hand it follows every game, whether it reached a result or the player quit, except one (10/17) whose log ends without it |
 
 Kills before `Starting mission` are the tick-0 `unused player` slots and send nothing. The log names a player three ways:
 
@@ -86,25 +89,30 @@ Kills before `Starting mission` are the tick-0 `unused player` slots and send no
 
 ### Agent processes
 
-The Watcher launches each Agent as `python -u aoe4_agent.py ...`, detached (`DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP` on Windows, `start_new_session` elsewhere), with stdout and stderr appended to its file in the runs dir. Only the newest Agent is current: messages go to it, and a superseded Agent's messages are ignored. Each poll checks the current process; one that exited before its game was over is that player disconnecting, logged as `game_over reason=agent_exit`. Ending the match in AoE4 belongs to the Command channel.
+The Watcher launches each Agent as `python -u aoe4_agent.py ...`, detached (`DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP` on Windows, `start_new_session` elsewhere), with its stdout and stderr written to its own file, `<runs dir>/YYYY-MM-DD_HH-MM-SS.log` named after its `started_at`.
+
+The Watcher keeps a table of every Agent whose process is still running, keyed by `started_at`, each with its own connection and queue (`AgentServer.agents`). Only one game runs at a time: the newest Agent is current, and `Session` messages go to it.
+
+- **New game.** Before launching, the Watcher sends `game_over` `superseded` to every Agent in the table whose game isn't over (`_close_agents`). A disconnected one gets it when it reconnects.
+- **Exit.** Each poll drops the Agents whose process has exited. One that exited before its game was over is that player disconnecting, logged as `game_over reason=agent_exit`. Ending the match in AoE4 belongs to the Command channel.
 
 ## IPC
 
-The Watcher listens with `multiprocessing.connection.Listener` on localhost, on a port the OS picks, passed to the Agent as `--ipc`. Messages are JSON objects `{'type': ..., ...}` sent with `send_bytes`/`recv_bytes` and dispatched by `type` through a `Registry`; an unknown type is logged and ignored. A new message type is one `registry.on(type, handler)` call on the receiving side.
+The Watcher is the single producer and each Agent a consumer of its own messages: it listens with one `multiprocessing.connection.Listener` on localhost, on a port the OS picks, passed to every Agent as `--ipc`, and `AgentServer.send(started_at, msg)` sends to one Agent. Messages are JSON objects `{'type': ..., ...}` sent with `send_bytes`/`recv_bytes` and dispatched by `type` through a `Registry`; an unknown type is logged and ignored. On the Watcher side the handler also gets the sender's `AgentHandle`. A new message type is one `registry.on(type, handler)` call on the receiving side.
 
 | Message | Direction | Fields |
 |---|---|---|
-| `hello` | Agent → Watcher | `started_at`. Sent on every connect. The Watcher refuses a `hello` whose `started_at` isn't the current Agent's |
+| `hello` | Agent → Watcher | `started_at`. Sent on every connect. The Watcher refuses a `hello` whose `started_at` isn't in its table |
 | `facts` | Watcher → Agent | New Facts, keyed by dest name |
 | `paused`, `resumed` | Watcher → Agent | `at`: log time of day |
 | `player_killed` | Watcher → Agent | `at`, `player` (a `--player` id), `game_tick`, `reason` (`loss`, `network abort`, ...) |
-| `game_over` | both | `at`, `reason`: `match_end`, `shutdown` or `superseded` from the Watcher, `silence` from the Agent; for `match_end`, `winners` and `losers` (`--player` ids). The Watcher marks its Agent over on either direction |
+| `game_over` | both | `at`, `reason`: `match_end`, `shutdown` or `superseded` from the Watcher, `silence` from the Agent; for `match_end`, `winners` and `losers` (`--player` ids). The Watcher marks that Agent over on either direction |
 
-`AgentClient` reconnects every second (`RECONNECT_DELAY`) while the Watcher is unreachable or the connection drops. While the current Agent is disconnected, `AgentServer` queues its messages and sends them in order after its next `hello`, so the `facts` sent during loading wait for the Agent to connect. The Agent's own sends are not queued.
+`AgentClient` reconnects every second (`RECONNECT_DELAY`) while the Watcher is unreachable or the connection drops. While an Agent is disconnected, `AgentServer` queues its messages and sends them in order after its next `hello`, so the `facts` sent during loading wait for the Agent to connect. The Agent's own sends are not queued.
 
 ## State channel
 
-`channel.py` holds the interface and the file implementation; a shared-memory or API channel can replace the files behind the same interface. `start(sink)` begins delivering Records to `sink` from any thread; after `stop()` returns no sink call starts. Every implementation delivers `Lobby` first, then `Init`, then each `Tick` once, as it arrives; a `Tick` whose number is below one already delivered has `late=True`. Each Record holds the file's parsed object as `data`.
+`channel.py` holds the interface and `file_channel.py` the file implementation; a shared-memory or API channel can replace the files behind the same interface. `start(sink)` begins delivering Records to `sink` from any thread; after `stop()` returns no sink call starts. Every implementation delivers `Lobby` first, then `Init`, then each `Tick` once, as it arrives; a `Tick` whose number is below one already delivered has `late=True`. Each Record holds the file's parsed object as `data`.
 
 ### `FileStateChannel`
 
@@ -125,4 +133,5 @@ The fold records, per leaf path, the tick that last set it. A late tick sets onl
 
 ## Open questions
 
+- **Maps without a `MapGen` block.** Whether every hand-made map (scenario or custom) skips the `MapGen` block is untested beyond the two `rogue_mode` games. If an `aoe4ai2` game can run on one, the launch needs another trigger.
 - **Slot numbering.** Reading `World_KillPlayer`'s number as the lobby slot rests on games with the human in slot 1. A game with the human in slot 2 confirms it. Team games need a join key other than team.
