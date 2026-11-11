@@ -20,7 +20,7 @@
 
 ### Tailing
 
-The game rewrites `warnings.log` each time its process starts, so the live file holds the games of one process; each process's log is also archived as `LogFiles/AoE4_<session>/warnings.*.txt`. The Watcher polls `<documents root>/warnings.log` every 0.25 s, opening it on each poll rather than holding a handle. On its first read it calls `Session.prime` with the existing text, which takes only the Steam name, and then tails from the end: a game already under way when the Watcher starts gets no Agent. A new inode or a shrunk file means the game process restarted (which of the two a rewrite produces is untested, so both count): `Session.restart()` sends `game_over` `shutdown` to a running game and forgets the Steam name, and the tail starts over from the file's beginning.
+The game rewrites `warnings.log` when the client exits and restarts, so the live file holds every game of one client session; each session also gets a new `LogFiles/AoE4_<session>/` folder, holding its archived `warnings.*.txt`. The Watcher polls `<documents root>/warnings.log` every 0.25 s, opening it on each poll rather than holding a handle. On its first read it calls `Session.prime` with the existing text, which takes only the Steam name, and then tails from the end: a game already under way when the Watcher starts gets no Agent. A new inode or a shrunk file means the client restarted (which of the two a rewrite produces is untested, so both count): `Session.restart()` sends `game_over` `shutdown` to a running game and forgets the Steam name, and the tail starts over from the file's beginning. As a fallback, a new `LogFiles/AoE4_*` folder also calls `Session.restart()`, leaving the tail position to the file check.
 
 Lines are read in both formats the game writes, so archived logs work as test input:
 
@@ -89,20 +89,20 @@ Kills before `Starting mission` are the tick-0 `unused player` slots and send no
 
 ### Agent processes
 
-The Watcher launches each Agent as `python -u aoe4_agent.py ...`, detached (`DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP` on Windows, `start_new_session` elsewhere), with its stdout and stderr written to its own file, `<runs dir>/YYYY-MM-DD_HH-MM-SS.log` named after its `started_at`.
+The Watcher launches each Agent as `python -u aoe4_agent.py ...`, detached (`DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP` on Windows, `start_new_session` elsewhere), with its stdout and stderr written to its own file, `<runs dir>/YYYY-MM-DD_HH-MM-SS.log` named after its game's `started_at`. The runs dir is `harness.py --runs-dir`, by default `<repo>/data/runs` ([readme.md](readme.md#two-programs)).
 
-The Watcher keeps a table of every Agent whose process is still running, keyed by `started_at`, each with its own connection and queue (`AgentServer.agents`). Only one game runs at a time: the newest Agent is current, and `Session` messages go to it.
+The Watcher keeps a table of every Agent whose process is still running, keyed by game id, the game's `started_at` (`AgentServer.games`). A game can hold several Agents, each with its own connection and queue, though the Watcher launches one per game and `hello` names only the game. Only one game runs at a time: the newest game is current, and `Session` messages go to its Agents.
 
 - **New game.** Before launching, the Watcher sends `game_over` `superseded` to every Agent in the table whose game isn't over (`_close_agents`). A disconnected one gets it when it reconnects.
 - **Exit.** Each poll drops the Agents whose process has exited. One that exited before its game was over is that player disconnecting, logged as `game_over reason=agent_exit`. Ending the match in AoE4 belongs to the Command channel.
 
 ## IPC
 
-The Watcher is the single producer and each Agent a consumer of its own messages: it listens with one `multiprocessing.connection.Listener` on localhost, on a port the OS picks, passed to every Agent as `--ipc`, and `AgentServer.send(started_at, msg)` sends to one Agent. Messages are JSON objects `{'type': ..., ...}` sent with `send_bytes`/`recv_bytes` and dispatched by `type` through a `Registry`; an unknown type is logged and ignored. On the Watcher side the handler also gets the sender's `AgentHandle`. A new message type is one `registry.on(type, handler)` call on the receiving side.
+The Watcher is the single producer and each Agent a consumer of its own messages: it listens with one `multiprocessing.connection.Listener` on localhost, on a port the OS picks, passed to every Agent as `--ipc`, and `AgentServer.send(game, msg)` sends to each Agent of one game. Messages are JSON objects `{'type': ..., ...}` sent with `send_bytes`/`recv_bytes` and dispatched by `type` through a `Registry`; an unknown type is logged and ignored. On the Watcher side the handler also gets the sender's `AgentHandle`. A new message type is one `registry.on(type, handler)` call on the receiving side.
 
 | Message | Direction | Fields |
 |---|---|---|
-| `hello` | Agent → Watcher | `started_at`. Sent on every connect. The Watcher refuses a `hello` whose `started_at` isn't in its table |
+| `hello` | Agent → Watcher | `game`: the Agent's `--started-at`. Sent on every connect. The Watcher refuses a `hello` whose game isn't in its table |
 | `facts` | Watcher → Agent | New Facts, keyed by dest name |
 | `paused`, `resumed` | Watcher → Agent | `at`: log time of day |
 | `player_killed` | Watcher → Agent | `at`, `player` (a `--player` id), `game_tick`, `reason` (`loss`, `network abort`, ...) |

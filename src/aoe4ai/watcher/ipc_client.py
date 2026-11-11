@@ -14,9 +14,9 @@ RECONNECT_DELAY = 1.0
 class AgentClient:
     """The Agent's connection to the Watcher. Reconnects when it drops, sending `hello` again."""
 
-    def __init__(self, address: Address, started_at: str, registry: Registry):
+    def __init__(self, address: Address, game: str, registry: Registry):
         self._address = address
-        self._started_at = started_at
+        self._game = game
         self._registry = registry
         self._conn: Optional[Connection] = None
         self._lock = threading.Lock()
@@ -46,7 +46,7 @@ class AgentClient:
         while not self._stopped:
             try:
                 conn = Client(self._address)
-                send(conn, {'type': 'hello', 'started_at': self._started_at})
+                send(conn, {'type': 'hello', 'game': self._game})
             except OSError as exc:
                 print(f"[Agent] Watcher unreachable address={format_address(self._address)} error={exc!r}")
                 time.sleep(RECONNECT_DELAY)

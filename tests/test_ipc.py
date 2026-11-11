@@ -36,17 +36,17 @@ def test_unknown_message_type_is_ignored(capsys) -> None:
 
 def test_messages_sent_while_disconnected_arrive_in_order_after_hello() -> None:
     server = AgentServer(Registry("Watcher"))
-    agent = AgentHandle(started_at="2026-11-11T07:28:18.265000")
+    agent = AgentHandle(game="2026-11-11T07:28:18.265000")
     server.add(agent)
-    server.send(agent.started_at, {'type': 'paused', 'at': "1"})   # before the Agent ever connects
+    server.send(agent.game, {'type': 'paused', 'at': "1"})   # before the Agent ever connects
     got, registry = collector('paused', 'resumed', 'facts')
-    client = AgentClient(server.address, agent.started_at, registry)
+    client = AgentClient(server.address, agent.game, registry)
     client.start()
     try:
         wait(lambda: len(got) == 1)
         agent.conn.close()                                          # the connection drops
-        server.send(agent.started_at, {'type': 'resumed', 'at': "2"})
-        server.send(agent.started_at, {'type': 'facts', 'game_speed': 2})
+        server.send(agent.game, {'type': 'resumed', 'at': "2"})
+        server.send(agent.game, {'type': 'facts', 'game_speed': 2})
         wait(lambda: len(got) == 3)
         assert [m['type'] for m in got] == ['paused', 'resumed', 'facts']
     finally:
@@ -55,8 +55,8 @@ def test_messages_sent_while_disconnected_arrive_in_order_after_hello() -> None:
 
 def test_each_agent_gets_only_its_own_messages() -> None:
     server = AgentServer(Registry("Watcher"))
-    server.add(AgentHandle(started_at="a"))
-    server.add(AgentHandle(started_at="b"))
+    server.add(AgentHandle(game="a"))
+    server.add(AgentHandle(game="b"))
     got_a, reg_a = collector('facts')
     got_b, reg_b = collector('facts')
     clients = [AgentClient(server.address, "a", reg_a), AgentClient(server.address, "b", reg_b)]
@@ -77,9 +77,9 @@ def test_each_agent_gets_only_its_own_messages() -> None:
 def test_agent_message_is_dispatched_with_its_sender() -> None:
     got: List[tuple] = []
     registry = Registry("Watcher")
-    registry.on('game_over', lambda msg, agent: got.append((msg['reason'], agent.started_at)))
+    registry.on('game_over', lambda msg, agent: got.append((msg['reason'], agent.game)))
     server = AgentServer(registry)
-    server.add(AgentHandle(started_at="a"))
+    server.add(AgentHandle(game="a"))
     client = AgentClient(server.address, "a", Registry("Agent"))
     client.start()
     try:
@@ -92,7 +92,7 @@ def test_agent_message_is_dispatched_with_its_sender() -> None:
 
 def test_hello_for_an_unknown_agent_is_refused() -> None:
     server = AgentServer(Registry("Watcher"))
-    agent = AgentHandle(started_at="new")
+    agent = AgentHandle(game="new")
     server.add(agent)
     client = AgentClient(server.address, "old", Registry("Agent"))
     client.start()

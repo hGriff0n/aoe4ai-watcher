@@ -12,9 +12,9 @@ from harness.gameshim.ipc import Address, Message, Registry, recv, send
 
 @dataclass
 class AgentHandle:
-    """The Watcher's view of one launched Agent: its process, its connection and the messages
-    queued while it is disconnected. `started_at` is its id."""
-    started_at: str
+    """The Watcher's view of one launched Agent: its game, its process, its connection and the
+    messages queued while it is disconnected."""
+    game: str
     process: Optional[subprocess.Popen] = None
     conn: Optional[Connection] = None
     queue: List[Message] = field(default_factory=list)
@@ -22,9 +22,9 @@ class AgentHandle:
 
 
 class AgentServer:
-    """Listens for Agents and sends each message to one of them, by id. Every Agent has its own
-    connection and queue: messages for a disconnected Agent are queued and sent, in order, after
-    its next `hello`.
+    """Listens for Agents and keeps them by game id. A message for a game goes to each of its
+    Agents, and every Agent has its own connection and queue: messages for a disconnected Agent are
+    queued and sent, in order, after its next `hello`.
 
     Received messages are dispatched with the sending Agent's `AgentHandle` as context.
     """
@@ -33,38 +33,55 @@ class AgentServer:
         self._registry = registry
         self._listener = Listener(address)
         self._lock = threading.Lock()
-        self.agents: Dict[str, AgentHandle] = {}
+        self.games: Dict[str, List[AgentHandle]] = {}
         threading.Thread(target=self._accept_loop, daemon=True).start()
 
     @property
     def address(self) -> Address:
         return self._listener.address
 
+    def agents(self) -> List[AgentHandle]:
+        with self._lock:
+            return [agent for agents in self.games.values() for agent in agents]
+
     def add(self, agent: AgentHandle) -> None:
         with self._lock:
-            self.agents[agent.started_at] = agent
+            self.games.setdefault(agent.game, []).append(agent)
 
-    def remove(self, started_at: str) -> None:
-        """Forgets the Agent and closes its connection, dropping its queue."""
+    def remove(self, agent: AgentHandle) -> None:
+        """Forgets the Agent and closes its connection, dropping its queue. A game with no Agents
+        left is forgotten too."""
         with self._lock:
-            agent = self.agents.pop(started_at, None)
-        if agent is not None and agent.conn is not None:
+            agents = self.games.get(agent.game, [])
+            if agent in agents:
+                agents.remove(agent)
+            if not agents:
+                self.games.pop(agent.game, None)
+        if agent.conn is not None:
             agent.conn.close()
 
-    def send(self, started_at: str, msg: Message) -> None:
+    def send(self, game: str, msg: Message) -> None:
         with self._lock:
-            agent = self.agents.get(started_at)
-            if agent is None:
-                print(f"[Watcher] Skipped message for unknown agent started_at={started_at} type={msg['type']}")
+            agents = self.games.get(game)
+            if not agents:
+                print(f"[Watcher] Skipped message for unknown game={game} type={msg['type']}")
                 return
-            if agent.conn is not None:
-                try:
-                    send(agent.conn, msg)
-                    return
-                except OSError:
-                    print(f"[Watcher] Lost agent started_at={agent.started_at}")
-                    agent.conn = None
-            agent.queue.append(msg)
+            for agent in agents:
+                self._send_to(agent, msg)
+
+    def send_to(self, agent: AgentHandle, msg: Message) -> None:
+        with self._lock:
+            self._send_to(agent, msg)
+
+    def _send_to(self, agent: AgentHandle, msg: Message) -> None:
+        if agent.conn is not None:
+            try:
+                send(agent.conn, msg)
+                return
+            except OSError:
+                print(f"[Watcher] Lost agent game={agent.game}")
+                agent.conn = None
+        agent.queue.append(msg)
 
     def _accept_loop(self) -> None:
         while True:
@@ -81,12 +98,15 @@ class AgentServer:
             conn.close()
             return
         with self._lock:
-            agent = self.agents.get(hello.get('started_at')) if hello.get('type') == 'hello' else None
-            if agent is None:
+            agents = self.games.get(hello.get('game')) if hello.get('type') == 'hello' else None
+            if not agents:
                 print(f"[Watcher] Refused connection hello={hello}")
                 conn.close()
                 return
-            print(f"[Watcher] Agent connected started_at={agent.started_at} queued={len(agent.queue)}")
+            # TODO: hello names only the game, so this assumes one Agent per game. A second Agent
+            # in a game needs its own id in hello.
+            agent = agents[0]
+            print(f"[Watcher] Agent connected game={agent.game} queued={len(agent.queue)}")
             agent.conn = conn
             try:
                 for msg in agent.queue:
@@ -98,7 +118,7 @@ class AgentServer:
         self._receive(conn, agent)
         with self._lock:
             if agent.conn is conn:
-                print(f"[Watcher] Agent disconnected started_at={agent.started_at}")
+                print(f"[Watcher] Agent disconnected game={agent.game}")
                 agent.conn = None
 
     def _receive(self, conn: Connection, agent: AgentHandle) -> None:
