@@ -137,14 +137,15 @@ class Watcher:
                 "--started-at", started_at.isoformat(),
                 "--ipc", format_address(self._server.address)] + factlib.to_args(facts)
         game = started_at.isoformat()
-        number = len(self._server.games.get(game, [])) + 1
-        log_path = self._runs_dir / f"{started_at:%Y-%m-%d_%H-%M-%S}" / f"agent_{number}.log"
+        agent_id = f"agent_{len(self._server.games.get(game, [])) + 1}"
+        argv += ["--agent-id", agent_id]
+        log_path = self._runs_dir / f"{started_at:%Y-%m-%d_%H-%M-%S}" / f"{agent_id}.log"
         log_path.parent.mkdir(parents=True, exist_ok=True)
         with open(log_path, "wb") as out:
             process = subprocess.Popen(argv, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                        close_fds=True, **_detached())
-        print(f"[Watcher] Launched agent pid={process.pid} log={log_path}")
-        agent = AgentHandle(game=game, process=process)
+        print(f"[Watcher] Launched agent game={game} agent={agent_id} pid={process.pid} log={log_path}")
+        agent = AgentHandle(game=game, id=agent_id, process=process)
         self._server.add(agent)
         self._current = agent.game
 
@@ -168,12 +169,12 @@ class Watcher:
 
     def _send_over(self, agent: AgentHandle, msg: Message) -> None:
         agent.over = True
-        print(f"[Watcher] game_over reason={msg['reason']} game={agent.game}")
+        print(f"[Watcher] game_over reason={msg['reason']} game={agent.game} agent={agent.id}")
         self._server.send_to(agent, msg)
 
     def _on_agent_game_over(self, msg: Message, agent: AgentHandle) -> None:
         agent.over = True
-        print(f"[Watcher] Agent sent game_over reason={msg.get('reason')} game={agent.game}")
+        print(f"[Watcher] Agent sent game_over reason={msg.get('reason')} game={agent.game} agent={agent.id}")
 
     def _check_agents(self) -> None:
         """Drops every Agent whose process has exited."""
@@ -184,7 +185,7 @@ class Watcher:
                 # An Agent that exits mid-game is its player disconnecting, which ends the game.
                 # Ending the match in AoE4 belongs to the Command channel.
                 agent.over = True
-                print(f"[Watcher] game_over reason=agent_exit game={agent.game} "
+                print(f"[Watcher] game_over reason=agent_exit game={agent.game} agent={agent.id} "
                       f"code={agent.process.returncode}")
-            print(f"[Watcher] Agent exited game={agent.game}")
+            print(f"[Watcher] Agent exited game={agent.game} agent={agent.id}")
             self._server.remove(agent)

@@ -13,8 +13,9 @@ from harness.gameshim.ipc import Address, Message, Registry, recv, send
 @dataclass
 class AgentHandle:
     """The Watcher's view of one launched Agent: its game, its process, its connection and the
-    messages queued while it is disconnected."""
+    messages queued while it is disconnected. `id` is unique within the game and names its log file."""
     game: str
+    id: str = "agent_1"
     process: Optional[subprocess.Popen] = None
     conn: Optional[Connection] = None
     queue: List[Message] = field(default_factory=list)
@@ -79,7 +80,7 @@ class AgentServer:
                 send(agent.conn, msg)
                 return
             except OSError:
-                print(f"[Watcher] Lost agent game={agent.game}")
+                print(f"[Watcher] Lost agent game={agent.game} agent={agent.id}")
                 agent.conn = None
         agent.queue.append(msg)
 
@@ -98,15 +99,13 @@ class AgentServer:
             conn.close()
             return
         with self._lock:
-            agents = self.games.get(hello.get('game')) if hello.get('type') == 'hello' else None
-            if not agents:
+            agents = self.games.get(hello.get('game'), []) if hello.get('type') == 'hello' else []
+            agent = next((a for a in agents if a.id == hello.get('agent')), None)
+            if agent is None:
                 print(f"[Watcher] Refused connection hello={hello}")
                 conn.close()
                 return
-            # TODO: hello names only the game, so this assumes one Agent per game. A second Agent
-            # in a game needs its own id in hello.
-            agent = agents[0]
-            print(f"[Watcher] Agent connected game={agent.game} queued={len(agent.queue)}")
+            print(f"[Watcher] Agent connected game={agent.game} agent={agent.id} queued={len(agent.queue)}")
             agent.conn = conn
             try:
                 for msg in agent.queue:
@@ -118,7 +117,7 @@ class AgentServer:
         self._receive(conn, agent)
         with self._lock:
             if agent.conn is conn:
-                print(f"[Watcher] Agent disconnected game={agent.game}")
+                print(f"[Watcher] Agent disconnected game={agent.game} agent={agent.id}")
                 agent.conn = None
 
     def _receive(self, conn: Connection, agent: AgentHandle) -> None:

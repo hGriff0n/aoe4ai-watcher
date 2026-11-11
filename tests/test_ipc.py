@@ -40,7 +40,7 @@ def test_messages_sent_while_disconnected_arrive_in_order_after_hello() -> None:
     server.add(agent)
     server.send(agent.game, {'type': 'paused', 'at': "1"})   # before the Agent ever connects
     got, registry = collector('paused', 'resumed', 'facts')
-    client = AgentClient(server.address, agent.game, registry)
+    client = AgentClient(server.address, agent.game, "agent_1", registry)
     client.start()
     try:
         wait(lambda: len(got) == 1)
@@ -59,7 +59,7 @@ def test_each_agent_gets_only_its_own_messages() -> None:
     server.add(AgentHandle(game="b"))
     got_a, reg_a = collector('facts')
     got_b, reg_b = collector('facts')
-    clients = [AgentClient(server.address, "a", reg_a), AgentClient(server.address, "b", reg_b)]
+    clients = [AgentClient(server.address, "a", "agent_1", reg_a), AgentClient(server.address, "b", "agent_1", reg_b)]
     for client in clients:
         client.start()
     try:
@@ -80,7 +80,7 @@ def test_agent_message_is_dispatched_with_its_sender() -> None:
     registry.on('game_over', lambda msg, agent: got.append((msg['reason'], agent.game)))
     server = AgentServer(registry)
     server.add(AgentHandle(game="a"))
-    client = AgentClient(server.address, "a", Registry("Agent"))
+    client = AgentClient(server.address, "a", "agent_1", Registry("Agent"))
     client.start()
     try:
         wait(lambda: client.send({'type': 'game_over', 'reason': 'silence'}))
@@ -94,10 +94,24 @@ def test_hello_for_an_unknown_agent_is_refused() -> None:
     server = AgentServer(Registry("Watcher"))
     agent = AgentHandle(game="new")
     server.add(agent)
-    client = AgentClient(server.address, "old", Registry("Agent"))
+    client = AgentClient(server.address, "old", "agent_1", Registry("Agent"))
     client.start()
     try:
         time.sleep(0.3)
         assert agent.conn is None
+    finally:
+        client.stop()
+
+
+def test_hello_picks_the_agent_by_id_within_its_game() -> None:
+    server = AgentServer(Registry("Watcher"))
+    first, second = AgentHandle(game="g", id="agent_1"), AgentHandle(game="g", id="agent_2")
+    server.add(first)
+    server.add(second)
+    client = AgentClient(server.address, "g", "agent_2", Registry("Agent"))
+    client.start()
+    try:
+        wait(lambda: second.conn is not None)
+        assert first.conn is None
     finally:
         client.stop()

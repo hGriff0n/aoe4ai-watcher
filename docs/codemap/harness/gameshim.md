@@ -92,9 +92,9 @@ Kills before `Starting mission` are the tick-0 `unused player` slots and send no
 
 ### Agent processes
 
-The Watcher launches each Agent as `python -u aoe4_agent.py ...`, detached (`DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP` on Windows, `start_new_session` elsewhere), with its stdout and stderr written to its own file, `<runs dir>/<game>/agent_<n>.log`: one folder per game, named `YYYY-MM-DD_HH-MM-SS` after its `started_at`, and one file per Agent, numbered from 1 in launch order. The runs dir is `harness.py --runs-dir`, by default `<repo>/data/runs` ([readme.md](readme.md#two-programs)).
+The Watcher launches each Agent as `python -u aoe4_agent.py ...`, detached (`DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP` on Windows, `start_new_session` elsewhere), with its stdout and stderr written to its own file, `<runs dir>/<game>/<agent id>.log`: one folder per game, named `YYYY-MM-DD_HH-MM-SS` after its `started_at`, and one file per Agent. The agent id is `agent_<n>`, numbered from 1 within the game in launch order. The Agent gets it as `--agent-id` and sends it in `hello`, and the Watcher's and Agent's log lines carry it as `agent=<id>`, so a line ties back to its file. The runs dir is `harness.py --runs-dir`, by default `<repo>/data/runs` ([readme.md](readme.md#two-programs)).
 
-The Watcher keeps a table of every Agent whose process is still running, keyed by game id, the game's `started_at` (`AgentServer.games`). A game can hold several Agents, each with its own connection and queue, though the Watcher launches one per game and `hello` names only the game. Only one game runs at a time: the newest game is current, and `Session` messages go to its Agents.
+The Watcher keeps a table of every Agent whose process is still running, keyed by game id, the game's `started_at` (`AgentServer.games`). A game can hold several Agents, each with its own connection and queue, though the Watcher launches one per game. Only one game runs at a time: the newest game is current, and `Session` messages go to its Agents.
 
 - **New game.** Before launching, the Watcher sends `game_over` `superseded` to every Agent in the table whose game isn't over (`_close_agents`). A disconnected one gets it when it reconnects.
 - **Exit.** Each poll drops the Agents whose process has exited. One that exited before its game was over is that player disconnecting, logged as `game_over reason=agent_exit`. Ending the match in AoE4 belongs to the Command channel.
@@ -105,7 +105,7 @@ The Watcher is the single producer and each Agent a consumer of its own messages
 
 | Message | Direction | Fields |
 |---|---|---|
-| `hello` | Agent → Watcher | `game`: the Agent's `--started-at`. Sent on every connect. The Watcher refuses a `hello` whose game isn't in its table |
+| `hello` | Agent → Watcher | `game`: the Agent's `--started-at`; `agent`: its `--agent-id`. Sent on every connect. The Watcher refuses a `hello` whose game and agent id aren't in its table |
 | `facts` | Watcher → Agent | New Facts, keyed by dest name |
 | `paused`, `resumed` | Watcher → Agent | `at`: log time of day |
 | `player_killed` | Watcher → Agent | `at`, `player` (a `--player` id), `game_tick`, `reason` (`loss`, `network abort`, ...) |
