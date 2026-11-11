@@ -6,7 +6,8 @@ from typing import List
 
 import pytest
 
-from harness.gameshim.channel import FileStateChannel, Init, Lobby, Record, Tick
+from harness.gameshim.channel import Init, Lobby, Record, Tick
+from harness.gameshim.file_channel import FileStateChannel
 from tests.gameshim.recorder import INIT, LOBBY, tick, write
 
 

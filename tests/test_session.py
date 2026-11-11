@@ -133,11 +133,12 @@ def test_quit_relays_kill_by_name_and_shutdown() -> None:
     ]
 
 
-def test_next_game_supersedes_a_running_one() -> None:
+def test_next_mapgen_block_launches_again() -> None:
+    # Closing the earlier game's Agent is the Watcher's job
     r = Recorder()
     r.feed(HEAD + LOAD + LOAD)
     assert len(r.launches) == 2
-    assert {'type': 'game_over', 'at': "07:28:18.265", 'reason': 'superseded'} in r.messages
+    assert not [m for m in r.messages if m['type'] == 'game_over']
 
 
 def test_game_without_the_recorder_launches_no_agent() -> None:
@@ -177,6 +178,6 @@ def test_read_datacrc() -> None:
 
 def test_start_time_before_midnight_keeps_its_date() -> None:
     from datetime import datetime
-    from harness.gameshim.session import started_at_from
+    from harness.gameshim.watcher import started_at_from
     assert started_at_from("23:59:58.500", now=datetime(2026, 11, 12, 0, 0, 3)) == datetime(2026, 11, 11, 23, 59, 58, 500000)
     assert started_at_from("07:28:18.265", now=datetime(2026, 11, 12, 7, 30)) == datetime(2026, 11, 12, 7, 28, 18, 265000)

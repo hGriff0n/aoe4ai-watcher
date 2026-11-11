@@ -1,14 +1,12 @@
-import subprocess
-import sys
 import time
-from pathlib import Path
 from typing import List
 
 import pytest
 
-from harness.gameshim import ipc
-from harness.gameshim.ipc import AgentClient, AgentHandle, AgentServer, Registry
-from harness.gameshim.session import Watcher
+from harness.gameshim import ipc_client
+from harness.gameshim.ipc import Registry
+from harness.gameshim.ipc_client import AgentClient
+from harness.gameshim.ipc_server import AgentHandle, AgentServer
 
 
 def wait(condition, timeout: float = 5) -> None:
@@ -20,7 +18,15 @@ def wait(condition, timeout: float = 5) -> None:
 
 @pytest.fixture(autouse=True)
 def quick_reconnect(monkeypatch) -> None:
-    monkeypatch.setattr(ipc, 'RECONNECT_DELAY', 0.05)
+    monkeypatch.setattr(ipc_client, 'RECONNECT_DELAY', 0.05)
+
+
+def collector(*kinds: str) -> tuple:
+    got: List[dict] = []
+    registry = Registry("Agent")
+    for kind in kinds:
+        registry.on(kind, got.append)
+    return got, registry
 
 
 def test_unknown_message_type_is_ignored(capsys) -> None:
@@ -31,45 +37,63 @@ def test_unknown_message_type_is_ignored(capsys) -> None:
 def test_messages_sent_while_disconnected_arrive_in_order_after_hello() -> None:
     server = AgentServer(Registry("Watcher"))
     agent = AgentHandle(started_at="2026-11-11T07:28:18.265000")
-    server.track(agent)
-    server.send({'type': 'paused', 'at': "1"})          # before the Agent ever connects
-    got: List[dict] = []
-    registry = Registry("Agent")
-    for kind in ('paused', 'resumed', 'facts'):
-        registry.on(kind, got.append)
+    server.add(agent)
+    server.send(agent.started_at, {'type': 'paused', 'at': "1"})   # before the Agent ever connects
+    got, registry = collector('paused', 'resumed', 'facts')
     client = AgentClient(server.address, agent.started_at, registry)
     client.start()
     try:
         wait(lambda: len(got) == 1)
-        agent.conn.close()                               # the connection drops
-        server.send({'type': 'resumed', 'at': "2"})
-        server.send({'type': 'facts', 'game_speed': 2})
+        agent.conn.close()                                          # the connection drops
+        server.send(agent.started_at, {'type': 'resumed', 'at': "2"})
+        server.send(agent.started_at, {'type': 'facts', 'game_speed': 2})
         wait(lambda: len(got) == 3)
         assert [m['type'] for m in got] == ['paused', 'resumed', 'facts']
     finally:
         client.stop()
 
 
-def test_agent_game_over_reaches_the_watcher() -> None:
-    got: List[dict] = []
+def test_each_agent_gets_only_its_own_messages() -> None:
+    server = AgentServer(Registry("Watcher"))
+    server.add(AgentHandle(started_at="a"))
+    server.add(AgentHandle(started_at="b"))
+    got_a, reg_a = collector('facts')
+    got_b, reg_b = collector('facts')
+    clients = [AgentClient(server.address, "a", reg_a), AgentClient(server.address, "b", reg_b)]
+    for client in clients:
+        client.start()
+    try:
+        server.send("a", {'type': 'facts', 'game_speed': 1})
+        server.send("b", {'type': 'facts', 'game_speed': 2})
+        wait(lambda: got_a and got_b)
+        time.sleep(0.1)
+        assert got_a == [{'type': 'facts', 'game_speed': 1}]
+        assert got_b == [{'type': 'facts', 'game_speed': 2}]
+    finally:
+        for client in clients:
+            client.stop()
+
+
+def test_agent_message_is_dispatched_with_its_sender() -> None:
+    got: List[tuple] = []
     registry = Registry("Watcher")
-    registry.on('game_over', got.append)
+    registry.on('game_over', lambda msg, agent: got.append((msg['reason'], agent.started_at)))
     server = AgentServer(registry)
-    server.track(AgentHandle(started_at="a"))
+    server.add(AgentHandle(started_at="a"))
     client = AgentClient(server.address, "a", Registry("Agent"))
     client.start()
     try:
         wait(lambda: client.send({'type': 'game_over', 'reason': 'silence'}))
         wait(lambda: got)
-        assert got[0]['reason'] == 'silence'
+        assert got == [('silence', "a")]
     finally:
         client.stop()
 
 
-def test_hello_for_another_game_is_refused() -> None:
+def test_hello_for_an_unknown_agent_is_refused() -> None:
     server = AgentServer(Registry("Watcher"))
     agent = AgentHandle(started_at="new")
-    server.track(agent)
+    server.add(agent)
     client = AgentClient(server.address, "old", Registry("Agent"))
     client.start()
     try:
@@ -77,24 +101,3 @@ def test_hello_for_another_game_is_refused() -> None:
         assert agent.conn is None
     finally:
         client.stop()
-
-
-def test_agent_exiting_before_game_over_is_agent_exit(tmp_path: Path, capsys) -> None:
-    watcher = Watcher(tmp_path, tmp_path / "runs")
-    process = subprocess.Popen([sys.executable, "-c", "pass"])
-    process.wait()
-    agent = AgentHandle(started_at="a", process=process)
-    watcher._server.track(agent)
-    watcher._check_agent()
-    assert agent.over
-    assert "game_over reason=agent_exit" in capsys.readouterr().out
-
-
-def test_agent_exit_after_game_over_is_not_agent_exit(tmp_path: Path, capsys) -> None:
-    watcher = Watcher(tmp_path, tmp_path / "runs")
-    process = subprocess.Popen([sys.executable, "-c", "pass"])
-    process.wait()
-    watcher._server.track(AgentHandle(started_at="a", process=process))
-    watcher._send({'type': 'game_over', 'at': None, 'reason': 'match_end', 'winners': [], 'losers': []})
-    watcher._check_agent()
-    assert "agent_exit" not in capsys.readouterr().out

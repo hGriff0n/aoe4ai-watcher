@@ -3,7 +3,7 @@ import argparse
 from pathlib import Path
 
 from harness import config
-from harness.gameshim.session import Watcher
+from harness.gameshim.watcher import Watcher
 
 
 def main() -> None:
