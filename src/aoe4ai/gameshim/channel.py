@@ -13,26 +13,14 @@ RecordData = Dict[str, Any]
 
 
 @dataclass
-class Lobby:
-    data: RecordData
-
-
-@dataclass
-class Init:
-    data: RecordData
-
-
-@dataclass
-class Tick:
-    data: RecordData
+class Record:
+    tick: RecordData
     late: bool = False
-
     @property
     def number(self) -> int:
-        return self.data['tick']
+        return self.data.get('tick')
 
 
-Record = Union[Lobby, Init, Tick]
 Sink = Callable[[Record], None]
 
 

@@ -12,7 +12,7 @@ import sys
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, BinaryIO, Dict, List, Optional, Set
 
 from harness.gameshim import facts as factlib
 from harness.gameshim.ipc import Message, Registry, format_address
@@ -58,7 +58,9 @@ class Watcher:
         self._current: Optional[str] = None  # the newest game's id, which Session messages go to
         self._sessions: Optional[Set[Path]] = None  # LogFiles/AoE4_* folders seen
         self._session_dir: Optional[Path] = None  # the client session being tailed
-        self._pos: Optional[int] = None  # None until the first read, which tails from the end
+        self._logfiles_mtime: Optional[int] = None  # LogFiles changes only when a session folder comes or goes
+        self._log: Optional[BinaryIO] = None  # held open: the game appends to it and never rotates it
+        self._prime = True  # the first log opened is tailed from its end
         self._partial = b""
         self._started_at: Optional[datetime] = None
 
@@ -77,28 +79,38 @@ class Watcher:
     def _read_lines(self) -> List[str]:
         """New lines of the current client session's log, `LogFiles/AoE4_<session>/warnings.*.txt`."""
         self._follow_session()
+        if self._log is None and not self._open_log():
+            return []
+        data = self._log.read()
+        if not data:
+            return []
+        *lines, self._partial = (self._partial + data).split(b"\n")
+        return [line.rstrip(b"\r").decode("utf-8", errors="replace") for line in lines]
+
+    def _open_log(self) -> bool:
+        """Opens the session's log once and keeps it open; reads continue from where the last left off."""
         log = next(self._session_dir.glob("warnings*.txt"), None) if self._session_dir else None
         if log is None:
-            return []
-        if self._pos is None:
+            return False
+        self._log = open(log, "rb")
+        if self._prime:
             print(f"[Watcher] Tailing from the end log={log}")
-            text = log.read_bytes()
-            self.session.prime(text.decode("utf-8", errors="replace"))
-            self._pos = len(text)
-            return []
-        if log.stat().st_size == self._pos:
-            return []
-        with open(log, "rb") as f:
-            f.seek(self._pos)
-            data = self._partial + f.read()
-            self._pos = f.tell()
-        *lines, self._partial = data.split(b"\n")
-        return [line.rstrip(b"\r").decode("utf-8", errors="replace") for line in lines]
+            self.session.prime(self._log.read().decode("utf-8", errors="replace"))
+            self._prime = False
+        return True
 
     def _follow_session(self) -> None:
         """Switches to a new `LogFiles/AoE4_*` folder, which the game makes each time the client
         starts. The first poll picks the newest folder and tails it from the end; a later one is
-        read from its start, and ends any game of the session before it."""
+        read from its start, and ends any game of the session before it. LogFiles is only rescanned
+        when its mtime changes."""
+        try:
+            mtime = self._logfiles.stat().st_mtime_ns
+        except FileNotFoundError:
+            mtime = None
+        if self._sessions is not None and mtime == self._logfiles_mtime:
+            return
+        self._logfiles_mtime = mtime
         found = {p for p in self._logfiles.glob("AoE4_*") if p.is_dir()}
         if self._sessions is None:
             self._sessions = found
@@ -112,7 +124,9 @@ class Watcher:
         self._session_dir = max(new, key=_created)
         print(f"[Watcher] New client session folder={self._session_dir.name}")
         self.session.restart()
-        self._pos, self._partial = 0, b""
+        if self._log:
+            self._log.close()
+        self._log, self._prime, self._partial = None, False, b""
 
     def _read_datacrc(self) -> Optional[str]:
         """The client session's newest DataCRCNNN.txt, if it was written for the current game."""

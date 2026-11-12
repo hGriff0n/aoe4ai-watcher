@@ -11,7 +11,7 @@ from typing import Any, Dict, Optional
 from watchdog.events import FileSystemEvent, FileSystemEventHandler
 from watchdog.observers import Observer
 
-from harness.gameshim.channel import Init, Lobby, RecordData, Sink, StateChannel, Tick
+from harness.gameshim.channel import RecordData, Sink, StateChannel, Record
 
 
 def _created(path: Path) -> datetime:
@@ -56,9 +56,9 @@ class FileStateChannel(StateChannel):
         self._sink: Optional[Sink] = None
         self._game_dir: Optional[Path] = None
         self._lobby_done = False
-        self._init: Optional[Init] = None
+        self._init: Optional[Record] = None
         self._init_done = False
-        self._waiting: Dict[int, Tick] = {}  # ticks parsed before the init was delivered
+        self._waiting: Dict[int, Record] = {}  # ticks parsed before the init was delivered
         self._delivered: set[int] = set()
         self._highest = 0
 
@@ -137,17 +137,18 @@ class FileStateChannel(StateChannel):
         if data is None or ('players' not in data and 'error' not in data):
             return
         self._lobby_done = True
-        self._sink(Lobby(data))
+        self._sink(Record(tick=data))
         if self._init:
             self._deliver_init()
 
     def _on_init(self, path: Path) -> None:
         if self._init or self._init_done:
             return
+
         data = _read_json(path)
         if data is None:
             return
-        self._init = Init(data)
+        self._init = Record(tick=data)
         if self._lobby_done:
             self._deliver_init()
 
@@ -169,11 +170,11 @@ class FileStateChannel(StateChannel):
         if number in self._delivered or number in self._waiting:
             return
         if not self._init_done:
-            self._waiting[number] = Tick(data)
+            self._waiting[number] = Record(tick=data)
             return
-        self._deliver_tick(Tick(data))
+        self._deliver_tick(Record(tick=data))
 
-    def _deliver_tick(self, tick: Tick) -> None:
+    def _deliver_tick(self, tick: Record) -> None:
         tick.late = tick.number < self._highest
         self._delivered.add(tick.number)
         self._highest = max(self._highest, tick.number)

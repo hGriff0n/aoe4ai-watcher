@@ -39,13 +39,6 @@ class Player:
         return json.dumps(asdict(self))
 
 
-def _int(raw: str) -> int:
-    try:
-        return int(raw)
-    except ValueError as exc:
-        raise argparse.ArgumentTypeError(f"Not an integer: {raw}") from exc
-
-
 def _names(raw: str) -> List[str]:
     names = [n.strip() for n in raw.split(",") if n.strip()]
     if not names:
@@ -57,13 +50,13 @@ def add_fact_arguments(parser: argparse.ArgumentParser) -> None:
     """Adds one argument per Fact. A Fact is added here when the Agent first uses it."""
     parser.add_argument("--player", type=Player.parse_arg, action="append",
                         help='One per player: {"id": 2, "name": "...", "civ": "english", "team": 1}')
-    parser.add_argument("--local-player", type=_int, help="The --player id of the human at this machine")
+    parser.add_argument("--local-player", type=int, help="The --player id of the human at this machine")
     parser.add_argument("--map-layout", help="MapGen layout, e.g. dry_arabia")
     parser.add_argument("--map-biome", help="MapGen biome")
     parser.add_argument("--map-size", help="MapGen size, e.g. map_size_416")
-    parser.add_argument("--game-speed", type=_int, help="DataCRC option_gamespeed (the Simrate)")
+    parser.add_argument("--game-speed", type=int, help="DataCRC option_gamespeed (the Simrate)")
     parser.add_argument("--win-conditions", type=_names, help="Enabled win conditions, comma-separated")
-    parser.add_argument("--fog-of-war", type=_int, help="DataCRC option_fow")
+    parser.add_argument("--fog-of-war", type=int, help="DataCRC option_fow")
 
 
 def _fact_actions() -> Dict[str, argparse.Action]:
@@ -75,7 +68,7 @@ def _fact_actions() -> Dict[str, argparse.Action]:
 _ACTIONS = _fact_actions()
 
 
-def _raw(value: Any) -> str:
+def _force_string(value: Any) -> str:
     """A message value in its argument form: a list as the comma-separated list its argument takes."""
     if isinstance(value, str):
         return value
@@ -100,9 +93,9 @@ def parse_facts_message(msg: Dict[str, Any]) -> Dict[str, Any]:
             continue
         parse = action.type or str
         if isinstance(action, argparse._AppendAction):
-            facts[name] = [parse(_raw(v)) for v in value]
+            facts[name] = [parse(_force_string(v)) for v in value]
         else:
-            facts[name] = parse(_raw(value))
+            facts[name] = parse(_force_string(value))
     return facts
 
 

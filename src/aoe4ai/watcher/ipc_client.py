@@ -54,7 +54,8 @@ class AgentClient:
             with self._lock:
                 self._conn = conn
             print("[Agent] Connected to Watcher")
-            while not self._stopped:
+            # recv blocks until a message arrives; stop() closes conn, which ends this loop
+            while True:
                 try:
                     msg = recv(conn)
                 except (EOFError, OSError, ValueError):
