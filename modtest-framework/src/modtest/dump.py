@@ -1,4 +1,4 @@
-"""Reads the game's global-environment dump (`docs/research/globals/`) and the compact data
+"""Reads the game's global-environment dump (data/globals/) and the compact data
 file the runner ships (`modtest/data/environment.json.gz`).
 
 `build_environment_data` turns the dump into the data file once; `blueprint_attributes` adds

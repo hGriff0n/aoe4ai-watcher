@@ -98,7 +98,7 @@ The DB holds one row per civ variant of a blueprint. They are merged: `civs` and
 
 Regenerate it after a new dump (a game patch, or a dump taken differently) or after adding a field to `ATTRIBUTE_FIELDS`:
 
-1. Extract `docs/research/globals.zip` into `docs/research/globals/` (gitignored) with the entries' absolute prefix `Users/ghoop/Desktop/modwork/aoe4-ai/docs/research/globals/` stripped, so `functions.json`, `tables/` and `blueprints/` sit directly in it. The dump's file formats are in the [aoe4dump codemap](../gamemod/aoe4dump/dump.md).
+1. Extract `docs/research/globals.zip` into `data/globals/` (gitignored) with the entries' absolute prefix `C://Users/ghoop/Desktop/modwork/aoe4-ai/data/globals/` stripped, so `functions.json`, `tables/` and `blueprints/` sit directly in it. The dump's file formats are in the [aoe4dump codemap](../gamemod/aoe4dump/dump.md).
 2. Have the aoe4 MCP's index DB at `~/.aoe4-mcp/index.sanitized.sqlite3`: `scripts/fetch-aoe4-db.sh` downloads it there (a session-start hook in the cloud; it prints why when it can't).
 3. `cd modtest-framework && uv run python -m modtest.dump [dump] [--db path]` (the arguments name another dump directory or DB) and commit the new data file.
 
