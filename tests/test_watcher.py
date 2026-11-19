@@ -33,7 +33,7 @@ def test_new_game_closes_agents_still_playing(tmp_path: Path) -> None:
 def test_agent_exiting_before_game_over_is_agent_exit(tmp_path: Path, capsys) -> None:
     watcher = Watcher(tmp_path, tmp_path / "runs")
     watcher._server.add(AgentHandle(game="a", process=exited()))
-    watcher._check_agents()
+    watcher._drop_finished_agents()
     assert "game_over reason=agent_exit" in capsys.readouterr().out
     assert watcher._server.games == {}
 
@@ -43,7 +43,7 @@ def test_agent_exit_after_game_over_is_not_agent_exit(tmp_path: Path, capsys) ->
     watcher._server.add(AgentHandle(game="a", process=exited()))
     watcher._current = "a"
     watcher._send({'type': 'game_over', 'at': None, 'reason': 'match_end', 'winners': [], 'losers': []})
-    watcher._check_agents()
+    watcher._drop_finished_agents()
     assert "agent_exit" not in capsys.readouterr().out
     assert watcher._server.games == {}
 
