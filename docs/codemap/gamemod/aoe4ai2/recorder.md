@@ -113,7 +113,7 @@ Squads and buildings of every player, and the world-owned resource nodes found a
 - **Enters sight:** every field that differs from what was last sent, plus `vis: true`. The first sighting sends all fields.
 - **Leaves sight:** `{"vis": false}`, then nothing. Its other fields are not read while hidden, so the reader keeps the last seen values, growing staler with time.
 - **Dies or despawns in sight:** the value under its ID is `null`, e.g. `"1000005164": null`. The reader deletes its held state for that ID. `null` only means the item left the polled list; it does not give a cause.
-- **Dies or despawns while hidden:** not sent. The reader keeps the last seen item with `vis: false`.
+- **Dies or despawns while hidden:** not sent, and not sent later either: seeing the spot again doesn't remove it. The reader keeps the last seen item with `vis: false` for the rest of the game.
 
 A garrisoned squad stays on the polled list: it sends `garrison` and its position, not `null`.
 
@@ -126,6 +126,8 @@ A garrisoned squad stays on the polled list: it sends `garrison` and its positio
 - **Anything else:** reported under `entities`.
 
 Resource nodes are world entities whose blueprint starts with one of `NODE_PREFIXES` (`resource_`, `gaia_`, `relic`, `holy_site`, `building_trade_post`), excluding minimap `dummy` markers. They use the item fields of a building plus `res`, without `owner`. A captured animal stops being a node (`null`) and appears in its new owner's `squads`.
+
+Node updates are filtered by visibility. Every node is checked each tick with `Player_CanSeeEntity`, but only a node in sight is read. A hidden node sends `{"vis": false}` once and then nothing, so the reader keeps its last seen `res`. A node mined out in fog that stays spawned at 0 sends `res: 0` when it comes back into sight. One that despawns in fog is never removed: the reader keeps it with its stale `res`, unlike a tree, which is sent as `null` once its spot is seen (see [Trees](#trees)).
 
 ### Trees
 
@@ -166,3 +168,4 @@ Two kinds of spam are dropped:
 
 - `GE_AbilityExecuted` identical to one received within 1.125 s (`ABILITY_REPEAT`). Always-on abilities such as `mill_influence_eng` and `wool_industries_lan` repeat on the same entity every tick or every second.
 - `GE_PlayerAddResource` with every resource 0.
+
