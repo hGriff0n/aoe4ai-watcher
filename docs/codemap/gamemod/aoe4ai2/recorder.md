@@ -80,7 +80,7 @@ Each file is a [JSON merge patch](https://www.rfc-editor.org/rfc/rfc7396) onto t
 | `hp` | integer | Health (summed over members for a squad) |
 | `garrison` | integer or `false` | Squads only: ID of the building the squad is garrisoned in, or `false` when it isn't |
 | `held` | integer | Squads only: slot items carried (`Squad_GetSlotItemCount`), such as a relic |
-| `res` | number | Squads and resource nodes: resource left to gather (`Entity_GetRemainingResourceDepositAmount`, on a squad's first member), rounded to 1. A herded sheep stays a squad at 0 HP as a carcass, and this is its food. Absent if the read raises |
+| `res` | number | Squads and resource nodes: resource left to gather (`Entity_GetRemainingResourceDepositAmount`, on a squad's first member), rounded to 1. A herded sheep stays a squad at 0 HP as a carcass, and this is its food. A squad's is read every tick; a node's only at the times in [Entities](#entities). Absent if the read raises |
 | `gather_target` | integer or `false` | Squads only: ID of the node, tree or carcass the squad's first member is gathering (`Entity_GetStateTreeTargeting_EntityTarget`, slot `COMMITTED_RESOURCE_DEPOSIT`), `false` when the slot is empty. It follows a villager onto the next tree with no new order, and is `false` while the villager walks to a drop-off. A target that belongs to a squad, such as a herded sheep's carcass, is given by its squad ID, the key it has under `squads`. Absent if the read raises |
 | `vis` | boolean | Whether the local player can see the item |
 | `sel` | boolean | Whether the item is in the local player's selection (`Misc_IsSquadSelected`/`Misc_IsEntitySelected`). Absent if the read raises. Stale while `vis` is false |
@@ -125,7 +125,7 @@ Squads and buildings of every player, and the world-owned resource nodes found a
 - **Enters sight:** every field that differs from what was last sent, plus `vis: true`. The first sighting sends all fields.
 - **Leaves sight:** `{"vis": false}`, then nothing. Its other fields are not read while hidden, so the reader keeps the last seen values, growing staler with time.
 - **Dies or despawns in sight:** the value under its ID is `null`, e.g. `"1000005164": null`. The reader deletes its held state for that ID. `null` only means the item left the polled list; it does not give a cause.
-- **Dies or despawns while hidden:** not sent, and not sent later either: seeing the spot again doesn't remove it. The reader keeps the last seen item with `vis: false` for the rest of the game.
+- **Dies or despawns while hidden:** not sent, and not sent later either: seeing the spot again doesn't remove it. The reader keeps the last seen item with `vis: false` for the rest of the game. Resource nodes are the exception, see [Entities](#entities).
 
 A garrisoned squad stays on the polled list: it sends `garrison` and its position, not `null`.
 
@@ -141,7 +141,16 @@ Resource nodes are world entities whose blueprint starts with one of `NODE_PREFI
 
 A node spawned after game start, such as a Cifte Minareli Medrese orchard, isn't in that list. When a squad's `gather_target` names an entity that isn't polled, isn't in a squad and has a node blueprint, the recorder adds it to the polled nodes, so it appears under `entities` from the next tick. Such a node can belong to a player rather than the world (inferred for the orchards, which the player-entity scan never reported in `game_0029` or `game_0030`), so a node stays polled while it is world-owned or has no squad.
 
-Node updates are filtered by visibility. Every node is checked each tick with `Player_CanSeeEntity`, but only a node in sight is read. A hidden node sends `{"vis": false}` once and then nothing, so the reader keeps its last seen `res`. A node mined out in fog that stays spawned at 0 sends `res: 0` when it comes back into sight. One that despawns in fog is never removed: the reader keeps it with its stale `res`, unlike a tree, which is sent as `null` once its spot is seen (see [Trees](#trees)).
+Node updates are filtered by visibility. Every node is checked each tick with `Player_CanSeeEntity`, but only a node in sight is read. A hidden node sends `{"vis": false}` once and then nothing, so the reader keeps its last seen `res`.
+
+A node's `res` is read only:
+
+- when it comes into sight, the first time or again after being hidden, so a node mined out in fog that stays spawned at 0 sends `res: 0` then;
+- once a second (`REFRESH_TICKS`, 8 ticks), by the `AoE4AI_RefreshNodes` rule, for every node in sight that some squad had as its `gather_target` during that second. Each tick adds its targets to a list; the rule swaps the list for an empty one and reads the nodes in it, and the next tick sends any change.
+
+So a node in sight that nobody gathers from, such as one an opponent works in fog, keeps the `res` it had when it came into sight.
+
+A node that despawns in fog is handled like a felled tree: the recorder keeps its last seen spot and sends it as `null` once `Player_CanSeePosition` sees that spot (the spot is checked at height 0). Until then the reader keeps it hidden with its stale `res`.
 
 ### Trees
 

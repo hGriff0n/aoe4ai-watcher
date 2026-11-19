@@ -309,3 +309,43 @@ def test_a_gather_target_spawned_after_start_is_polled_as_a_node(world: World) -
     assert str(orchard.id) not in tick(runner, 2).get("entities", {})
     runner.step()
     assert tick(runner, 3)["entities"][str(orchard.id)]["res"] == 300
+
+
+def test_a_node_in_sight_sends_res_only_at_a_refresh_while_gathered(world: World) -> None:
+    world.blueprints.override('squad', "unit_villager_1_abb", movement={'speed': 8}, gather={'rate': 1, 'capacity': 10})
+    world.add_squad(id=6, owner=1, bp="unit_villager_1_abb", pos=(20, 0, 20), health=50)
+    sim = Simulator(world, ["gathering"])
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT}, simulator=sim)
+    runner.start()
+    runner.step()
+    sim.set_entity_resource(300, 'gold', 850)  # nobody gathers it yet
+    runner.step(16)
+    assert not any("300" in tick(runner, n).get("entities", {}) for n in range(2, 18))
+    sim.command(1, "gather", squad=6, node=300)
+    runner.step(24)
+    sends = [n for n in range(18, 42) if "res" in tick(runner, n).get("entities", {}).get("300", {})]
+    assert 2 <= len(sends) <= 3
+    assert all(b - a == 8 for a, b in zip(sends, sends[1:]))
+    assert tick(runner, sends[-1])["entities"]["300"]["res"] < 850
+
+
+def test_a_node_back_in_sight_sends_its_res(runner: Runner, world: World) -> None:
+    runner.start()
+    runner.step()
+    runner.sim.set_visible(300, player=1, visible=False)
+    runner.step()
+    runner.sim.set_entity_resource(300, 'gold', 700)
+    runner.sim.set_visible(300, player=1, visible=True)
+    runner.step()
+    assert tick(runner, 3)["entities"]["300"] == {"res": 700, "vis": True}
+
+
+def test_a_node_gone_in_fog_is_null_once_its_spot_is_seen(runner: Runner, world: World) -> None:
+    runner.start()
+    runner.step()
+    runner.sim.set_visible(300, player=1, visible=False)
+    runner.step()
+    runner.sim.destroy_entity(300)
+    runner.step()
+    # Player_CanSeePosition's fake sees every spot, so the null follows on the next tick
+    assert tick(runner, 3)["entities"]["300"] is None

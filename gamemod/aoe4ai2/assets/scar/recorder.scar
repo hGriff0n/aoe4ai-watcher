@@ -341,6 +341,13 @@ local REREAD_TICKS = 4
 
 local tick = 0
 local nodes = {}  -- entity ID -> true for resource nodes, found at start or as a gather target
+-- A node's res is read when it comes into sight, and once a second while a squad gathers from it:
+-- reading every node every tick is the recorder's largest cost after trees.
+local REFRESH_TICKS = 8
+local gathered = {}  -- node ID -> true for gather targets since the last refresh
+local fresh_res = {}  -- node ID -> res read at the last refresh, for the next poll to send
+local ghosts = {}  -- node ID (string) -> last seen position, for nodes gone while hidden
+local vanished = {}  -- node ID (string) -> true once its ghost's spot is seen, until written as null
 local unseen_trees = {}  -- entity IDs of trees not yet seen
 local seen_trees = {}  -- {id, pos} of trees reported, checked for felling
 local tree_pass = {unseen = {at = 1}, seen = {at = 1}}  -- where each list's next slice starts
@@ -422,9 +429,18 @@ local function entity_fields(e, owner, bp)
 		sel = try(Misc_IsEntitySelected, e), scr = try(Misc_IsEntityOnScreen, e, SCREEN_SHARE)}
 end
 
-local function node_fields(e, owner, bp)
+-- known is what the reader holds: a node already in sight keeps its res until a refresh reads it
+local function node_fields(e, owner, bp, known)
 	local f = entity_fields(e, owner, bp)
-	f.res = try(deposit, e)
+	local id = Entity_GetID(e)
+	if fresh_res[id] ~= nil then
+		f.res = fresh_res[id]
+		fresh_res[id] = nil
+	elseif known and known.vis then
+		f.res = known.res
+	else
+		f.res = try(deposit, e)
+	end
 	return f
 end
 
@@ -438,16 +454,18 @@ local function look(out, known, id, u, owner, visible, read)
 	id = tostring(id)
 	if not visible then out[id] = {vis = false}; return end
 	local k = known[id]
-	local f = read(u, owner, keeps_bp(id, k) and k.bp or nil)
+	local f = read(u, owner, keeps_bp(id, k) and k.bp or nil, k)
 	f.vis = true
 	out[id] = f
 end
 
--- A gather target that isn't polled is a node spawned after the start, such as a landmark's orchard
--- (game_0030), so it is polled from the next tick. Trees aren't nodes, and are found by spot_trees.
-local function adopt_targets(squads, entities)
+-- Every gather target is queued for the next refresh. One that isn't polled is a node spawned after
+-- the start, such as a landmark's orchard (game_0030), so it is polled from the next tick. Trees
+-- aren't nodes, and are found by spot_trees.
+local function track_targets(squads, entities)
 	for _, f in pairs(squads) do
 		local id = f.gather_target
+		if id then gathered[id] = true end
 		if id and not nodes[id] and not squads[tostring(id)] and not entities[tostring(id)] then
 			local e = Entity_IsValid(id) and Entity_FromID(id)
 			if e and not packed_squad(e) and is_node(BP_GetName(Entity_GetBlueprint(e))) then nodes[id] = true end
@@ -483,9 +501,21 @@ local function poll_all()
 			look(entities, sent.entities, id, e, nil, Player_CanSeeEntity(lp, e), node_fields)
 		else
 			nodes[id] = nil
+			local k = sent.entities[tostring(id)]
+			-- ponytail: height 0; fog is assumed flat, as Player_CanSeePosition is only used on the ground
+			if k and not k.vis then ghosts[tostring(id)] = World_Pos(k.x, 0, k.z) end
 		end
 	end
-	adopt_targets(squads, entities)
+	-- Like check_tree: a node gone in fog stays hidden until its spot is seen, then is sent as null
+	for id, pos in pairs(ghosts) do
+		if Player_CanSeePosition(lp, pos) then
+			ghosts[id] = nil
+			vanished[id] = true
+		else
+			entities[id] = {vis = false}
+		end
+	end
+	track_targets(squads, entities)
 	return {squads = squads, entities = entities}
 end
 
@@ -538,6 +568,16 @@ local function check_tree(t)
 		t.res = res
 	end
 	return false
+end
+
+-- Reads the res of every node gathered from since the last refresh and in sight, for the next poll
+function AoE4AI_RefreshNodes()
+	local ids = gathered
+	gathered = {}
+	for id in pairs(ids) do
+		local e = nodes[id] and Entity_IsValid(id) and Entity_FromID(id)
+		if e and try(Player_CanSeeEntity, lp, e) then fresh_res[id] = try(deposit, e) end
+	end
 end
 
 -- Trees don't move, so each is reported in full at first sight and then only for wood and felling
@@ -746,7 +786,12 @@ function AoE4AI_Tick()
 	local ok, patch = pcall(function()
 		local cur = poll_all()
 		spot_trees()
-		return {squads = diff(sent.squads, cur.squads), entities = diff(sent.entities, cur.entities),
+		local entities = diff(sent.entities, cur.entities)
+		for id in pairs(vanished) do
+			entities = entities or {}
+			entities[id] = NULL
+		end
+		return {squads = diff(sent.squads, cur.squads), entities = entities,
 			player = poll_player(), view = poll_view()}
 	end)
 	local rec = {tick = tick, gt = World_GetGameTime(), pings = received.pings, broadcasts = received.broadcasts,
@@ -761,7 +806,10 @@ function AoE4AI_Tick()
 		received = {}
 		events = {}
 		spotted = {}
-		if ok then commit(patch) end
+		if ok then
+			vanished = {}
+			commit(patch)
+		end
 	end
 end
 
@@ -806,4 +854,5 @@ function AoE4AI_Start()
 	Rule_AddGlobalEvent(AoE4AI_OnPing, GE_Ping)
 	Rule_AddGlobalEvent(AoE4AI_OnBroadcast, GE_BroadcastMessage)
 	Rule_AddInterval(AoE4AI_Tick, TICK)
+	Rule_AddInterval(AoE4AI_RefreshNodes, REFRESH_TICKS * TICK)
 end
