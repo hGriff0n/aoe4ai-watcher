@@ -156,7 +156,7 @@
           },
           "additionalProperties": {
             "type": "object",
-            "description": "age, pop, max_pop, food, wood, gold, stone, popcap, plus any other numeric Player_GetResources entry (civ currencies)",
+            "description": "age, pop, max_pop, food, wood, gold, stone, popcap, plus any other numeric Player_GetResources entry (civ currencies), plus the civ progress-bar state-model keys",
             "additionalProperties": {
               "type": "number"
             }

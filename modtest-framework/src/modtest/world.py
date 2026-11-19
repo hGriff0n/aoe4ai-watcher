@@ -73,6 +73,7 @@ class Player:
     population: int = 0
     max_population: int = 200
     upgrades: List[str] = field(default_factory=list)  # owned upgrade blueprint names, in order gained
+    state_model: Dict[str, float] = field(default_factory=dict)  # Player_GetStateModel* values by key, such as civ progress bars
 
 
 @dataclass

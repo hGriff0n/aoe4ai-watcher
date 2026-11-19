@@ -271,3 +271,24 @@ def test_a_villager_on_a_carcass_names_the_carcass_squad(world: World) -> None:
     sim.command(1, "gather", squad=6, node=sheep.entities[0])
     runner.step()
     assert tick(runner, 2)["squads"]["6"]["gather_target"] == 8
+
+
+def test_a_civ_progress_bar_is_read_only_for_its_race(world: World) -> None:
+    world.add_player(id=3, name="Other", race="ottoman", team=1)
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT})
+    runner.sim.set_state_model(1, "imperial_council_exp_ott", 40)
+    runner.start()
+    runner.step()
+    assert "imperial_council_exp_ott" not in tick(runner, 1)["player"]["1"]
+
+
+def test_the_ottoman_vizier_bar_is_sent_when_it_changes() -> None:
+    world = World()
+    world.add_player(id=1, name="Me", race="ottoman", team=1, local=True)
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT})
+    runner.start()
+    runner.step()
+    assert tick(runner, 1)["player"]["1"]["imperial_council_exp_ott"] == 0
+    runner.sim.set_state_model(1, "imperial_council_exp_ott", 30.4)
+    runner.step()
+    assert tick(runner, 2)["player"] == {"1": {"imperial_council_exp_ott": 30}}

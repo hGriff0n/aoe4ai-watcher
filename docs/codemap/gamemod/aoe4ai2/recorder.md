@@ -63,7 +63,7 @@ Each file is a [JSON merge patch](https://www.rfc-editor.org/rfc/rfc7396) onto t
 | `squads` | object | Squad ID → changed [item fields](#item-fields). Absent when no squad changed |
 | `entities` | object | Entity ID → changed item fields, for buildings and resource nodes. Absent when none changed. See [Entities](#entities) |
 | `trees` | object | Tree ID → `bp`, `x`, `z`, `res` at first sight, then `res` alone when it changes, or `null` once the tree is felled. Absent when none of these happened. See [Trees](#trees) |
-| `player` | object | Local player ID → changed `age`, `pop` (personnel population), `max_pop`, `food`, `wood`, `gold`, `stone`, `popcap`, plus any other numeric entry of `Player_GetResources`, such as civ currencies (`merc_byz`). Resources are rounded to 1. Absent when none changed |
+| `player` | object | Local player ID → changed `age`, `pop` (personnel population), `max_pop`, `food`, `wood`, `gold`, `stone`, `popcap`, plus any other numeric entry of `Player_GetResources`, such as civ currencies (`merc_byz`), plus the local civ's [progress bars](#progress-bars). Resources are rounded to 1. Absent when none changed |
 | `view` | object | What the player is looking at, each entry holding only the fields that changed. Absent when none changed. See [View](#view) |
 | `pings` | array | Raw `GE_Ping` payloads received since the last written tick. Not a merge patch: each entry is delivered once. Absent when none. The payload shape is unconfirmed |
 | `broadcasts` | array | Raw `GE_BroadcastMessage` payloads (`type`, `player`, `message`), delivered like `pings`. This is the channel behind `Command_PlayerBroadcastMessage`, so it can carry script traffic. Whether player chat arrives on it is unconfirmed, and nothing filters error messages |
@@ -95,6 +95,18 @@ A squad or entity can change blueprint in place, keeping its ID (veterancy, wall
 - for an ability's executer, and its squad when the executer is an entity, for 4 ticks after `GE_AbilityExecuted`. Jeanne's levels 2 and 4 fire only this.
 
 The triggers come from the event listeners, before the fog filter, so these three events must stay in `EVENTS`. A change with none of these triggers is not sent.
+
+### Progress bars
+
+Some civs fill a bar that the game keeps in the player's state model, not in `Player_GetResources`. At start the recorder picks the local player's race from `PROGRESS` and reads only that race's keys each tick, rounded to 1, under `player` by the state-model key:
+
+| Race | Key | Read | Bar |
+|---|---|---|---|
+| `ottoman` | `imperial_council_exp_ott` | `Player_GetStateModelFloat` | Progress toward the next vizier point |
+| `french_ha_01` | `jeanne_d_arc_total_experience` | `Player_GetStateModelFloat` | Jeanne d'Arc's experience |
+| `rus` | `master_hunter_bounty_total_rus` | `Player_GetStateModelFloat` | Hunting bounty |
+
+The keys are the ones official SCAR reads. A bar's maximum isn't read. A point the bar has earned and not yet spent is a resource, so it arrives with the other `Player_GetResources` keys: the Ottoman vizier point is `command`, 1 while a point waits and 0 once spent. The vizier picked is a `GE_UpgradeComplete` whose `executer` is the player, such as `upgrade_imperial_mehter_drums_ott`.
 
 ### View
 

@@ -95,6 +95,11 @@ def set_population(sim: Simulator, player_id: int, population: Optional[int] = N
         player.max_population = cap
 
 
+def set_state_model(sim: Simulator, player_id: int, key: str, value: float) -> None:
+    """Sets one player state-model value, such as a civ's progress bar, with no event."""
+    sim.world.players[player_id].state_model[key] = value
+
+
 def set_age(sim: Simulator, player_id: int, age: int) -> None:
     """Sets a player's age (1 dark to 4 imperial) without granting the age upgrade or firing
     an event: the state a test arranges, not an age-up."""
@@ -179,7 +184,7 @@ def destroy_entity(sim: Simulator, entity: int) -> None:
 # Every primitive is also a method of the Simulator (`sim.set_pos(7, pos)`,
 # `runner.sim.set_age(1, 2)`), so tests call them where they hold the engine.
 PRIMITIVES = [
-    spawn_squad, set_resource, set_resources, set_population, set_age, grant_upgrade, defeat_player,
+    spawn_squad, set_resource, set_resources, set_population, set_state_model, set_age, grant_upgrade, defeat_player,
     set_pos, set_health, set_visible, create_entity, set_spawned, set_complete, set_entity_resource, set_rally,
     destroy_squad, destroy_entity,
 ]

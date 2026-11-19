@@ -210,6 +210,7 @@ Every primitive is also a Simulator method, so a test calls `sim.set_age(1, 2)` 
 | `set_visible(sim, id, player, visible)` | Records whether `player` sees a squad (and its members) or an entity; the World's visibility is test-set data, with no fog mechanic to override it |
 | `set_resources(sim, player_id, resources)` | Replaces the whole stockpile through `accounting.change`; a resource left out is removed |
 | `set_population(sim, player_id, population=None, cap=None)` | Sets the population in use and/or the cap (`Player.population`, `max_population`) |
+| `set_state_model(sim, player_id, key, value)` | Sets one `Player.state_model` value, such as a civ progress bar, with no event |
 | `set_age(sim, player_id, age)` | Sets `Player.age` with no age upgrade and no event: an arranged age, not an age-up |
 | `grant_upgrade(sim, player_id, upgrade)` | Adds an upgrade to `Player.upgrades` once, with no event. Its effects reach what is spawned or queued afterwards; research uses it on completion and then raises live squads' hit points itself |
 | `defeat_player(sim, player_id)` | Clears `Player.alive`. `Core_SetPlayerDefeated` uses it, then calls the mod's `OnPlayerDefeated` |

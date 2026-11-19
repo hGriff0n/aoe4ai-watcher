@@ -532,6 +532,27 @@ local function spot_trees()
 	slice(seen_trees, tree_pass.seen, check_tree)
 end
 
+-- Civ progress bars, which the game keeps in the player's state model rather than as a resource:
+-- race -> state-model key -> "float" or "int". Keys are those official SCAR reads (empirewars.scar,
+-- chatcheats.scar, rustrainingconditions.scar). Points the bar has earned but not spent are a
+-- resource, so they arrive with the Player_GetResources keys (the Ottoman vizier point is `command`).
+-- TODO: some landmarks are thought to add a bar for their owner. Which ones, and what keys? Once
+-- known, add them per landmark blueprint and turn them on at its GE_ConstructionComplete.
+local PROGRESS = {
+	ottoman = {imperial_council_exp_ott = "float"},
+	french_ha_01 = {jeanne_d_arc_total_experience = "float"},
+	rus = {master_hunter_bounty_total_rus = "float"},
+}
+local STATE_MODEL = {float = "Player_GetStateModelFloat", int = "Player_GetStateModelInt"}
+local progress = {}  -- the local player's PROGRESS entry, chosen at start
+
+local function read_progress(f)
+	for key, kind in pairs(progress) do
+		local v = try(_G[STATE_MODEL[kind]], lp, key)
+		if type(v) == "number" then f[key] = round(v, 1) end
+	end
+end
+
 -- The local player's economy. Player_GetResources also holds civ currencies such as merc_byz.
 local function poll_player()
 	local f = {
@@ -549,6 +570,7 @@ local function poll_player()
 			if type(name) == "string" and type(v) == "number" and f[name] == nil then f[name] = round(v, 1) end
 		end
 	end
+	read_progress(f)
 	local id = tostring(lp_id)
 	local d = changed(sent.player[id], f)
 	return d and {[id] = d} or nil
@@ -755,6 +777,7 @@ function AoE4AI_Start()
 	lp = Game_GetLocalPlayer()
 	lp_id = Player_GetID(lp)
 	lp_team = Player_GetTeam(lp)
+	progress = PROGRESS[try(Player_GetRaceName, lp)] or {}
 	log("recording to " .. game_dir .. ", " .. subscribe_events() .. " events subscribed")
 	local world = try(world_entities) or {}
 	for _, e in ipairs(world) do

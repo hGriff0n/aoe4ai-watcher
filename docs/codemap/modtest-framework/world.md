@@ -32,6 +32,7 @@ Every `add_*` takes `id=None` plus the dataclass fields as keywords. IDs left ou
 | `resources` | dict | Stockpiles by resource key (below); a missing key reads as 0 |
 | `population`, `max_population` | int | `Player_GetCurrentPopulation` and `Player_GetMaxPopulationCap`, whatever cap type is asked for. Declared squads are counted in the declared `population`; the `accounting` mechanic adds spawned squads to it, and a squad that wouldn't fit under `max_population` waits in its queue |
 | `upgrades` | [str] | Owned upgrade blueprint names in the order gained; `Player_HasUpgrade` reads it, the `research` mechanic appends to it, and `sim.effects` applies their effects in this order. Declare one here to start a test with it owned |
+| `state_model` | {str: float} | Player state-model values by key, such as a civ progress bar; `Player_GetStateModelFloat`/`Int` read it |
 
 ### `Entity`
 

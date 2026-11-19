@@ -47,6 +47,12 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
     def Player_GetMaxPopulationCap(p: Any, cap_type: Any = None) -> int:
         return ctx.player("Player_GetMaxPopulationCap", p).max_population
 
+    def Player_GetStateModelFloat(p: Any, key: Any) -> float:
+        return _state_model(ctx, "Player_GetStateModelFloat", p, key)
+
+    def Player_GetStateModelInt(p: Any, key: Any) -> int:
+        return int(_state_model(ctx, "Player_GetStateModelInt", p, key))
+
     def Player_GetSquads(p: Any) -> Any:
         player = ctx.player("Player_GetSquads", p)
         return ctx.group_handle(_refresh(ctx, 'sgroup', f"__Player_GetSquads_{player.id}", world.player_squads(player.id)))
@@ -98,3 +104,9 @@ def _unknown(fn: str, pid: int) -> Exception:
     from modtest.fakes.context import ScarError
 
     return ScarError(f"{fn}: no player with id {pid}")
+
+
+def _state_model(ctx: Context, name: str, p: Any, key: Any) -> float:
+    """A key never set reads 0."""
+    player = ctx.player(name, p)
+    return player.state_model.get(ctx.string(name, key, 2), 0)
