@@ -386,38 +386,33 @@ local function deposit(e)
 	return v and round(v, 1)
 end
 
--- State-tree target slots that may hold the node, tree or carcass a gatherer works: field -> {target
--- type, key}, from the statetree_*_target_type enums in Attrib.sga. Each is false when empty.
--- TODO: which of these does a villager fill while chopping, walking to drop off and idle? Keep the
--- one that tracks the tree being cut and drop the rest. SCMD_Gather (squad) and CMD_Gather (entity)
--- events name only the ordered target: a villager moves on to the next tree with no new order.
-local GATHER_SLOTS = {
-	gather_committed = {"statetree_commited_target_type", "COMMITTED_RESOURCE_DEPOSIT"},
-	gather_entity = {"statetree_entity_target_type", "RESOURCE_DEPOSIT"},
-	gather_physical = {"statetree_physical_target_type", "PHYSICAL_RESOURCE_DEPOSIT"},
-}
+-- The state-tree slot (from the statetree_*_target_type enums in Attrib.sga) holding the node, tree
+-- or carcass a gatherer is working. It follows a villager onto the next tree with no new order
+-- (game_0029), unlike SCMD_Gather events, and is empty while the villager walks to a drop-off.
+local GATHER_SLOT = {"statetree_commited_target_type", "COMMITTED_RESOURCE_DEPOSIT"}
 
-local function gather_slot(e, slot)
-	local _, id = as_handle(Entity_GetStateTreeTargeting_EntityTarget(e, slot[1], slot[2]))
-	return id or false
+-- The ID the state reports a target under: a herded carcass is a squad, but the slot names its entity
+local function item_id(e)
+	local s = try(Entity_GetSquad, e)
+	return s and Squad_GetID(s) or Entity_GetID(e)
 end
 
-local function add_gather_slots(f, s)
-	local e = try(Squad_GetFirstEntity, s)
-	if not e then return end
-	for name, slot in pairs(GATHER_SLOTS) do f[name] = try(gather_slot, e, slot) end
+local function gather_target(s)
+	local t = Entity_GetStateTreeTargeting_EntityTarget(Squad_GetFirstEntity(s), GATHER_SLOT[1], GATHER_SLOT[2])
+	local _, id, h = as_handle(t)
+	if h then return item_id(h) end
+	return id or false
 end
 
 local function squad_fields(s, owner, bp)
 	local p = Squad_GetPosition(s)
-	local f = {owner = owner, bp = bp or BP_GetName(Squad_GetBlueprint(s)),
+	return {owner = owner, bp = bp or BP_GetName(Squad_GetBlueprint(s)),
 		x = round(p.x, POS_STEP), z = round(p.z, POS_STEP), hp = round(Squad_GetHealth(s), 1),
 		garrison = try(garrisoned_in, s), held = try(Squad_GetSlotItemCount, s),
 		-- a herded sheep stays a squad after it dies, as a carcass to gather from
 		res = try(function() return deposit(Squad_GetFirstEntity(s)) end),
+		gather_target = try(gather_target, s),
 		sel = try(Misc_IsSquadSelected, s), scr = try(Misc_IsSquadOnScreen, s, SCREEN_SHARE)}
-	add_gather_slots(f, s)
-	return f
 end
 
 local function entity_fields(e, owner, bp)
@@ -511,8 +506,7 @@ end
 -- in fog keeps its last amount until seen. A chopped tree can stay spawned (game_0028), so one that
 -- had wood and has none left counts as felled, like one that's gone.
 -- TODO: every seen tree is re-read once a second, so the cost grows as trees are uncovered. Re-read
--- only trees villagers are assigned to? That misses opponents' trees; settle it after a game shows
--- how assignments are recorded (docs/plans/todo.md).
+-- only the local team's gather_target trees? That misses opponents' trees (docs/plans/todo.md).
 local function check_tree(t)
 	if not Player_CanSeePosition(lp, t.pos) then return false end
 	local e = Entity_IsValid(t.id) and Entity_FromID(t.id)

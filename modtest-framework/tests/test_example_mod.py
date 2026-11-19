@@ -89,7 +89,7 @@ def test_first_tick_holds_every_visible_item(runner: Runner) -> None:
     assert first["tick"] == 1
     assert first["gt"] == 0.125
     assert first["squads"]["7"] == {"owner": 2, "bp": "unit_knight_3_eng", "x": 60, "z": 60, "hp": 180,
-                                    "gather_committed": False, "gather_entity": False, "gather_physical": False, "res": 0, "vis": True}
+                                    "gather_target": False, "res": 0, "vis": True}
     assert first["entities"]["300"]["res"] == 900
     assert first["trees"] == {"301": {"bp": "tree_ponytail", "x": 30, "z": 30, "res": 100}}
 
@@ -128,7 +128,7 @@ def test_squad_spawned_by_the_world_appears_with_all_fields(runner: Runner, worl
     world.add_squad(id=9, owner=1, bp="unit_archer_2_eng", pos=(14, 0, 14), health=70)
     runner.step()
     assert tick(runner, 3)["squads"] == {"9": {"owner": 1, "bp": "unit_archer_2_eng", "x": 14, "z": 14, "hp": 70,
-                                              "gather_committed": False, "gather_entity": False, "gather_physical": False, "res": 0, "vis": True}}
+                                              "gather_target": False, "res": 0, "vis": True}}
 
 
 def test_events_fired_by_the_test_land_in_the_next_tick(runner: Runner) -> None:
@@ -242,7 +242,7 @@ def test_a_queued_villager_shows_up_in_the_recording_when_trained(world: World) 
         "pbg": {"bp": "unit_villager_1_abb"},
     }]
     assert last["squads"] == {str(squad.id): {"owner": 1, "bp": "unit_villager_1_abb", "x": 10, "z": 10, "hp": 50,
-                                              "gather_committed": False, "gather_entity": False, "gather_physical": False, "res": 0, "vis": True}}
+                                              "gather_target": False, "res": 0, "vis": True}}
     assert world.players[1].population == 7
 
 
@@ -253,8 +253,21 @@ def test_a_gathering_villager_names_its_node(world: World) -> None:
     runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT}, simulator=sim)
     runner.start()
     runner.step()
-    slots = ("gather_committed", "gather_entity", "gather_physical")
-    assert [tick(runner, 1)["squads"]["6"][s] for s in slots] == [False, False, False]
+    assert tick(runner, 1)["squads"]["6"]["gather_target"] is False
     sim.command(1, "gather", squad=6, node=300)
     runner.step()
-    assert [tick(runner, 2)["squads"]["6"][s] for s in slots] == [300, 300, 300]
+    assert tick(runner, 2)["squads"]["6"]["gather_target"] == 300
+
+
+def test_a_villager_on_a_carcass_names_the_carcass_squad(world: World) -> None:
+    world.blueprints.override('squad', "unit_villager_1_abb", movement={'speed': 8}, gather={'rate': 1, 'capacity': 10})
+    world.add_squad(id=6, owner=1, bp="unit_villager_1_abb", pos=(20, 0, 20), health=50)
+    sheep = world.add_squad(id=8, owner=1, bp="gaia_herdable_sheep", pos=(22, 0, 22), health=0)
+    sim = Simulator(world, ["gathering"])
+    sim.set_entity_resource(sheep.entities[0], 'food', 100)
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT}, simulator=sim)
+    runner.start()
+    runner.step()
+    sim.command(1, "gather", squad=6, node=sheep.entities[0])
+    runner.step()
+    assert tick(runner, 2)["squads"]["6"]["gather_target"] == 8

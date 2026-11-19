@@ -419,13 +419,7 @@
         "res": {
           "type": "number"
         },
-        "gather_committed": {
-          "$ref": "#/$defs/idOrFalse"
-        },
-        "gather_entity": {
-          "$ref": "#/$defs/idOrFalse"
-        },
-        "gather_physical": {
+        "gather_target": {
           "$ref": "#/$defs/idOrFalse"
         },
         "vis": {
