@@ -72,3 +72,21 @@ def test_blueprints_compare_structurally(lua, setup) -> None:
     assert lua("BP_GetName(SBP.ENGLISH.UNIT_KNIGHT_3_ENG)") == "unit_knight_3_eng"
     assert lua("BP_GetName(BP_GetSquadBlueprint('unit_made_up'))") == "unit_made_up"
     assert lua("BP_GetSquadBlueprint('unit_knight_3_eng') == BP_GetEntityBlueprint('unit_knight_3_eng')") is False
+
+
+def test_entities_near_a_point_by_owner_type(world, lua, setup) -> None:
+    world.add_player(id=3, name="enemy", team=2)
+    world.add_entity(id=10, owner=None, bp="resource_gold_deposit", pos=(3, 0, 4))
+    world.add_entity(id=11, owner=2, bp="building_house_eng", pos=(0, 5, 0))
+    world.add_entity(id=12, owner=1, bp="building_house_eng", pos=(1, 0, 1))
+    world.add_entity(id=13, owner=3, bp="building_house_eng", pos=(-2, 0, 2))
+    world.add_entity(id=14, owner=None, bp="resource_gold_deposit", pos=(6, 0, 0))
+    world.add_entity(id=15, owner=None, bp="resource_gold_deposit", pos=(1, 0, 0), spawned=False)
+    near = ("local eg = EGroup_CreateIfNotFound('near'); "
+            "World_GetEntitiesNearPoint(Player_FromId(2), eg, World_Pos(0, 0, 0), 5, {t}); "
+            "local ids = {{}}; for i = 1, EGroup_Count(eg) do ids[i] = Entity_GetID(EGroup_GetEntityAt(eg, i)) end; "
+            "return table.concat(ids, ',')")
+    assert lua(near.format(t="OT_Neutral")) == "10"  # 14 is out of range, 15 unspawned
+    assert lua(near.format(t="OT_Player")) == "11"  # height doesn't count
+    assert lua(near.format(t="OT_Ally")) == "12"
+    assert lua(near.format(t="OT_Enemy")) == "13"

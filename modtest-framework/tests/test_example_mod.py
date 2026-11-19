@@ -294,13 +294,18 @@ def test_the_ottoman_vizier_bar_is_sent_when_it_changes() -> None:
     assert tick(runner, 2)["player"] == {"1": {"imperial_council_exp_ott": 30}}
 
 
-def test_nodes_spawned_near_a_cifte_landmark_are_polled(runner: Runner, world: World) -> None:
-    world.add_entity(id=400, owner=1, bp="building_landmark_age1_cifte_minareli_medrese_ott", pos=(-90, 0, 95), health=3000)
+def test_a_gather_target_spawned_after_start_is_polled_as_a_node(world: World) -> None:
+    world.blueprints.override('squad', "unit_villager_1_abb", movement={'speed': 8}, gather={'rate': 1, 'capacity': 10})
+    world.add_squad(id=6, owner=1, bp="unit_villager_1_abb", pos=(20, 0, 20), health=50)
+    sim = Simulator(world, ["gathering"])
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT}, simulator=sim)
     runner.start()
-    runner.fire_event("GE_ConstructionComplete", {'entity': ('entity', 400), 'player': 1})
     runner.step()
-    runner.sim.create_entity(None, "resource_cifte_orchard_ott", (-84, 0, 92))
-    orchard = max(world.entities)
-    runner.sim.set_entity_resource(orchard, 'food', 300)
-    runner.step(8)
-    assert any(tick(runner, n).get("entities", {}).get(str(orchard), {}).get("res") == 300 for n in range(2, 10))
+    # a landmark's orchard, which isn't in the start-of-game node list
+    orchard = sim.create_entity(None, "resource_cifte_orchard_ott", (22, 0, 22), health=0, resources={'food': 300})
+    sim.command(1, "gather", squad=6, node=orchard.id)
+    runner.step()
+    assert tick(runner, 2)["squads"]["6"]["gather_target"] == orchard.id
+    assert str(orchard.id) not in tick(runner, 2).get("entities", {})
+    runner.step()
+    assert tick(runner, 3)["entities"][str(orchard.id)]["res"] == 300
