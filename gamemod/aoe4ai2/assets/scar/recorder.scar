@@ -338,9 +338,15 @@ local NOT_TREES = {"dummy", "dynamic_spawn_marker", "trade_post", "deposit", "_v
 local TREE_SLICES = 8
 -- Ticks of re-reading blueprints after an event that can change them; hp follows up to 0.375 s later
 local REREAD_TICKS = 4
+-- Landmarks that spawn resource nodes, which the node list made at game start misses: blueprint ->
+-- radius searched around the complete landmark once a second. Cifte Minareli orchards were
+-- gathered 6 to 10 units from it, and appeared over minutes after it was built (game_0029).
+-- ponytail: the radius is a guess; widen it if a recording shows orchards found late or never.
+local NODE_SPAWNERS = {building_landmark_age1_cifte_minareli_medrese_ott = 30}
 
 local tick = 0
-local nodes = {}  -- entity ID -> true for world-owned resource nodes, found at start
+local nodes = {}  -- entity ID -> true for world-owned resource nodes, found at start or near a spawner
+local spawners = {}  -- entity ID -> search radius, for complete NODE_SPAWNERS landmarks
 local unseen_trees = {}  -- entity IDs of trees not yet seen
 local seen_trees = {}  -- {id, pos} of trees reported, checked for felling
 local tree_pass = {unseen = {at = 1}, seen = {at = 1}}  -- where each list's next slice starts
@@ -473,6 +479,23 @@ local function poll_all()
 		end
 	end
 	return {squads = squads, entities = entities}
+end
+
+-- Adds the world-owned nodes near each spawner landmark to the polled nodes. A gone landmark is dropped.
+local function find_spawned_nodes()
+	local eg = EGroup_CreateIfNotFound("aoe4ai_spawned_nodes")
+	for id, radius in pairs(spawners) do
+		local e = Entity_IsValid(id) and Entity_FromID(id)
+		if not e then
+			spawners[id] = nil
+		else
+			World_GetEntitiesNearPoint(lp, eg, Entity_GetPosition(e), radius, OT_Neutral)
+			for i = 1, EGroup_Count(eg) do
+				local n = EGroup_GetEntityAt(eg, i)
+				if World_OwnsEntity(n) and is_node(BP_GetName(Entity_GetBlueprint(n))) then nodes[Entity_GetID(n)] = true end
+			end
+		end
+	end
 end
 
 -- Checks this tick's share of list, so a pass takes TREE_SLICES ticks. done(item) true drops the item.
@@ -704,11 +727,21 @@ local function mark_reread(name, ctx)
 	end
 end
 
+-- Any player's landmark, before the visibility filter: its nodes are only reported once in sight
+local function mark_spawner(name, ctx)
+	if name ~= "GE_ConstructionComplete" then return end
+	local _, id, e = as_handle(ctx.entity)
+	if not e then return end
+	local radius = NODE_SPAWNERS[BP_GetName(Entity_GetBlueprint(e))]
+	if radius then spawners[id] = radius end
+end
+
 -- Rule_AddGlobalEvent needs a named global, hence _G[fname]
 local function listener(k)
 	local fname = "AoE4AI_ev_" .. k
 	_G[fname] = function(ctx)
 		try(mark_reread, k, ctx)
+		try(mark_spawner, k, ctx)
 		if try(visible_event, ctx) and not try(spam, k, ctx) then receive(events, k, ctx) end
 	end
 	return _G[fname]
@@ -730,6 +763,7 @@ function AoE4AI_Tick()
 	tick = tick + 1
 	prune_abilities(World_GetGameTime())
 	local ok, patch = pcall(function()
+		if tick % TREE_SLICES == 0 then find_spawned_nodes() end
 		local cur = poll_all()
 		spot_trees()
 		return {squads = diff(sent.squads, cur.squads), entities = diff(sent.entities, cur.entities),

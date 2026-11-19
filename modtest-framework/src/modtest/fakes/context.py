@@ -90,6 +90,11 @@ class Context:
             raise ScarError(f"{fn}: argument {arg} expected a position, got {describe(value)}")
         return (float(value.x), float(value.y), float(value.z))
 
+    def number(self, fn: str, value: Any, arg: int = 1) -> float:
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ScarError(f"{fn}: argument {arg} expected a number, got {describe(value)}")
+        return float(value)
+
     def integer(self, fn: str, value: Any, arg: int = 1) -> int:
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise ScarError(f"{fn}: argument {arg} expected a number, got {describe(value)}")

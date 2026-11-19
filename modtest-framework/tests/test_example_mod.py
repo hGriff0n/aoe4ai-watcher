@@ -292,3 +292,15 @@ def test_the_ottoman_vizier_bar_is_sent_when_it_changes() -> None:
     runner.sim.set_state_model(1, "imperial_council_exp_ott", 30.4)
     runner.step()
     assert tick(runner, 2)["player"] == {"1": {"imperial_council_exp_ott": 30}}
+
+
+def test_nodes_spawned_near_a_cifte_landmark_are_polled(runner: Runner, world: World) -> None:
+    world.add_entity(id=400, owner=1, bp="building_landmark_age1_cifte_minareli_medrese_ott", pos=(-90, 0, 95), health=3000)
+    runner.start()
+    runner.fire_event("GE_ConstructionComplete", {'entity': ('entity', 400), 'player': 1})
+    runner.step()
+    runner.sim.create_entity(None, "resource_cifte_orchard_ott", (-84, 0, 92))
+    orchard = max(world.entities)
+    runner.sim.set_entity_resource(orchard, 'food', 300)
+    runner.step(8)
+    assert any(tick(runner, n).get("entities", {}).get(str(orchard), {}).get("res") == 300 for n in range(2, 10))

@@ -27,6 +27,7 @@ Every row is something a fake or a Simulator mechanic does that was taken from t
 | `Player_GetResource`, `Entity_GetResource` | A resource never set reads 0; a non-`RT_*` value raises | inferred | `Entity_GetResource` on a non-resource entity |
 | `Player_SetResource` | Sets the stockpile through accounting with no clamping and fires no event | `.api` | Whether `GE_PlayerAddResource` fires |
 | `Player_GetStateModelFloat`, `Player_GetStateModelInt` | Read `Player.state_model[key]`; a key never set reads 0, and the Int read truncates | inferred | What the game returns or raises for a key the player's state model doesn't have |
+| `World_GetEntitiesNearPoint` | Fills the group with spawned entities within the radius on the ground (x, z); `OT_Player` is the player's own, `OT_Ally` a teammate's, `OT_Enemy` another team's, `OT_Neutral` the world's | `.api` ("near the point"); owner types inferred | Whether the radius is 2D or 3D, whether it measures to the centre or the footprint, and how `OT_Neutral` treats gaia |
 | `Squad_GetHealth` | The sum of member health | `.api` | Compare with the sum of `Entity_GetHealth` over members |
 | `Squad_SetHealth`, `Entity_SetHealth` | The second argument is a fraction of max health | `.api` | Whether 1 means full or 100 % |
 | `Squad_IsAlive`, `Entity_IsAlive` | Health > 0 | inferred | A despawned or dead-but-present object |

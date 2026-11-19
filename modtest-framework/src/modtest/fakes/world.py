@@ -39,6 +39,27 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
         group = ctx.group("World_GetAllEntities", g, 'egroup')
         group.members = list(world.entities)
 
+    def World_GetEntitiesNearPoint(p: Any, g: Any, pos: Any, radius: Any, owner_type: Any) -> None:
+        """Spawned entities within `radius` on the ground (x, z) of `pos` whose owner fits
+        `owner_type` as seen by `p`: OT_Player its own, OT_Ally a teammate's, OT_Enemy another
+        team's, OT_Neutral the world's."""
+        player = ctx.player("World_GetEntitiesNearPoint", p)
+        group = ctx.group("World_GetEntitiesNearPoint", g, 'egroup', 2)
+        x, _, z = ctx.position("World_GetEntitiesNearPoint", pos, 3)
+        r = ctx.number("World_GetEntitiesNearPoint", radius, 4)
+        kind = getattr(owner_type, 'name', None)
+
+        def fits(owner: Any) -> bool:
+            if owner is None:
+                return kind == "OT_Neutral"
+            if owner == player.id:
+                return kind == "OT_Player"
+            same_team = world.players[owner].team == player.team
+            return kind == ("OT_Ally" if same_team else "OT_Enemy")
+
+        group.members = [e.id for e in world.entities.values()
+                         if e.spawned and fits(e.owner) and (e.pos[0] - x) ** 2 + (e.pos[2] - z) ** 2 <= r * r]
+
     def World_Pos(x: Any, y: Any, z: Any) -> Any:
         return ctx.h.position(float(x), float(y), float(z))
 

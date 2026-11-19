@@ -139,6 +139,8 @@ A garrisoned squad stays on the polled list: it sends `garrison` and its positio
 
 Resource nodes are world entities whose blueprint starts with one of `NODE_PREFIXES` (`resource_`, `gaia_`, `relic`, `holy_site`, `building_trade_post`), excluding minimap `dummy` markers. They use the item fields of a building plus `res`, without `owner`. A captured animal stops being a node (`null`) and appears in its new owner's `squads`.
 
+Some landmarks spawn nodes after game start, which the start-of-game list misses. `NODE_SPAWNERS` maps each such landmark's blueprint to a radius: once a `GE_ConstructionComplete` names one, from any player and before the event filter, the recorder adds the world-owned nodes within that radius (`World_GetEntitiesNearPoint` with `OT_Neutral`) to the polled nodes once a second, until the landmark is gone. It lists only the Cifte Minareli Medrese (`building_landmark_age1_cifte_minareli_medrese_ott`, radius 30), whose orchards (`resource_cifte_orchard_ott`, `resource_cifte_orchard_front_ott`) appeared over several minutes after it was built in `game_0029`.
+
 Node updates are filtered by visibility. Every node is checked each tick with `Player_CanSeeEntity`, but only a node in sight is read. A hidden node sends `{"vis": false}` once and then nothing, so the reader keeps its last seen `res`. A node mined out in fog that stays spawned at 0 sends `res: 0` when it comes back into sight. One that despawns in fog is never removed: the reader keeps it with its stale `res`, unlike a tree, which is sent as `null` once its spot is seen (see [Trees](#trees)).
 
 ### Trees
