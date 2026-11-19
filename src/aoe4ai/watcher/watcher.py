@@ -69,7 +69,7 @@ class Watcher:
         while True:
             for line in self._read_lines():
                 self.session.feed(line)
-            self._check_agents()
+            self._drop_finished_agents()
             time.sleep(POLL_SECONDS)
 
     ###
@@ -190,7 +190,7 @@ class Watcher:
         agent.over = True
         print(f"[Watcher] Agent sent game_over reason={msg.get('reason')} game={agent.game} agent={agent.id}")
 
-    def _check_agents(self) -> None:
+    def _drop_finished_agents(self) -> None:
         """Drops every Agent whose process has exited."""
         for agent in self._server.agents():
             if agent.process is None or agent.process.poll() is None:
