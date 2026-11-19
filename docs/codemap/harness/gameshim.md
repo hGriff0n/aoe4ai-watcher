@@ -70,7 +70,7 @@ Facts are what the native logs say about a game that the Agent uses. Each is an 
 | `--win-conditions <name,...>` | `DataCRCNNN.txt` `option_win_condition_*` options set to 1 (`conquest`, `regicide`, `religious`, `wonder`) |
 | `--fog-of-war <n>` | `DataCRCNNN.txt` `option_fow` |
 
-To join these players to the recorder's `lobby.json` `players[]`, match by `name`: the log numbers players in `World_GetPlayerAt` order from 1, while `lobby.json` gives each its player ID (`1003`), and the log's team is `lobby.json`'s plus one.
+To join these players to the recorder's tick `players`, match by `name`: the log numbers players in `World_GetPlayerAt` order from 1, while `players` is keyed by player ID (`"1003"`), and the log's team is the recorder's `team` plus one.
 
 ### Signals
 
@@ -115,22 +115,21 @@ The Watcher is the single producer and each Agent a consumer of its own messages
 
 ## State channel
 
-`channel.py` holds the interface and `file_channel.py` the file implementation; a shared-memory or API channel can replace the files behind the same interface. `start(sink)` begins delivering Records to `sink` from any thread; after `stop()` returns no sink call starts. Every implementation delivers `Lobby` first, then `Init`, then each `Tick` once, as it arrives; a `Tick` whose number is below one already delivered has `late=True`. Each Record holds the file's parsed object as `data`.
+`channel.py` holds the interface and `file_channel.py` the file implementation; a shared-memory or API channel can replace the files behind the same interface. `start(sink)` begins delivering Records to `sink` from any thread; after `stop()` returns no sink call starts. Every implementation delivers the lobby first, then each tick once, as it arrives; a tick whose number is below one already delivered has `late=True`. Each `Record` holds the file's parsed object as `data`; its `number` is the tick's `tick`, or `None` for the lobby.
 
 ### `FileStateChannel`
 
 The game folder is the earliest folder under `--recorder-root` created, or given a new `lobby.json`, at or after `--started-at`. Files last written before `--started-at` are skipped, so a reused folder's leftover ticks are never delivered; the recorder names it ([recorder.md](../gamemod/aoe4ai2/recorder.md#output-location)).
 
 - **Watch, then scan.** `start` starts a `watchdog` watch on the root, then looks for the game folder and reads the files already in it, so files written before the watch started still arrive. Until the folder exists, every event retries the search.
-- **Lobby.** `lobby.json` is delivered once it parses with `players` or `error`; the recorder's `{}` placeholder waits.
-- **Init.** `init.json` is delivered once it parses and the lobby has been; ticks that arrive before it wait and follow it in number order.
+- **Lobby.** `lobby.json` is delivered once it parses with `local_player`, `map` or `errors`; the recorder's `{}` placeholder waits. Ticks that arrive before it wait and follow it in number order.
 - **Ticks.** On every create, modify or move-in of a `tick_*.json`, the channel parses the file and reads its `tick` field, which is the tick's identity, never the file name, so the recorder may reuse files. A number already delivered is dropped.
 - **Partial writes.** A file that fails to parse is read again on its next event.
-- **Shape checks.** A file whose top level isn't an object, or a tick without an integer `tick` and a numeric `gt`, is logged and skipped. Full `recorder.schema.json` validation runs only in tests.
+- **Shape checks.** A file whose top level isn't an object, or a tick without an integer `tick`, is logged and skipped. Full `docs/schemas/tick.schema.json` validation runs only in tests.
 
 ## Snapshot fold
 
-`Snapshot.fold(record)` stores `lobby.json` and `init.json` as `lobby` and `init`, and merge-patches ([RFC 7396](https://www.rfc-editor.org/rfc/rfc7396)) each tick's `squads`, `entities`, `trees`, `player` and `view` into `state`, where a `null` deletes the ID. `state` is built from ticks alone, since tick 1 holds every visible item. A patch that isn't an object (Lua writes an empty table as `[]`) patches nothing. `tick` and `gt` follow the newest non-late tick. For a Tick, `fold` returns what the tick passes on: `tick`, `gt`, `late` and any of `pings`, `broadcasts` and `events`.
+`Snapshot.fold(record)` stores `lobby.json` as `lobby`, and merge-patches ([RFC 7396](https://www.rfc-editor.org/rfc/rfc7396)) each tick's `players`, `entities` and `view` (`PATCHED`) into `state` at any depth, where a `null` deletes the key. `state` is built from ticks alone, since tick 1 holds every visible item and every player. A patch that isn't an object patches nothing. `tick` follows the newest non-late tick. For a tick, `fold` returns what the tick passes on: `tick`, `late` and any of `events` and `errors` (`PASSED_ON`).
 
 The fold records, per leaf path, the tick that last set it. A late tick sets only the paths that no later tick has set, an ancestor (a delete) or descendant included, so a tick whose file landed after later ticks can't undo their changes.
 
