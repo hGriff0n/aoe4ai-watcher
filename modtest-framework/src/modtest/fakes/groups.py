@@ -104,6 +104,41 @@ def _family(ctx: Context, prefix: str, kind: str, member_kind: str) -> Dict[str,
         named['GetSquadAt'] = lambda g, i: at("GetSquadAt", group("GetSquadAt", g).members, i)
         named['GetSpawnedSquadAt'] = lambda g, i: at("GetSpawnedSquadAt", spawned(group("GetSpawnedSquadAt", g)), i)
     else:
+        named['Filter'] = lambda g, bps, ft, split=None: _filter(ctx, "EGroup_Filter", group("Filter", g), bps, ft, split,
+                                                                   lambda e: _matches(ctx, e.bp, bps))
+        # library function: official keeps an entity whose Entity_GetBuildingProgress is 1 on FILTER_REMOVE
+        named['FilterUnderConstruction'] = lambda g, ft: _filter(ctx, "EGroup_FilterUnderConstruction",
+                                                                 group("FilterUnderConstruction", g), None, ft, None,
+                                                                 lambda e: not e.complete)
         named['GetEntityAt'] = lambda g, i: at("GetEntityAt", group("GetEntityAt", g).members, i)
         named['GetSpawnedEntityAt'] = lambda g, i: at("GetSpawnedEntityAt", spawned(group("GetSpawnedEntityAt", g)), i)
     return {f"{prefix}_{name}": fn for name, fn in named.items()}
+
+
+def _names(ctx: Context, value: Any) -> List[str]:
+    """Blueprint names or type strings from a blueprint, a string, or a Lua table of either."""
+    if ctx.env.globals.type(value) == "table" and ctx.h.kind(value) is None:
+        return [n for v in value.values() for n in _names(ctx, v)]
+    if isinstance(value, str):
+        return [value]
+    return [ctx.blueprint("EGroup_Filter", value, 2).name]
+
+
+def _matches(ctx: Context, bp: str, value: Any) -> bool:
+    """A blueprint matches by name; a type string matches a run of whole `_` words in the name,
+    so "town_center" matches building_town_center_eng (the World has no unit types)."""
+    words = f"_{bp}_"
+    return any(name == bp or f"_{name}_" in words for name in _names(ctx, value))
+
+
+def _filter(ctx: Context, fn: str, grp: Group, _value: Any, filter_type: Any, split: Any, hit: Callable) -> None:
+    """FILTER_KEEP keeps the members `hit` accepts, FILTER_REMOVE removes them; removed members
+    go to `split` when given."""
+    keep = getattr(filter_type, 'name', None)
+    if keep not in ("FILTER_KEEP", "FILTER_REMOVE"):
+        raise ScarError(f"{fn}: argument 3 expected FILTER_KEEP or FILTER_REMOVE")
+    stays = [m for m in grp.members if hit(ctx.world.entities[m]) == (keep == "FILTER_KEEP")]
+    if split is not None:
+        out = ctx.group(fn, split, 'egroup', 4)
+        out.members += [m for m in grp.members if m not in stays and m not in out.members]
+    grp.members = stays

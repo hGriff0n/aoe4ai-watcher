@@ -82,3 +82,32 @@ def test_every_position_is_in_sight(lua, players) -> None:
     assert lua("Player_CanSeePosition(P, World_Pos(100, 0, -100))", P=p1) is True
     with pytest.raises(Exception, match="Player_CanSeePosition: argument 2 expected a position"):
         lua("Player_CanSeePosition(P, 5)", P=p1)
+
+
+def test_player_entities_load_into_a_group(world, lua, players) -> None:
+    p1, _ = players
+    world.add_entity(id=100, owner=1, bp="building_house_eng")
+    world.add_entity(id=101, owner=2, bp="building_house_fre")
+    world.add_squad(id=7, owner=1, bp="unit_villager_1_eng")
+    lua("G = EGroup_Create('mine'); Player_GetEntitiesEGroup(P, G)", P=p1)
+    assert lua("EGroup_Count(G)") == 1
+    assert lua("Entity_GetID(EGroup_GetEntityAt(G, 1))") == 100
+
+
+def test_squad_cost_gives_the_four_resources(world, lua, players) -> None:
+    p1, _ = players
+    world.blueprints.override('squad', "unit_villager_1_eng", costs={'food': 50, 'popcap': 1, 'time': 20})
+    cost = "Player_GetSquadBPCost(P, BP_GetSquadBlueprint('unit_villager_1_eng'))"
+    assert [lua(f"{cost}.{r}", P=p1) for r in ("food", "wood", "gold", "stone")] == [50, 0, 0, 0]
+    assert lua(f"{cost}.popcap", P=p1) is None
+
+
+def test_type_to_squad_blueprint_follows_the_race(world, lua, players) -> None:
+    p1, p2 = players
+    convert = "BP_GetName(Cardinal_ConvertTypeToSquadBlueprint('villager', P))"
+    assert lua(convert, P=p1) == "unit_villager_1_eng"
+    assert lua(convert, P=p2) == "unit_villager_1_fre"
+    world.players[2].race = "french_ha_01"
+    assert lua(convert, P=p2) == "unit_villager_1_fre_ha_01"
+    assert lua("Cardinal_ConvertTypeToSquadBlueprint({'villager'}, P)", P=p1) is not None
+    assert lua("Cardinal_ConvertTypeToSquadBlueprint('dragon', P)", P=p1) is None

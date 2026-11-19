@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any, Callable, Dict
 
 from modtest.fakes.context import Context
-from modtest.sim import ops
+from modtest.sim import effects, ops
 
 
 def fakes(ctx: Context) -> Dict[str, Callable]:
@@ -52,6 +52,16 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
 
     def Player_GetStateModelInt(p: Any, key: Any) -> int:
         return int(_state_model(ctx, "Player_GetStateModelInt", p, key))
+
+    def Player_GetEntitiesEGroup(p: Any, g: Any) -> None:
+        player = ctx.player("Player_GetEntitiesEGroup", p)
+        ctx.group("Player_GetEntitiesEGroup", g, 'egroup', 2).members = world.player_entities(player.id)
+
+    def Player_GetSquadBPCost(p: Any, sbp: Any) -> Dict[str, float]:
+        """food, wood, gold and stone after the player's owned effects (the fields official SCAR reads)."""
+        player = ctx.player("Player_GetSquadBPCost", p)
+        costs = effects.costs(world, player, 'squad', ctx.blueprint("Player_GetSquadBPCost", sbp, 2).name)
+        return ctx.env.lua.table_from({r: costs.get(r, 0) for r in ("food", "wood", "gold", "stone")})
 
     def Player_GetSquads(p: Any) -> Any:
         player = ctx.player("Player_GetSquads", p)

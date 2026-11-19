@@ -66,3 +66,27 @@ def test_for_each_visits_members_and_stops_on_true(lua, setup) -> None:
     lua("G = SGroup_Create('army'); SGroup_Add(G, Squad_FromID(7)); SGroup_Add(G, Squad_FromID(8))")
     assert lua("(function() local n = 0; SGroup_ForEach(G, function(g, i, s) n = n + Squad_GetID(s); return false end); return n end)()") == 15
     assert lua("(function() local n = 0; SGroup_ForEach(G, function(g, i, s) n = n + 1; return true end); return n end)()") == 1
+
+
+def ids(lua, g: str) -> list:
+    return [lua(f"Entity_GetID(EGroup_GetEntityAt({g}, {i}))") for i in range(1, lua(f"EGroup_Count({g})") + 1)]
+
+
+def test_egroup_filter_by_type_name_or_blueprint(world, lua, setup) -> None:
+    world.add_entity(id=101, owner=1, bp="building_town_center_eng")
+    world.add_entity(id=102, owner=1, bp="building_town_center_capital_eng")
+    lua("G = EGroup_Create('all'); for _, id in ipairs({100, 101, 102}) do EGroup_Add(G, Entity_FromID(id)) end")
+    lua("EGroup_Filter(G, 'town_center', FILTER_KEEP)")
+    assert ids(lua, "G") == [101, 102]
+    lua("S = EGroup_Create('split'); EGroup_Filter(G, BP_GetEntityBlueprint('building_town_center_eng'), FILTER_REMOVE, S)")
+    assert ids(lua, "G") == [102]
+    assert ids(lua, "S") == [101]
+    with pytest.raises(ScarError, match="FILTER_KEEP or FILTER_REMOVE"):
+        lua("EGroup_Filter(G, 'town_center', 3)")
+
+
+def test_egroup_filter_under_construction(world, lua, setup) -> None:
+    world.add_entity(id=101, owner=1, bp="building_house_eng", complete=False)
+    lua("G = EGroup_Create('all'); EGroup_Add(G, Entity_FromID(100)); EGroup_Add(G, Entity_FromID(101))")
+    lua("EGroup_FilterUnderConstruction(G, FILTER_REMOVE)")
+    assert ids(lua, "G") == [100]
