@@ -6,9 +6,9 @@ from typing import List
 
 import pytest
 
-from harness.gameshim.channel import Init, Lobby, Record, Tick
+from harness.gameshim.channel import Record
 from harness.gameshim.file_channel import FileStateChannel
-from tests.gameshim.recorder import INIT, LOBBY, tick, write
+from tests.gameshim.recorder import LOBBY, tick, write
 
 
 class Sink:
@@ -36,20 +36,34 @@ def channel(tmp_path: Path):
 
 
 def ticks(records: List[Record]) -> List[tuple]:
-    return [(r.number, r.late) for r in records if isinstance(r, Tick)]
+    return [(r.number, r.late) for r in records if r.number is not None]
 
 
-def test_lobby_init_then_ticks_in_order(tmp_path: Path, channel: FileStateChannel) -> None:
+def test_lobby_then_ticks_in_order(tmp_path: Path, channel: FileStateChannel) -> None:
     sink = Sink()
     channel.start(sink)
     game = tmp_path / "game_0001"
     game.mkdir()
     write(game / "lobby.json", LOBBY)
-    write(game / "init.json", INIT)
     for n in (1, 2, 3):
         write(game / f"tick_{n:06d}.json", tick(n))
-    records = sink.wait_for(5)
-    assert [type(r) for r in records] == [Lobby, Init, Tick, Tick, Tick]
+    records = sink.wait_for(4)
+    assert records[0].data == LOBBY
+    assert ticks(records) == [(1, False), (2, False), (3, False)]
+
+
+def test_ticks_wait_on_the_lobby_and_arrive_in_order(tmp_path: Path, channel: FileStateChannel) -> None:
+    sink = Sink()
+    channel.start(sink)
+    game = tmp_path / "game_0001"
+    game.mkdir()
+    for n in (2, 1, 3):
+        write(game / f"tick_{n:06d}.json", tick(n))
+    time.sleep(0.3)
+    assert sink.records == []
+    write(game / "lobby.json", LOBBY)
+    records = sink.wait_for(4)
+    assert records[0].number is None
     assert ticks(records) == [(1, False), (2, False), (3, False)]
 
 
@@ -57,17 +71,16 @@ def test_files_already_there_are_scanned(tmp_path: Path, channel: FileStateChann
     game = tmp_path / "game_0001"
     game.mkdir()
     write(game / "tick_000001.json", tick(1))
-    write(game / "init.json", INIT)
     write(game / "lobby.json", LOBBY)
     sink = Sink()
     channel.start(sink)
-    assert [type(r) for r in sink.wait_for(3)] == [Lobby, Init, Tick]
+    assert [r.number for r in sink.wait_for(2)] == [None, 1]
 
 
 def test_game_folder_is_the_first_created_after_start(tmp_path: Path) -> None:
     old = tmp_path / "game_0001"
     old.mkdir()
-    write(old / "lobby.json", LOBBY | {'local_player': 9})
+    write(old / "lobby.json", LOBBY | {'local_player': "9"})
     time.sleep(0.05)
     channel = FileStateChannel(tmp_path, datetime.now())
     sink = Sink()
@@ -76,7 +89,7 @@ def test_game_folder_is_the_first_created_after_start(tmp_path: Path) -> None:
         game = tmp_path / "game_0002"
         game.mkdir()
         write(game / "lobby.json", LOBBY)
-        assert sink.wait_for(1)[0].data['local_player'] == 1
+        assert sink.wait_for(1)[0].data['local_player'] == "1000"
     finally:
         channel.stop()
 
@@ -87,12 +100,11 @@ def test_late_tick_is_marked(tmp_path: Path, channel: FileStateChannel) -> None:
     game = tmp_path / "game_0001"
     game.mkdir()
     write(game / "lobby.json", LOBBY)
-    write(game / "init.json", INIT)
-    sink.wait_for(2)
+    sink.wait_for(1)
     for n in (1, 3, 2):
         write(game / f"tick_{n:06d}.json", tick(n))
         time.sleep(0.2)
-    assert ticks(sink.wait_for(5)) == [(1, False), (3, False), (2, True)]
+    assert ticks(sink.wait_for(4)) == [(1, False), (3, False), (2, True)]
 
 
 def test_tick_identity_is_its_number_not_its_file(tmp_path: Path, channel: FileStateChannel) -> None:
@@ -101,14 +113,13 @@ def test_tick_identity_is_its_number_not_its_file(tmp_path: Path, channel: FileS
     game = tmp_path / "game_0001"
     game.mkdir()
     write(game / "lobby.json", LOBBY)
-    write(game / "init.json", INIT)
     for n in (1, 2, 3, 4):
         write(game / f"tick_{n:06d}.json", tick(n))
-    sink.wait_for(6)
+    sink.wait_for(5)
     write(game / "tick_000001.json", tick(5))
-    sink.wait_for(7)
+    sink.wait_for(6)
     write(game / "tick_000001.json", tick(2))
-    assert ticks(sink.wait_for(7)) == [(1, False), (2, False), (3, False), (4, False), (5, False)]
+    assert ticks(sink.wait_for(6)) == [(1, False), (2, False), (3, False), (4, False), (5, False)]
 
 
 def test_partial_write_is_retried(tmp_path: Path, channel: FileStateChannel) -> None:
@@ -117,12 +128,11 @@ def test_partial_write_is_retried(tmp_path: Path, channel: FileStateChannel) -> 
     game = tmp_path / "game_0001"
     game.mkdir()
     write(game / "lobby.json", LOBBY)
-    write(game / "init.json", INIT)
-    sink.wait_for(2)
-    (game / "tick_000001.json").write_text('{"tick": 1, "gt"', encoding="utf-8")
+    sink.wait_for(1)
+    (game / "tick_000001.json").write_text('{"tick": 1, "entities"', encoding="utf-8")
     time.sleep(0.2)
     write(game / "tick_000001.json", tick(1))
-    assert ticks(sink.wait_for(3)) == [(1, False)]
+    assert ticks(sink.wait_for(2)) == [(1, False)]
 
 
 def test_lobby_placeholder_waits_for_the_real_lobby(tmp_path: Path, channel: FileStateChannel) -> None:
@@ -131,11 +141,11 @@ def test_lobby_placeholder_waits_for_the_real_lobby(tmp_path: Path, channel: Fil
     game = tmp_path / "game_0001"
     game.mkdir()
     (game / "lobby.json").write_text("{}", encoding="utf-8")
-    write(game / "init.json", INIT)
+    write(game / "tick_000001.json", tick(1))
     time.sleep(0.3)
     assert sink.records == []
-    write(game / "lobby.json", {'error': "boom"})
-    assert [type(r) for r in sink.wait_for(2)] == [Lobby, Init]
+    write(game / "lobby.json", {'errors': ["boom"]})
+    assert [r.number for r in sink.wait_for(2)] == [None, 1]
 
 
 def test_tick_without_tick_number_is_skipped(tmp_path: Path, channel: FileStateChannel) -> None:
@@ -144,17 +154,15 @@ def test_tick_without_tick_number_is_skipped(tmp_path: Path, channel: FileStateC
     game = tmp_path / "game_0001"
     game.mkdir()
     write(game / "lobby.json", LOBBY)
-    write(game / "init.json", INIT)
-    (game / "tick_000001.json").write_text('{"tick": "1", "gt": 0.125}', encoding="utf-8")
+    (game / "tick_000001.json").write_text('{"tick": "1"}', encoding="utf-8")
     (game / "tick_000002.json").write_text('[1]', encoding="utf-8")
     write(game / "tick_000003.json", tick(3))
-    assert ticks(sink.wait_for(3)) == [(3, False)]
+    assert ticks(sink.wait_for(2)) == [(3, False)]
 
 
 def test_reused_folder_with_a_new_lobby_is_found(tmp_path: Path) -> None:
     old = tmp_path / "game_0001"
     old.mkdir()
-    write(old / "init.json", INIT)
     write(old / "tick_000009.json", tick(9))
     time.sleep(0.05)
     channel = FileStateChannel(tmp_path, datetime.now())
@@ -162,8 +170,7 @@ def test_reused_folder_with_a_new_lobby_is_found(tmp_path: Path) -> None:
     channel.start(sink)
     try:
         write(old / "lobby.json", LOBBY)
-        write(old / "init.json", INIT)
         write(old / "tick_000001.json", tick(1))
-        assert ticks(sink.wait_for(3)) == [(1, False)]
+        assert ticks(sink.wait_for(2)) == [(1, False)]
     finally:
         channel.stop()
