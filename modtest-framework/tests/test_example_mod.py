@@ -186,28 +186,6 @@ def test_a_hidden_item_in_a_visible_event_gives_only_its_id(runner: Runner) -> N
     }]
 
 
-def test_a_tree_reports_its_wood_and_is_felled_when_empty(runner: Runner) -> None:
-    runner.start()
-    runner.step(8)  # one pass over the trees
-    assert tick(runner, 1)["trees"]["301"]["res"] == 100
-    runner.sim.set_entity_resource(301, 'wood', 40)
-    runner.step(8)
-    assert [tick(runner, n)["trees"] for n in range(9, 17) if "trees" in tick(runner, n)] == [{"301": {"res": 40}}]
-    runner.sim.set_entity_resource(301, 'wood', 0)
-    runner.step(8)
-    assert [tick(runner, n)["trees"] for n in range(17, 25) if "trees" in tick(runner, n)] == [{"301": None}]
-    runner.step(8)
-    assert not any("trees" in tick(runner, n) for n in range(25, 33))
-
-
-def test_a_destroyed_tree_is_felled(runner: Runner) -> None:
-    runner.start()
-    runner.step()
-    runner.sim.destroy_entity(301)
-    runner.step(8)
-    assert [tick(runner, n)["trees"] for n in range(2, 10) if "trees" in tick(runner, n)] == [{"301": None}]
-
-
 def test_eight_ticks_are_one_game_second(runner: Runner) -> None:
     runner.start()
     runner.step(8)
@@ -275,6 +253,82 @@ def test_a_villager_on_a_carcass_names_the_carcass_squad(world: World) -> None:
     sim.command(1, "gather", squad=6, node=sheep.entities[0])
     runner.step()
     assert tick(runner, 2)["squads"]["6"]["gather_target"] == 8
+
+
+def test_a_villager_on_a_world_animal_names_the_node(world: World) -> None:
+    """A deer stays world-owned when killed, so it is polled as a node under its entity ID (game_0031)."""
+    world.blueprints.override('squad', "unit_villager_1_abb", movement={'speed': 8}, gather={'rate': 1, 'capacity': 10})
+    world.add_squad(id=6, owner=1, bp="unit_villager_1_abb", pos=(20, 0, 20), health=50)
+    deer = world.add_squad(id=8, owner=None, bp="gaia_food_deer_corpse", pos=(22, 0, 22), health=0)
+    carcass = deer.entities[0]
+    sim = Simulator(world, ["gathering"])
+    sim.set_entity_resource(carcass, 'food', 350)
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT}, simulator=sim)
+    runner.start()
+    runner.step()
+    sim.command(1, "gather", squad=6, node=carcass)
+    runner.step(24)
+    assert tick(runner, 2)["squads"]["6"]["gather_target"] == carcass
+    sends = [tick(runner, n)["entities"][str(carcass)]["res"] for n in range(3, 26)
+             if "res" in tick(runner, n).get("entities", {}).get(str(carcass), {})]
+    assert sends and sends[-1] < 350
+
+
+def gathering_runner(world: World) -> tuple[Runner, Simulator]:
+    world.blueprints.override('squad', "unit_villager_1_abb", movement={'speed': 8}, gather={'rate': 1, 'capacity': 10})
+    world.add_squad(id=6, owner=1, bp="unit_villager_1_abb", pos=(30, 0, 28), health=50)
+    sim = Simulator(world, ["gathering"])
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT}, simulator=sim)
+    runner.start()
+    runner.step()
+    return runner, sim
+
+
+def tree_sends(runner: Runner, ticks: range) -> list:
+    return [tick(runner, n)["trees"] for n in ticks if "trees" in tick(runner, n)]
+
+
+def test_a_tree_out_of_sight_is_sent_when_first_seen(runner: Runner) -> None:
+    runner.sim.set_visible(301, player=1, visible=False)
+    runner.start()
+    runner.step(8)
+    assert not any("trees" in tick(runner, n) for n in range(1, 9))
+    runner.sim.set_visible(301, player=1, visible=True)
+    runner.step(8)
+    assert tree_sends(runner, range(9, 17)) == [{"301": {"bp": "tree_ponytail", "x": 30, "z": 30, "res": 100}}]
+
+
+def test_a_seen_tree_nobody_gathers_is_not_reread(runner: Runner) -> None:
+    runner.start()
+    runner.step()
+    runner.sim.set_entity_resource(301, 'wood', 40)
+    runner.step(16)
+    assert tree_sends(runner, range(2, 18)) == []
+
+
+def test_a_gathered_tree_sends_its_wood_and_is_felled_when_empty(world: World) -> None:
+    runner, sim = gathering_runner(world)
+    assert tick(runner, 1)["trees"]["301"]["res"] == 100
+    sim.command(1, "gather", squad=6, node=301)
+    runner.step()
+    sim.set_entity_resource(301, 'wood', 40)
+    runner.step(8)
+    sends = tree_sends(runner, range(3, 11))
+    assert len(sends) == 1 and 30 < sends[0]["301"]["res"] <= 40  # the villager keeps chopping
+    sim.set_entity_resource(301, 'wood', 0)
+    runner.step(16)
+    assert tree_sends(runner, range(11, 27))[-1:] == [{"301": None}]
+    runner.step(8)
+    assert tree_sends(runner, range(27, 35)) == []
+
+
+def test_a_gathered_tree_destroyed_is_felled(world: World) -> None:
+    runner, sim = gathering_runner(world)
+    sim.command(1, "gather", squad=6, node=301)
+    runner.step()
+    sim.destroy_entity(301)
+    runner.step(8)
+    assert tree_sends(runner, range(3, 11)) == [{"301": None}]
 
 
 def test_a_civ_progress_bar_is_read_only_for_its_race(world: World) -> None:

@@ -334,7 +334,7 @@ local SCREEN_SHARE = 1
 local NODE_PREFIXES = {"resource_", "gaia_", "relic", "holy_site", "building_trade_post"}
 -- World entities that are neither nodes nor trees: markers, trade posts, deposits and visuals
 local NOT_TREES = {"dummy", "dynamic_spawn_marker", "trade_post", "deposit", "_viz"}
--- Too many trees to check every tick (795 in game_0002), so a pass over a tree list takes this many ticks: 1 s
+-- Too many trees to check every tick (795 in game_0002), so a pass over the unseen ones takes this many ticks: 1 s
 local TREE_SLICES = 8
 -- Ticks of re-reading blueprints after an event that can change them; hp follows up to 0.375 s later
 local REREAD_TICKS = 4
@@ -342,16 +342,16 @@ local REREAD_TICKS = 4
 local tick = 0
 local nodes = {}  -- entity ID -> true for resource nodes, found at start or as a gather target
 -- A node's res is read when it comes into sight, and once a second while a squad gathers from it:
--- reading every node every tick is the recorder's largest cost after trees.
+-- reading every node every tick is the recorder's largest cost.
 local REFRESH_TICKS = 8
-local gathered = {}  -- node ID -> true for gather targets since the last refresh
+local gathered = {}  -- node or tree ID -> true for gather targets since the last refresh
 local fresh_res = {}  -- node ID -> res read at the last refresh, for the next poll to send
 local ghosts = {}  -- node ID (string) -> last seen position, for nodes gone while hidden
 local vanished = {}  -- node ID (string) -> true once its ghost's spot is seen, until written as null
 local unseen_trees = {}  -- entity IDs of trees not yet seen
-local seen_trees = {}  -- {id, pos} of trees reported, checked for felling
-local tree_pass = {unseen = {at = 1}, seen = {at = 1}}  -- where each list's next slice starts
-local spotted = {}  -- ID -> fields of trees seen, or NULL for trees felled, since the last successful write
+local tree_pass = {at = 1}  -- where the next slice of unseen_trees starts
+local trees = {}  -- tree ID -> res last sent for trees seen or gathered from, false once felled
+local spotted = {}  -- ID -> fields of trees found or changed, or NULL for trees felled, since the last successful write
 local sent = {squads = {}, entities = {}, player = {}, view = {}}  -- what the reader holds: ID -> fields
 local reread_all = 0  -- last tick on which every blueprint is re-read
 local reread = {}  -- item ID -> last tick on which its blueprint is re-read
@@ -398,9 +398,10 @@ end
 -- (game_0029), unlike SCMD_Gather events, and is empty while the villager walks to a drop-off.
 local GATHER_SLOT = {"statetree_commited_target_type", "COMMITTED_RESOURCE_DEPOSIT"}
 
--- The ID the state reports a target under: a herded carcass is a squad, but the slot names its entity
+-- The ID the state reports a target under, by poll_all's rule: a world-owned animal (deer, boar, wild
+-- sheep) is a node under its entity ID, and a herded one is its owner's squad, carcass included
 local function item_id(e)
-	local s = try(Entity_GetSquad, e)
+	local s = not World_OwnsEntity(e) and try(Entity_GetSquad, e)
 	return s and Squad_GetID(s) or Entity_GetID(e)
 end
 
@@ -459,16 +460,48 @@ local function look(out, known, id, u, owner, visible, read)
 	out[id] = f
 end
 
--- Every gather target is queued for the next refresh. One that isn't polled is a node spawned after
--- the start, such as a landmark's orchard (game_0030), so it is polled from the next tick. Trees
--- aren't nodes, and are found by spot_trees.
+-- A tree is sent in full once, at first sight or first gather, whichever comes first
+local function report_tree(id, e, bp)
+	local p = Entity_GetPosition(e)
+	local res = try(deposit, e)
+	spotted[tostring(id)] = {bp = bp, x = round(p.x, POS_STEP), z = round(p.z, POS_STEP), res = res}
+	trees[id] = res or 0
+end
+
+-- Every gather target is queued for the next refresh. One that isn't polled is either a node spawned
+-- after the start, such as a landmark's orchard (game_0030), polled from the next tick, or a tree
+-- the sight pass hasn't reached yet, sent in full now.
 local function track_targets(squads, entities)
 	for _, f in pairs(squads) do
 		local id = f.gather_target
 		if id then gathered[id] = true end
-		if id and not nodes[id] and not squads[tostring(id)] and not entities[tostring(id)] then
+		if id and not nodes[id] and trees[id] == nil and not squads[tostring(id)] and not entities[tostring(id)] then
 			local e = Entity_IsValid(id) and Entity_FromID(id)
-			if e and not packed_squad(e) and is_node(BP_GetName(Entity_GetBlueprint(e))) then nodes[id] = true end
+			local bp = e and not packed_squad(e) and BP_GetName(Entity_GetBlueprint(e))
+			if bp and is_node(bp) then
+				nodes[id] = true
+			elseif bp then
+				report_tree(id, e, bp)
+			end
+		end
+	end
+end
+
+-- Checks this tick's share of unseen_trees, so a pass takes TREE_SLICES ticks. A tree in sight is
+-- reported and dropped; one already reported by track_targets is just dropped.
+local function spot_trees()
+	for _ = 1, math.ceil(#unseen_trees / TREE_SLICES) do
+		if #unseen_trees == 0 then return end
+		if tree_pass.at > #unseen_trees then tree_pass.at = 1 end
+		local id = unseen_trees[tree_pass.at]
+		local e = trees[id] == nil and Entity_IsValid(id) and Entity_FromID(id)
+		if e and not Player_CanSeeEntity(lp, e) then
+			tree_pass.at = tree_pass.at + 1
+		else
+			if e then report_tree(id, e, BP_GetName(Entity_GetBlueprint(e))) end
+			-- the last item moves into this slot, so it is the next one checked
+			unseen_trees[tree_pass.at] = unseen_trees[#unseen_trees]
+			unseen_trees[#unseen_trees] = nil
 		end
 	end
 end
@@ -519,71 +552,38 @@ local function poll_all()
 	return {squads = squads, entities = entities}
 end
 
--- Checks this tick's share of list, so a pass takes TREE_SLICES ticks. done(item) true drops the item.
-local function slice(list, pass, done)
-	for _ = 1, math.ceil(#list / TREE_SLICES) do
-		if #list == 0 then return end
-		if pass.at > #list then pass.at = 1 end
-		if done(list[pass.at]) then
-			-- the last item moves into this slot, so it is the next one checked
-			list[pass.at] = list[#list]
-			list[#list] = nil
-		else
-			pass.at = pass.at + 1
-		end
-	end
-end
-
-local function spot(id)
+-- A gathered tree's wood goes straight to spotted. A chopped tree can stay spawned (game_0028), so
+-- one with no wood left counts as felled, like one that's gone. Its gatherer was in sight within
+-- the last second, so a felling is sent even if the tree is now hidden.
+local function check_tree(id)
 	local e = Entity_IsValid(id) and Entity_FromID(id)
-	if e and not Player_CanSeeEntity(lp, e) then return false end
-	if e then
-		local p = Entity_GetPosition(e)
-		local res = try(deposit, e)
-		spotted[tostring(id)] = {bp = BP_GetName(Entity_GetBlueprint(e)), x = round(p.x, POS_STEP), z = round(p.z, POS_STEP), res = res}
-		seen_trees[#seen_trees + 1] = {id = id, pos = p, res = res}
-	end
-	return true
-end
-
--- A seen tree's wood, and its felling, are reported only while its spot is in sight, so a tree cut
--- in fog keeps its last amount until seen. A chopped tree can stay spawned (game_0028), so one that
--- had wood and has none left counts as felled, like one that's gone.
--- TODO: every seen tree is re-read once a second, so the cost grows as trees are uncovered. Re-read
--- only the local team's gather_target trees? That misses opponents' trees (docs/plans/todo.md).
-local function check_tree(t)
-	if not Player_CanSeePosition(lp, t.pos) then return false end
-	local e = Entity_IsValid(t.id) and Entity_FromID(t.id)
 	local res = e and Entity_IsSpawned(e) and try(deposit, e)
-	local id = tostring(t.id)
-	if res == false or (res == 0 and (t.res or 0) > 0) then
-		spotted[id] = NULL
-		return true
-	end
-	if res ~= nil and res ~= t.res then
-		-- merged, in case this tree's first sighting is still waiting on a write
-		local s = spotted[id] or {}
+	local key = tostring(id)
+	if res == false or res == 0 then
+		spotted[key] = NULL
+		trees[id] = false  -- a chopped-out tree can stay a gather target; it isn't reported again
+	elseif res ~= nil and res ~= trees[id] then
+		-- merged, in case this tree's first report is still waiting on a write
+		local s = spotted[key] or {}
 		s.res = res
-		spotted[id] = s
-		t.res = res
+		spotted[key] = s
+		trees[id] = res
 	end
-	return false
 end
 
--- Reads the res of every node gathered from since the last refresh and in sight, for the next poll
+-- Reads the res of every node and tree gathered from since the last refresh: nodes in sight for the
+-- next poll, trees straight into spotted
 function AoE4AI_RefreshNodes()
 	local ids = gathered
 	gathered = {}
 	for id in pairs(ids) do
-		local e = nodes[id] and Entity_IsValid(id) and Entity_FromID(id)
-		if e and try(Player_CanSeeEntity, lp, e) then fresh_res[id] = try(deposit, e) end
+		if trees[id] then
+			check_tree(id)
+		else
+			local e = nodes[id] and Entity_IsValid(id) and Entity_FromID(id)
+			if e and try(Player_CanSeeEntity, lp, e) then fresh_res[id] = try(deposit, e) end
+		end
 	end
-end
-
--- Trees don't move, so each is reported in full at first sight and then only for wood and felling
-local function spot_trees()
-	slice(unseen_trees, tree_pass.unseen, spot)
-	slice(seen_trees, tree_pass.seen, check_tree)
 end
 
 -- Civ progress bars, which the game keeps in the player's state model rather than as a resource:

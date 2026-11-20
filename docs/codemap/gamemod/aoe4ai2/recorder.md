@@ -81,7 +81,7 @@ Each file is a [JSON merge patch](https://www.rfc-editor.org/rfc/rfc7396) onto t
 | `garrison` | integer or `false` | Squads only: ID of the building the squad is garrisoned in, or `false` when it isn't |
 | `held` | integer | Squads only: slot items carried (`Squad_GetSlotItemCount`), such as a relic |
 | `res` | number | Squads and resource nodes: resource left to gather (`Entity_GetRemainingResourceDepositAmount`, on a squad's first member), rounded to 1. A herded sheep stays a squad at 0 HP as a carcass, and this is its food. A squad's is read every tick; a node's only at the times in [Entities](#entities). Absent if the read raises |
-| `gather_target` | integer or `false` | Squads only: ID of the node, tree or carcass the squad's first member is gathering (`Entity_GetStateTreeTargeting_EntityTarget`, slot `COMMITTED_RESOURCE_DEPOSIT`), `false` when the slot is empty. It follows a villager onto the next tree with no new order, and is `false` while the villager walks to a drop-off. A target that belongs to a squad, such as a herded sheep's carcass, is given by its squad ID, the key it has under `squads`. Absent if the read raises |
+| `gather_target` | integer or `false` | Squads only: ID of the node, tree or carcass the squad's first member is gathering (`Entity_GetStateTreeTargeting_EntityTarget`, slot `COMMITTED_RESOURCE_DEPOSIT`), `false` when the slot is empty. It follows a villager onto the next tree with no new order, and is `false` while the villager walks to a drop-off. A target that belongs to a player's squad, such as a herded sheep's carcass, is given by its squad ID, the key it has under `squads`. A world-owned animal or carcass (deer, boar, wild sheep) is a node, given by its entity ID, the key it has under `entities`. Absent if the read raises |
 | `vis` | boolean | Whether the local player can see the item |
 | `sel` | boolean | Whether the item is in the local player's selection (`Misc_IsSquadSelected`/`Misc_IsEntitySelected`). Absent if the read raises. Stale while `vis` is false |
 | `scr` | boolean | Whether the item is on screen (`Misc_IsSquadOnScreen`/`Misc_IsEntityOnScreen`). Absent if the read raises. Stale while `vis` is false |
@@ -146,17 +146,19 @@ Node updates are filtered by visibility. Every node is checked each tick with `P
 A node's `res` is read only:
 
 - when it comes into sight, the first time or again after being hidden, so a node mined out in fog that stays spawned at 0 sends `res: 0` then;
-- once a second (`REFRESH_TICKS`, 8 ticks), by the `AoE4AI_RefreshNodes` rule, for every node in sight that some squad had as its `gather_target` during that second. Each tick adds its targets to a list; the rule swaps the list for an empty one and reads the nodes in it, and the next tick sends any change.
+- once a second (`REFRESH_TICKS`, 8 ticks), by the `AoE4AI_RefreshNodes` rule, for every node in sight that some squad had as its `gather_target` during that second. The same rule re-reads gathered trees (see [Trees](#trees)). Each tick adds its targets to a list; the rule swaps the list for an empty one and reads the nodes in it, and the next tick sends any change.
 
 So a node in sight that nobody gathers from, such as one an opponent works in fog, keeps the `res` it had when it came into sight.
 
-A node that despawns in fog is handled like a felled tree: the recorder keeps its last seen spot and sends it as `null` once `Player_CanSeePosition` sees that spot (the spot is checked at height 0). Until then the reader keeps it hidden with its stale `res`.
+A node that despawns in fog: the recorder keeps its last seen spot and sends it as `null` once `Player_CanSeePosition` sees that spot (the spot is checked at height 0). Until then the reader keeps it hidden with its stale `res`.
 
 ### Trees
 
 Any world entity at game start that isn't a node and whose blueprint contains none of `NOT_TREES` (`dummy`, `dynamic_spawn_marker`, `trade_post`, `deposit`, `_viz`) counts as a tree (`is_tree`). Trees share no blueprint prefix, so another map's decoration or markers can show up under `trees`; add the name to `NOT_TREES`.
 
-There are too many trees to check every tick, so each list is checked in 8 slices (`TREE_SLICES`), one pass per second. Unseen trees are checked with `Player_CanSeeEntity` and sent at first sight, with `res` (`Entity_GetRemainingResourceDepositAmount`, rounded to 1). Seen trees are re-read (`check_tree`) only while `Player_CanSeePosition` sees their position, so a tree cut or felled in fog keeps its last `res` until then. A tree that is no longer valid or spawned, or whose `res` reaches 0 after having been above 0, is sent as `null`: a chopped-out tree can stay spawned. Any other change sends the new `res`.
+There are too many trees to check every tick, so the unseen ones are checked with `Player_CanSeeEntity` in 8 slices (`TREE_SLICES`), one pass per second. A tree is sent at first sight with `bp`, `x`, `z` and `res` (`Entity_GetRemainingResourceDepositAmount`, rounded to 1), and is then dropped from the pass. A visible squad's `gather_target` that names a tree the pass hasn't reached yet sends it in full that tick instead.
+
+A seen tree is re-read only while some squad has it as its `gather_target`: `AoE4AI_RefreshNodes` reads it once a second and sends any change in `res`. A tree that is no longer valid or spawned, or whose `res` is 0, is sent as `null`: a chopped-out tree can stay spawned. A felled tree isn't reported again even if a squad keeps targeting it. A tree nobody in sight is gathering keeps its last `res`, so wood cut by a squad out of sight isn't seen.
 
 ### Open questions
 
