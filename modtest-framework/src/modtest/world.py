@@ -92,6 +92,7 @@ class Entity:
     progress: float = 0.0  # construction done, 0 to 1 (sim.construction); meaningless once complete
     cost: Dict[str, float] = field(default_factory=dict)  # what was paid to place it, refunded on cancel
     rally: Optional[Vec3] = None  # where squads this building produces walk to (sim.production)
+    state_model: Dict[str, float] = field(default_factory=dict)  # Entity_GetStateModel* values by key, such as a civ building's counter
 
 
 @dataclass

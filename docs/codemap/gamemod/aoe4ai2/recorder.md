@@ -63,7 +63,7 @@ Each file is a [JSON merge patch](https://www.rfc-editor.org/rfc/rfc7396) onto t
 | `squads` | object | Squad ID → changed [item fields](#item-fields). Absent when no squad changed |
 | `entities` | object | Entity ID → changed item fields, for buildings and resource nodes. Absent when none changed. See [Entities](#entities) |
 | `trees` | object | Tree ID → `bp`, `x`, `z`, `res` at first sight, then `res` alone when it changes, or `null` once the tree is felled. Absent when none of these happened. See [Trees](#trees) |
-| `player` | object | Local player ID → changed `age`, `pop` (personnel population), `max_pop`, `food`, `wood`, `gold`, `stone`, `popcap`, plus any other numeric entry of `Player_GetResources`, such as civ currencies (`merc_byz`), plus the local civ's [progress bars](#progress-bars). Resources are rounded to 1. Absent when none changed |
+| `player` | object | Local player ID → changed `age`, `pop` (personnel population), `max_pop`, `food`, `wood`, `gold`, `stone`, `popcap`, plus any other numeric entry of `Player_GetResources`, such as civ currencies (`merc_byz`), plus the local civ's [state-model keys](#civ-state). Resources are rounded to 1. Absent when none changed |
 | `view` | object | What the player is looking at, each entry holding only the fields that changed. Absent when none changed. See [View](#view) |
 | `pings` | array | Raw `GE_Ping` payloads received since the last written tick. Not a merge patch: each entry is delivered once. Absent when none. The payload shape is unconfirmed |
 | `broadcasts` | array | Raw `GE_BroadcastMessage` payloads (`type`, `player`, `message`), delivered like `pings`. This is the channel behind `Command_PlayerBroadcastMessage`, so it can carry script traffic. Whether player chat arrives on it is unconfirmed, and nothing filters error messages |
@@ -81,6 +81,7 @@ Each file is a [JSON merge patch](https://www.rfc-editor.org/rfc/rfc7396) onto t
 | `garrison` | integer or `false` | Squads only: ID of the building the squad is garrisoned in, or `false` when it isn't |
 | `held` | integer | Squads only: slot items carried (`Squad_GetSlotItemCount`), such as a relic |
 | `res` | number | Squads and resource nodes: resource left to gather (`Entity_GetRemainingResourceDepositAmount`, on a squad's first member), rounded to 1. A herded sheep stays a squad at 0 HP as a carcass, and this is its food. A squad's is read every tick; a node's only at the times in [Entities](#entities). Absent if the read raises |
+| state-model key | number | Any other field, such as `cistern_network_level_byz`, is an [item key](#item-keys) of the item's blueprint. Absent if it can't be read |
 | `gather_target` | integer or `false` | Squads only: ID of the node, tree or carcass the squad's first member is gathering (`Entity_GetStateTreeTargeting_EntityTarget`, slot `COMMITTED_RESOURCE_DEPOSIT`), `false` when the slot is empty. It follows a villager onto the next tree with no new order, and is `false` while the villager walks to a drop-off. A target that belongs to a player's squad, such as a herded sheep's carcass, is given by its squad ID, the key it has under `squads`. A world-owned animal or carcass (deer, boar, wild sheep) is a node, given by its entity ID, the key it has under `entities`. Absent if the read raises |
 | `vis` | boolean | Whether the local player can see the item |
 | `sel` | boolean | Whether the item is in the local player's selection (`Misc_IsSquadSelected`/`Misc_IsEntitySelected`). Absent if the read raises. Stale while `vis` is false |
@@ -96,17 +97,73 @@ A squad or entity can change blueprint in place, keeping its ID (veterancy, wall
 
 The triggers come from the event listeners, before the fog filter, so these three events must stay in `EVENTS`. A change with none of these triggers is not sent.
 
-### Progress bars
+### Civ state
 
-Some civs fill a bar that the game keeps in the player's state model, not in `Player_GetResources`. At start the recorder picks the local player's race from `PROGRESS` and reads only that race's keys each tick, rounded to 1, under `player` by the state-model key:
+Some civs keep bars, counters and flags in a state model, on the player or on their buildings and units, not in `Player_GetResources`. Each key has a kind, which picks the getter (`STATE_MODEL`) and how the value is sent:
 
-| Race | Key | Read | Bar |
+| Kind | Getter | Sent as |
+|---|---|---|
+| `float`, `int` | `*_GetStateModelFloat`/`Int` | The number, rounded to 1 under `player` and to 0.01 (`ITEM_STEP`) on items, since item values such as `UI_Progress` are fractions |
+| `bool` | `*_GetStateModelBool` | 1 or 0 |
+| `player`, `entity`, `squad` | `*_GetStateModelPlayerTarget`/`EntityTarget`/`SquadTarget` | The target's ID |
+
+The engine has no string getter, so a string key can't be added. A key that can't be read (the getter raises or returns nil) is omitted. Keys come from the official HUD (`hudresources.xaml`) or official SCAR; [civ_audit.py](../../scripts/civ-audit.md) lists the official ones the recorder doesn't read and checks recorded games against these tables.
+
+#### Player keys
+
+At start the recorder merges `PROGRESS_ALL` with the local player's race entry in `PROGRESS` and reads those keys each tick, sent under `player` by the state-model key. Opponents' player state isn't read. Race variants (`abbasid_ha_01`, `chinese_ha_01`, `hre_ha_01`, `mongol_ha_gol`, `sultanate_ha_tug` and the rest) have no entry, so only `PROGRESS_ALL` is read for them; whether they share the base civ's keys is unconfirmed.
+
+| Race | Key | Kind | Meaning |
 |---|---|---|---|
-| `ottoman` | `imperial_council_exp_ott` | `Player_GetStateModelFloat` | Progress toward the next vizier point |
-| `french_ha_01` | `jeanne_d_arc_total_experience` | `Player_GetStateModelFloat` | Jeanne d'Arc's experience |
-| `rus` | `master_hunter_bounty_total_rus` | `Player_GetStateModelFloat` | Hunting bounty |
+| every race | `total_keep_count` | int | Keeps the player has. Seen for HRE and Templar; which other races set it is unconfirmed |
+| `abbasid` | `golden_age_level_abb` | float | Golden Age tier |
+| `chinese` | `current_dynasty_chi` | float | The dynasty in effect |
+| `chinese` | `age1_wonders_built_chi` | float | Age I wonders built |
+| `chinese` | `district_spec_permanent_dynasty_bonuses_chi` | bool | Permanent dynasty bonuses from district specialization |
+| `chinese` | `dynasty_1_was_completed_chi` … `dynasty_3_` | bool | Whether that dynasty was completed |
+| `french_ha_01` | `jeanne_d_arc_total_experience` | float | Jeanne d'Arc's experience |
+| `hre` | `black_rider_count` | int | Black Riders the player has |
+| `jin_dynasty` | `emissary_count_jin` | int | Emissaries the player has |
+| `jin_dynasty` | `mengan_mouke_active_count_jin`, `total_mengan_mouke_emplacement_count_jin` | int | Mengan Mouke active, and emplacements built |
+| `jin_dynasty` | `total_horse_count_jin` | int | Horses the player has |
+| `jin_dynasty` | `mountain_gate_constructed_jin` | bool | Whether the Mountain Gate is built |
+| `jin_dynasty` | `mountain_gate_karma_activation` | bool | Mountain Gate karma activation |
+| `jin_dynasty` | `mountain_gate_karma_count`, `mountain_gate_karma_cap` | float | Mountain Gate karma and its cap; compare the two for how full it is |
+| `lancaster` | `total_manor_count_lan` | int | Manors the player has |
+| `mongol` | `silk_road_tier_1_food_bonus_mon` | float | Silk Road tier 1 food bonus |
+| `mongol` | `silk_road_requirement_tier_1_mon` … `_tier_3_mon` | int | Silk Road requirement for each tier |
+| `mongol` | `khan_mon` | player | The Khan; official SCAR reads it to detect his death. Which ID the player-target getter gives is unconfirmed |
+| `mongol` | `khan_active_spawner_mon` | entity | The town center the Khan respawns from, by its key under `entities` |
+| `ottoman` | `imperial_council_exp_ott` | float | Progress toward the next vizier point |
+| `ottoman` | `imperial_council_level_ott` | float | Imperial Council level |
+| `rus` | `master_hunter_bounty_total_rus` | float | Hunting bounty |
+| `rus` | `master_hunter_bounty_level_1_rus` … `_level_3_rus` | float | The bounty each level needs; the levels reached are those at or below `master_hunter_bounty_total_rus` |
+| `sultanate` | `scholar_count_sul`, `scholar_availability_level_sul` | int | Scholars the player has, and the scholar availability level |
+| `sultanate` | `buildings_researching_sul` | int | Buildings researching |
+| `sultanate` | `khilji_mosque_tier_2_sul` | bool | Whether the Khilji mosque has reached tier 2 |
 
-The keys are the ones official SCAR reads. A bar's maximum isn't read. A point the bar has earned and not yet spent is a resource, so it arrives with the other `Player_GetResources` keys: the Ottoman vizier point is `command`, 1 while a point waits and 0 once spent. The vizier picked is a `GE_UpgradeComplete` whose `executer` is the player, such as `upgrade_imperial_mehter_drums_ott`.
+A bar's maximum isn't read unless listed. A point a bar has earned and not yet spent is a resource, so it arrives with the other `Player_GetResources` keys: the Ottoman vizier point is `command`, 1 while a point waits and 0 once spent. The vizier picked is a `GE_UpgradeComplete` whose `executer` is the player, such as `upgrade_imperial_mehter_drums_ott`.
+
+#### Item keys
+
+`ITEM_KEYS` lists {Lua pattern on the blueprint name, key → kind}. An item reads the keys of every pattern its `bp` matches, each sent as a field of its own under its ID, such as `entities["123"].cistern_network_level_byz`, and diffed like any other field. A squad reads on its first member entity, the HUD's `Leader`; an entity reads on itself. Only items in sight are read, opponents' included, whatever the owner's race. Patterns come from base-data blueprint names; those marked inferred are guesses from base data about which blueprint carries the key.
+
+| Pattern | Key | Kind | Meaning |
+|---|---|---|---|
+| `^building_` | `Relic_Count` | float | Relics garrisoned in the building |
+| `^building_` | `UI_Progress` | float | Fill of the building's HUD progress bar, 0 to 1 |
+| `^building_` | `show_self_repairing_ui` | float | Nonzero while the HUD shows the building repairing itself |
+| `^building_` | `entity_state_gather_stone` | bool | Whether the HUD shows the building gathering stone |
+| `^building_` | `healing_count` | int | Above 0 while the building heals nearby units (the HUD's heal buff). Units that heal aren't read |
+| `cistern` | `cistern_network_level_byz` | int | Cistern network level |
+| `varangian_warcamp` | `varangian_warcamp_spawning`, `_spawning_timer`, `_unit_index` | bool, float, int | Whether the Varangian warcamp is spawning, its timer, and the unit it spawns |
+| `guild_hall` | `guild_hall_resource_bank_fre`, `guild_hall_resource_type_fre` | float | The guild hall's banked amount and the resource it banks |
+| `prefecture_chi_ha_01` | `jiangnan_tower_unit_index` | int | The index the HUD switches a Jiangnan tower's display on, read on the Zhu Xi prefecture landmark (inferred) |
+| `outpost_mal`, `landmarka_mal` | `tolls_max` | float | Toll cap of a Malian toll outpost; the HUD shows the tolls panel only when it is set (inferred) |
+| `^unit_official` | `additional_carry_gold_amount` | float | Tax gold the official carries |
+| `^building_.*_chi` | `additional_carry_gold_amount` | float | Tax gold the Chinese building holds (official `chinesetrainingconditions.scar` reads it on buildings) |
+| `^unit_yatai` | `yatai_berry_count` … `yatai_sheep_count` (berry, boar, deer, farm, fish, sheep) | int | Food sources counted around the yatai |
+| `^unit_yatai` | `yatai_current_generation_rate` | float | The yatai's current generation rate |
 
 ### View
 

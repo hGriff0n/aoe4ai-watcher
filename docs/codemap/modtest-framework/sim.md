@@ -219,6 +219,7 @@ Every primitive is also a Simulator method, so a test calls `sim.set_age(1, 2)` 
 | `set_complete(sim, entity, complete)` | Whether a building is complete; an incomplete one can't produce |
 | `set_rally(sim, entity, target)` | A building's rally point (`Entity.rally`); `None` clears it. Production's `rally` command uses it |
 | `set_entity_resource(sim, entity, resource, amount)` | What a resource node holds of one resource |
+| `set_entity_state_model(sim, entity, key, value)` | Sets one `Entity.state_model` value, such as a civ building's counter, with no event. For a squad, set it on a member: `squad.entities[0]` is the one `Squad_GetFirstEntity` returns |
 | `destroy_squad(sim, squad)`, `destroy_entity(sim, entity)` | Destroy the record as the World's `destroy_*` do ([world.md](world.md#destroying)), firing no event. With `accounting` on, a squad's population is freed on the next tick. `Squad_Destroy` and `Entity_Destroy` use them |
 
 ## Adding a mechanic

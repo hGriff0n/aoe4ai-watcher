@@ -145,6 +145,11 @@ def set_rally(sim: Simulator, entity: int, target: Optional[Vec3]) -> None:
     _entity(sim, entity, "set_rally").rally = target
 
 
+def set_entity_state_model(sim: Simulator, entity: int, key: str, value: float) -> None:
+    """Sets one entity state-model value, such as a civ building's counter, with no event."""
+    _entity(sim, entity, "set_entity_state_model").state_model[key] = value
+
+
 def set_entity_resource(sim: Simulator, entity: int, resource: str, amount: float) -> None:
     """What a resource node holds of one resource."""
     _entity(sim, entity, "set_entity_resource").resources[resource] = amount
@@ -186,7 +191,7 @@ def destroy_entity(sim: Simulator, entity: int) -> None:
 PRIMITIVES = [
     spawn_squad, set_resource, set_resources, set_population, set_state_model, set_age, grant_upgrade, defeat_player,
     set_pos, set_health, set_visible, create_entity, set_spawned, set_complete, set_entity_resource, set_rally,
-    destroy_squad, destroy_entity,
+    set_entity_state_model, destroy_squad, destroy_entity,
 ]
 for _primitive in PRIMITIVES:
     setattr(Simulator, _primitive.__name__, _primitive)

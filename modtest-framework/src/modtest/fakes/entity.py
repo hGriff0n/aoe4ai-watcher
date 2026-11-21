@@ -131,4 +131,14 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
                            (('entity', entity.id), ctx.integer("Entity_CancelProductionQueueItem", index, 2)),
                            world.game_time)
 
+    def Entity_GetStateModelFloat(e: Any, key: Any) -> float:
+        """A key never set reads 0."""
+        return ctx.entity("Entity_GetStateModelFloat", e).state_model.get(ctx.string("Entity_GetStateModelFloat", key, 2), 0)
+
+    def Entity_GetStateModelInt(e: Any, key: Any) -> int:
+        return int(ctx.entity("Entity_GetStateModelInt", e).state_model.get(ctx.string("Entity_GetStateModelInt", key, 2), 0))
+
+    def Entity_GetStateModelBool(e: Any, key: Any) -> bool:
+        return bool(ctx.entity("Entity_GetStateModelBool", e).state_model.get(ctx.string("Entity_GetStateModelBool", key, 2), 0))
+
     return {k: v for k, v in locals().items() if k.startswith("Entity_")}

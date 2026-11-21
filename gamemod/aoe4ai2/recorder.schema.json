@@ -156,7 +156,7 @@
           },
           "additionalProperties": {
             "type": "object",
-            "description": "age, pop, max_pop, food, wood, gold, stone, popcap, plus any other numeric Player_GetResources entry (civ currencies), plus the civ progress-bar state-model keys",
+            "description": "age, pop, max_pop, food, wood, gold, stone, popcap, plus any other numeric Player_GetResources entry (civ currencies), plus the civ state-model keys (bars, counters, bools as 1/0, targets as IDs)",
             "additionalProperties": {
               "type": "number"
             }
@@ -393,7 +393,10 @@
     },
     "itemFields": {
       "type": "object",
-      "additionalProperties": false,
+      "description": "Any other field is a civ state-model key of the item's blueprint (recorder.scar ITEM_KEYS): bools as 1/0",
+      "additionalProperties": {
+        "type": "number"
+      },
       "properties": {
         "owner": {
           "type": "integer"

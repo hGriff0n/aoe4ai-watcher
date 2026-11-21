@@ -53,6 +53,14 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
     def Player_GetStateModelInt(p: Any, key: Any) -> int:
         return int(_state_model(ctx, "Player_GetStateModelInt", p, key))
 
+    def Player_GetStateModelBool(p: Any, key: Any) -> bool:
+        return bool(_state_model(ctx, "Player_GetStateModelBool", p, key))
+
+    def Player_GetStateModelEntityTarget(p: Any, key: Any) -> Any:
+        """The value is the target's entity ID; a key never set reads nil."""
+        eid = _state_model(ctx, "Player_GetStateModelEntityTarget", p, key)
+        return ctx.entity_handle(world.entities[eid]) if eid in world.entities else None
+
     def Player_GetEntitiesEGroup(p: Any, g: Any) -> None:
         player = ctx.player("Player_GetEntitiesEGroup", p)
         ctx.group("Player_GetEntitiesEGroup", g, 'egroup', 2).members = world.player_entities(player.id)

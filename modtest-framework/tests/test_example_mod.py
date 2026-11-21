@@ -352,6 +352,67 @@ def test_the_ottoman_vizier_bar_is_sent_when_it_changes() -> None:
     assert tick(runner, 2)["player"] == {"1": {"imperial_council_exp_ott": 30}}
 
 
+def test_the_keep_count_is_read_for_every_race(world: World) -> None:
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT})
+    runner.sim.set_state_model(1, "total_keep_count", 2)
+    runner.start()
+    runner.step()
+    assert tick(runner, 1)["player"]["1"]["total_keep_count"] == 2
+
+
+def test_a_bool_key_is_sent_as_one_or_zero() -> None:
+    world = World()
+    world.add_player(id=1, name="Me", race="chinese", team=1, local=True)
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT})
+    runner.sim.set_state_model(1, "dynasty_2_was_completed_chi", True)
+    runner.start()
+    runner.step()
+    player = tick(runner, 1)["player"]["1"]
+    assert player["dynasty_2_was_completed_chi"] == 1
+    assert player["dynasty_3_was_completed_chi"] == 0
+
+
+def test_an_entity_target_key_is_sent_as_the_entity_id() -> None:
+    world = World()
+    world.add_player(id=1, name="Me", race="mongol", team=1, local=True)
+    world.add_entity(id=100, owner=1, bp="building_town_center_mon", pos=(10, 0, 10), health=2500)
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT})
+    runner.sim.set_state_model(1, "khan_active_spawner_mon", 100)
+    runner.start()
+    runner.step()
+    assert tick(runner, 1)["player"]["1"]["khan_active_spawner_mon"] == 100
+
+
+def test_a_building_sends_its_blueprints_state_keys(world: World) -> None:
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT})
+    runner.sim.set_entity_state_model(100, "Relic_Count", 2)
+    runner.start()
+    runner.step()
+    town_center = tick(runner, 1)["entities"]["100"]
+    assert town_center["Relic_Count"] == 2
+    assert "cistern_network_level_byz" not in town_center  # only a cistern reads it
+    runner.sim.set_entity_state_model(100, "UI_Progress", 0.25)
+    runner.step()
+    assert tick(runner, 2)["entities"]["100"] == {"UI_Progress": 0.25}
+
+
+def test_a_unit_without_state_keys_sends_none(runner: Runner) -> None:
+    runner.start()
+    runner.step()
+    assert "Relic_Count" not in tick(runner, 1)["squads"]["7"]
+
+
+def test_a_squad_sends_its_first_members_state_keys() -> None:
+    world = World()
+    world.add_player(id=1, name="Me", race="japanese_ha_sen", team=1, local=True)
+    yatai = world.add_squad(id=6, owner=1, bp="unit_yatai_1_jpn_ha_sen", pos=(20, 0, 20), health=100)
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT})
+    runner.sim.set_entity_state_model(yatai.entities[0], "yatai_farm_count", 3)
+    runner.start()
+    runner.step()
+    assert tick(runner, 1)["squads"]["6"]["yatai_farm_count"] == 3
+
+
 def test_a_gather_target_spawned_after_start_is_polled_as_a_node(world: World) -> None:
     world.blueprints.override('squad', "unit_villager_1_abb", movement={'speed': 8}, gather={'rate': 1, 'capacity': 10})
     world.add_squad(id=6, owner=1, bp="unit_villager_1_abb", pos=(20, 0, 20), health=50)
