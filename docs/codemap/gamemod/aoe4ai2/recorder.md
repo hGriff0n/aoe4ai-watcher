@@ -95,7 +95,7 @@ Each tick reads every player. Fields marked *own* are read for the local player 
 | `members` | squad | `{<entity>: true}` | Member entity IDs; a dead member is sent as `null`. Built from the owner's `Player_GetEntities` entities whose `Entity_GetSquad` is this squad, and only while the squad is visible, so a hidden squad keeps its last members. See [Open questions](#open-questions) |
 | `rally` | building | `{target}` or `{position}` | Where the building's units go: the target's ID when the order named a live squad or entity, else a position `{x, z}`. Absent when there is none. See [Rally points](#rally-points) |
 
-`garrison`, `gather_target` and `rally.target` give an entity that belongs to a squad, such as a herded sheep's carcass or a packed building, by its squad ID: the key it has under `entities` (`item_id`).
+`garrison`, `gather_target` and `rally.target` give an entity that belongs to a player's squad, such as a herded sheep's carcass or a packed building, by its squad ID: the key it has under `entities` (`item_id`). A world-owned animal or carcass (deer, boar, wild sheep) is a node, given by its entity ID.
 
 ### View
 
@@ -139,17 +139,19 @@ A node spawned after game start, such as a Cifte Minareli Medrese orchard, isn't
 Every node is checked each tick with `Player_CanSeeEntity`, but only a node in sight is read. A node's `resource` is read only:
 
 - when it comes into sight, the first time or again after being hidden, so a node mined out in fog that stays spawned at 0 sends `0` then;
-- once a second (`REFRESH_TICKS`, 8 ticks), by the `AoE4AI_RefreshNodes` rule, for every node in sight that some squad had as its `gather_target` during that second. Each tick adds its targets to a list; the rule swaps the list for an empty one and reads the nodes in it, and the next tick sends any change.
+- once a second (`REFRESH_TICKS`, 8 ticks), by the `AoE4AI_RefreshNodes` rule, for every node in sight that some squad had as its `gather_target` during that second. The same rule re-reads gathered trees (see [Trees](#trees)). Each tick adds its targets to a list; the rule swaps the list for an empty one and reads the nodes in it, and the next tick sends any change.
 
 So a node in sight that nobody gathers from, such as one an opponent works in fog, keeps the `resource` it had when it came into sight.
 
-A node that despawns in fog is handled like a felled tree: the recorder keeps its last seen spot and sends it as `null` once `Player_CanSeePosition` sees that spot (checked at height 0). Until then the reader keeps it hidden with its stale `resource`.
+A node that despawns in fog: the recorder keeps its last seen spot and sends it as `null` once `Player_CanSeePosition` sees that spot (checked at height 0). Until then the reader keeps it hidden with its stale `resource`.
 
 ### Trees
 
 Any world entity at game start that isn't a node and whose blueprint contains none of `NOT_TREES` (`dummy`, `dynamic_spawn_marker`, `trade_post`, `deposit`, `_viz`) counts as a tree (`is_tree`). Trees share no blueprint prefix, so another map's decoration or markers can show up as trees; add the name to `NOT_TREES`.
 
-There are too many trees to check every tick, so each list is checked in 8 slices (`TREE_SLICES`), one pass per second. Unseen trees are checked with `Player_CanSeeEntity` and sent at first sight with `blueprint`, `position` and `resource`. Seen trees are re-read (`check_tree`) only while `Player_CanSeePosition` sees their position, so a tree cut or felled in fog keeps its last `resource` until then. A tree that is no longer valid or spawned, or whose `resource` reaches 0 after having been above 0, is sent as `null`: a chopped-out tree can stay spawned. Any other change sends the new `resource.current`.
+There are too many trees to check every tick, so the unseen ones are checked with `Player_CanSeeEntity` in 8 slices (`TREE_SLICES`), one pass per second. A tree is sent at first sight with `blueprint`, `position` and `resource`, and is then dropped from the pass. A visible squad's `gather_target` that names a tree the pass hasn't reached yet sends it in full that tick instead.
+
+A seen tree is re-read only while some squad has it as its `gather_target`: `AoE4AI_RefreshNodes` reads it once a second and sends any change in `resource.current`. A tree that is no longer valid or spawned, or whose `resource` is 0, is sent as `null`: a chopped-out tree can stay spawned. A felled tree isn't reported again even if a squad keeps targeting it. A tree nobody in sight is gathering keeps its last `resource`, so wood cut by a squad out of sight isn't seen.
 
 Trees are never polled and never enter `sent`, so the diff rules don't apply to them.
 
