@@ -95,7 +95,7 @@ Each tick reads every player. Fields marked *own* are read for the local player 
 | `members` | squad | `{<entity>: true}` | Member entity IDs; a dead member is sent as `null`. Only the first member (`Squad_GetFirstEntity`) is listed, plus a packed building's own entity; most squads have one member. Read only while the squad is visible, so a hidden squad keeps its last members. See [Open questions](#open-questions) |
 | `rally` | building | `{target}` or `{position}` | Where the building's units go: the target's ID when the order named a live squad or entity, else a position `{x, z}`. Absent when there is none. See [Rally points](#rally-points) |
 
-`garrison`, `gather_target` and `rally.target` give an entity that belongs to a player's squad, such as a herded sheep's carcass or a packed building, by its squad ID: the key it has under `entities` (`item_id`). A world-owned animal or carcass (deer, boar, wild sheep) is a node, given by its entity ID.
+`garrison`, `gather_target` and `rally.target` give an entity that belongs to a player's squad, such as a herded sheep's carcass or a packed building, by its squad ID: the key it has under `entities` (`item_id`). A world-owned animal or carcass (deer, boar, wild sheep) is a node, given by its entity ID. Which one applies goes by the squad's owner (`World_OwnsSquad`), not the entity's: a herded sheep's carcass entity is world-owned while its squad is the player's (game_0035).
 
 ### View
 

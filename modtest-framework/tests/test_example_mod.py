@@ -308,6 +308,23 @@ def test_a_villager_on_a_carcass_names_the_carcass_squad(world: World) -> None:
     assert entities(runner, 2)["6"]["gather_target"] == "8"
 
 
+def test_a_villager_on_a_herded_carcass_the_world_owns_names_the_squad(world: World) -> None:
+    """A herded sheep's carcass entity is world-owned while its squad is the player's (game_0035)."""
+    world.blueprints.override('squad', "unit_villager_1_abb", movement={'speed': 8}, gather={'rate': 1, 'capacity': 10})
+    world.add_squad(id=6, owner=1, bp="unit_villager_1_abb", pos=(20, 0, 20), health=50)
+    sheep = world.add_squad(id=8, owner=1, bp="gaia_herdable_sheep_corpse", pos=(22, 0, 22), count=0)
+    carcass = world.add_entity(owner=None, bp="gaia_food_sheep_corpse", pos=(22, 0, 22), health=0, squad=8)
+    sheep.entities.append(carcass.id)
+    sim = Simulator(world, ["gathering"])
+    sim.set_entity_resource(carcass.id, 'food', 100)
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, simulator=sim)
+    runner.start()
+    runner.step()
+    sim.command(1, "gather", squad=6, node=carcass.id)
+    runner.step()
+    assert entities(runner, 2)["6"]["gather_target"] == "8"
+
+
 def test_a_villager_on_a_world_animal_names_the_node(world: World) -> None:
     """A deer stays world-owned when killed, so it is polled as a node under its entity ID (game_0031)."""
     world.blueprints.override('squad', "unit_villager_1_abb", movement={'speed': 8}, gather={'rate': 1, 'capacity': 10})

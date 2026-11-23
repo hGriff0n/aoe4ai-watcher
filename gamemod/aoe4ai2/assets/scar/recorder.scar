@@ -387,11 +387,13 @@ end
 -- (game_0029), unlike SCMD_Gather events, and is empty while the villager walks to a drop-off.
 local GATHER_SLOT = {"statetree_commited_target_type", "COMMITTED_RESOURCE_DEPOSIT"}
 
--- The ID the state reports an entity under, by poll_all's rule: a world-owned animal (deer, boar,
--- wild sheep) is a node under its entity ID, and anything else in a squad is under its squad's, such
--- as a herded carcass, a ship or a packed building
+-- The ID the state reports an entity under, by poll_all's rule: an entity in a player's squad, such
+-- as a herded carcass, a ship or a packed building, is under its squad's, and a world-owned animal
+-- (deer, boar, wild sheep) is a node under its entity ID. A herded carcass's entity is world-owned
+-- while its squad is the player's (game_0035), so this goes by the squad's owner.
 local function item_id(e)
-	local s = not World_OwnsEntity(e) and try(Entity_GetSquad, e)
+	local s = try(Entity_GetSquad, e)
+	if s and World_OwnsSquad(s) then s = nil end
 	return sid(s and Squad_GetID(s) or Entity_GetID(e))
 end
 
