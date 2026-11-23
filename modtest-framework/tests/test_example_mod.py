@@ -255,9 +255,6 @@ def test_eight_ticks_are_one_game_second(runner: Runner) -> None:
 def test_a_queued_villager_shows_up_in_the_recording_when_trained(world: World) -> None:
     """End to end: queue a unit, step until it's done, and the recorder's tick files show
     the GE_BuildItemComplete event and the new squad with every field."""
-    # the wincondition's auto-queue prices the English villager every 8 s; 50 food buys only the
-    # one queued here, so the auto-queue never adds another
-    world.blueprints.override('squad', "unit_villager_1_eng", costs={'food': 50, 'popcap': 1, 'time': 20})
     sim = Simulator(world, ["accounting", "production"])
     runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, simulator=sim)
     sim.set_resource(1, 'food', 50)
