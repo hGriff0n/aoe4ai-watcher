@@ -44,6 +44,10 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
     def Player_GetCurrentPopulation(p: Any, cap_type: Any = None) -> int:
         return ctx.player("Player_GetCurrentPopulation", p).population
 
+    def Player_GetCurrentPopulationCap(p: Any, cap_type: Any = None) -> int:
+        """The cap houses and town centers give, which the World keeps as the `popcap` resource."""
+        return ctx.player("Player_GetCurrentPopulationCap", p).resources.get('popcap', 0)
+
     def Player_GetMaxPopulationCap(p: Any, cap_type: Any = None) -> int:
         return ctx.player("Player_GetMaxPopulationCap", p).max_population
 

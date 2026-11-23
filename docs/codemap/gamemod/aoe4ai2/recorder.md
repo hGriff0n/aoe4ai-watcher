@@ -68,7 +68,7 @@ Each tick reads every player. Fields marked *own* are read for the local player 
 | `alive` | boolean | Whether the player is still in the game |
 | `age` | integer | *own*. Current age, from 1 |
 | `population.current` | integer | *own*. Personnel population (`CT_Personnel`) |
-| `population.max` | integer | *own*. Population cap (`RT_Popcap`) |
+| `population.max` | integer | *own*. Current population cap from houses and town centres (`Player_GetCurrentPopulationCap`, `CT_Personnel`). `RT_Popcap` reads 0 in game |
 | `resources.food`, `wood`, `gold`, `stone` | integer | *own*. Stockpiles, rounded to 1 |
 | `resources.merc_byz` | integer | *own*. Olive oil for the Byzantines, silver for the Macedonians |
 | `resources.command` | integer | *own*. Ottoman vizier points waiting to be spent: 1 while a point waits, 0 once spent |
@@ -92,7 +92,7 @@ Each tick reads every player. Fields marked *own* are read for the local player 
 | `garrison` | squad | string | ID of the building or squad (a ship, a ram) the squad is garrisoned in. Absent when it isn't |
 | `held_item` | squad | integer | Slot items carried (`Squad_GetSlotItemCount`), such as a relic |
 | `gather_target` | squad | string | ID of the node, tree or carcass the squad's first member is gathering (`Entity_GetStateTreeTargeting_EntityTarget`, slot `COMMITTED_RESOURCE_DEPOSIT`). Absent when the slot is empty. It follows a villager onto the next tree with no new order, and is absent while the villager walks to a drop-off |
-| `members` | squad | `{<entity>: true}` | Member entity IDs; a dead member is sent as `null`. Built from the owner's `Player_GetEntities` entities whose `Entity_GetSquad` is this squad, and only while the squad is visible, so a hidden squad keeps its last members. See [Open questions](#open-questions) |
+| `members` | squad | `{<entity>: true}` | Member entity IDs; a dead member is sent as `null`. Only the first member (`Squad_GetFirstEntity`) is listed, plus a packed building's own entity; most squads have one member. Read only while the squad is visible, so a hidden squad keeps its last members. See [Open questions](#open-questions) |
 | `rally` | building | `{target}` or `{position}` | Where the building's units go: the target's ID when the order named a live squad or entity, else a position `{x, z}`. Absent when there is none. See [Rally points](#rally-points) |
 
 `garrison`, `gather_target` and `rally.target` give an entity that belongs to a player's squad, such as a herded sheep's carcass or a packed building, by its squad ID: the key it has under `entities` (`item_id`). A world-owned animal or carcass (deer, boar, wild sheep) is a node, given by its entity ID.
@@ -217,6 +217,6 @@ Two kinds of spam are dropped:
 
 ### Open questions
 
-- **Squad members:** the `.api` doc says `Player_GetEntities` lists a player's entities "excluding ones in squad", and the modtest fake follows it, so `members` stays empty in the mod tests. Whether the real game lists squad members there is unverified, and the dumped API has no indexed member getter to use instead.
+- **Squad members:** `Player_GetEntities` leaves out entities in squads (the `.api` doc, confirmed in game_0035), and the dumped API has no getter for a squad's other members, so a squad with more than one member lists only its first.
 - **Rally onto a used-up node:** whether `rally.target` should fall back to a position once its node is gone is unverified; the recorder keeps the event's target.
 - **Ground-targeted abilities:** for the local player, where Synchronized Shot (`yeoman_synchronized_lan`) or a conversion is aimed is only in the events. For an opponent it needs command events, which don't fire for AI players. A human opponent is untested.

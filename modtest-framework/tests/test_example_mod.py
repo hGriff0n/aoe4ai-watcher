@@ -82,7 +82,7 @@ def test_first_tick_holds_every_visible_item(runner: Runner) -> None:
     assert "gt" not in first
     assert first["entities"]["7"] == {"owner": "2", "blueprint": "unit_knight_3_eng", "position": {"x": 60, "z": 60},
                                       "hp": {"current": 180}, "resource": {"current": 0, "max": 0},
-                                      "visible": {"1": True}}
+                                      "visible": {"1": True}, "members": {str(runner.world.squads[7].entities[0]): True}}
     assert first["entities"]["300"]["resource"] == {"current": 900, "max": 900}
     assert first["entities"]["301"] == {"blueprint": "tree_ponytail", "position": {"x": 30, "z": 30},
                                         "resource": {"current": 100, "max": 100}}
@@ -147,7 +147,7 @@ def test_squad_spawned_by_the_world_appears_with_all_fields(runner: Runner, worl
     runner.step()
     assert entities(runner, 3) == {"9": {"owner": "1", "blueprint": "unit_archer_2_eng", "position": {"x": 14, "z": 14},
                                          "hp": {"current": 70}, "resource": {"current": 0, "max": 0},
-                                         "visible": {"1": True}}}
+                                         "visible": {"1": True}, "members": {str(world.squads[9].entities[0]): True}}}
 
 
 def test_events_fired_by_the_test_land_in_the_next_tick(runner: Runner) -> None:
@@ -276,7 +276,8 @@ def test_a_queued_villager_shows_up_in_the_recording_when_trained(world: World) 
     }]
     assert last["entities"][str(squad.id)] == {
         "owner": "1", "blueprint": "unit_villager_1_abb", "position": {"x": 10, "z": 10},
-        "hp": {"current": 50}, "resource": {"current": 0, "max": 0}, "visible": {"1": True}}
+        "hp": {"current": 50}, "resource": {"current": 0, "max": 0}, "visible": {"1": True},
+        "members": {str(squad.entities[0]): True}}
     assert world.players[1].population == 7
 
 

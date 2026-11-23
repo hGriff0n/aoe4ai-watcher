@@ -410,7 +410,7 @@ local function hp(health, max)
 	return {current = round(health, 1), max = try(function() return round(max(), 1) end)}
 end
 
--- members is filled by poll_all, from the entities that name this squad
+-- members is filled by poll_all
 local function squad_fields(s, owner, bp)
 	local p = Squad_GetPosition(s)
 	return {owner = owner, blueprint = bp or BP_GetName(Squad_GetBlueprint(s)), position = pos2(p),
@@ -540,8 +540,13 @@ local function poll_all()
 			local id = tostring(Squad_GetID(s))
 			if out[id] then return out[id] end
 			look(out, sent.entities, id, s, sid(owner), owner == lp_id or Player_CanSeeSquad(lp, s, false), squad_fields)
-			-- a hidden squad gets no members, so the reader keeps the last ones it saw
-			if out[id].visible[lpk] then out[id].members = complete({}) end
+			-- a hidden squad gets no members, so the reader keeps the last ones it saw. Player_GetEntities
+			-- leaves out squad members (game_0035) and no getter lists them, so only the first is named.
+			-- ponytail: one member per squad; most squads have one, add the rest if a getter turns up
+			if out[id].visible[lpk] then
+				local first = try(Squad_GetFirstEntity, s)
+				out[id].members = complete(first and {[sid(Entity_GetID(first))] = true} or {})
+			end
 			return out[id]
 		end
 		for j = 1, SGroup_CountSpawned(sg) do look_squad(SGroup_GetSpawnedSquadAt(sg, j)) end
@@ -671,8 +676,9 @@ local function poll_players(errors)
 		f.alive = try(Player_IsAlive, p)
 		if id == lp_id then
 			f.age = try(Player_GetCurrentAge, lp)
-			local cap = try(Player_GetResource, lp, RT_Popcap)
-			f.population = {current = try(Player_GetCurrentPopulation, lp, CT_Personnel), max = cap and round(cap, 1)}
+			-- RT_Popcap reads 0 in game (game_0035)
+			f.population = {current = try(Player_GetCurrentPopulation, lp, CT_Personnel),
+				max = try(Player_GetCurrentPopulationCap, lp, CT_Personnel)}
 			f.resources = read_resources(errors)
 		end
 		out[sid(id)] = f
