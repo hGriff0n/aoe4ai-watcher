@@ -12,8 +12,6 @@ from modtest import Runner, World
 from modtest.sim import Simulator
 
 MOD_ROOT = Path(__file__).resolve().parents[2] / "gamemod" / "aoe4ai2" / "assets" / "scar"
-# dynimport.scar loadfiles from this Windows directory; the runner maps it to the mod root
-DYNIMPORT_PREFIX = "C:/Users/ghoop/Desktop/modwork/aoe4-ai/gamemod/aoe4ai2/assets/scar/"
 GAME = "aoe4ai/game_0001/"
 
 
@@ -44,7 +42,7 @@ def schema_errors(name: str, text: str) -> list:
 
 @pytest.fixture
 def runner(world: World):
-    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT})
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world)
     yield runner
     # every test also checks that what it made the recorder write fits the schema
     files = {path.removeprefix(GAME): text for path, text in runner.scratch.items() if path.startswith(GAME)}
@@ -58,7 +56,7 @@ def tick(runner: Runner, n: int) -> dict:
 def test_entry_file_imports_and_registers_its_modules(runner: Runner) -> None:
     runner.start()
     assert runner.modules == ["AoE4AI", "Mod"]
-    assert runner.env.imported == ["utils/dynimport.scar"]
+    assert runner.env.imported == ["recorder.scar"]
     assert runner.env.game_imports == ["cardinal.scar", "scarutil.scar", "gamemodes/standard_mode.scar"]
 
 
@@ -261,7 +259,7 @@ def test_a_queued_villager_shows_up_in_the_recording_when_trained(world: World) 
     # one queued here, so the auto-queue never adds another
     world.blueprints.override('squad', "unit_villager_1_eng", costs={'food': 50, 'popcap': 1, 'time': 20})
     sim = Simulator(world, ["accounting", "production"])
-    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT}, simulator=sim)
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, simulator=sim)
     sim.set_resource(1, 'food', 50)
     runner.start()
     runner.step()
@@ -289,7 +287,7 @@ def test_a_gathering_villager_names_its_node(world: World) -> None:
     world.blueprints.override('squad', "unit_villager_1_abb", movement={'speed': 8}, gather={'rate': 1, 'capacity': 10})
     world.add_squad(id=6, owner=1, bp="unit_villager_1_abb", pos=(20, 0, 20), health=50)
     sim = Simulator(world, ["gathering"])
-    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT}, simulator=sim)
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, simulator=sim)
     runner.start()
     runner.step()
     assert "gather_target" not in entities(runner, 1)["6"]
@@ -304,7 +302,7 @@ def test_a_villager_on_a_carcass_names_the_carcass_squad(world: World) -> None:
     sheep = world.add_squad(id=8, owner=1, bp="gaia_herdable_sheep", pos=(22, 0, 22), health=0)
     sim = Simulator(world, ["gathering"])
     sim.set_entity_resource(sheep.entities[0], 'food', 100)
-    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT}, simulator=sim)
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, simulator=sim)
     runner.start()
     runner.step()
     sim.command(1, "gather", squad=6, node=sheep.entities[0])
@@ -320,7 +318,7 @@ def test_a_villager_on_a_world_animal_names_the_node(world: World) -> None:
     carcass = deer.entities[0]
     sim = Simulator(world, ["gathering"])
     sim.set_entity_resource(carcass, 'food', 350)
-    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT}, simulator=sim)
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, simulator=sim)
     runner.start()
     runner.step()
     sim.command(1, "gather", squad=6, node=carcass)
@@ -335,7 +333,7 @@ def gathering_runner(world: World) -> tuple[Runner, Simulator]:
     world.blueprints.override('squad', "unit_villager_1_abb", movement={'speed': 8}, gather={'rate': 1, 'capacity': 10})
     world.add_squad(id=6, owner=1, bp="unit_villager_1_abb", pos=(30, 0, 28), health=50)
     sim = Simulator(world, ["gathering"])
-    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT}, simulator=sim)
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, simulator=sim)
     runner.start()
     runner.step()
     return runner, sim
@@ -391,7 +389,7 @@ def test_a_gathered_tree_destroyed_is_felled(world: World) -> None:
 
 def test_a_civ_progress_bar_is_read_only_for_its_race(world: World) -> None:
     world.add_player(id=3, name="Other", race="ottoman", team=1)
-    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT})
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world)
     runner.sim.set_state_model(1, "imperial_council_exp_ott", 40)
     runner.start()
     runner.step()
@@ -401,7 +399,7 @@ def test_a_civ_progress_bar_is_read_only_for_its_race(world: World) -> None:
 def test_the_ottoman_vizier_bar_is_sent_when_it_changes() -> None:
     world = World()
     world.add_player(id=1, name="Me", race="ottoman", team=1, local=True)
-    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT})
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world)
     runner.start()
     runner.step()
     assert tick(runner, 1)["players"]["1"]["resources"]["progress_bars"] == {"imperial_council_exp_ott": 0}
@@ -414,7 +412,7 @@ def test_a_gather_target_spawned_after_start_is_polled_as_a_node(world: World) -
     world.blueprints.override('squad', "unit_villager_1_abb", movement={'speed': 8}, gather={'rate': 1, 'capacity': 10})
     world.add_squad(id=6, owner=1, bp="unit_villager_1_abb", pos=(20, 0, 20), health=50)
     sim = Simulator(world, ["gathering"])
-    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT}, simulator=sim)
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, simulator=sim)
     runner.start()
     runner.step()
     # a landmark's orchard, which isn't in the start-of-game node list
@@ -431,7 +429,7 @@ def test_a_node_in_sight_sends_res_only_at_a_refresh_while_gathered(world: World
     world.blueprints.override('squad', "unit_villager_1_abb", movement={'speed': 8}, gather={'rate': 1, 'capacity': 10})
     world.add_squad(id=6, owner=1, bp="unit_villager_1_abb", pos=(20, 0, 20), health=50)
     sim = Simulator(world, ["gathering"])
-    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT}, simulator=sim)
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, simulator=sim)
     runner.start()
     runner.step()
     sim.set_entity_resource(300, 'gold', 850)  # nobody gathers it yet

@@ -7,8 +7,7 @@ import("cardinal.scar")							-- Contains sfx references, UI templates, and Civ/
 import("ScarUtil.scar")							-- Contains game helper functions
 import("gamemodes/standard_mode.scar")
 
-import("utils/dynimport.scar")
-DynImport("recorder.scar")
+import("recorder.scar")
 
 
 -----------------------------------------------------------------------
