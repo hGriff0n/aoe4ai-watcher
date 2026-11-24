@@ -92,7 +92,7 @@ Kills before `Starting mission` are the tick-0 `unused player` slots and send no
 
 ### Agent processes
 
-The Watcher launches each Agent as `python -u aoe4_agent.py ...`, detached (`DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP` on Windows, `start_new_session` elsewhere), with its stdout and stderr written to its own file, `<runs dir>/<game>/<agent id>.log`: one folder per game, named `YYYY-MM-DD_HH-MM-SS` after its `started_at`, and one file per Agent. The agent id is `agent_<n>`, numbered from 1 within the game in launch order. The Agent gets it as `--agent-id` and sends it in `hello`, and the Watcher's and Agent's log lines carry it as `agent=<id>`, so a line ties back to its file. The runs dir is `harness.py --runs-dir`, by default `<repo>/data/runs` ([readme.md](readme.md#two-programs)).
+The Watcher launches each Agent as `python -u aoe4_agent.py ...`, detached (`DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP` on Windows, `start_new_session` elsewhere), with its stdout and stderr written to its own file, `<runs dir>/<game>/<agent id>.log`: one folder per game, named `YYYY-MM-DD_HH-MM-SS` after its `started_at`, and one file per Agent. Beside it the Agent writes its [game log](#game-log), `<agent id>.jsonl`, passed as `--game-log`. The agent id is `agent_<n>`, numbered from 1 within the game in launch order. The Agent gets it as `--agent-id` and sends it in `hello`, and the Watcher's and Agent's log lines carry it as `agent=<id>`, so a line ties back to its file. The runs dir is `harness.py --runs-dir`, by default `<repo>/data/runs` ([readme.md](readme.md#two-programs)).
 
 The Watcher keeps a table of every Agent whose process is still running, keyed by game id, the game's `started_at` (`AgentServer.games`). A game can hold several Agents, each with its own connection and queue, though the Watcher launches one per game. Only one game runs at a time: the newest game is current, and `Session` messages go to its Agents.
 
@@ -121,11 +121,18 @@ The Watcher is the single producer and each Agent a consumer of its own messages
 
 The game folder is the earliest folder under `--recorder-root` created, or given a new `lobby.json`, at or after `--started-at`. Files last written before `--started-at` are skipped, so a reused folder's leftover ticks are never delivered; the recorder names it ([recorder.md](../gamemod/aoe4ai2/recorder.md#output-location)).
 
-- **Watch, then scan.** `start` starts a `watchdog` watch on the root, then looks for the game folder and reads the files already in it, so files written before the watch started still arrive. Until the folder exists, every event retries the search.
+- **Watch, then scan.** `start` starts a `watchdog` watch on the root, then looks for the game folder and reads the files already in it, so files written before the watch started still arrive. Until the folder exists, every event retries the search. The scan parses every tick file before delivering any and delivers them in `tick` order, since the recorder's ring of files ([recorder.md](../gamemod/aoe4ai2/recorder.md#tick_nnnjson)) makes name order differ from tick order once it laps.
 - **Lobby.** `lobby.json` is delivered once it parses with `local_player` or `map`; the recorder's `{}` placeholder waits. When the recorder failed to build the lobby, `errors_lobby.json` is delivered as the lobby instead, as `{"errors": [...]}`. Ticks that arrive before it wait and follow it in number order.
-- **Ticks.** On every create, modify or move-in of a `tick_*.json`, the channel parses the file and reads its `tick` field, which is the tick's identity, never the file name, so the recorder may reuse files. A number already delivered is dropped. The tick's `errors_NNNNNN.json`, which the recorder writes first, is read with it and attached as the tick's `errors`.
+- **Ticks.** On every create, modify or move-in of a `tick_*.json`, the channel parses the file and reads its `tick` field, which is the tick's identity, never the file name, so the recorder may reuse files. A number already delivered is dropped. The tick's errors file, `errors_NNNNNN.json` under the tick's number (not the tick file's ring slot), which the recorder writes first, is read with it and attached as the tick's `errors`.
+- **Gaps.** A tick more than one above the highest delivered logs `[StateChannel] Gap ticks=a..b` for the numbers skipped. Either the recorder lapped those ring files before they were read, and they are lost, or they arrive later as late ticks.
 - **Partial writes.** A file that fails to parse is read again on its next event.
 - **Shape checks.** A file whose top level isn't an object, or a tick without an integer `tick`, is logged and skipped. Full `docs/schemas/tick.schema.json` validation runs only in tests.
+
+### Game log
+
+Given a path (`aoe4_agent.py --game-log`), `FileStateChannel` appends every Record it delivers to it as one JSON line, in delivery order: the lobby first, then the ticks, a late tick where it was delivered. Each line is the Record's file text re-serialized, with the tick's `errors` attached when it has any, so a game log replays the game without the ring files, which the recorder overwrites.
+
+Delivery only puts the line on a `queue.SimpleQueue`; a daemon thread (`game-log`) writes and flushes it, so disk speed never delays the Agent. A failed write is logged (`[StateChannel] Game log write failed`) and skipped. A log that can't be opened logs `[StateChannel] Game log disabled` and turns the log off; delivery is unaffected. `stop` waits up to 1 s for the writer, so lines still queued behind a slow disk are lost, and the last line can be cut short.
 
 ## Snapshot fold
 

@@ -1,6 +1,6 @@
 # Recorder
 
-`gamemod/aoe4ai2/assets/scar/recorder.scar` records a game for Phase 1: `lobby.json` during loading, then one `tick_NNNNNN.json` per 0.125 s of game time holding what changed in the local player's view since the previous tick. Errors go to their own files ([Errors](#errors)). Building and reloading are in [building.md](../../../building.md#mod).
+`gamemod/aoe4ai2/assets/scar/recorder.scar` records a game for Phase 1: `lobby.json` during loading, then one tick file (`tick_NNN.json`) per 0.125 s of game time holding what changed in the local player's view since the previous tick. Errors go to their own files ([Errors](#errors)). Building and reloading are in [building.md](../../../building.md#mod).
 
 The tick files are fog-filtered: folded together they give the local player's view. `events` keeps only events that name something the local team owns or can see (see [Events](#events)); `GE_Ping` and `GE_BroadcastMessage` are not filtered.
 
@@ -29,15 +29,15 @@ The map name is not recorded: We have not found a SCAR method for getting it (`g
 | `local_player` | string | Player ID of the human at this machine: the player whose view the recording shows, and the key of the [per-player maps](#entity-fields) |
 | `map.width`, `map.length` | number | Map size in world units, the bounds for item positions. `view` positions can fall outside them |
 
-## `tick_NNNNNN.json`
+## `tick_NNN.json`
 
-Ticks are numbered from 1 and zero-padded to six digits. Polling starts in `AoE4AI_Start`; nothing before game start is recorded. Game time is `tick` × 0.125 s.
+Ticks are numbered from 1. Tick files form a ring of `RING` (256) files, 32 s of game time: tick `n` goes to slot `n % RING`, zero-padded to three digits, so tick 256 overwrites `tick_000.json` and tick 257 `tick_001.json`. The overwrite is the only rotation; the recorder never reads or deletes tick files, so a game folder holds at most `RING` tick files, `lobby.json` and the errors files. A reader identifies a tick by its `tick` field, never by the file name, and must read each file before the recorder laps it. Polling starts in `AoE4AI_Start`; nothing before game start is recorded. Game time is `tick` × 0.125 s.
 
-Each file is a [JSON merge patch](https://www.rfc-editor.org/rfc/rfc7396) onto the state built from all previous tick files, starting from `{}`. Apply every file in order to get the local player's current view. Tick 1 holds every visible item and every player. After that, only fields that changed are sent (see [Diff rules](#diff-rules)): a unit that moves sends `{"position": {"x": ..}}` under its ID and nothing else. A tick where nothing changed is `{"tick": n}`, so every tick still writes a file.
+Each file is a [JSON merge patch](https://www.rfc-editor.org/rfc/rfc7396) onto the state built from all previous tick files, starting from `{}`. Apply the ticks in `tick` order to get the local player's current view. Tick 1 holds every visible item and every player. After that, only fields that changed are sent (see [Diff rules](#diff-rules)): a unit that moves sends `{"position": {"x": ..}}` under its ID and nothing else. A tick where nothing changed is `{"tick": n}`, so every tick still writes a file.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `tick` | integer | Sequence number; a missing file means a write was lost, and its changes are resent in the next file |
+| `tick` | integer | Sequence number; a missing number means a write was lost, and its changes are resent in the next file |
 | `players` | object | Player ID → changed [player fields](#player-fields). Absent when no player changed |
 | `entities` | object | Squad, building, resource node and tree ID → changed [entity fields](#entity-fields), or `null` once gone. Absent when none changed. See [Visibility](#visibility) and [What is polled](#what-is-polled) |
 | `view` | object | What the player is looking at; see [View](#view). Absent when unchanged |
@@ -45,7 +45,7 @@ Each file is a [JSON merge patch](https://www.rfc-editor.org/rfc/rfc7396) onto t
 
 ### Errors
 
-A tick's errors are a string array (`$defs/errors`) in `errors_NNNNNN.json`, under the tick's number, written just before its `tick_NNNNNN.json` and only when there are any. `errors_lobby.json` holds the message when building `lobby.json` raised.
+A tick's errors are a string array (`$defs/errors`) in `errors_NNNNNN.json`, named by the tick's number zero-padded to six digits (not its ring slot), written just before its tick file and only when there are any. `errors_lobby.json` holds the message when building `lobby.json` raised.
 
 - **A raise during the poll** gives its message, and that tick has no `players`, `view` or polled `entities`: their changes are sent in a later tick.
 - **An unknown currency:** a `Player_GetResources` key the recorder doesn't know gives `unknown currency <name>`, once per game. Add it to `CURRENCIES` and the schema's `allResources` to record it.
