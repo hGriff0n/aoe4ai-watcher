@@ -5,7 +5,7 @@
 ## Runner
 
 ```python
-runner = Runner(mod_root, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: mod_root})
+runner = Runner(mod_root, "winconditions/aoe4ai2.scar", world)
 runner.start()
 runner.step(8)
 runner.fire_event("GE_PlayerKilled", {'victim': 2})

@@ -7,8 +7,7 @@ import("cardinal.scar")							-- Contains sfx references, UI templates, and Civ/
 import("ScarUtil.scar")							-- Contains game helper functions
 import("gamemodes/standard_mode.scar")
 
-import("utils/dynimport.scar")
-DynImport("recorder.scar")
+import("recorder.scar")
 
 
 -----------------------------------------------------------------------
@@ -46,27 +45,9 @@ function Mod_OnInit()
 	
 end
 
-local AQ_EG = "aoe4ai_autoqueue_tc"
-
-function AutoQueue_Tick()
-	local p = Game_GetLocalPlayer()
-	local sbp = Cardinal_ConvertTypeToSquadBlueprint("villager", p)
-	local food = Player_GetSquadBPCost(p, sbp).food or 0
-	local eg = EGroup_CreateIfNotFound(AQ_EG)
-	Player_GetEntitiesEGroup(p, eg)
-	EGroup_Filter(eg, "town_center", FILTER_KEEP)
-	EGroup_FilterUnderConstruction(eg, FILTER_REMOVE)
-	EGroup_ForEach(eg, function(_, _, eid)
-		if Entity_GetProductionQueueSize(eid) <= 2 and Player_GetResource(p, RT_Food) >= food then
-			LocalCommand_EntityBuildSquad(p, eg, sbp)
-		end
-	end)
-end
-
 -- Called after initialization is done when game is fading up from black
 function Mod_Start()
 	
-	Rule_AddInterval(AutoQueue_Tick, 8)
 	
 end
 

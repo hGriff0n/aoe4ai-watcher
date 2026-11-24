@@ -53,6 +53,10 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
     def Entity_GetPosition(e: Any) -> Any:
         return ctx.position_handle(ctx.entity("Entity_GetPosition", e).pos)
 
+    def Entity_GetRallyPointPositions(e: Any) -> Any:
+        rally = ctx.entity("Entity_GetRallyPointPositions", e).rally
+        return ctx.env.lua.table_from({'position1': ctx.position_handle(rally)}) if rally else None
+
     def Entity_SetPosition(e: Any, pos: Any) -> None:
         entity = ctx.entity("Entity_SetPosition", e)
         ops.set_pos(ctx.sim, Ref('entity', entity.id), ctx.position("Entity_SetPosition", pos, 2))
