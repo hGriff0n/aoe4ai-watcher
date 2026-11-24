@@ -40,6 +40,11 @@ def schema_errors(name: str, text: str) -> list:
     return [f"{name}: {e.json_path}: {e.message}" for e in validator.iter_errors(json.loads(text))]
 
 
+def test_the_schema_rejects_misspelled_keys() -> None:
+    tick = {"tick": 1, "players": {"1": {"populaton": {}}}, "entities": {"2": {"hp": {"maximum": 1}}}}
+    assert len(schema_errors("tick_000001.json", json.dumps(tick))) == 2
+
+
 @pytest.fixture
 def runner(world: World):
     runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world)
@@ -85,7 +90,7 @@ def test_first_tick_holds_every_visible_item(runner: Runner) -> None:
                                       "visible": {"1": True}, "members": {str(runner.world.squads[7].entities[0]): True}}
     assert first["entities"]["300"]["resource"] == {"current": 900, "max": 900}
     assert first["entities"]["301"] == {"blueprint": "tree_ponytail", "position": {"x": 30, "z": 30},
-                                        "resource": {"current": 100, "max": 100}}
+                                        "resource": {"current": 100, "max": 100}, "visible": {"1": True}}
     me, bot = first["players"]["1"], first["players"]["2"]
     assert me["resources"] == {"food": 200, "wood": 150, "gold": 100, "stone": 0}
     assert me["population"] == {"current": 6, "max": 20}
@@ -398,7 +403,7 @@ def test_a_tree_out_of_sight_is_sent_when_first_seen(runner: Runner) -> None:
     runner.sim.set_visible(301, player=1, visible=True)
     runner.step(8)
     assert tree_sends(runner, range(9, 17)) == [{"blueprint": "tree_ponytail", "position": {"x": 30, "z": 30},
-                                                   "resource": {"current": 100, "max": 100}}]
+                                                   "resource": {"current": 100, "max": 100}, "visible": {"1": True}}]
 
 
 def test_a_seen_tree_nobody_gathers_is_not_reread(runner: Runner) -> None:

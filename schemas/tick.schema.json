@@ -22,6 +22,7 @@
                     },
                     "additionalProperties": {
                         "type": "object",
+                        "additionalProperties": false,
                         "properties": {
                             "name": {
                                 "type": "string"
@@ -114,6 +115,7 @@
                 },
                 "map": {
                     "type": "object",
+                    "additionalProperties": false,
                     "properties": {
                         "width": {
                             "type": "number"
@@ -313,6 +315,7 @@
         },
         "health_bar": {
             "type": "object",
+            "additionalProperties": false,
             "properties": {
                 "current": {
                     "type": "integer",

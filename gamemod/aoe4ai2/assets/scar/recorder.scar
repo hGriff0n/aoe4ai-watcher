@@ -505,7 +505,9 @@ end
 -- A tree is sent in full once, at first sight or first gather, whichever comes first
 local function report_tree(id, e, bp)
 	local res = try(deposit, e)
-	spotted[tostring(id)] = {blueprint = bp, position = pos2(Entity_GetPosition(e)), resource = resource(id, res)}
+	-- visible from then on: trees don't move, and the fog still shows them
+	spotted[tostring(id)] = {blueprint = bp, position = pos2(Entity_GetPosition(e)), resource = resource(id, res),
+		visible = {[lpk] = true}}
 	trees[id] = res or 0
 end
 

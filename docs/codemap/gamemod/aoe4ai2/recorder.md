@@ -90,7 +90,7 @@ Each tick reads every player. Fields marked *own* are read for the local player 
 | `blueprint` | all | string | Blueprint name. See [Blueprint re-reads](#blueprint-re-reads) for when a change is sent |
 | `position` | all | `{x, z}` | Ground position; see `STEP` in [Diff rules](#diff-rules). Height is not recorded. A garrisoned squad sits at its building's centre |
 | `hp` | squad, building, node | `{current, max}` | Health, rounded to 1; summed over members for a squad |
-| `visible` | squad, building, node | `{<player>: boolean}` | Whether the player can see the item. Trees have none: they are sent only once seen |
+| `visible` | squad, building, node | `{<player>: boolean}` | Whether the player can see the item. A tree is sent once, at first sight, with `true`, and stays `true`: trees don't move, and the fog still shows them |
 | `selected` | squad, building, node | `{<player>: boolean}` | Whether the item is in the player's selection (`Misc_IsSquadSelected`/`Misc_IsEntitySelected`). Stale while `visible` is false |
 | `on_screen` | squad, building, node | `{<player>: boolean}` | Whether the item is on screen (`Misc_IsSquadOnScreen`/`Misc_IsEntityOnScreen`). Stale while `visible` is false |
 | `resource` | squad, node, tree | `{current, max}` | Resource left to gather (`Entity_GetRemainingResourceDepositAmount`, on a squad's first member), rounded to 1; 0 for a squad that isn't a deposit. A herded sheep stays a squad at 0 HP as a carcass, and this is its food. `max` is the largest amount read, since no API gives a deposit's starting amount and a live sheep may read 0 first. A squad's is read every tick; a node's and a tree's only at the times in [Resource nodes](#resource-nodes) and [Trees](#trees) |
@@ -154,7 +154,7 @@ A node that despawns in fog: the recorder keeps its last seen spot and sends it 
 
 Any world entity at game start that isn't a node and whose blueprint contains none of `NOT_TREES` (`dummy`, `dynamic_spawn_marker`, `trade_post`, `deposit`, `_viz`) counts as a tree (`is_tree`). Trees share no blueprint prefix, so another map's decoration or markers can show up as trees; add the name to `NOT_TREES`.
 
-There are too many trees to check every tick, so the unseen ones are checked with `Player_CanSeeEntity` in 8 slices (`TREE_SLICES`), one pass per second. A tree is sent at first sight with `blueprint`, `position` and `resource`, and is then dropped from the pass. A visible squad's `gather_target` that names a tree the pass hasn't reached yet sends it in full that tick instead.
+There are too many trees to check every tick, so the unseen ones are checked with `Player_CanSeeEntity` in 8 slices (`TREE_SLICES`), one pass per second. A tree is sent at first sight with `blueprint`, `position`, `resource` and `visible: {<player>: true}`, and is then dropped from the pass. A visible squad's `gather_target` that names a tree the pass hasn't reached yet sends it in full that tick instead.
 
 A seen tree is re-read only while some squad has it as its `gather_target`: `AoE4AI_RefreshNodes` reads it once a second and sends any change in `resource.current`. A tree that is no longer valid or spawned, or whose `resource` is 0, is sent as `null`: a chopped-out tree can stay spawned. A felled tree isn't reported again even if a squad keeps targeting it. A tree nobody in sight is gathering keeps its last `resource`, so wood cut by a squad out of sight isn't seen.
 
