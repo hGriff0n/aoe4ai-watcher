@@ -179,9 +179,9 @@ The keys are the ones official SCAR reads. A bar's maximum isn't read. A point t
 
 ### Rally points
 
-A rally point set on a building is a `GE_EntityCommandIssued` with `command` `CMD_RallyPoint` (`EntityCommandType(12)`), the building as `entity`, and a `target` that is a position `{x, y, z}`, a resource node `{entity, bp}` or a squad such as a sheep `{squad, bp}`. A group order gives one event per building. The recorder keeps each building's last such event, before the fog filter, as its `rally`: `target` for a live squad or entity, else `position`.
+A rally point set on a building is a `GE_EntityCommandIssued` with `command` `CMD_RallyPoint` (`EntityCommandType(12)`), the building as `entity`, and a `target` that is a position `{x, y, z}`, a resource node `{entity, bp}` or a squad such as a sheep `{squad, bp}`. A group order gives one event per building. The recorder keeps each building's last such event, before the fog filter, as its `rally`: `target` for a live squad or entity, under the ID the state reports it by (a deer's squad becomes its entity), else `position`.
 
-No getter returns a rally target's ID, so a rally no event reported (a script's, or an AI player's, which fire no command events) is read back with `Entity_GetRallyPointPositions(e).position1` as a `position`.
+No getter returns a rally target's ID, so a rally no event reported (a script's, or an AI player's, which fire no command events) is read back with `Entity_GetRallyPointPositions(e).position1` as a `position`. So is one whose target no longer exists (`Entity_IsValid` and `Squad_IsValid` both false), such as a used-up node or a destroyed building; what the engine reads back then is unconfirmed.
 
 A script sets one with `LocalCommand_EntityPos(player, egroup, CMD_RallyPoint, pos)` or `EGroup_SetRallyPoint(egroup, pos)` (a wrapper that takes a position only); `LocalCommand_EntityEntity(player, egroup, CMD_RallyPoint, target_egroup)` may set an entity target, which is untested.
 

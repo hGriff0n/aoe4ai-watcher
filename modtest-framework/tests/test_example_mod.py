@@ -240,6 +240,26 @@ def test_a_rally_onto_a_squad_member_names_the_squad(runner: Runner) -> None:
     assert entities(runner, 2)["100"]["rally"] == {"target": "5"}
 
 
+def test_a_rally_onto_a_world_owned_squad_names_its_entity(runner: Runner) -> None:
+    deer = runner.world.add_squad(id=9, owner=None, bp="gaia_huntable_deer", pos=(30, 0, 30))
+    runner.start()
+    runner.step()
+    rally_order(runner, ('squad', 9))
+    runner.step()
+    assert entities(runner, 2)["100"]["rally"] == {"target": str(deer.entities[0])}
+
+
+def test_a_rally_onto_a_target_that_is_gone_is_read_back(runner: Runner) -> None:
+    runner.start()
+    runner.step()
+    rally_order(runner, ('entity', 300))
+    runner.step()
+    runner.world.entities[100].rally = (12, 0, 14)  # where the engine says it falls back to
+    runner.world.destroy_entity(300)
+    runner.step()
+    assert entities(runner, 3)["100"]["rally"] == {"target": None, "position": {"x": 12, "z": 14}}
+
+
 def test_eight_ticks_are_one_game_second(runner: Runner) -> None:
     runner.start()
     runner.step(8)

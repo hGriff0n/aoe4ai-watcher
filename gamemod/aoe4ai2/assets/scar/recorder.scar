@@ -434,10 +434,13 @@ local function entity_fields(e, owner, bp)
 end
 
 -- No getter returns a rally target's ID, so it comes from the last CMD_RallyPoint event. A rally
--- no event reported (a script's, or an AI player's) is read back as a position.
--- TODO: does a rally onto a node fall back to its position once the node is used up?
+-- no event reported (a script's, or an AI player's), or one whose target is gone (a used-up node,
+-- a destroyed building), is read back as a position.
 local function rally(e)
-	local r = rallies[tostring(Entity_GetID(e))]
+	local key = tostring(Entity_GetID(e))
+	local r = rallies[key]
+	local t = r and math.tointeger(tonumber(r.target))
+	if t and not Entity_IsValid(t) and not Squad_IsValid(t) then r = nil; rallies[key] = nil end
 	if r then return r end
 	local p = Entity_GetRallyPointPositions(e)
 	p = type(p) == "table" and p.position1
@@ -797,7 +800,7 @@ local function mark_reread(name, ctx)
 end
 
 -- A building's rally, kept for its rally field: the target's ID when the order names a live squad
--- or entity (a sheep's member entity becomes its squad), else the position. A group order fires
+-- or entity under the ID the state reports it by (item_id), else the position. A group order fires
 -- one event per building.
 local function note_rally(name, ctx)
 	if name ~= "GE_EntityCommandIssued" or ctx.command ~= CMD_RallyPoint then return end
@@ -807,7 +810,8 @@ local function note_rally(name, ctx)
 	if kind == "entity" and h then
 		rallies[sid(building)] = complete({target = item_id(h)})
 	elseif kind == "squad" and h then
-		rallies[sid(building)] = complete({target = sid(id)})
+		-- a world-owned squad (a deer) is a node under its entity ID
+		rallies[sid(building)] = complete({target = World_OwnsSquad(h) and item_id(Squad_GetFirstEntity(h)) or sid(id)})
 	elseif kind == nil then
 		rallies[sid(building)] = complete({position = pos2(ctx.target)})
 	end
