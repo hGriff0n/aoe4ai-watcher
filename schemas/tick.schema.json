@@ -2,7 +2,7 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "tick.schema.json",
     "title": "AoE4 Tick Export",
-    "description": "The data exported by the aoe4ai2 mod every tick",
+    "description": "The aoe4ai2 recorder's files, the contract with the harness's game shim: lobby.json validates against $defs/lobby, each tick_NNNNNN.json against $defs/tick, and each errors_NNNNNN.json (a tick's) or errors_lobby.json against $defs/errors. A tick is a JSON merge patch (RFC 7396) of what changed since the last tick, so any field can be missing at any depth: the schema checks types, not completeness",
     "$defs": {
         "tick": {
             "type": "object",
@@ -22,6 +22,7 @@
                     },
                     "additionalProperties": {
                         "type": "object",
+                        "additionalProperties": false,
                         "properties": {
                             "name": {
                                 "type": "string"
@@ -50,10 +51,20 @@
                     }
                 },
                 "entities": {
-                    "description": "Represents trees/resources/squads/buildings",
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/$defs/entityPatch"
+                    "description": "Squads, buildings, nodes and trees by ID; null when gone in sight",
+                    "type": "object",
+                    "propertyNames": {
+                        "$ref": "#/$defs/idKey"
+                    },
+                    "additionalProperties": {
+                        "anyOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/$defs/entityPatch"
+                            }
+                        ]
                     }
                 },
                 "view": {
@@ -97,12 +108,14 @@
         },
         "lobby": {
             "type": "object",
+            "additionalProperties": false,
             "properties": {
                 "local_player": {
-                    "type": "integer"
+                    "$ref": "#/$defs/idKey"
                 },
                 "map": {
                     "type": "object",
+                    "additionalProperties": false,
                     "properties": {
                         "width": {
                             "type": "number"
@@ -127,114 +140,120 @@
         },
         "entityPatch": {
             "type": "object",
-            "propertyNames": {
-                "$ref": "#/$defs/idKey"
-            },
-            "additionalProperties": {
-                "anyOf": [
-                    {
-                        "type": "null"
-                    },
-                    {
-                        "type": "object",
-                        "additionalProperties": false,
-                        "properties": {
-                            "owner": {
-                                "$ref": "#/$defs/idKey"
-                            },
-                            "blueprint": {
-                                "type": "string"
-                            },
-                            "position": {
-                                "$ref": "#/$defs/pos2"
-                            },
-                            "hp": {
-                                "$ref": "#/$defs/health_bar"
-                            },
-                            "visible": {
-                                "description": "Is the entity currently visible to the given player",
-                                "$ref": "#/$defs/playerBooleanMap"
-                            },
-                            "selected": {
-                                "description": "Is the entity currently selected by the given player",
-                                "$ref": "#/$defs/playerBooleanMap"
-                            },
-                            "on_screen": {
-                                "description": "Theoretically, this can be calculated from camera",
-                                "$ref": "#/$defs/playerBooleanMap"
-                            },
-                            "resource": {
-                                "description": "squad- and resource-only",
-                                "$ref": "#/$defs/health_bar"
-                            },
-                            "garrison": {
-                                "description": "squad-only",
-                                "anyOf": [
-                                    {
-                                        "$ref": "#/$defs/idKey"
-                                    },
-                                    {
-                                        "type": "null"
-                                    }
-                                ]
-                            },
-                            "held_item": {
-                                "description": "squad-only",
-                                "anyOf": [
-                                    {
-                                        "type": "number"
-                                    },
-                                    {
-                                        "type": "null"
-                                    }
-                                ]
-                            },
-                            "gather_target": {
-                                "description": "squad-only: the node, tree or carcass being gathered",
-                                "anyOf": [
-                                    {
-                                        "type": "null"
-                                    },
-                                    {
-                                        "$ref": "#/$defs/idKey"
-                                    }
-                                ]
-                            },
-                            "rally": {
-                                "description": "building-only: the rally target's ID when it names one (a node, tree, building or squad), else its position",
-                                "anyOf": [
-                                    {
-                                        "type": "null"
-                                    },
-                                    {
-                                        "type": "object",
-                                        "additionalProperties": false,
-                                        "required": [
-                                            "target"
-                                        ],
-                                        "properties": {
-                                            "target": {
-                                                "$ref": "#/$defs/idKey"
-                                            }
+            "additionalProperties": false,
+            "properties": {
+                "owner": {
+                    "$ref": "#/$defs/idKey"
+                },
+                "blueprint": {
+                    "type": "string"
+                },
+                "position": {
+                    "$ref": "#/$defs/pos2"
+                },
+                "hp": {
+                    "$ref": "#/$defs/health_bar"
+                },
+                "visible": {
+                    "description": "Is the entity currently visible to the given player",
+                    "$ref": "#/$defs/playerBooleanMap"
+                },
+                "selected": {
+                    "description": "Is the entity currently selected by the given player",
+                    "$ref": "#/$defs/playerBooleanMap"
+                },
+                "on_screen": {
+                    "description": "Theoretically, this can be calculated from camera",
+                    "$ref": "#/$defs/playerBooleanMap"
+                },
+                "resource": {
+                    "description": "squad- and resource-only",
+                    "$ref": "#/$defs/health_bar"
+                },
+                "garrison": {
+                    "description": "squad-only",
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/idKey"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "held_item": {
+                    "description": "squad-only",
+                    "anyOf": [
+                        {
+                            "type": "integer"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "gather_target": {
+                    "description": "squad-only: the node, tree or carcass being gathered",
+                    "anyOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "$ref": "#/$defs/idKey"
+                        }
+                    ]
+                },
+                "rally": {
+                    "description": "building-only: where the building's units go. position is always set; target is the ID of the node, tree, building or squad the rally names, removed (null) once that target is gone",
+                    "anyOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                                "target": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/$defs/idKey"
+                                        },
+                                        {
+                                            "type": "null"
                                         }
-                                    },
-                                    {
-                                        "type": "object",
-                                        "additionalProperties": false,
-                                        "required": [
-                                            "position"
-                                        ],
-                                        "properties": {
-                                            "position": {
-                                                "$ref": "#/$defs/pos2"
-                                            }
+                                    ]
+                                },
+                                "position": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/$defs/pos2"
+                                        },
+                                        {
+                                            "type": "null"
                                         }
-                                    }
-                                ]
+                                    ]
+                                }
                             }
                         }
+                    ]
+                },
+                "members": {
+                    "description": "squad-only: member entity IDs; a dead member is null",
+                    "type": "object",
+                    "propertyNames": {
+                        "$ref": "#/$defs/idKey"
+                    },
+                    "additionalProperties": {
+                        "anyOf": [
+                            {
+                                "const": true
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     }
-                ]
+                }
             }
         },
         "playerBooleanMap": {
@@ -286,30 +305,17 @@
                     "minimum": 0
                 },
                 "progress_bars": {
-                    "description": "Civ progress bars (PROGRESS in recorder.scar), sent whole when any value changes",
-                    "type": "array",
-                    "items": {
-                        "type": "object",
-                        "additionalProperties": false,
-                        "required": [
-                            "id",
-                            "value"
-                        ],
-                        "properties": {
-                            "id": {
-                                "description": "State-model key, such as imperial_council_exp_ott",
-                                "type": "string"
-                            },
-                            "value": {
-                                "type": "number"
-                            }
-                        }
+                    "description": "Civ progress bars (PROGRESS in recorder.scar) by state-model key, such as imperial_council_exp_ott; only the bars that changed are sent",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "number"
                     }
                 }
             }
         },
         "health_bar": {
             "type": "object",
+            "additionalProperties": false,
             "properties": {
                 "current": {
                     "type": "integer",
@@ -324,10 +330,6 @@
         "pos2": {
             "type": "object",
             "additionalProperties": false,
-            "required": [
-                "x",
-                "z"
-            ],
             "properties": {
                 "x": {
                     "type": "number"
@@ -340,11 +342,6 @@
         "pos3": {
             "type": "object",
             "additionalProperties": false,
-            "required": [
-                "x",
-                "y",
-                "z"
-            ],
             "properties": {
                 "x": {
                     "type": "number"
@@ -358,6 +355,7 @@
             }
         },
         "idKey": {
+            "type": "string",
             "pattern": "^-?[0-9]+$"
         }
     }

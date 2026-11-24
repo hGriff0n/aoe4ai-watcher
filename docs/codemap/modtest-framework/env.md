@@ -46,7 +46,7 @@ Paths are taken as relative to the mod root, never to the importing file (offici
 
 `loadfile(path)` maps `path` through `prefixes`: the first configured prefix the normalized path starts with is replaced by its directory, and the rest is walked case-insensitively like `import`. With no matching prefix the host path is tried as given. A missing file returns `nil, "cannot open <path>"` and a compile error returns `nil, <message>`, as stock Lua does, so a mod's `assert(loadfile(p))()` fails with the usual message. The chunk name is relative to the mod root when the file is under it.
 
-This is what makes a mod's dev-time `DynImport` wrapper ([scar.md](../../styleguide/scar.md)) run in the cloud: its hard-coded `C:/Users/.../assets/scar/` prefix is mapped to the checkout's mod root by the test, e.g. `Runner(..., prefixes={DYNIMPORT_PREFIX: MOD_ROOT})` in `tests/test_example_mod.py`.
+This is what makes a mod's dev-time `DynImport` wrapper ([scar.md](../../styleguide/scar.md)) run in the cloud: its hard-coded `C:/Users/.../assets/scar/` prefix is mapped to the checkout's mod root by the test, e.g. `Runner(..., prefixes={absolute_dir: MOD_ROOT})`. `aoe4ai2` `import`s its scripts instead, so its tests pass no `prefixes`.
 
 ## Handles
 

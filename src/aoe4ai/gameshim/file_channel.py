@@ -6,7 +6,7 @@ import os
 import threading
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Dict, Optional
 
 from watchdog.events import FileSystemEvent, FileSystemEventHandler
 from watchdog.observers import Observer
@@ -39,8 +39,13 @@ def _read_json(path: Path) -> Optional[RecordData]:
     return data
 
 
-def _is_number(v: Any) -> bool:
-    return isinstance(v, (int, float)) and not isinstance(v, bool)
+def _read_errors(path: Path) -> Optional[list]:
+    """An errors file's list, or None when it's missing or not a list."""
+    try:
+        errors = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return errors if isinstance(errors, list) else None
 
 
 class FileStateChannel(StateChannel):
@@ -56,9 +61,7 @@ class FileStateChannel(StateChannel):
         self._sink: Optional[Sink] = None
         self._game_dir: Optional[Path] = None
         self._lobby_done = False
-        self._init: Optional[Record] = None
-        self._init_done = False
-        self._waiting: Dict[int, Record] = {}  # ticks parsed before the init was delivered
+        self._waiting: Dict[int, Record] = {}  # ticks parsed before the lobby was delivered
         self._delivered: set[int] = set()
         self._highest = 0
 
@@ -122,39 +125,25 @@ class FileStateChannel(StateChannel):
         except OSError:
             return
         name = path.name
-        if name == "lobby.json":
+        if name in ("lobby.json", "errors_lobby.json"):
             self._on_lobby(path)
-        elif name == "init.json":
-            self._on_init(path)
         elif name.startswith("tick_") and name.endswith(".json"):
             self._on_tick(path)
 
     def _on_lobby(self, path: Path) -> None:
         if self._lobby_done:
             return
-        data = _read_json(path)
+        if path.name == "errors_lobby.json":
+            # the recorder writes it instead of a lobby it failed to build
+            errors = _read_errors(path)
+            data = {'errors': errors} if errors is not None else None
+        else:
+            data = _read_json(path)
         # The recorder writes a {} placeholder before the real lobby
-        if data is None or ('players' not in data and 'error' not in data):
+        if data is None or not data.keys() & {'local_player', 'map', 'errors'}:
             return
         self._lobby_done = True
-        self._sink(Record(tick=data))
-        if self._init:
-            self._deliver_init()
-
-    def _on_init(self, path: Path) -> None:
-        if self._init or self._init_done:
-            return
-
-        data = _read_json(path)
-        if data is None:
-            return
-        self._init = Record(tick=data)
-        if self._lobby_done:
-            self._deliver_init()
-
-    def _deliver_init(self) -> None:
-        self._init_done = True
-        self._sink(self._init)
+        self._sink(Record(data))
         for n in sorted(self._waiting):
             self._deliver_tick(self._waiting[n])
         self._waiting.clear()
@@ -164,15 +153,19 @@ class FileStateChannel(StateChannel):
         if data is None:
             return
         number = data.get('tick')
-        if not isinstance(number, int) or isinstance(number, bool) or not _is_number(data.get('gt')):
-            print(f"[StateChannel] Skipped tick without tick/gt file={path.name}")
+        if not isinstance(number, int) or isinstance(number, bool):
+            print(f"[StateChannel] Skipped tick without tick file={path.name}")
             return
         if number in self._delivered or number in self._waiting:
             return
-        if not self._init_done:
-            self._waiting[number] = Record(tick=data)
+        # written before its tick, so it's already there
+        errors = _read_errors(path.with_name("errors_" + path.name.removeprefix("tick_")))
+        if errors is not None:
+            data['errors'] = errors
+        if not self._lobby_done:
+            self._waiting[number] = Record(data)
             return
-        self._deliver_tick(Record(tick=data))
+        self._deliver_tick(Record(data))
 
     def _deliver_tick(self, tick: Record) -> None:
         tick.late = tick.number < self._highest

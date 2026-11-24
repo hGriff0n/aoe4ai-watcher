@@ -1,4 +1,4 @@
-"""State channel: delivers the recorder's lobby, initial state and ticks to the Agent in order.
+"""State channel: delivers the recorder's lobby and ticks to the Agent in order.
 
 `StateChannel` is the interface. `file_channel.FileStateChannel` reads the recorder's files; a
 shared-memory or API channel can replace it behind the same interface.
@@ -7,17 +7,19 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import Any, Callable, Dict, Union
+from typing import Any, Callable, Dict, Optional
 
 RecordData = Dict[str, Any]
 
 
 @dataclass
 class Record:
-    tick: RecordData
+    """A lobby or a tick, as the recorder wrote it. A lobby has no `tick`, so its number is None."""
+    data: RecordData
     late: bool = False
+
     @property
-    def number(self) -> int:
+    def number(self) -> Optional[int]:
         return self.data.get('tick')
 
 
@@ -25,8 +27,8 @@ Sink = Callable[[Record], None]
 
 
 class StateChannel(ABC):
-    """Delivers `Lobby` first, then `Init`, then each `Tick` once, as it arrives. A `Tick` whose
-    number is below one already delivered carries `late=True`."""
+    """Delivers the lobby first, then each tick once, as it arrives. A tick whose number is below
+    one already delivered carries `late=True`."""
 
     @abstractmethod
     def start(self, sink: Sink) -> None:

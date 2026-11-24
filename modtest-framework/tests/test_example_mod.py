@@ -12,8 +12,6 @@ from modtest import Runner, World
 from modtest.sim import Simulator
 
 MOD_ROOT = Path(__file__).resolve().parents[2] / "gamemod" / "aoe4ai2" / "assets" / "scar"
-# dynimport.scar loadfiles from this Windows directory; the runner maps it to the mod root
-DYNIMPORT_PREFIX = "C:/Users/ghoop/Desktop/modwork/aoe4-ai/gamemod/aoe4ai2/assets/scar/"
 GAME = "aoe4ai/game_0001/"
 
 
@@ -32,19 +30,24 @@ def world() -> World:
     return world
 
 
-SCHEMA = json.loads((MOD_ROOT.parents[1] / "recorder.schema.json").read_text(encoding="utf-8"))
+SCHEMA = json.loads((MOD_ROOT.parents[3] / "docs" / "schemas" / "tick.schema.json").read_text(encoding="utf-8"))
 
 
 def schema_errors(name: str, text: str) -> list:
-    """Where a recorder file breaks recorder.schema.json, the contract with the harness's game shim."""
-    kind = "tick" if name.startswith("tick_") else name.removesuffix(".json")
+    """Where a recorder file breaks tick.schema.json, the contract with the harness's game shim."""
+    kind = name.split("_")[0].removesuffix(".json")  # tick_, errors_ or lobby.json
     validator = Draft202012Validator({"$ref": f"#/$defs/{kind}", **SCHEMA})
     return [f"{name}: {e.json_path}: {e.message}" for e in validator.iter_errors(json.loads(text))]
 
 
+def test_the_schema_rejects_misspelled_keys() -> None:
+    tick = {"tick": 1, "players": {"1": {"populaton": {}}}, "entities": {"2": {"hp": {"maximum": 1}}}}
+    assert len(schema_errors("tick_000001.json", json.dumps(tick))) == 2
+
+
 @pytest.fixture
 def runner(world: World):
-    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT})
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world)
     yield runner
     # every test also checks that what it made the recorder write fits the schema
     files = {path.removeprefix(GAME): text for path, text in runner.scratch.items() if path.startswith(GAME)}
@@ -58,26 +61,20 @@ def tick(runner: Runner, n: int) -> dict:
 def test_entry_file_imports_and_registers_its_modules(runner: Runner) -> None:
     runner.start()
     assert runner.modules == ["AoE4AI", "Mod"]
-    assert runner.env.imported == ["utils/dynimport.scar"]
+    assert runner.env.imported == ["recorder.scar"]
     assert runner.env.game_imports == ["cardinal.scar", "scarutil.scar", "gamemodes/standard_mode.scar"]
 
 
-def test_start_writes_lobby_and_initial_state(runner: Runner) -> None:
+def entities(runner: Runner, n: int) -> dict:
+    return tick(runner, n).get("entities", {})
+
+
+def test_start_writes_only_the_lobby(runner: Runner) -> None:
     runner.start()
     assert runner.scratch["aoe4ai/last_game.txt"] == "1"
     lobby = json.loads(runner.scratch[f"{GAME}lobby.json"])
-    assert lobby["local_player"] == 1
-    assert lobby["map"] == {"width": 300, "length": 400}
-    assert [p["name"] for p in lobby["players"]] == ["Me", "Bot"]
-    assert lobby["players"][1] == {"id": 2, "name": "Bot", "race": "french", "team": 2}
-    init = json.loads(runner.scratch[f"{GAME}init.json"])
-    me, bot = init["players"]
-    assert me["resources"] == {"food": 200, "wood": 150, "gold": 100, "stone": 0, "popcap": 20}
-    assert me["start"] == {"x": 10, "y": 0, "z": 10}
-    assert me["squads"] == [{"id": 5, "bp": "unit_villager_1_eng", "pos": {"x": 12, "y": 0, "z": 12}, "health": 50}]
-    assert me["entities"][0]["id"] == 100
-    assert "resources" not in bot
-    assert [w["id"] for w in init["world_entities"]] == [300, 301]
+    assert lobby == {"local_player": "1", "map": {"width": 300, "length": 400}}
+    assert f"{GAME}init.json" not in runner.scratch
     assert runner.prints[0].startswith("[AOE4AI] recording to scratch:aoe4ai/game_0001/")
 
 
@@ -87,31 +84,57 @@ def test_first_tick_holds_every_visible_item(runner: Runner) -> None:
     runner.step()
     first = tick(runner, 1)
     assert first["tick"] == 1
-    assert first["gt"] == 0.125
-    assert first["squads"]["7"] == {"owner": 2, "bp": "unit_knight_3_eng", "x": 60, "z": 60, "hp": 180,
-                                    "gather_target": False, "res": 0, "vis": True}
-    assert first["entities"]["300"]["res"] == 900
-    assert first["trees"] == {"301": {"bp": "tree_ponytail", "x": 30, "z": 30, "res": 100}}
+    assert "gt" not in first
+    assert first["entities"]["7"] == {"owner": "2", "blueprint": "unit_knight_3_eng", "position": {"x": 60, "z": 60},
+                                      "hp": {"current": 180}, "resource": {"current": 0, "max": 0},
+                                      "visible": {"1": True}, "members": {str(runner.world.squads[7].entities[0]): True}}
+    assert first["entities"]["300"]["resource"] == {"current": 900, "max": 900}
+    assert first["entities"]["301"] == {"blueprint": "tree_ponytail", "position": {"x": 30, "z": 30},
+                                        "resource": {"current": 100, "max": 100}, "visible": {"1": True}}
+    me, bot = first["players"]["1"], first["players"]["2"]
+    assert me["resources"] == {"food": 200, "wood": 150, "gold": 100, "stone": 0}
+    assert me["population"] == {"current": 6, "max": 20}
+    assert (me["name"], me["race"], me["team"], me["age"], me["alive"]) == ("Me", "english", 1, 1, True)
+    assert bot == {"name": "Bot", "race": "french", "team": 2, "alive": True}
 
 
-def test_hidden_squad_sends_vis_false_once(runner: Runner, world: World) -> None:
+def test_players_are_sent_again_only_when_they_change(runner: Runner) -> None:
+    runner.start()
+    runner.step()
+    runner.sim.set_resource(1, 'food', 250)
+    runner.step()
+    assert tick(runner, 2)["players"] == {"1": {"resources": {"food": 250}}}
+
+
+def test_hidden_squad_sends_visible_false_once(runner: Runner, world: World) -> None:
     runner.start()
     runner.step()
     runner.sim.set_visible(7, player=1, visible=False)
     runner.step()
-    assert tick(runner, 2)["squads"] == {"7": {"vis": False}}
+    assert entities(runner, 2) == {"7": {"visible": {"1": False}}}
     runner.sim.set_pos(7, (61, 0, 61))
     runner.step()
-    assert "squads" not in tick(runner, 3)
-    assert tick(runner, 3) == {"gt": 0.375, "tick": 3}
+    assert tick(runner, 3) == {"tick": 3}
 
 
-def test_moved_squad_sends_only_changed_fields(runner: Runner, world: World) -> None:
+def test_moved_squad_sends_only_the_axis_that_moved_a_step(runner: Runner, world: World) -> None:
     runner.start()
     runner.step()
-    runner.sim.set_pos(7, (62.3, 0, 60))
+    runner.sim.set_pos(7, (60.3, 0, 60))
     runner.step()
-    assert tick(runner, 2)["squads"] == {"7": {"x": 62.5}}
+    assert "entities" not in tick(runner, 2)
+    runner.sim.set_pos(7, (62.34, 0, 60))
+    runner.step()
+    assert entities(runner, 3) == {"7": {"position": {"x": 62.3}}}
+
+
+def test_slow_drift_adds_up(runner: Runner, world: World) -> None:
+    runner.start()
+    runner.step()
+    for n, x in enumerate((60.2, 60.4, 60.6), start=2):
+        runner.sim.set_pos(7, (x, 0, 60))
+        runner.step()
+    assert [entities(runner, n) for n in (2, 3, 4)] == [{}, {}, {"7": {"position": {"x": 60.6}}}]
 
 
 def test_destroyed_squad_in_sight_is_null(runner: Runner, world: World) -> None:
@@ -119,7 +142,7 @@ def test_destroyed_squad_in_sight_is_null(runner: Runner, world: World) -> None:
     runner.step()
     runner.sim.destroy_squad(7)
     runner.step()
-    assert tick(runner, 2)["squads"] == {"7": None}
+    assert entities(runner, 2) == {"7": None}
 
 
 def test_squad_spawned_by_the_world_appears_with_all_fields(runner: Runner, world: World) -> None:
@@ -127,8 +150,9 @@ def test_squad_spawned_by_the_world_appears_with_all_fields(runner: Runner, worl
     runner.step(2)
     world.add_squad(id=9, owner=1, bp="unit_archer_2_eng", pos=(14, 0, 14), health=70)
     runner.step()
-    assert tick(runner, 3)["squads"] == {"9": {"owner": 1, "bp": "unit_archer_2_eng", "x": 14, "z": 14, "hp": 70,
-                                              "gather_target": False, "res": 0, "vis": True}}
+    assert entities(runner, 3) == {"9": {"owner": "1", "blueprint": "unit_archer_2_eng", "position": {"x": 14, "z": 14},
+                                         "hp": {"current": 70}, "resource": {"current": 0, "max": 0},
+                                         "visible": {"1": True}, "members": {str(world.squads[9].entities[0]): True}}}
 
 
 def test_events_fired_by_the_test_land_in_the_next_tick(runner: Runner) -> None:
@@ -140,11 +164,19 @@ def test_events_fired_by_the_test_land_in_the_next_tick(runner: Runner) -> None:
     second = tick(runner, 2)
     # handles become their IDs, with the blueprint of each one in sight
     assert second["events"]["GE_SquadKilled"] == [{
-        "victim": {"squad": 7, "bp": "unit_knight_3_eng"},
-        "killer": {"entity": 100, "bp": "building_town_center_eng"},
+        "victim": {"squad": "7", "bp": "unit_knight_3_eng"},
+        "killer": {"entity": "100", "bp": "building_town_center_eng"},
     }]
-    assert second["pings"] == [{"sender": 1}]
+    assert second["events"]["GE_Ping"] == [{"sender": 1}]
     assert "events" not in tick(runner, 1)
+
+
+def test_an_empty_payload_is_an_object(runner: Runner) -> None:
+    runner.start()
+    runner.step()
+    runner.fire_event("GE_Ping", {})
+    runner.step()
+    assert tick(runner, 2)["events"]["GE_Ping"] == [{}]
 
 
 def test_an_event_naming_items_by_bare_id_tables_is_resolved(runner: Runner) -> None:
@@ -154,7 +186,7 @@ def test_an_event_naming_items_by_bare_id_tables_is_resolved(runner: Runner) -> 
     runner.fire_event("GE_EntityKilled", {'victim': {'EntityID': 300}, 'killerOwner': {'PlayerID': 2}})
     runner.step()
     assert tick(runner, 2)["events"]["GE_EntityKilled"] == [{
-        "victim": {"entity": 300, "bp": "resource_gold_deposit"}, "killerOwner": {"player": 2},
+        "victim": {"entity": "300", "bp": "resource_gold_deposit"}, "killerOwner": {"player": "2"},
     }]
 
 
@@ -182,14 +214,73 @@ def test_a_hidden_item_in_a_visible_event_gives_only_its_id(runner: Runner) -> N
     runner.fire_event("GE_SquadKilled", {'victim': ('squad', 5), 'killer': ('squad', 7)})
     runner.step()
     assert tick(runner, 2)["events"]["GE_SquadKilled"] == [{
-        "victim": {"squad": 5, "bp": "unit_villager_1_eng"}, "killer": {"squad": 7},
+        "victim": {"squad": "5", "bp": "unit_villager_1_eng"}, "killer": {"squad": "7"},
     }]
+
+
+def rally_order(runner: Runner, target) -> None:
+    runner.fire_event("GE_EntityCommandIssued", {'command': runner.ctx.enum("CMD_RallyPoint"),
+                                                 'entity': ('entity', 100), 'target': target})
+
+
+def test_a_rally_names_its_target_and_drops_it_for_a_position(runner: Runner) -> None:
+    runner.start()
+    runner.step()
+    assert "rally" not in entities(runner, 1)["100"]
+    rally_order(runner, ('entity', 300))
+    runner.step()
+    assert entities(runner, 2) == {"100": {"rally": {"target": "300", "position": {"x": 20, "z": 20}}}}
+    rally_order(runner, runner.ctx.h.position(10.04, 0, 20))
+    runner.step()
+    assert entities(runner, 3) == {"100": {"rally": {"target": None, "position": {"x": 10}}}}
+    runner.step()
+    assert "entities" not in tick(runner, 4)
+
+
+def test_a_rally_onto_a_squad_member_names_the_squad_and_follows_it(runner: Runner) -> None:
+    runner.start()
+    runner.step()
+    rally_order(runner, ('entity', runner.world.squads[5].entities[0]))
+    runner.step()
+    assert entities(runner, 2)["100"]["rally"] == {"target": "5", "position": {"x": 12, "z": 12}}
+    runner.world.squads[5].pos = (40, 0, 40)
+    runner.step(2)  # the squad's move goes out first
+    assert entities(runner, 4)["100"]["rally"] == {"position": {"x": 40, "z": 40}}
+
+
+def test_a_rally_onto_a_world_owned_squad_names_its_entity(runner: Runner) -> None:
+    deer = runner.world.add_squad(id=9, owner=None, bp="gaia_huntable_deer", pos=(30, 0, 30))
+    runner.start()
+    runner.step()
+    rally_order(runner, ('squad', 9))
+    runner.step()
+    assert entities(runner, 2)["100"]["rally"] == {"target": str(deer.entities[0]), "position": {"x": 30, "z": 30}}
+
+
+def test_a_rally_onto_a_target_that_is_gone_keeps_its_spot(runner: Runner) -> None:
+    runner.start()
+    runner.step()
+    rally_order(runner, ('entity', 300))
+    runner.step()
+    runner.world.destroy_entity(300)
+    runner.step()
+    assert entities(runner, 3)["100"]["rally"] == {"target": None}
+
+
+def test_an_unknown_currency_is_reported_once_in_the_ticks_errors_file(world: World) -> None:
+    world.players[1].resources['silver_xyz'] = 5
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world)
+    runner.start()
+    runner.step(2)
+    assert json.loads(runner.scratch[f"{GAME}errors_000001.json"]) == ["unknown currency silver_xyz"]
+    assert "errors" not in tick(runner, 1)
+    assert f"{GAME}errors_000002.json" not in runner.scratch
 
 
 def test_eight_ticks_are_one_game_second(runner: Runner) -> None:
     runner.start()
     runner.step(8)
-    assert tick(runner, 8)["gt"] == 1.0
+    assert runner.game_time == 1.0
     assert len([k for k in runner.scratch if k.startswith(f"{GAME}tick_")]) == 8
 
 
@@ -201,11 +292,8 @@ def test_eight_ticks_are_one_game_second(runner: Runner) -> None:
 def test_a_queued_villager_shows_up_in_the_recording_when_trained(world: World) -> None:
     """End to end: queue a unit, step until it's done, and the recorder's tick files show
     the GE_BuildItemComplete event and the new squad with every field."""
-    # the wincondition's auto-queue prices the English villager every 8 s; 50 food buys only the
-    # one queued here, so the auto-queue never adds another
-    world.blueprints.override('squad', "unit_villager_1_eng", costs={'food': 50, 'popcap': 1, 'time': 20})
     sim = Simulator(world, ["accounting", "production"])
-    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT}, simulator=sim)
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, simulator=sim)
     sim.set_resource(1, 'food', 50)
     runner.start()
     runner.step()
@@ -213,18 +301,20 @@ def test_a_queued_villager_shows_up_in_the_recording_when_trained(world: World) 
     sim.command(1, "train", building=100, squad="unit_villager_1_abb")
     runner.step(159)  # 20 s of train time
     assert world.players[1].resources['food'] == 0
-    assert not any("squads" in tick(runner, n) for n in range(2, 161))
+    squads = {str(s) for s in world.squads}
+    assert not any(squads & set(entities(runner, n)) for n in range(2, 161))
     runner.step()
     squad = world.squads[world.player_squads(1)[-1]]
     last = tick(runner, 161)
-    assert last["gt"] == 20.125
     assert last["events"]["GE_BuildItemComplete"] == [{
-        "executer": {"entity": 100, "bp": "building_town_center_eng"},
-        "spawnedSquad": {"squad": squad.id, "bp": "unit_villager_1_abb"},
+        "executer": {"entity": "100", "bp": "building_town_center_eng"},
+        "spawnedSquad": {"squad": str(squad.id), "bp": "unit_villager_1_abb"},
         "pbg": {"bp": "unit_villager_1_abb"},
     }]
-    assert last["squads"] == {str(squad.id): {"owner": 1, "bp": "unit_villager_1_abb", "x": 10, "z": 10, "hp": 50,
-                                              "gather_target": False, "res": 0, "vis": True}}
+    assert last["entities"][str(squad.id)] == {
+        "owner": "1", "blueprint": "unit_villager_1_abb", "position": {"x": 10, "z": 10},
+        "hp": {"current": 50}, "resource": {"current": 0, "max": 0}, "visible": {"1": True},
+        "members": {str(squad.entities[0]): True}}
     assert world.players[1].population == 7
 
 
@@ -232,13 +322,13 @@ def test_a_gathering_villager_names_its_node(world: World) -> None:
     world.blueprints.override('squad', "unit_villager_1_abb", movement={'speed': 8}, gather={'rate': 1, 'capacity': 10})
     world.add_squad(id=6, owner=1, bp="unit_villager_1_abb", pos=(20, 0, 20), health=50)
     sim = Simulator(world, ["gathering"])
-    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT}, simulator=sim)
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, simulator=sim)
     runner.start()
     runner.step()
-    assert tick(runner, 1)["squads"]["6"]["gather_target"] is False
+    assert "gather_target" not in entities(runner, 1)["6"]
     sim.command(1, "gather", squad=6, node=300)
     runner.step()
-    assert tick(runner, 2)["squads"]["6"]["gather_target"] == 300
+    assert entities(runner, 2)["6"]["gather_target"] == "300"
 
 
 def test_a_villager_on_a_carcass_names_the_carcass_squad(world: World) -> None:
@@ -247,12 +337,29 @@ def test_a_villager_on_a_carcass_names_the_carcass_squad(world: World) -> None:
     sheep = world.add_squad(id=8, owner=1, bp="gaia_herdable_sheep", pos=(22, 0, 22), health=0)
     sim = Simulator(world, ["gathering"])
     sim.set_entity_resource(sheep.entities[0], 'food', 100)
-    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT}, simulator=sim)
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, simulator=sim)
     runner.start()
     runner.step()
     sim.command(1, "gather", squad=6, node=sheep.entities[0])
     runner.step()
-    assert tick(runner, 2)["squads"]["6"]["gather_target"] == 8
+    assert entities(runner, 2)["6"]["gather_target"] == "8"
+
+
+def test_a_villager_on_a_herded_carcass_the_world_owns_names_the_squad(world: World) -> None:
+    """A herded sheep's carcass entity is world-owned while its squad is the player's (game_0035)."""
+    world.blueprints.override('squad', "unit_villager_1_abb", movement={'speed': 8}, gather={'rate': 1, 'capacity': 10})
+    world.add_squad(id=6, owner=1, bp="unit_villager_1_abb", pos=(20, 0, 20), health=50)
+    sheep = world.add_squad(id=8, owner=1, bp="gaia_herdable_sheep_corpse", pos=(22, 0, 22), count=0)
+    carcass = world.add_entity(owner=None, bp="gaia_food_sheep_corpse", pos=(22, 0, 22), health=0, squad=8)
+    sheep.entities.append(carcass.id)
+    sim = Simulator(world, ["gathering"])
+    sim.set_entity_resource(carcass.id, 'food', 100)
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, simulator=sim)
+    runner.start()
+    runner.step()
+    sim.command(1, "gather", squad=6, node=carcass.id)
+    runner.step()
+    assert entities(runner, 2)["6"]["gather_target"] == "8"
 
 
 def test_a_villager_on_a_world_animal_names_the_node(world: World) -> None:
@@ -263,14 +370,14 @@ def test_a_villager_on_a_world_animal_names_the_node(world: World) -> None:
     carcass = deer.entities[0]
     sim = Simulator(world, ["gathering"])
     sim.set_entity_resource(carcass, 'food', 350)
-    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT}, simulator=sim)
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, simulator=sim)
     runner.start()
     runner.step()
     sim.command(1, "gather", squad=6, node=carcass)
     runner.step(24)
-    assert tick(runner, 2)["squads"]["6"]["gather_target"] == carcass
-    sends = [tick(runner, n)["entities"][str(carcass)]["res"] for n in range(3, 26)
-             if "res" in tick(runner, n).get("entities", {}).get(str(carcass), {})]
+    assert entities(runner, 2)["6"]["gather_target"] == str(carcass)
+    sends = [entities(runner, n)[str(carcass)]["resource"]["current"] for n in range(3, 26)
+             if "resource" in entities(runner, n).get(str(carcass), {})]
     assert sends and sends[-1] < 350
 
 
@@ -278,24 +385,25 @@ def gathering_runner(world: World) -> tuple[Runner, Simulator]:
     world.blueprints.override('squad', "unit_villager_1_abb", movement={'speed': 8}, gather={'rate': 1, 'capacity': 10})
     world.add_squad(id=6, owner=1, bp="unit_villager_1_abb", pos=(30, 0, 28), health=50)
     sim = Simulator(world, ["gathering"])
-    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT}, simulator=sim)
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, simulator=sim)
     runner.start()
     runner.step()
     return runner, sim
 
 
 def tree_sends(runner: Runner, ticks: range) -> list:
-    return [tick(runner, n)["trees"] for n in ticks if "trees" in tick(runner, n)]
+    return [entities(runner, n)["301"] for n in ticks if "301" in entities(runner, n)]
 
 
 def test_a_tree_out_of_sight_is_sent_when_first_seen(runner: Runner) -> None:
     runner.sim.set_visible(301, player=1, visible=False)
     runner.start()
     runner.step(8)
-    assert not any("trees" in tick(runner, n) for n in range(1, 9))
+    assert tree_sends(runner, range(1, 9)) == []
     runner.sim.set_visible(301, player=1, visible=True)
     runner.step(8)
-    assert tree_sends(runner, range(9, 17)) == [{"301": {"bp": "tree_ponytail", "x": 30, "z": 30, "res": 100}}]
+    assert tree_sends(runner, range(9, 17)) == [{"blueprint": "tree_ponytail", "position": {"x": 30, "z": 30},
+                                                   "resource": {"current": 100, "max": 100}, "visible": {"1": True}}]
 
 
 def test_a_seen_tree_nobody_gathers_is_not_reread(runner: Runner) -> None:
@@ -308,16 +416,16 @@ def test_a_seen_tree_nobody_gathers_is_not_reread(runner: Runner) -> None:
 
 def test_a_gathered_tree_sends_its_wood_and_is_felled_when_empty(world: World) -> None:
     runner, sim = gathering_runner(world)
-    assert tick(runner, 1)["trees"]["301"]["res"] == 100
+    assert entities(runner, 1)["301"]["resource"] == {"current": 100, "max": 100}
     sim.command(1, "gather", squad=6, node=301)
     runner.step()
     sim.set_entity_resource(301, 'wood', 40)
     runner.step(8)
     sends = tree_sends(runner, range(3, 11))
-    assert len(sends) == 1 and 30 < sends[0]["301"]["res"] <= 40  # the villager keeps chopping
+    assert len(sends) == 1 and 30 < sends[0]["resource"]["current"] <= 40  # the villager keeps chopping
     sim.set_entity_resource(301, 'wood', 0)
     runner.step(16)
-    assert tree_sends(runner, range(11, 27))[-1:] == [{"301": None}]
+    assert tree_sends(runner, range(11, 27))[-1:] == [None]
     runner.step(8)
     assert tree_sends(runner, range(27, 35)) == []
 
@@ -328,63 +436,75 @@ def test_a_gathered_tree_destroyed_is_felled(world: World) -> None:
     runner.step()
     sim.destroy_entity(301)
     runner.step(8)
-    assert tree_sends(runner, range(3, 11)) == [{"301": None}]
+    assert tree_sends(runner, range(3, 11)) == [None]
+
+
+def test_a_rally_onto_a_felled_tree_keeps_its_spot(world: World) -> None:
+    runner, sim = gathering_runner(world)
+    rally_order(runner, ('entity', 301))
+    sim.command(1, "gather", squad=6, node=301)
+    runner.step()
+    assert entities(runner, 2)["100"]["rally"] == {"target": "301", "position": {"x": 30, "z": 30}}
+    sim.set_entity_resource(301, 'wood', 0)
+    runner.step(16)
+    rallies = [entities(runner, n)["100"]["rally"] for n in range(3, 19) if "100" in entities(runner, n)]
+    assert rallies == [{"target": None}]
 
 
 def test_a_civ_progress_bar_is_read_only_for_its_race(world: World) -> None:
     world.add_player(id=3, name="Other", race="ottoman", team=1)
-    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT})
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world)
     runner.sim.set_state_model(1, "imperial_council_exp_ott", 40)
     runner.start()
     runner.step()
-    assert "imperial_council_exp_ott" not in tick(runner, 1)["player"]["1"]
+    assert "progress_bars" not in tick(runner, 1)["players"]["1"]["resources"]
 
 
 def test_the_ottoman_vizier_bar_is_sent_when_it_changes() -> None:
     world = World()
     world.add_player(id=1, name="Me", race="ottoman", team=1, local=True)
-    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT})
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world)
     runner.start()
     runner.step()
-    assert tick(runner, 1)["player"]["1"]["imperial_council_exp_ott"] == 0
+    assert tick(runner, 1)["players"]["1"]["resources"]["progress_bars"] == {"imperial_council_exp_ott": 0}
     runner.sim.set_state_model(1, "imperial_council_exp_ott", 30.4)
     runner.step()
-    assert tick(runner, 2)["player"] == {"1": {"imperial_council_exp_ott": 30}}
+    assert tick(runner, 2)["players"] == {"1": {"resources": {"progress_bars": {"imperial_council_exp_ott": 30}}}}
 
 
 def test_a_gather_target_spawned_after_start_is_polled_as_a_node(world: World) -> None:
     world.blueprints.override('squad', "unit_villager_1_abb", movement={'speed': 8}, gather={'rate': 1, 'capacity': 10})
     world.add_squad(id=6, owner=1, bp="unit_villager_1_abb", pos=(20, 0, 20), health=50)
     sim = Simulator(world, ["gathering"])
-    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT}, simulator=sim)
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, simulator=sim)
     runner.start()
     runner.step()
     # a landmark's orchard, which isn't in the start-of-game node list
     orchard = sim.create_entity(None, "resource_cifte_orchard_ott", (22, 0, 22), health=0, resources={'food': 300})
     sim.command(1, "gather", squad=6, node=orchard.id)
     runner.step()
-    assert tick(runner, 2)["squads"]["6"]["gather_target"] == orchard.id
-    assert str(orchard.id) not in tick(runner, 2).get("entities", {})
+    assert entities(runner, 2)["6"]["gather_target"] == str(orchard.id)
+    assert str(orchard.id) not in entities(runner, 2)
     runner.step()
-    assert tick(runner, 3)["entities"][str(orchard.id)]["res"] == 300
+    assert entities(runner, 3)[str(orchard.id)]["resource"] == {"current": 300, "max": 300}
 
 
 def test_a_node_in_sight_sends_res_only_at_a_refresh_while_gathered(world: World) -> None:
     world.blueprints.override('squad', "unit_villager_1_abb", movement={'speed': 8}, gather={'rate': 1, 'capacity': 10})
     world.add_squad(id=6, owner=1, bp="unit_villager_1_abb", pos=(20, 0, 20), health=50)
     sim = Simulator(world, ["gathering"])
-    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, prefixes={DYNIMPORT_PREFIX: MOD_ROOT}, simulator=sim)
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, simulator=sim)
     runner.start()
     runner.step()
     sim.set_entity_resource(300, 'gold', 850)  # nobody gathers it yet
     runner.step(16)
-    assert not any("300" in tick(runner, n).get("entities", {}) for n in range(2, 18))
+    assert not any("300" in entities(runner, n) for n in range(2, 18))
     sim.command(1, "gather", squad=6, node=300)
     runner.step(24)
-    sends = [n for n in range(18, 42) if "res" in tick(runner, n).get("entities", {}).get("300", {})]
+    sends = [n for n in range(18, 42) if "resource" in entities(runner, n).get("300", {})]
     assert 2 <= len(sends) <= 3
     assert all(b - a == 8 for a, b in zip(sends, sends[1:]))
-    assert tick(runner, sends[-1])["entities"]["300"]["res"] < 850
+    assert entities(runner, sends[-1])["300"]["resource"]["current"] < 850
 
 
 def test_a_node_back_in_sight_sends_its_res(runner: Runner, world: World) -> None:
@@ -395,7 +515,7 @@ def test_a_node_back_in_sight_sends_its_res(runner: Runner, world: World) -> Non
     runner.sim.set_entity_resource(300, 'gold', 700)
     runner.sim.set_visible(300, player=1, visible=True)
     runner.step()
-    assert tick(runner, 3)["entities"]["300"] == {"res": 700, "vis": True}
+    assert entities(runner, 3)["300"] == {"resource": {"current": 700}, "visible": {"1": True}}
 
 
 def test_a_node_gone_in_fog_is_null_once_its_spot_is_seen(runner: Runner, world: World) -> None:
@@ -406,4 +526,4 @@ def test_a_node_gone_in_fog_is_null_once_its_spot_is_seen(runner: Runner, world:
     runner.sim.destroy_entity(300)
     runner.step()
     # Player_CanSeePosition's fake sees every spot, so the null follows on the next tick
-    assert tick(runner, 3)["entities"]["300"] is None
+    assert entities(runner, 3)["300"] is None

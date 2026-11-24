@@ -1,10 +1,12 @@
 # Recorder
 
-`gamemod/aoe4ai2/assets/scar/recorder.scar` records a game for Phase 1: `lobby.json` during loading, `init.json` with the starting game state, then one `tick_NNNNNN.json` per 0.125 s of game time holding what changed in the local player's view since the previous tick. Building and reloading are in [building.md](../../../building.md#mod).
+`gamemod/aoe4ai2/assets/scar/recorder.scar` records a game for Phase 1: `lobby.json` during loading, then one `tick_NNNNNN.json` per 0.125 s of game time holding what changed in the local player's view since the previous tick. Errors go to their own files ([Errors](#errors)). Building and reloading are in [building.md](../../../building.md#mod).
 
-`init.json` and the tick files are fog-filtered: `init.json` plus the ticks folded onto it gives the local player's view. `lobby.json` holds only what the lobby already shows. `events` keeps only events that name something the local team owns or can see (see [Events](#events)). `pings` and `broadcasts` are not filtered.
+The tick files are fog-filtered: folded together they give the local player's view. `events` keeps only events that name something the local team owns or can see (see [Events](#events)); `GE_Ping` and `GE_BroadcastMessage` are not filtered.
 
-`gamemod/aoe4ai2/recorder.schema.json` is the JSON Schema of all three files (`$defs` `lobby`, `init` and `tick`), the contract between the recorder and the harness's game shim. The recorder's mod tests check every file they make it write against it, so a change to the output fails the tests until the schema and this page are updated with it.
+`docs/schemas/tick.schema.json` is the JSON Schema of both files (`$defs` `lobby` and `tick`), the contract between the recorder and the harness's game shim. The recorder's mod tests and the harness's test recorder files check every file against it, so a change to the output fails the tests until the schema and this page are updated with it.
+
+Every ID the recorder writes is a string, as a JSON object key is: player, squad and entity IDs in keys, in values such as `owner` and `gather_target`, and in event payloads.
 
 ## Output location
 
@@ -14,81 +16,153 @@ On init (`AoE4AI_OnInit`) the recorder increments the counter `Scratch/aoe4ai/la
 
 Deleting the counter restarts numbering at `0001` and overwrites old games. The harness doesn't read the counter: it finds the game's folder by its new `lobby.json` and skips older files in a reused folder ([gameshim.md](../../harness/gameshim.md#filestatechannel)).
 
-If building `lobby.json` or `init.json` raises, the file is `{"error": "<message>"}` instead. A field that fails to read is omitted.
+If building `lobby.json` raises, it keeps its `{}` placeholder and the message goes to `errors_lobby.json` ([Errors](#errors)). A field that fails to read is omitted.
 
 ## `lobby.json`
 
-Written by `AoE4AI_OnInit`, so the agent can start planning during loading.
+Written by `AoE4AI_OnInit`, so the agent can start planning during loading. Players arrive with tick 1.
 
 The map name is not recorded: We have not found a SCAR method for getting it (`getmapname` is documented but absent from the actual environment). For generated maps the game logs it in `Documents/My Games/Age of Empires IV/warnings.log` as `MapGen -- Generating with layout <name>` (e.g. `dry_arabia`); take the last such line before `lobby.json` appears. The mod can't read that file itself, since `Misc_ReadFile` is confined to `scratch:`.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `local_player` | integer | Player ID of the human at this machine: the player whose view the recording shows |
+| `local_player` | string | Player ID of the human at this machine: the player whose view the recording shows, and the key of the [per-player maps](#entity-fields) |
 | `map.width`, `map.length` | number | Map size in world units, the bounds for item positions. `view` positions can fall outside them |
-| `players[]` | array | One entry per player, in `World_GetPlayerAt` order |
-| `players[].id` | integer | Player ID; matches `player` in event payloads |
-| `players[].name` | string | Display name |
-| `players[].race` | string | Civilization name |
-| `players[].team` | integer | Team number; equal values are allies |
-
-## `init.json`
-
-Written by `AoE4AI_Start`, after `StandardMode_Start` has run and before the first tick. It does not repeat `local_player` or `map`; read those from `lobby.json`. Other players' entries hold only the lobby fields and the units in sight. Fields marked *own* appear only on the local player's entry.
-
-| Field | Type | Meaning |
-|---|---|---|
-| `gt` | number | Game time in seconds when the state was taken |
-| `players[]` | array | One entry per player, in `World_GetPlayerAt` order, with the `lobby.json` player fields |
-| `players[].age` | integer | *own*. Current age |
-| `players[].alive` | boolean | *own*. Whether the player is still in the game |
-| `players[].start` | `{x,y,z}` | *own*. Starting position; locates the base |
-| `players[].resources` | object | *own*. `food`, `wood`, `gold`, `stone`, `popcap` stockpiles |
-| `players[].population` | number | *own*. Current personnel population |
-| `players[].max_population` | number | *own*. Maximum population cap the player can reach |
-| `players[].squads[]` | array | Spawned squads in sight, then packed buildings in sight as their squads: `id`, `bp` (blueprint name), `pos` `{x,y,z}`, `health`. `id` matches `squad` in event payloads |
-| `players[].entities[]` | array | Buildings in sight, same fields as `squads[]`, filtered like the tick `entities`. Squad members are not listed. `id` matches `entity` in event payloads |
-| `world_entities[]` | array | Spawned world-owned entities in sight: `id`, `bp`, `pos`. Includes resources, gaia, trees and markers; the ticks sort these into nodes and trees and drop the markers |
 
 ## `tick_NNNNNN.json`
 
-Ticks are numbered from 1 and zero-padded to six digits. Polling starts in `AoE4AI_Start`; nothing before game start is recorded.
+Ticks are numbered from 1 and zero-padded to six digits. Polling starts in `AoE4AI_Start`; nothing before game start is recorded. Game time is `tick` × 0.125 s.
 
-Each file is a [JSON merge patch](https://www.rfc-editor.org/rfc/rfc7396) onto the state built from all previous tick files, starting from `{}`. Apply every file in order to get the local player's current view. Tick 1 holds every item visible at the first tick. After that, only fields that changed are sent: a unit that moves sends `{"x": .., "z": ..}` under its ID and nothing else. A tick where nothing changed is `{"gt": .., "tick": ..}`, so every tick still writes a file.
+Each file is a [JSON merge patch](https://www.rfc-editor.org/rfc/rfc7396) onto the state built from all previous tick files, starting from `{}`. Apply every file in order to get the local player's current view. Tick 1 holds every visible item and every player. After that, only fields that changed are sent (see [Diff rules](#diff-rules)): a unit that moves sends `{"position": {"x": ..}}` under its ID and nothing else. A tick where nothing changed is `{"tick": n}`, so every tick still writes a file.
 
 | Field | Type | Meaning |
 |---|---|---|
 | `tick` | integer | Sequence number; a missing file means a write was lost, and its changes are resent in the next file |
-| `gt` | number | Game time in seconds at the write. Use it, not `tick`, to align with other Trace streams |
-| `squads` | object | Squad ID → changed [item fields](#item-fields). Absent when no squad changed |
-| `entities` | object | Entity ID → changed item fields, for buildings and resource nodes. Absent when none changed. See [Entities](#entities) |
-| `trees` | object | Tree ID → `bp`, `x`, `z`, `res` at first sight, then `res` alone when it changes, or `null` once the tree is felled. Absent when none of these happened. See [Trees](#trees) |
-| `player` | object | Local player ID → changed `age`, `pop` (personnel population), `max_pop`, `food`, `wood`, `gold`, `stone`, `popcap`, plus any other numeric entry of `Player_GetResources`, such as civ currencies (`merc_byz`), plus the local civ's [progress bars](#progress-bars). Resources are rounded to 1. Absent when none changed |
-| `view` | object | What the player is looking at, each entry holding only the fields that changed. Absent when none changed. See [View](#view) |
-| `pings` | array | Raw `GE_Ping` payloads received since the last written tick. Not a merge patch: each entry is delivered once. Absent when none. The payload shape is unconfirmed |
-| `broadcasts` | array | Raw `GE_BroadcastMessage` payloads (`type`, `player`, `message`), delivered like `pings`. This is the channel behind `Command_PlayerBroadcastMessage`, so it can carry script traffic. Whether player chat arrives on it is unconfirmed, and nothing filters error messages |
-| `events` | object | `GE_*` name → payloads received since the last written tick, delivered like `pings`. Absent when none. See [Events](#events) |
-| `error` | string | Present instead of `squads`/`entities`/`player`/`view` when the poll raised; the changes are sent in a later tick |
+| `players` | object | Player ID → changed [player fields](#player-fields). Absent when no player changed |
+| `entities` | object | Squad, building, resource node and tree ID → changed [entity fields](#entity-fields), or `null` once gone. Absent when none changed. See [Visibility](#visibility) and [What is polled](#what-is-polled) |
+| `view` | object | What the player is looking at; see [View](#view). Absent when unchanged |
+| `events` | object | `GE_*` name → payloads received since the last written tick. Not a merge patch: each entry is delivered once. Absent when none. See [Events](#events) |
 
-### Item fields
+### Errors
+
+A tick's errors are a string array (`$defs/errors`) in `errors_NNNNNN.json`, under the tick's number, written just before its `tick_NNNNNN.json` and only when there are any. `errors_lobby.json` holds the message when building `lobby.json` raised.
+
+- **A raise during the poll** gives its message, and that tick has no `players`, `view` or polled `entities`: their changes are sent in a later tick.
+- **An unknown currency:** a `Player_GetResources` key the recorder doesn't know gives `unknown currency <name>`, once per game. Add it to `CURRENCIES` and the schema's `allResources` to record it.
+
+### Diff rules
+
+The recorder keeps the state it has sent (`sent`), builds the current state in the same layout each tick, and writes the patch between them (`changed`). Once the write lands it applies the patch to `sent` (`commit`).
+
+- **A key missing from the current state** was not read, such as a hidden item's fields or a read that raised. Nothing is sent and the reader keeps its value.
+- **`NULL`** means none, such as `garrison` when the squad isn't garrisoned. It is sent as `null` once, when the reader holds a value, so the reader deletes the key. A table the reader doesn't hold yet is sent without its `NULL` keys: a squad first seen ungarrisoned has no `garrison` key.
+- **`complete(t)`** marks a table that lists every key it has, so a key the reader holds that `t` lacks is sent as `null`. `members` and `rally` use it: a dead member is removed, and a rally that loses its `target` removes it.
+- **`STEP`**: a number under the key `x`, `y` or `z` (anywhere: positions, `camera_center`, `rally.position`) is sent once it is `POS_STEP` (0.5) or more from the last sent value; `zoom`, `orbit` and `view_angle` at `VIEW_STEP` (0.1). The value is rounded to 0.1 (`PRECISION`), not to the step, so slow drift adds up and the reader sees where the item is to 0.1. Any other value is sent when it differs at all, so a number sent often is rounded first (resources and `hp` to 1).
+
+`json()` writes an empty Lua table as `{}`.
+
+### Player fields
+
+Each tick reads every player. Fields marked *own* are read for the local player only.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `owner` | integer | Owning player ID. Absent for resource nodes |
-| `bp` | string | Blueprint name. See [Blueprint re-reads](#blueprint-re-reads) for when a change is sent |
-| `x`, `z` | number | Ground position, rounded to 0.5 world units (`POS_STEP`). Height is not recorded. A garrisoned squad sits at its building's centre |
-| `hp` | integer | Health (summed over members for a squad) |
-| `garrison` | integer or `false` | Squads only: ID of the building the squad is garrisoned in, or `false` when it isn't |
-| `held` | integer | Squads only: slot items carried (`Squad_GetSlotItemCount`), such as a relic |
-| `res` | number | Squads and resource nodes: resource left to gather (`Entity_GetRemainingResourceDepositAmount`, on a squad's first member), rounded to 1. A herded sheep stays a squad at 0 HP as a carcass, and this is its food. A squad's is read every tick; a node's only at the times in [Entities](#entities). Absent if the read raises |
-| `gather_target` | integer or `false` | Squads only: ID of the node, tree or carcass the squad's first member is gathering (`Entity_GetStateTreeTargeting_EntityTarget`, slot `COMMITTED_RESOURCE_DEPOSIT`), `false` when the slot is empty. It follows a villager onto the next tree with no new order, and is `false` while the villager walks to a drop-off. A target that belongs to a player's squad, such as a herded sheep's carcass, is given by its squad ID, the key it has under `squads`. A world-owned animal or carcass (deer, boar, wild sheep) is a node, given by its entity ID, the key it has under `entities`. Absent if the read raises |
-| `vis` | boolean | Whether the local player can see the item |
-| `sel` | boolean | Whether the item is in the local player's selection (`Misc_IsSquadSelected`/`Misc_IsEntitySelected`). Absent if the read raises. Stale while `vis` is false |
-| `scr` | boolean | Whether the item is on screen (`Misc_IsSquadOnScreen`/`Misc_IsEntityOnScreen`). Absent if the read raises. Stale while `vis` is false |
+| `name` | string | Display name; joins the players named in the game's log ([gameshim.md](../../harness/gameshim.md#facts)) |
+| `race` | string | Civilization name |
+| `team` | integer | Team number; equal values are allies |
+| `alive` | boolean | Whether the player is still in the game |
+| `age` | integer | *own*. Current age, from 1 |
+| `population.current` | integer | *own*. Personnel population (`CT_Personnel`) |
+| `population.max` | integer | *own*. Current population cap from houses and town centres (`Player_GetCurrentPopulationCap`, `CT_Personnel`). `RT_Popcap` reads 0 in game |
+| `resources.food`, `wood`, `gold`, `stone` | integer | *own*. Stockpiles, rounded to 1 |
+| `resources.merc_byz` | integer | *own*. Olive oil for the Byzantines, silver for the Macedonians |
+| `resources.command` | integer | *own*. Ottoman vizier points waiting to be spent: 1 while a point waits, 0 once spent |
+| `resources.action`, `militia_hre` | integer | *own*. Read from `Player_GetResources`; meaning unknown |
+| `resources.progress_bars` | object | *own*. The local civ's [progress bars](#progress-bars) by state-model key |
+
+### Entity fields
+
+`visible`, `selected` and `on_screen` are per-player maps keyed by player ID. The recorder fills only the local player's key (`lobby.json` `local_player`).
+
+| Field | Kinds | Type | Meaning |
+|---|---|---|---|
+| `owner` | squad, building | string | Owning player ID. Absent for resource nodes and trees |
+| `blueprint` | all | string | Blueprint name. See [Blueprint re-reads](#blueprint-re-reads) for when a change is sent |
+| `position` | all | `{x, z}` | Ground position; see `STEP` in [Diff rules](#diff-rules). Height is not recorded. A garrisoned squad sits at its building's centre |
+| `hp` | squad, building, node | `{current, max}` | Health, rounded to 1; summed over members for a squad |
+| `visible` | squad, building, node | `{<player>: boolean}` | Whether the player can see the item. A tree is sent once, at first sight, with `true`, and stays `true`: trees don't move, and the fog still shows them |
+| `selected` | squad, building, node | `{<player>: boolean}` | Whether the item is in the player's selection (`Misc_IsSquadSelected`/`Misc_IsEntitySelected`). Stale while `visible` is false |
+| `on_screen` | squad, building, node | `{<player>: boolean}` | Whether the item is on screen (`Misc_IsSquadOnScreen`/`Misc_IsEntityOnScreen`). Stale while `visible` is false |
+| `resource` | squad, node, tree | `{current, max}` | Resource left to gather (`Entity_GetRemainingResourceDepositAmount`, on a squad's first member), rounded to 1; 0 for a squad that isn't a deposit. A herded sheep stays a squad at 0 HP as a carcass, and this is its food. `max` is the largest amount read, since no API gives a deposit's starting amount and a live sheep may read 0 first. A squad's is read every tick; a node's and a tree's only at the times in [Resource nodes](#resource-nodes) and [Trees](#trees) |
+| `garrison` | squad | string | ID of the building or squad (a ship, a ram) the squad is garrisoned in. Absent when it isn't |
+| `held_item` | squad | integer | Slot items carried (`Squad_GetSlotItemCount`), such as a relic |
+| `gather_target` | squad | string | ID of the node, tree or carcass the squad's first member is gathering (`Entity_GetStateTreeTargeting_EntityTarget`, slot `COMMITTED_RESOURCE_DEPOSIT`). Absent when the slot is empty. It follows a villager onto the next tree with no new order, and is absent while the villager walks to a drop-off |
+| `members` | squad | `{<entity>: true}` | Member entity IDs; a dead member is sent as `null`. Only the first member (`Squad_GetFirstEntity`) is listed, plus a packed building's own entity; most squads have one member. Read only while the squad is visible, so a hidden squad keeps its last members. See [Open questions](#open-questions) |
+| `rally` | building | `{position, target}` | Where the building's units go: a position `{x, z}`, and the target's ID while the order's squad or entity exists. Absent when there is none. See [Rally points](#rally-points) |
+
+`garrison`, `gather_target` and `rally.target` give an entity that belongs to a player's squad, such as a herded sheep's carcass or a packed building, by its squad ID: the key it has under `entities` (`item_id`). A world-owned animal or carcass (deer, boar, wild sheep) is a node, given by its entity ID. Which one applies goes by the squad's owner (`World_OwnsSquad`), not the entity's: a herded sheep's carcass entity is world-owned while its squad is the player's (game_0035).
+
+### View
+
+Polled every tick. These are local-only reads, so they must not feed anything synchronized between machines.
+
+| Field | Source | Meaning |
+|---|---|---|
+| `camera_center` | `Misc_GetScreenCenterPosition` | `{x, y, z}`, the ground point at the centre of the screen |
+| `zoom` | `Camera_GetZoomDist` | Camera distance |
+| `orbit` | `Camera_GetOrbit` | Camera rotation around `camera_center` |
+| `view_angle` | `Camera_GetDeclination` | Camera tilt |
+
+### Visibility
+
+Squads and buildings of every player, and the polled resource nodes, are read each tick. The local player's own items are always visible; everything else uses `Player_CanSeeSquad`/`Player_CanSeeEntity`.
+
+- **Never seen:** not sent.
+- **Enters sight:** every field that differs from what was last sent, plus `visible: {<player>: true}`. The first sighting sends all fields.
+- **Leaves sight:** `{"visible": {"<player>": false}}`, then nothing. Its other fields are not read while hidden, so the reader keeps the last seen values, growing staler with time.
+- **Dies or despawns in sight:** the value under its ID is `null`, e.g. `"1000005164": null`. The reader deletes its held state for that ID. `null` only means the item left the polled list; it does not give a cause.
+- **Dies or despawns while hidden:** not sent, and not sent later either: seeing the spot again doesn't remove it. The reader keeps the last seen item with `visible` false for the rest of the game. Resource nodes and trees are the exception, see [Resource nodes](#resource-nodes) and [Trees](#trees).
+
+A garrisoned squad stays on the polled list: it sends `garrison` and its position, not `null`.
+
+### What is polled
+
+Each player's `Player_GetSquads` squads are reported as squads. Each entity in `Player_GetEntities` is sorted:
+
+- **In a squad** (`Entity_GetSquad`), such as a packed Mongol building: reported as that squad, under its squad ID, and listed in its `members`. Unpacking ends that squad (`null`) and the building appears under its own ID.
+- **Visual or marker:** not a building (`Entity_IsBuilding`) and at 0 HP, such as viz entities, scout falcons and dummies. Not reported. Carcasses and trees are world entities, so this rule doesn't reach them.
+- **Anything else:** reported as a building.
+
+World entities are read once, at game start, into the resource nodes and the trees.
+
+### Resource nodes
+
+Resource nodes are world entities whose blueprint starts with one of `NODE_PREFIXES` (`resource_`, `gaia_`, `relic`, `holy_site`, `building_trade_post`), excluding minimap `dummy` markers. A captured animal stops being a node (`null`) and appears as its new owner's squad.
+
+A node spawned after game start, such as a Cifte Minareli Medrese orchard, isn't in that list. When a squad's `gather_target` names an entity that isn't polled, isn't in a squad and has a node blueprint, the recorder adds it to the polled nodes, so it appears from the next tick. Such a node can belong to a player rather than the world, so a node stays polled while it is world-owned or has no squad.
+
+Every node is checked each tick with `Player_CanSeeEntity`, but only a node in sight is read. A node's `resource` is read only:
+
+- when it comes into sight, the first time or again after being hidden, so a node mined out in fog that stays spawned at 0 sends `0` then;
+- once a second (`REFRESH_TICKS`, 8 ticks), by the `AoE4AI_RefreshNodes` rule, for every node in sight that some squad had as its `gather_target` during that second. The same rule re-reads gathered trees (see [Trees](#trees)). Each tick adds its targets to a list; the rule swaps the list for an empty one and reads the nodes in it, and the next tick sends any change.
+
+So a node in sight that nobody gathers from, such as one an opponent works in fog, keeps the `resource` it had when it came into sight.
+
+A node that despawns in fog: the recorder keeps its last seen spot and sends it as `null` once `Player_CanSeePosition` sees that spot (checked at height 0). Until then the reader keeps it hidden with its stale `resource`.
+
+### Trees
+
+Any world entity at game start that isn't a node and whose blueprint contains none of `NOT_TREES` (`dummy`, `dynamic_spawn_marker`, `trade_post`, `deposit`, `_viz`) counts as a tree (`is_tree`). Trees share no blueprint prefix, so another map's decoration or markers can show up as trees; add the name to `NOT_TREES`.
+
+There are too many trees to check every tick, so the unseen ones are checked with `Player_CanSeeEntity` in 8 slices (`TREE_SLICES`), one pass per second. A tree is sent at first sight with `blueprint`, `position`, `resource` and `visible: {<player>: true}`, and is then dropped from the pass. A visible squad's `gather_target` that names a tree the pass hasn't reached yet sends it in full that tick instead.
+
+A seen tree is re-read only while some squad has it as its `gather_target`: `AoE4AI_RefreshNodes` reads it once a second and sends any change in `resource.current`. A tree that is no longer valid or spawned, or whose `resource` is 0, is sent as `null`: a chopped-out tree can stay spawned. A felled tree isn't reported again even if a squad keeps targeting it. A tree nobody in sight is gathering keeps its last `resource`, so wood cut by a squad out of sight isn't seen.
+
+Trees are never polled and never enter `sent`, so the diff rules don't apply to them.
 
 ### Blueprint re-reads
 
-A squad or entity can change blueprint in place, keeping its ID (veterancy, wall to gate, Mongol unpacking, Jeanne d'Arc's levels). `bp` is cached and read again only:
+A squad or entity can change blueprint in place, keeping its ID (veterancy, wall to gate, Mongol unpacking, Jeanne d'Arc's levels). `blueprint` is cached and read again only:
 
 - when the item is first seen or comes back into sight,
 - for every item, for 4 ticks (`REREAD_TICKS`) after any `GE_UpgradeComplete` or `GE_ConstructionComplete`,
@@ -98,7 +172,7 @@ The triggers come from the event listeners, before the fog filter, so these thre
 
 ### Progress bars
 
-Some civs fill a bar that the game keeps in the player's state model, not in `Player_GetResources`. At start the recorder picks the local player's race from `PROGRESS` and reads only that race's keys each tick, rounded to 1, under `player` by the state-model key:
+Some civs fill a bar that the game keeps in the player's state model, not in `Player_GetResources`. At start the recorder picks the local player's race from `PROGRESS` and reads only that race's keys each tick, rounded to 1, into `resources.progress_bars` by the state-model key:
 
 | Race | Key | Read | Bar |
 |---|---|---|---|
@@ -106,75 +180,25 @@ Some civs fill a bar that the game keeps in the player's state model, not in `Pl
 | `french_ha_01` | `jeanne_d_arc_total_experience` | `Player_GetStateModelFloat` | Jeanne d'Arc's experience |
 | `rus` | `master_hunter_bounty_total_rus` | `Player_GetStateModelFloat` | Hunting bounty |
 
-The keys are the ones official SCAR reads. A bar's maximum isn't read. A point the bar has earned and not yet spent is a resource, so it arrives with the other `Player_GetResources` keys: the Ottoman vizier point is `command`, 1 while a point waits and 0 once spent. The vizier picked is a `GE_UpgradeComplete` whose `executer` is the player, such as `upgrade_imperial_mehter_drums_ott`.
+The keys are the ones official SCAR reads. A bar's maximum isn't read. A point the bar has earned and not yet spent is a resource, such as the Ottoman `command`. The vizier picked is a `GE_UpgradeComplete` whose `executer` is the player, such as `upgrade_imperial_mehter_drums_ott`.
 
-### View
+### Rally points
 
-Polled every tick. These are local-only reads, so they must not feed anything synchronized between machines.
+A rally point set on a building is a `GE_EntityCommandIssued` with `command` `CMD_RallyPoint` (`EntityCommandType(12)`), the building as `entity`, and a `target` that is a position `{x, y, z}`, a resource node `{entity, bp}` or a squad such as a sheep `{squad, bp}`. A group order gives one event per building. The recorder keeps each building's last such event, before the fog filter, as its `rally`. `position` is always set: the order's position, or the target's, followed while the state holds the target. `target` is set when the order names a live squad or entity, under the ID the state reports it by (a deer's squad becomes its entity).
 
-| Field | Source | Fields |
-|---|---|---|
-| `screen_center` | `Misc_GetScreenCenterPosition` | `x`, `y`, `z`, rounded to 0.5 (`POS_STEP`) |
-| `rig` | `Camera_GetZoomDist`, `Camera_GetOrbit`, `Camera_GetDeclination` | `zoom`, `orbit`, `declination`, rounded to 0.1 (`VIEW_STEP`) |
+No getter returns a rally target's ID, so a rally no event reported (a script's, or an AI player's, which fire no command events) is read back with `Entity_GetRallyPointPositions(e).position1` as a `position`.
 
-### Visibility
+`target` is removed once the target is gone, from the state (a felled tree, a used-up node) or from the game (`Entity_IsValid` and `Squad_IsValid` both false), and `position` stays where the target was last. Villagers produced after that walk to the spot and gather from a node of the same resource nearby, or idle if there is none. The getter reads nothing for such a rally (game_0038).
 
-Squads and buildings of every player, and the world-owned resource nodes found at game start, are polled each tick. The local player's own items are always visible; everything else uses `Player_CanSeeSquad`/`Player_CanSeeEntity`.
-
-- **Never seen:** not sent.
-- **Enters sight:** every field that differs from what was last sent, plus `vis: true`. The first sighting sends all fields.
-- **Leaves sight:** `{"vis": false}`, then nothing. Its other fields are not read while hidden, so the reader keeps the last seen values, growing staler with time.
-- **Dies or despawns in sight:** the value under its ID is `null`, e.g. `"1000005164": null`. The reader deletes its held state for that ID. `null` only means the item left the polled list; it does not give a cause.
-- **Dies or despawns while hidden:** not sent, and not sent later either: seeing the spot again doesn't remove it. The reader keeps the last seen item with `vis: false` for the rest of the game. Resource nodes are the exception, see [Entities](#entities).
-
-A garrisoned squad stays on the polled list: it sends `garrison` and its position, not `null`.
-
-### Entities
-
-`Player_GetEntities` holds more than buildings, so each entity in it is sorted:
-
-- **Packed building:** an entity with a squad (`Entity_GetSquad`), such as a packed Mongol building. It moves, so it is reported under `squads` by its squad ID. Unpacking ends that squad (`null`) and the building appears under `entities`.
-- **Visual or marker:** not a building (`Entity_IsBuilding`) and at 0 HP, such as viz entities, scout falcons and dummies. Not reported. Carcasses and trees are world entities, so this rule doesn't reach them.
-- **Anything else:** reported under `entities`.
-
-Resource nodes are world entities whose blueprint starts with one of `NODE_PREFIXES` (`resource_`, `gaia_`, `relic`, `holy_site`, `building_trade_post`), excluding minimap `dummy` markers. They use the item fields of a building plus `res`, without `owner`. A captured animal stops being a node (`null`) and appears in its new owner's `squads`.
-
-A node spawned after game start, such as a Cifte Minareli Medrese orchard, isn't in that list. When a squad's `gather_target` names an entity that isn't polled, isn't in a squad and has a node blueprint, the recorder adds it to the polled nodes, so it appears under `entities` from the next tick. Such a node can belong to a player rather than the world (inferred for the orchards, which the player-entity scan never reported in `game_0029` or `game_0030`), so a node stays polled while it is world-owned or has no squad.
-
-Node updates are filtered by visibility. Every node is checked each tick with `Player_CanSeeEntity`, but only a node in sight is read. A hidden node sends `{"vis": false}` once and then nothing, so the reader keeps its last seen `res`.
-
-A node's `res` is read only:
-
-- when it comes into sight, the first time or again after being hidden, so a node mined out in fog that stays spawned at 0 sends `res: 0` then;
-- once a second (`REFRESH_TICKS`, 8 ticks), by the `AoE4AI_RefreshNodes` rule, for every node in sight that some squad had as its `gather_target` during that second. The same rule re-reads gathered trees (see [Trees](#trees)). Each tick adds its targets to a list; the rule swaps the list for an empty one and reads the nodes in it, and the next tick sends any change.
-
-So a node in sight that nobody gathers from, such as one an opponent works in fog, keeps the `res` it had when it came into sight.
-
-A node that despawns in fog: the recorder keeps its last seen spot and sends it as `null` once `Player_CanSeePosition` sees that spot (the spot is checked at height 0). Until then the reader keeps it hidden with its stale `res`.
-
-### Trees
-
-Any world entity at game start that isn't a node and whose blueprint contains none of `NOT_TREES` (`dummy`, `dynamic_spawn_marker`, `trade_post`, `deposit`, `_viz`) counts as a tree (`is_tree`). Trees share no blueprint prefix, so another map's decoration or markers can show up under `trees`; add the name to `NOT_TREES`.
-
-There are too many trees to check every tick, so the unseen ones are checked with `Player_CanSeeEntity` in 8 slices (`TREE_SLICES`), one pass per second. A tree is sent at first sight with `bp`, `x`, `z` and `res` (`Entity_GetRemainingResourceDepositAmount`, rounded to 1), and is then dropped from the pass. A visible squad's `gather_target` that names a tree the pass hasn't reached yet sends it in full that tick instead.
-
-A seen tree is re-read only while some squad has it as its `gather_target`: `AoE4AI_RefreshNodes` reads it once a second and sends any change in `res`. A tree that is no longer valid or spawned, or whose `res` is 0, is sent as `null`: a chopped-out tree can stay spawned. A felled tree isn't reported again even if a squad keeps targeting it. A tree nobody in sight is gathering keeps its last `res`, so wood cut by a squad out of sight isn't seen.
-
-### Open questions
-
-- **Ground-targeted abilities:** for the local player, where Synchronized Shot (`yeoman_synchronized_lan`) or a conversion is aimed is only in the events. For an opponent it needs command events, which don't fire for AI players. A human opponent is untested.
-
-### Lost writes
-
-The recorder keeps the state it has sent and diffs against it. That state and the buffered `pings`/`broadcasts`/`events`/`trees` only advance when `Misc_WriteFile` reports bytes written, so a failed write's changes go out in the next tick instead of being lost. A write that reports success but never lands is not detected.
+A script sets one with `LocalCommand_EntityPos(player, egroup, CMD_RallyPoint, pos)` or `EGroup_SetRallyPoint(egroup, pos)` (a wrapper that takes a position only); `LocalCommand_EntityEntity(player, egroup, CMD_RallyPoint, target_egroup)` may set an entity target, which is untested.
 
 ### Events
 
-Only the events in `EVENTS` are recorded: research, construction, production, income, trade, abilities, kills and commands, the ones that show what the state can't. Each is registered with `Rule_AddGlobalEvent`; one that is missing or raises logs `[AOE4AI] event_sub FAIL <name>`. To find the payload of another event, or test a different registration scope, run the [dump mod](../aoe4dump/dump.md#events), which records them all.
+Only the events in `EVENTS` are recorded: research, construction, production, income, trade, abilities, kills and commands, the ones that show what the state can't. Each is registered with `Rule_AddGlobalEvent`; one that is missing or raises logs `[AOE4AI] event_sub FAIL <name>`. `GE_Ping` and `GE_BroadcastMessage` are registered on their own and recorded under `events` like the others, unfiltered. `GE_BroadcastMessage` is the channel behind `Command_PlayerBroadcastMessage`, so it can carry script traffic; whether player chat arrives on it is unconfirmed. To find the payload of another event, or test a different registration scope, run the [dump mod](../aoe4dump/dump.md#events), which records them all.
 
-An event is kept only if a top-level value of its payload is a player on the local player's team, or a live squad or entity that the local team owns or the local player can see. A squad or entity already gone when the event arrives, such as a victim, can't be checked and doesn't count, so an event is dropped when every item it names is hidden or gone, or it names none. `GE_Ping` and `GE_BroadcastMessage` have their own fields and are not filtered.
+An event is kept only if a top-level value of its payload is a player on the local player's team, or a live squad or entity that the local team owns or the local player can see. A squad or entity already gone when the event arrives, such as a victim, can't be checked and doesn't count, so an event is dropped when every item it names is hidden or gone, or it names none.
 
-Payload values are converted as they arrive, since the engine may reuse the context after the callback:
+Payload values are converted as they arrive, since the engine may reuse the context after the callback. A payload that fails to convert is recorded as `{"error": "<message>"}`.
 
 A player, squad or entity can arrive as a handle (a table with a per-kind metatable, or userdata) or as a bare ID table, `{PlayerID = n}`, `{SquadID = n}` or `{EntityID = n}` with no other key; all forms are recorded the same way (`HANDLES`). `bp` and `squad` are added only for a squad or entity the local team owns or sees, since a visible event can also name one in fog, such as an attacker.
 
@@ -182,10 +206,10 @@ A player, squad or entity can arrive as a handle (a table with a per-kind metata
 |---|---|
 | Player | `{player}`: the player ID |
 | Squad | `{squad, bp}`: the squad ID and blueprint name |
-| Entity | `{entity, bp, squad}`. `squad` is the ID of the squad the entity belongs to, which joins a member's events to `squads`; absent for buildings |
+| Entity | `{entity, bp, squad}`. `squad` is the ID of the squad the entity belongs to, which joins a member's events to its squad under `entities`; absent for buildings |
 | Position | `{x, y, z}` |
 | Blueprint | `{bp}`: the blueprint name |
-| SGroup, EGroup | `{sgroup, squads}`, `{egroup, entities}`: the group name and member IDs |
+| SGroup, EGroup | `{sgroup, squads}`, `{egroup, entities}`: the group name and member IDs (`{}` for an empty group) |
 | Loc string | Its text |
 | Other userdata | `{scartype, str}`. Enums read like `SquadCommandType(62)`; the dump's `enums.json` names them |
 
@@ -194,6 +218,11 @@ Two kinds of spam are dropped:
 - `GE_AbilityExecuted` identical to one received within 1.125 s (`ABILITY_REPEAT`). Always-on abilities such as `mill_influence_eng` and `wool_industries_lan` repeat on the same entity every tick or every second.
 - `GE_PlayerAddResource` with every resource 0.
 
-### Rally points
+### Lost writes
 
-A rally point set on a building is a `GE_EntityCommandIssued` with `command` `CMD_RallyPoint` (`EntityCommandType(12)`), the building as `entity`, and a `target` that is a position `{x, y, z}`, a resource node `{entity, bp}` or a squad such as a sheep `{squad, bp}`. A group order gives one event per building. In `game_0029`, the 89 rally events were 51 positions, 20 nodes and 18 squads. A script sets one with `LocalCommand_EntityPos(player, egroup, CMD_RallyPoint, pos)` or `EGroup_SetRallyPoint(egroup, pos)` (a wrapper that takes a position only); `LocalCommand_EntityEntity(player, egroup, CMD_RallyPoint, target_egroup)` may set an entity target, which is untested. `Entity_GetRallyPointPositions(entity)` reads a building's rally points back as positions (`position1`, `position2`, ...). The recorder doesn't read it yet.
+`sent` and the buffered `events` and tree changes only advance when `Misc_WriteFile` reports bytes written, so a failed write's changes go out in the next tick instead of being lost. A write that reports success but never lands is not detected.
+
+### Open questions
+
+- **Squad members:** `Player_GetEntities` leaves out entities in squads (the `.api` doc, confirmed in game_0035), and the dumped API has no getter for a squad's other members, so a squad with more than one member lists only its first.
+- **Ground-targeted abilities:** for the local player, where Synchronized Shot (`yeoman_synchronized_lan`) or a conversion is aimed is only in the events. For an opponent it needs command events, which don't fire for AI players. A human opponent is untested.

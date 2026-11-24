@@ -44,6 +44,10 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
     def Player_GetCurrentPopulation(p: Any, cap_type: Any = None) -> int:
         return ctx.player("Player_GetCurrentPopulation", p).population
 
+    def Player_GetCurrentPopulationCap(p: Any, cap_type: Any = None) -> int:
+        """The cap houses and town centers give, which the World keeps as the `popcap` resource."""
+        return ctx.player("Player_GetCurrentPopulationCap", p).resources.get('popcap', 0)
+
     def Player_GetMaxPopulationCap(p: Any, cap_type: Any = None) -> int:
         return ctx.player("Player_GetMaxPopulationCap", p).max_population
 
@@ -56,6 +60,10 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
     def Player_GetEntitiesEGroup(p: Any, g: Any) -> None:
         player = ctx.player("Player_GetEntitiesEGroup", p)
         ctx.group("Player_GetEntitiesEGroup", g, 'egroup', 2).members = world.player_entities(player.id)
+
+    def Player_GetResources(p: Any) -> Any:
+        """Every World resource by name, civ currencies included."""
+        return ctx.env.lua.table_from(dict(ctx.player("Player_GetResources", p).resources))
 
     def Player_GetSquadBPCost(p: Any, sbp: Any) -> Dict[str, float]:
         """food, wood, gold and stone after the player's owned effects (the fields official SCAR reads)."""
