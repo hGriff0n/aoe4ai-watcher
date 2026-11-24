@@ -1,9 +1,10 @@
 -- Phase 1 recorder: writes a lobby record, then one file per tick holding what changed in the
--- local player's view since the last tick. Files are JSON under Scratch, one folder per game, in
+-- local player's view since the last tick, in a ring of RING files that each new lap overwrites. Files are JSON under Scratch, one folder per game, in
 -- the layout of docs/schemas/tick.schema.json.
 
 local TAG = "[AOE4AI] "
 local TICK = 0.125  -- 8 sim ticks per game second
+local RING = 256  -- tick files kept: 32 s of game time at TICK
 -- Misc_WriteFile only works under scratch:, and a bad path fails silently.
 local ROOT = "scratch:aoe4ai/"
 
@@ -997,7 +998,7 @@ function AoE4AI_Tick()
 	-- written before the tick, so a reader that sees the tick finds its errors
 	if next(errors) then writes(string.format("%serrors_%06d.json", game_dir, tick), json(errors)) end
 	-- a failed write leaves sent and the buffers as they were, so the next tick resends these changes
-	if writes(string.format("%stick_%06d.json", game_dir, tick), json(rec)) then
+	if writes(string.format("%stick_%03d.json", game_dir, tick % RING), json(rec)) then
 		events = {}
 		spotted = {}
 		if ok then

@@ -1,3 +1,4 @@
+import json
 import threading
 import time
 from datetime import datetime, timedelta
@@ -185,5 +186,83 @@ def test_reused_folder_with_a_new_lobby_is_found(tmp_path: Path) -> None:
         write(old / "lobby.json", LOBBY)
         write(old / "tick_000001.json", tick(1))
         assert ticks(sink.wait_for(2)) == [(1, False)]
+    finally:
+        channel.stop()
+
+
+###
+# Ring files and the game log
+###
+
+
+def test_a_ring_file_overwritten_delivers_both_ticks(tmp_path: Path, channel: FileStateChannel) -> None:
+    sink = Sink()
+    channel.start(sink)
+    game = tmp_path / "game_0001"
+    game.mkdir()
+    write(game / "lobby.json", LOBBY)
+    write(game / "tick_001.json", tick(1))
+    sink.wait_for(2)
+    write(game / "tick_001.json", tick(2))
+    assert ticks(sink.wait_for(3)) == [(1, False), (2, False)]
+
+
+def test_a_mid_game_scan_delivers_the_ring_in_tick_order(tmp_path: Path, channel: FileStateChannel) -> None:
+    game = tmp_path / "game_0001"
+    game.mkdir()
+    write(game / "lobby.json", LOBBY)
+    for n in (255, 256, 257):  # slots 255, 000 and 001 of a 256-file ring
+        write(game / f"tick_{n % 256:03d}.json", tick(n))
+    sink = Sink()
+    channel.start(sink)
+    assert ticks(sink.wait_for(4)) == [(255, False), (256, False), (257, False)]
+
+
+def test_a_gap_is_logged(tmp_path: Path, channel: FileStateChannel, capsys: pytest.CaptureFixture) -> None:
+    sink = Sink()
+    channel.start(sink)
+    game = tmp_path / "game_0001"
+    game.mkdir()
+    write(game / "lobby.json", LOBBY)
+    write(game / "tick_001.json", tick(1))
+    sink.wait_for(2)
+    write(game / "tick_004.json", tick(4))
+    sink.wait_for(3)
+    assert "[StateChannel] Gap ticks=2..3" in capsys.readouterr().out
+
+
+def test_the_game_log_holds_the_lobby_then_ticks_in_delivery_order(tmp_path: Path) -> None:
+    log = tmp_path / "runs" / "agent_1.jsonl"
+    log.parent.mkdir()
+    channel = FileStateChannel(tmp_path / "scratch", datetime.now() - timedelta(seconds=1), log)
+    sink = Sink()
+    channel.start(sink)
+    game = tmp_path / "scratch" / "game_0001"
+    game.mkdir()
+    write(game / "lobby.json", LOBBY)
+    sink.wait_for(1)
+    write(game / "errors_000001.json", ["boom"])
+    for n in (1, 3, 2):
+        write(game / f"tick_{n:03d}.json", tick(n))
+        time.sleep(0.2)
+    sink.wait_for(4)
+    channel.stop()
+    lines = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
+    assert lines == [LOBBY, tick(1, errors=["boom"]), tick(3), tick(2)]
+
+
+def test_an_unwritable_game_log_still_delivers_every_record(tmp_path: Path) -> None:
+    log = tmp_path / "agent_1.jsonl"
+    log.mkdir()  # a directory can't be opened for append
+    channel = FileStateChannel(tmp_path / "scratch", datetime.now() - timedelta(seconds=1), log)
+    sink = Sink()
+    channel.start(sink)
+    try:
+        game = tmp_path / "scratch" / "game_0001"
+        game.mkdir()
+        write(game / "lobby.json", LOBBY)
+        for n in (1, 2, 3):
+            write(game / f"tick_{n:03d}.json", tick(n))
+        assert ticks(sink.wait_for(4)) == [(1, False), (2, False), (3, False)]
     finally:
         channel.stop()

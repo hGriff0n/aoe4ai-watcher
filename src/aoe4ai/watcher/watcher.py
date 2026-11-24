@@ -152,8 +152,8 @@ class Watcher:
                 "--ipc", format_address(self._server.address)] + factlib.to_args(facts)
         game = started_at.isoformat()
         agent_id = f"agent_{len(self._server.games.get(game, [])) + 1}"
-        argv += ["--agent-id", agent_id]
         log_path = self._runs_dir / f"{started_at:%Y-%m-%d_%H-%M-%S}" / f"{agent_id}.log"
+        argv += ["--agent-id", agent_id, "--game-log", str(log_path.with_suffix(".jsonl"))]
         log_path.parent.mkdir(parents=True, exist_ok=True)
         with open(log_path, "wb") as out:
             process = subprocess.Popen(argv, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,

@@ -54,8 +54,11 @@ def runner(world: World):
     assert [e for name, text in files.items() for e in schema_errors(name, text)] == []
 
 
+RING = 256  # recorder.scar's RING: tick files kept
+
+
 def tick(runner: Runner, n: int) -> dict:
-    return json.loads(runner.scratch[f"{GAME}tick_{n:06d}.json"])
+    return json.loads(runner.scratch[f"{GAME}tick_{n % RING:03d}.json"])
 
 
 def test_entry_file_imports_and_registers_its_modules(runner: Runner) -> None:
@@ -283,6 +286,13 @@ def test_eight_ticks_are_one_game_second(runner: Runner) -> None:
     runner.step(8)
     assert runner.game_time == 1.0
     assert len([k for k in runner.scratch if k.startswith(f"{GAME}tick_")]) == 8
+
+
+def test_ticks_past_the_ring_overwrite_its_oldest_files(runner: Runner) -> None:
+    runner.start()
+    runner.step(RING + 1)
+    assert len([k for k in runner.scratch if k.startswith(f"{GAME}tick_")]) == RING
+    assert json.loads(runner.scratch[f"{GAME}tick_000.json"])["tick"] == RING
 
 
 ###
