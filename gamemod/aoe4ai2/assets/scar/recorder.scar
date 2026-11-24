@@ -288,8 +288,7 @@ local spotted = {}  -- ID -> fields of trees found or changed, or NULL for trees
 local sent = {entities = {}, players = {}, view = {}}  -- what the reader holds, in the tick's layout
 local reread_all = 0  -- last tick on which every blueprint is re-read
 local reread = {}  -- item ID -> last tick on which its blueprint is re-read
-local rallies = {}  -- building ID (string) -> rally from its last CMD_RallyPoint event
-local rally_at = {}  -- building ID (string) -> its rally target's last known position
+local rallies = {}  -- building ID (string) -> {target, position} from its last CMD_RallyPoint event
 local reported = {}  -- unknown Player_GetResources keys already written to errors
 
 local function round(v, step) return math.floor(v / step + 0.5) * step end
@@ -436,27 +435,27 @@ end
 
 -- No getter returns a rally target's ID, so it comes from the last CMD_RallyPoint event. A rally
 -- no event reported (a script's, or an AI player's) is read back as a position.
--- Once its target is gone (a used-up node, a destroyed building), the getter reads nothing
--- (game_0038), so the rally is the target's last position: villagers walk there and find a node
--- nearby, or idle if none (game_0037).
+-- A rally always has a position: the target's, followed while the state holds it. The target is
+-- dropped once it's gone, from the state (a felled tree, a used-up node) or from the game.
+-- Villagers still walk to the spot and gather from a node nearby, or idle if none (game_0037).
 local function gone(t)
-	local tree = trees[math.tointeger(tonumber(t))]
-	if tree ~= nil then return tree == false end
-	return sent.entities[t] == nil
+	local n = math.tointeger(tonumber(t))
+	local tree = trees[n]
+	if tree == false or (tree == nil and sent.entities[t] == nil) then return true end
+	return not Entity_IsValid(n) and not Squad_IsValid(n)
 end
 
 local function rally(e)
-	local key = tostring(Entity_GetID(e))
-	local r = rallies[key]
+	local r = rallies[tostring(Entity_GetID(e))]
 	if r and r.target then
-		local known = sent.entities[r.target]
-		if known and known.position then rally_at[key] = {x = known.position.x, z = known.position.z} end
-		if gone(r.target) and rally_at[key] then
-			r = complete({position = rally_at[key]})
-			rallies[key] = r
+		if gone(r.target) then
+			r.target = nil
+		else
+			local known = sent.entities[r.target]
+			if known and known.position then r.position = {x = known.position.x, z = known.position.z} end
 		end
 	end
-	if r then return r end
+	if r then return complete({target = r.target, position = r.position}) end
 	local p = Entity_GetRallyPointPositions(e)
 	p = type(p) == "table" and p.position1
 	return p and complete({position = pos2(p)}) or NULL
@@ -814,24 +813,22 @@ local function mark_reread(name, ctx)
 	end
 end
 
--- A building's rally, kept for its rally field: the target's ID when the order names a live squad
--- or entity under the ID the state reports it by (item_id), else the position. A group order fires
--- one event per building.
+-- A building's rally, kept for its rally field: the position, and the target's ID when the order
+-- names a live squad or entity, under the ID the state reports it by (item_id). A group order
+-- fires one event per building.
 local function note_rally(name, ctx)
 	if name ~= "GE_EntityCommandIssued" or ctx.command ~= CMD_RallyPoint then return end
 	local _, building = as_handle(ctx.entity)
 	if building == nil then return end
 	local kind, id, h = as_handle(ctx.target)
-	if h then
-		rally_at[sid(building)] = pos2(kind == "entity" and Entity_GetPosition(h) or Squad_GetPosition(h))
-	end
 	if kind == "entity" and h then
-		rallies[sid(building)] = complete({target = item_id(h)})
+		rallies[sid(building)] = {target = item_id(h), position = pos2(Entity_GetPosition(h))}
 	elseif kind == "squad" and h then
 		-- a world-owned squad (a deer) is a node under its entity ID
-		rallies[sid(building)] = complete({target = World_OwnsSquad(h) and item_id(Squad_GetFirstEntity(h)) or sid(id)})
+		local target = World_OwnsSquad(h) and item_id(Squad_GetFirstEntity(h)) or sid(id)
+		rallies[sid(building)] = {target = target, position = pos2(Squad_GetPosition(h))}
 	elseif kind == nil then
-		rallies[sid(building)] = complete({position = pos2(ctx.target)})
+		rallies[sid(building)] = {position = pos2(ctx.target)}
 	end
 end
 

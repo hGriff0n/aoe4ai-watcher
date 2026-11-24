@@ -309,7 +309,7 @@
                     ]
                 },
                 "rally": {
-                    "description": "building-only: the rally target's ID when it names one (a node, tree, building or squad), else its position. Switching forms sends the old key as null",
+                    "description": "building-only: where the building's units go. position is always set; target is the ID of the node, tree, building or squad the rally names, removed (null) once that target is gone",
                     "anyOf": [
                         {
                             "type": "null"

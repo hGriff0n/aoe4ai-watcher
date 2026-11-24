@@ -218,26 +218,29 @@ def rally_order(runner: Runner, target) -> None:
                                                  'entity': ('entity', 100), 'target': target})
 
 
-def test_a_rally_names_its_target_and_switches_to_a_position(runner: Runner) -> None:
+def test_a_rally_names_its_target_and_drops_it_for_a_position(runner: Runner) -> None:
     runner.start()
     runner.step()
     assert "rally" not in entities(runner, 1)["100"]
     rally_order(runner, ('entity', 300))
     runner.step()
-    assert entities(runner, 2) == {"100": {"rally": {"target": "300"}}}
+    assert entities(runner, 2) == {"100": {"rally": {"target": "300", "position": {"x": 20, "z": 20}}}}
     rally_order(runner, runner.ctx.h.position(10.04, 0, 20))
     runner.step()
-    assert entities(runner, 3) == {"100": {"rally": {"target": None, "position": {"x": 10, "z": 20}}}}
+    assert entities(runner, 3) == {"100": {"rally": {"target": None, "position": {"x": 10}}}}
     runner.step()
     assert "entities" not in tick(runner, 4)
 
 
-def test_a_rally_onto_a_squad_member_names_the_squad(runner: Runner) -> None:
+def test_a_rally_onto_a_squad_member_names_the_squad_and_follows_it(runner: Runner) -> None:
     runner.start()
     runner.step()
     rally_order(runner, ('entity', runner.world.squads[5].entities[0]))
     runner.step()
-    assert entities(runner, 2)["100"]["rally"] == {"target": "5"}
+    assert entities(runner, 2)["100"]["rally"] == {"target": "5", "position": {"x": 12, "z": 12}}
+    runner.world.squads[5].pos = (40, 0, 40)
+    runner.step(2)  # the squad's move goes out first
+    assert entities(runner, 4)["100"]["rally"] == {"position": {"x": 40, "z": 40}}
 
 
 def test_a_rally_onto_a_world_owned_squad_names_its_entity(runner: Runner) -> None:
@@ -246,17 +249,17 @@ def test_a_rally_onto_a_world_owned_squad_names_its_entity(runner: Runner) -> No
     runner.step()
     rally_order(runner, ('squad', 9))
     runner.step()
-    assert entities(runner, 2)["100"]["rally"] == {"target": str(deer.entities[0])}
+    assert entities(runner, 2)["100"]["rally"] == {"target": str(deer.entities[0]), "position": {"x": 30, "z": 30}}
 
 
-def test_a_rally_onto_a_target_that_is_gone_stays_on_its_spot(runner: Runner) -> None:
+def test_a_rally_onto_a_target_that_is_gone_keeps_its_spot(runner: Runner) -> None:
     runner.start()
     runner.step()
     rally_order(runner, ('entity', 300))
     runner.step()
     runner.world.destroy_entity(300)
-    runner.step(2)  # the node's null goes out first
-    assert entities(runner, 4)["100"]["rally"] == {"target": None, "position": {"x": 20, "z": 20}}
+    runner.step()
+    assert entities(runner, 3)["100"]["rally"] == {"target": None}
 
 
 def test_eight_ticks_are_one_game_second(runner: Runner) -> None:
@@ -421,16 +424,16 @@ def test_a_gathered_tree_destroyed_is_felled(world: World) -> None:
     assert tree_sends(runner, range(3, 11)) == [None]
 
 
-def test_a_rally_onto_a_felled_tree_stays_on_its_spot(world: World) -> None:
+def test_a_rally_onto_a_felled_tree_keeps_its_spot(world: World) -> None:
     runner, sim = gathering_runner(world)
     rally_order(runner, ('entity', 301))
     sim.command(1, "gather", squad=6, node=301)
     runner.step()
-    assert entities(runner, 2)["100"]["rally"] == {"target": "301"}
+    assert entities(runner, 2)["100"]["rally"] == {"target": "301", "position": {"x": 30, "z": 30}}
     sim.set_entity_resource(301, 'wood', 0)
     runner.step(16)
     rallies = [entities(runner, n)["100"]["rally"] for n in range(3, 19) if "100" in entities(runner, n)]
-    assert rallies == [{"target": None, "position": {"x": 30, "z": 30}}]
+    assert rallies == [{"target": None}]
 
 
 def test_a_civ_progress_bar_is_read_only_for_its_race(world: World) -> None:

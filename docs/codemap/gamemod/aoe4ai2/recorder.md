@@ -51,7 +51,7 @@ The recorder keeps the state it has sent (`sent`), builds the current state in t
 
 - **A key missing from the current state** was not read, such as a hidden item's fields or a read that raised. Nothing is sent and the reader keeps its value.
 - **`NULL`** means none, such as `garrison` when the squad isn't garrisoned. It is sent as `null` once, when the reader holds a value, so the reader deletes the key. A table the reader doesn't hold yet is sent without its `NULL` keys: a squad first seen ungarrisoned has no `garrison` key.
-- **`complete(t)`** marks a table that lists every key it has, so a key the reader holds that `t` lacks is sent as `null`. `members` and `rally` use it: a dead member is removed, and a rally that switches between `target` and `position` removes the other.
+- **`complete(t)`** marks a table that lists every key it has, so a key the reader holds that `t` lacks is sent as `null`. `members` and `rally` use it: a dead member is removed, and a rally that loses its `target` removes it.
 - **`STEP`**: a number under the key `x`, `y` or `z` (anywhere: positions, `camera_center`, `rally.position`) is sent once it is `POS_STEP` (0.5) or more from the last sent value; `zoom`, `orbit` and `view_angle` at `VIEW_STEP` (0.1). The value is rounded to 0.1 (`PRECISION`), not to the step, so slow drift adds up and the reader sees where the item is to 0.1. Any other value is sent when it differs at all, so a number sent often is rounded first (resources and `hp` to 1).
 
 `json()` writes an empty Lua table as `{}`.
@@ -93,7 +93,7 @@ Each tick reads every player. Fields marked *own* are read for the local player 
 | `held_item` | squad | integer | Slot items carried (`Squad_GetSlotItemCount`), such as a relic |
 | `gather_target` | squad | string | ID of the node, tree or carcass the squad's first member is gathering (`Entity_GetStateTreeTargeting_EntityTarget`, slot `COMMITTED_RESOURCE_DEPOSIT`). Absent when the slot is empty. It follows a villager onto the next tree with no new order, and is absent while the villager walks to a drop-off |
 | `members` | squad | `{<entity>: true}` | Member entity IDs; a dead member is sent as `null`. Only the first member (`Squad_GetFirstEntity`) is listed, plus a packed building's own entity; most squads have one member. Read only while the squad is visible, so a hidden squad keeps its last members. See [Open questions](#open-questions) |
-| `rally` | building | `{target}` or `{position}` | Where the building's units go: the target's ID when the order named a live squad or entity, else a position `{x, z}`. Absent when there is none. See [Rally points](#rally-points) |
+| `rally` | building | `{position, target}` | Where the building's units go: a position `{x, z}`, and the target's ID while the order's squad or entity exists. Absent when there is none. See [Rally points](#rally-points) |
 
 `garrison`, `gather_target` and `rally.target` give an entity that belongs to a player's squad, such as a herded sheep's carcass or a packed building, by its squad ID: the key it has under `entities` (`item_id`). A world-owned animal or carcass (deer, boar, wild sheep) is a node, given by its entity ID. Which one applies goes by the squad's owner (`World_OwnsSquad`), not the entity's: a herded sheep's carcass entity is world-owned while its squad is the player's (game_0035).
 
@@ -179,11 +179,11 @@ The keys are the ones official SCAR reads. A bar's maximum isn't read. A point t
 
 ### Rally points
 
-A rally point set on a building is a `GE_EntityCommandIssued` with `command` `CMD_RallyPoint` (`EntityCommandType(12)`), the building as `entity`, and a `target` that is a position `{x, y, z}`, a resource node `{entity, bp}` or a squad such as a sheep `{squad, bp}`. A group order gives one event per building. The recorder keeps each building's last such event, before the fog filter, as its `rally`: `target` for a live squad or entity, under the ID the state reports it by (a deer's squad becomes its entity), else `position`.
+A rally point set on a building is a `GE_EntityCommandIssued` with `command` `CMD_RallyPoint` (`EntityCommandType(12)`), the building as `entity`, and a `target` that is a position `{x, y, z}`, a resource node `{entity, bp}` or a squad such as a sheep `{squad, bp}`. A group order gives one event per building. The recorder keeps each building's last such event, before the fog filter, as its `rally`. `position` is always set: the order's position, or the target's, followed while the state holds the target. `target` is set when the order names a live squad or entity, under the ID the state reports it by (a deer's squad becomes its entity).
 
 No getter returns a rally target's ID, so a rally no event reported (a script's, or an AI player's, which fire no command events) is read back with `Entity_GetRallyPointPositions(e).position1` as a `position`.
 
-Once a rally's target leaves the state (a used-up node or felled tree, a destroyed building), the getter reads nothing, so the rally becomes the target's last known `position`. Villagers produced after that walk to the spot and gather from a node nearby, or idle if there is none.
+`target` is removed once the target is gone, from the state (a felled tree, a used-up node) or from the game (`Entity_IsValid` and `Squad_IsValid` both false), and `position` stays where the target was last. Villagers produced after that walk to the spot and gather from a node of the same resource nearby, or idle if there is none. The getter reads nothing for such a rally (game_0038).
 
 A script sets one with `LocalCommand_EntityPos(player, egroup, CMD_RallyPoint, pos)` or `EGroup_SetRallyPoint(egroup, pos)` (a wrapper that takes a position only); `LocalCommand_EntityEntity(player, egroup, CMD_RallyPoint, target_egroup)` may set an entity target, which is untested.
 
@@ -220,5 +220,4 @@ Two kinds of spam are dropped:
 ### Open questions
 
 - **Squad members:** `Player_GetEntities` leaves out entities in squads (the `.api` doc, confirmed in game_0035), and the dumped API has no getter for a squad's other members, so a squad with more than one member lists only its first.
-- **Rally onto a used-up node:** whether `rally.target` should fall back to a position once its node is gone is unverified; the recorder keeps the event's target.
 - **Ground-targeted abilities:** for the local player, where Synchronized Shot (`yeoman_synchronized_lan`) or a conversion is aimed is only in the events. For an opponent it needs command events, which don't fire for AI players. A human opponent is untested.
