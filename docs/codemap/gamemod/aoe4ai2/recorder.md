@@ -1,6 +1,6 @@
 # Recorder
 
-`gamemod/aoe4ai2/assets/scar/recorder.scar` records a game for Phase 1: `lobby.json` during loading, then one `tick_NNNNNN.json` per 0.125 s of game time holding what changed in the local player's view since the previous tick. Building and reloading are in [building.md](../../../building.md#mod).
+`gamemod/aoe4ai2/assets/scar/recorder.scar` records a game for Phase 1: `lobby.json` during loading, then one `tick_NNNNNN.json` per 0.125 s of game time holding what changed in the local player's view since the previous tick. Errors go to their own files ([Errors](#errors)). Building and reloading are in [building.md](../../../building.md#mod).
 
 The tick files are fog-filtered: folded together they give the local player's view. `events` keeps only events that name something the local team owns or can see (see [Events](#events)); `GE_Ping` and `GE_BroadcastMessage` are not filtered.
 
@@ -16,7 +16,7 @@ On init (`AoE4AI_OnInit`) the recorder increments the counter `Scratch/aoe4ai/la
 
 Deleting the counter restarts numbering at `0001` and overwrites old games. The harness doesn't read the counter: it finds the game's folder by its new `lobby.json` and skips older files in a reused folder ([gameshim.md](../../harness/gameshim.md#filestatechannel)).
 
-If building `lobby.json` raises, the file is `{"errors": ["<message>"]}` instead. A field that fails to read is omitted.
+If building `lobby.json` raises, it keeps its `{}` placeholder and the message goes to `errors_lobby.json` ([Errors](#errors)). A field that fails to read is omitted.
 
 ## `lobby.json`
 
@@ -28,7 +28,6 @@ The map name is not recorded: We have not found a SCAR method for getting it (`g
 |---|---|---|
 | `local_player` | string | Player ID of the human at this machine: the player whose view the recording shows, and the key of the [per-player maps](#entity-fields) |
 | `map.width`, `map.length` | number | Map size in world units, the bounds for item positions. `view` positions can fall outside them |
-| `errors` | string[] | Present instead of the other fields when building the lobby raised |
 
 ## `tick_NNNNNN.json`
 
@@ -43,7 +42,13 @@ Each file is a [JSON merge patch](https://www.rfc-editor.org/rfc/rfc7396) onto t
 | `entities` | object | Squad, building, resource node and tree ID → changed [entity fields](#entity-fields), or `null` once gone. Absent when none changed. See [Visibility](#visibility) and [What is polled](#what-is-polled) |
 | `view` | object | What the player is looking at; see [View](#view). Absent when unchanged |
 | `events` | object | `GE_*` name → payloads received since the last written tick. Not a merge patch: each entry is delivered once. Absent when none. See [Events](#events) |
-| `errors` | string[] | Messages delivered once, like `events`. A raise during the poll gives its message, and that tick has no `players`, `view` or polled `entities`: their changes are sent in a later tick. A `Player_GetResources` key the recorder doesn't know gives `unknown currency <name>`, once per game; add it to `CURRENCIES` and the schema's `allResources` to record it |
+
+### Errors
+
+A tick's errors are a string array (`$defs/errors`) in `errors_NNNNNN.json`, under the tick's number, written just before its `tick_NNNNNN.json` and only when there are any. `errors_lobby.json` holds the message when building `lobby.json` raised.
+
+- **A raise during the poll** gives its message, and that tick has no `players`, `view` or polled `entities`: their changes are sent in a later tick.
+- **An unknown currency:** a `Player_GetResources` key the recorder doesn't know gives `unknown currency <name>`, once per game. Add it to `CURRENCIES` and the schema's `allResources` to record it.
 
 ### Diff rules
 

@@ -39,6 +39,15 @@ def _read_json(path: Path) -> Optional[RecordData]:
     return data
 
 
+def _read_errors(path: Path) -> Optional[list]:
+    """An errors file's list, or None when it's missing or not a list."""
+    try:
+        errors = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return errors if isinstance(errors, list) else None
+
+
 class FileStateChannel(StateChannel):
     """Watches the recorder's game folder: the first folder under `recorder_root` created, or given
     a new lobby.json, at or after `started_at`. Ticks are identified by their `tick` field, never by file name, so the
@@ -116,7 +125,7 @@ class FileStateChannel(StateChannel):
         except OSError:
             return
         name = path.name
-        if name == "lobby.json":
+        if name in ("lobby.json", "errors_lobby.json"):
             self._on_lobby(path)
         elif name.startswith("tick_") and name.endswith(".json"):
             self._on_tick(path)
@@ -124,7 +133,12 @@ class FileStateChannel(StateChannel):
     def _on_lobby(self, path: Path) -> None:
         if self._lobby_done:
             return
-        data = _read_json(path)
+        if path.name == "errors_lobby.json":
+            # the recorder writes it instead of a lobby it failed to build
+            errors = _read_errors(path)
+            data = {'errors': errors} if errors is not None else None
+        else:
+            data = _read_json(path)
         # The recorder writes a {} placeholder before the real lobby
         if data is None or not data.keys() & {'local_player', 'map', 'errors'}:
             return
@@ -144,6 +158,10 @@ class FileStateChannel(StateChannel):
             return
         if number in self._delivered or number in self._waiting:
             return
+        # written before its tick, so it's already there
+        errors = _read_errors(path.with_name("errors_" + path.name.removeprefix("tick_")))
+        if errors is not None:
+            data['errors'] = errors
         if not self._lobby_done:
             self._waiting[number] = Record(data)
             return

@@ -2,7 +2,7 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "tick.schema.json",
     "title": "AoE4 Tick Export",
-    "description": "The aoe4ai2 recorder's files, the contract with the harness's game shim: lobby.json validates against $defs/lobby and each tick_NNNNNN.json against $defs/tick. A tick is a JSON merge patch (RFC 7396) of what changed since the last tick, so any field can be missing at any depth: the schema checks types, not completeness",
+    "description": "The aoe4ai2 recorder's files, the contract with the harness's game shim: lobby.json validates against $defs/lobby, each tick_NNNNNN.json against $defs/tick, and each errors_NNNNNN.json (a tick's) or errors_lobby.json against $defs/errors. A tick is a JSON merge patch (RFC 7396) of what changed since the last tick, so any field can be missing at any depth: the schema checks types, not completeness",
     "$defs": {
         "tick": {
             "type": "object",
@@ -96,9 +96,6 @@
                             "$ref": "#/$defs/payload"
                         }
                     }
-                },
-                "errors": {
-                    "$ref": "#/$defs/errors"
                 }
             }
         },
@@ -125,9 +122,6 @@
                             "type": "number"
                         }
                     }
-                },
-                "errors": {
-                    "$ref": "#/$defs/errors"
                 }
             }
         },

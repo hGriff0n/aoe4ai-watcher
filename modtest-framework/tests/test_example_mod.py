@@ -35,7 +35,7 @@ SCHEMA = json.loads((MOD_ROOT.parents[3] / "docs" / "schemas" / "tick.schema.jso
 
 def schema_errors(name: str, text: str) -> list:
     """Where a recorder file breaks tick.schema.json, the contract with the harness's game shim."""
-    kind = "tick" if name.startswith("tick_") else name.removesuffix(".json")
+    kind = name.split("_")[0].removesuffix(".json")  # tick_, errors_ or lobby.json
     validator = Draft202012Validator({"$ref": f"#/$defs/{kind}", **SCHEMA})
     return [f"{name}: {e.json_path}: {e.message}" for e in validator.iter_errors(json.loads(text))]
 
@@ -260,6 +260,16 @@ def test_a_rally_onto_a_target_that_is_gone_keeps_its_spot(runner: Runner) -> No
     runner.world.destroy_entity(300)
     runner.step()
     assert entities(runner, 3)["100"]["rally"] == {"target": None}
+
+
+def test_an_unknown_currency_is_reported_once_in_the_ticks_errors_file(world: World) -> None:
+    world.players[1].resources['silver_xyz'] = 5
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world)
+    runner.start()
+    runner.step(2)
+    assert json.loads(runner.scratch[f"{GAME}errors_000001.json"]) == ["unknown currency silver_xyz"]
+    assert "errors" not in tick(runner, 1)
+    assert f"{GAME}errors_000002.json" not in runner.scratch
 
 
 def test_eight_ticks_are_one_game_second(runner: Runner) -> None:

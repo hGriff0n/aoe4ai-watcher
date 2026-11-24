@@ -875,9 +875,10 @@ function AoE4AI_Tick()
 	local entities = {}
 	for id, f in pairs(spotted) do entities[id] = f end
 	for id, f in pairs(ok and patch.entities or {}) do entities[id] = f end
-	local rec = {tick = tick, entities = next(entities) and entities or nil,
-		events = next(events) and events or nil, errors = next(errors) and errors or nil}
+	local rec = {tick = tick, entities = next(entities) and entities or nil, events = next(events) and events or nil}
 	if ok then rec.players, rec.view = patch.players, patch.view end
+	-- written before the tick, so a reader that sees the tick finds its errors
+	if next(errors) then writes(string.format("%serrors_%06d.json", game_dir, tick), json(errors)) end
 	-- a failed write leaves sent and the buffers as they were, so the next tick resends these changes
 	if writes(string.format("%stick_%06d.json", game_dir, tick), json(rec)) then
 		events = {}
@@ -889,10 +890,15 @@ function AoE4AI_Tick()
 	end
 end
 
+-- A failed build leaves the file's {} placeholder and writes errors_<file> instead
 local function record_state(file, build)
 	local ok, state = pcall(build)
-	Misc_WriteFile(game_dir .. file, ok and json(state) or json({errors = {tostring(state)}}))
-	if not ok then log(file .. " FAIL " .. tostring(state)) end
+	if ok then
+		Misc_WriteFile(game_dir .. file, json(state))
+	else
+		Misc_WriteFile(game_dir .. "errors_" .. file, json({tostring(state)}))
+		log(file .. " FAIL " .. tostring(state))
+	end
 end
 
 -----------------------------------------------------------------------

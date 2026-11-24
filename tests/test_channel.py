@@ -144,8 +144,21 @@ def test_lobby_placeholder_waits_for_the_real_lobby(tmp_path: Path, channel: Fil
     write(game / "tick_000001.json", tick(1))
     time.sleep(0.3)
     assert sink.records == []
-    write(game / "lobby.json", {'errors': ["boom"]})
-    assert [r.number for r in sink.wait_for(2)] == [None, 1]
+    write(game / "errors_lobby.json", ["boom"])
+    records = sink.wait_for(2)
+    assert [r.number for r in records] == [None, 1]
+    assert records[0].data == {'errors': ["boom"]}
+
+
+def test_a_ticks_errors_file_is_attached_to_it(tmp_path: Path, channel: FileStateChannel) -> None:
+    sink = Sink()
+    channel.start(sink)
+    game = tmp_path / "game_0001"
+    game.mkdir()
+    write(game / "lobby.json", LOBBY)
+    write(game / "errors_000001.json", ["unknown currency silver"])
+    write(game / "tick_000001.json", tick(1))
+    assert sink.wait_for(2)[1].data['errors'] == ["unknown currency silver"]
 
 
 def test_tick_without_tick_number_is_skipped(tmp_path: Path, channel: FileStateChannel) -> None:

@@ -122,8 +122,8 @@ The Watcher is the single producer and each Agent a consumer of its own messages
 The game folder is the earliest folder under `--recorder-root` created, or given a new `lobby.json`, at or after `--started-at`. Files last written before `--started-at` are skipped, so a reused folder's leftover ticks are never delivered; the recorder names it ([recorder.md](../gamemod/aoe4ai2/recorder.md#output-location)).
 
 - **Watch, then scan.** `start` starts a `watchdog` watch on the root, then looks for the game folder and reads the files already in it, so files written before the watch started still arrive. Until the folder exists, every event retries the search.
-- **Lobby.** `lobby.json` is delivered once it parses with `local_player`, `map` or `errors`; the recorder's `{}` placeholder waits. Ticks that arrive before it wait and follow it in number order.
-- **Ticks.** On every create, modify or move-in of a `tick_*.json`, the channel parses the file and reads its `tick` field, which is the tick's identity, never the file name, so the recorder may reuse files. A number already delivered is dropped.
+- **Lobby.** `lobby.json` is delivered once it parses with `local_player` or `map`; the recorder's `{}` placeholder waits. When the recorder failed to build the lobby, `errors_lobby.json` is delivered as the lobby instead, as `{"errors": [...]}`. Ticks that arrive before it wait and follow it in number order.
+- **Ticks.** On every create, modify or move-in of a `tick_*.json`, the channel parses the file and reads its `tick` field, which is the tick's identity, never the file name, so the recorder may reuse files. A number already delivered is dropped. The tick's `errors_NNNNNN.json`, which the recorder writes first, is read with it and attached as the tick's `errors`.
 - **Partial writes.** A file that fails to parse is read again on its next event.
 - **Shape checks.** A file whose top level isn't an object, or a tick without an integer `tick`, is logged and skipped. Full `docs/schemas/tick.schema.json` validation runs only in tests.
 

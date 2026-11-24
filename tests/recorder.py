@@ -23,5 +23,5 @@ def check(kind: str, data: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def write(path: Path, data: Any) -> None:
-    kind = "tick" if path.name.startswith("tick_") else path.stem
+    kind = path.stem.split("_")[0]  # tick_, errors_ or lobby
     path.write_text(json.dumps(check(kind, data)), encoding="utf-8")
