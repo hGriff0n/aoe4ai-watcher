@@ -249,15 +249,14 @@ def test_a_rally_onto_a_world_owned_squad_names_its_entity(runner: Runner) -> No
     assert entities(runner, 2)["100"]["rally"] == {"target": str(deer.entities[0])}
 
 
-def test_a_rally_onto_a_target_that_is_gone_is_read_back(runner: Runner) -> None:
+def test_a_rally_onto_a_target_that_is_gone_stays_on_its_spot(runner: Runner) -> None:
     runner.start()
     runner.step()
     rally_order(runner, ('entity', 300))
     runner.step()
-    runner.world.entities[100].rally = (12, 0, 14)  # where the engine says it falls back to
     runner.world.destroy_entity(300)
-    runner.step()
-    assert entities(runner, 3)["100"]["rally"] == {"target": None, "position": {"x": 12, "z": 14}}
+    runner.step(2)  # the node's null goes out first
+    assert entities(runner, 4)["100"]["rally"] == {"target": None, "position": {"x": 20, "z": 20}}
 
 
 def test_eight_ticks_are_one_game_second(runner: Runner) -> None:
@@ -420,6 +419,18 @@ def test_a_gathered_tree_destroyed_is_felled(world: World) -> None:
     sim.destroy_entity(301)
     runner.step(8)
     assert tree_sends(runner, range(3, 11)) == [None]
+
+
+def test_a_rally_onto_a_felled_tree_stays_on_its_spot(world: World) -> None:
+    runner, sim = gathering_runner(world)
+    rally_order(runner, ('entity', 301))
+    sim.command(1, "gather", squad=6, node=301)
+    runner.step()
+    assert entities(runner, 2)["100"]["rally"] == {"target": "301"}
+    sim.set_entity_resource(301, 'wood', 0)
+    runner.step(16)
+    rallies = [entities(runner, n)["100"]["rally"] for n in range(3, 19) if "100" in entities(runner, n)]
+    assert rallies == [{"target": None, "position": {"x": 30, "z": 30}}]
 
 
 def test_a_civ_progress_bar_is_read_only_for_its_race(world: World) -> None:
