@@ -147,7 +147,7 @@ class Watcher:
         started_at = started_at_from(at)
         self._started_at = started_at
         argv = [sys.executable, "-u", str(AGENT_SCRIPT),
-                "--recorder-root", str(self._recorder_root),
+                "--game-dir", str(self._claim_game_dir()),
                 "--started-at", started_at.isoformat(),
                 "--ipc", format_address(self._server.address)] + factlib.to_args(facts)
         game = started_at.isoformat()
@@ -162,6 +162,18 @@ class Watcher:
         agent = AgentHandle(game=game, id=agent_id, process=process)
         self._server.add(agent)
         self._current = agent.game
+
+    def _claim_game_dir(self) -> Path:
+        """The folder the recorder will write this game to, created here once per game so every
+        Agent of the game watches it from launch. The recorder takes the number after
+        last_game.txt's in its OnInit, which runs after the MapGen line that launches the Agents."""
+        try:
+            last = int((self._recorder_root / "last_game.txt").read_text(encoding="utf-8").strip())
+        except (OSError, ValueError):
+            last = 0  # as the recorder reads a missing or unreadable counter
+        game_dir = self._recorder_root / f"game_{last + 1:04d}"
+        game_dir.mkdir(parents=True, exist_ok=True)
+        return game_dir
 
     def _close_agents(self, at: Optional[str]) -> None:
         """Sends `game_over` `superseded` to every Agent whose game isn't over, so a new game starts

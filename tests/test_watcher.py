@@ -66,3 +66,12 @@ def test_new_session_folder_ends_the_game_and_is_tailed_from_its_start(tmp_path:
     (new / "warnings.2026-11-09.07-26-49.txt").write_text("07:26:59.463   first line\n", encoding="utf-8")
     assert watcher._read_lines() == ["07:26:59.463   first line"]
     assert agent.queue == [{'type': 'game_over', 'at': None, 'reason': 'shutdown'}]
+
+
+def test_the_game_folder_is_the_one_after_the_recorders_counter(tmp_path: Path) -> None:
+    watcher = Watcher(tmp_path, tmp_path / "runs")
+    root = tmp_path / "Scratch" / "aoe4ai"
+    assert watcher._claim_game_dir() == root / "game_0001"  # no counter yet
+    (root / "last_game.txt").write_text("45", encoding="utf-8")
+    assert watcher._claim_game_dir() == root / "game_0046"
+    assert (root / "game_0046").is_dir()

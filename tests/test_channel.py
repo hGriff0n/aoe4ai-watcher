@@ -31,7 +31,8 @@ class Sink:
 
 @pytest.fixture
 def channel(tmp_path: Path):
-    started = FileStateChannel(tmp_path, datetime.now() - timedelta(seconds=1))
+    (tmp_path / "game_0001").mkdir()  # the Watcher creates the game's folder before launch
+    started = FileStateChannel(tmp_path / "game_0001", datetime.now() - timedelta(seconds=1))
     yield started
     started.stop()
 
@@ -44,10 +45,9 @@ def test_lobby_then_ticks_in_order(tmp_path: Path, channel: FileStateChannel) ->
     sink = Sink()
     channel.start(sink)
     game = tmp_path / "game_0001"
-    game.mkdir()
     write(game / "lobby.json", LOBBY)
     for n in (1, 2, 3):
-        write(game / f"tick_{n:06d}.json", tick(n))
+        write(game / f"tick_{n:03d}.json", tick(n))
     records = sink.wait_for(4)
     assert records[0].data == LOBBY
     assert ticks(records) == [(1, False), (2, False), (3, False)]
@@ -57,9 +57,8 @@ def test_ticks_wait_on_the_lobby_and_arrive_in_order(tmp_path: Path, channel: Fi
     sink = Sink()
     channel.start(sink)
     game = tmp_path / "game_0001"
-    game.mkdir()
     for n in (2, 1, 3):
-        write(game / f"tick_{n:06d}.json", tick(n))
+        write(game / f"tick_{n:03d}.json", tick(n))
     time.sleep(0.3)
     assert sink.records == []
     write(game / "lobby.json", LOBBY)
@@ -70,40 +69,21 @@ def test_ticks_wait_on_the_lobby_and_arrive_in_order(tmp_path: Path, channel: Fi
 
 def test_files_already_there_are_scanned(tmp_path: Path, channel: FileStateChannel) -> None:
     game = tmp_path / "game_0001"
-    game.mkdir()
-    write(game / "tick_000001.json", tick(1))
+    write(game / "tick_001.json", tick(1))
     write(game / "lobby.json", LOBBY)
     sink = Sink()
     channel.start(sink)
     assert [r.number for r in sink.wait_for(2)] == [None, 1]
 
 
-def test_game_folder_is_the_first_created_after_start(tmp_path: Path) -> None:
-    old = tmp_path / "game_0001"
-    old.mkdir()
-    write(old / "lobby.json", LOBBY | {'local_player': "9"})
-    time.sleep(0.05)
-    channel = FileStateChannel(tmp_path, datetime.now())
-    sink = Sink()
-    channel.start(sink)
-    try:
-        game = tmp_path / "game_0002"
-        game.mkdir()
-        write(game / "lobby.json", LOBBY)
-        assert sink.wait_for(1)[0].data['local_player'] == "1000"
-    finally:
-        channel.stop()
-
-
 def test_late_tick_is_marked(tmp_path: Path, channel: FileStateChannel) -> None:
     sink = Sink()
     channel.start(sink)
     game = tmp_path / "game_0001"
-    game.mkdir()
     write(game / "lobby.json", LOBBY)
     sink.wait_for(1)
     for n in (1, 3, 2):
-        write(game / f"tick_{n:06d}.json", tick(n))
+        write(game / f"tick_{n:03d}.json", tick(n))
         time.sleep(0.2)
     assert ticks(sink.wait_for(4)) == [(1, False), (3, False), (2, True)]
 
@@ -112,14 +92,13 @@ def test_tick_identity_is_its_number_not_its_file(tmp_path: Path, channel: FileS
     sink = Sink()
     channel.start(sink)
     game = tmp_path / "game_0001"
-    game.mkdir()
     write(game / "lobby.json", LOBBY)
     for n in (1, 2, 3, 4):
-        write(game / f"tick_{n:06d}.json", tick(n))
+        write(game / f"tick_{n:03d}.json", tick(n))
     sink.wait_for(5)
-    write(game / "tick_000001.json", tick(5))
+    write(game / "tick_001.json", tick(5))
     sink.wait_for(6)
-    write(game / "tick_000001.json", tick(2))
+    write(game / "tick_001.json", tick(2))
     assert ticks(sink.wait_for(6)) == [(1, False), (2, False), (3, False), (4, False), (5, False)]
 
 
@@ -127,12 +106,11 @@ def test_partial_write_is_retried(tmp_path: Path, channel: FileStateChannel) -> 
     sink = Sink()
     channel.start(sink)
     game = tmp_path / "game_0001"
-    game.mkdir()
     write(game / "lobby.json", LOBBY)
     sink.wait_for(1)
-    (game / "tick_000001.json").write_text('{"tick": 1, "entities"', encoding="utf-8")
+    (game / "tick_001.json").write_text('{"tick": 1, "entities"', encoding="utf-8")
     time.sleep(0.2)
-    write(game / "tick_000001.json", tick(1))
+    write(game / "tick_001.json", tick(1))
     assert ticks(sink.wait_for(2)) == [(1, False)]
 
 
@@ -140,9 +118,8 @@ def test_lobby_placeholder_waits_for_the_real_lobby(tmp_path: Path, channel: Fil
     sink = Sink()
     channel.start(sink)
     game = tmp_path / "game_0001"
-    game.mkdir()
     (game / "lobby.json").write_text("{}", encoding="utf-8")
-    write(game / "tick_000001.json", tick(1))
+    write(game / "tick_001.json", tick(1))
     time.sleep(0.3)
     assert sink.records == []
     write(game / "errors_lobby.json", ["boom"])
@@ -155,10 +132,9 @@ def test_a_ticks_errors_file_is_attached_to_it(tmp_path: Path, channel: FileStat
     sink = Sink()
     channel.start(sink)
     game = tmp_path / "game_0001"
-    game.mkdir()
     write(game / "lobby.json", LOBBY)
     write(game / "errors_000001.json", ["unknown currency silver"])
-    write(game / "tick_000001.json", tick(1))
+    write(game / "tick_001.json", tick(1))
     assert sink.wait_for(2)[1].data['errors'] == ["unknown currency silver"]
 
 
@@ -166,25 +142,25 @@ def test_tick_without_tick_number_is_skipped(tmp_path: Path, channel: FileStateC
     sink = Sink()
     channel.start(sink)
     game = tmp_path / "game_0001"
-    game.mkdir()
     write(game / "lobby.json", LOBBY)
-    (game / "tick_000001.json").write_text('{"tick": "1"}', encoding="utf-8")
-    (game / "tick_000002.json").write_text('[1]', encoding="utf-8")
-    write(game / "tick_000003.json", tick(3))
+    (game / "tick_001.json").write_text('{"tick": "1"}', encoding="utf-8")
+    (game / "tick_002.json").write_text('[1]', encoding="utf-8")
+    write(game / "tick_003.json", tick(3))
     assert ticks(sink.wait_for(2)) == [(3, False)]
 
 
-def test_reused_folder_with_a_new_lobby_is_found(tmp_path: Path) -> None:
-    old = tmp_path / "game_0001"
-    old.mkdir()
-    write(old / "tick_000009.json", tick(9))
+
+def test_a_reused_folders_leftover_files_are_skipped(tmp_path: Path) -> None:
+    game = tmp_path / "game_0001"
+    game.mkdir()
+    write(game / "tick_009.json", tick(9))
     time.sleep(0.05)
-    channel = FileStateChannel(tmp_path, datetime.now())
+    channel = FileStateChannel(game, datetime.now())
     sink = Sink()
     channel.start(sink)
     try:
-        write(old / "lobby.json", LOBBY)
-        write(old / "tick_000001.json", tick(1))
+        write(game / "lobby.json", LOBBY)
+        write(game / "tick_001.json", tick(1))
         assert ticks(sink.wait_for(2)) == [(1, False)]
     finally:
         channel.stop()
@@ -199,7 +175,6 @@ def test_a_ring_file_overwritten_delivers_both_ticks(tmp_path: Path, channel: Fi
     sink = Sink()
     channel.start(sink)
     game = tmp_path / "game_0001"
-    game.mkdir()
     write(game / "lobby.json", LOBBY)
     write(game / "tick_001.json", tick(1))
     sink.wait_for(2)
@@ -209,7 +184,6 @@ def test_a_ring_file_overwritten_delivers_both_ticks(tmp_path: Path, channel: Fi
 
 def test_a_mid_game_scan_delivers_the_ring_in_tick_order(tmp_path: Path, channel: FileStateChannel) -> None:
     game = tmp_path / "game_0001"
-    game.mkdir()
     write(game / "lobby.json", LOBBY)
     for n in (255, 256, 257):  # slots 255, 000 and 001 of a 256-file ring
         write(game / f"tick_{n % 256:03d}.json", tick(n))
@@ -222,7 +196,6 @@ def test_a_gap_is_logged(tmp_path: Path, channel: FileStateChannel, capsys: pyte
     sink = Sink()
     channel.start(sink)
     game = tmp_path / "game_0001"
-    game.mkdir()
     write(game / "lobby.json", LOBBY)
     write(game / "tick_001.json", tick(1))
     sink.wait_for(2)
@@ -234,11 +207,11 @@ def test_a_gap_is_logged(tmp_path: Path, channel: FileStateChannel, capsys: pyte
 def test_the_game_log_holds_the_lobby_then_ticks_in_delivery_order(tmp_path: Path) -> None:
     log = tmp_path / "runs" / "agent_1.jsonl"
     log.parent.mkdir()
-    channel = FileStateChannel(tmp_path / "scratch", datetime.now() - timedelta(seconds=1), log)
+    game = tmp_path / "game_0001"
+    game.mkdir()
+    channel = FileStateChannel(game, datetime.now() - timedelta(seconds=1), log)
     sink = Sink()
     channel.start(sink)
-    game = tmp_path / "scratch" / "game_0001"
-    game.mkdir()
     write(game / "lobby.json", LOBBY)
     sink.wait_for(1)
     write(game / "errors_000001.json", ["boom"])
@@ -254,12 +227,12 @@ def test_the_game_log_holds_the_lobby_then_ticks_in_delivery_order(tmp_path: Pat
 def test_an_unwritable_game_log_still_delivers_every_record(tmp_path: Path) -> None:
     log = tmp_path / "agent_1.jsonl"
     log.mkdir()  # a directory can't be opened for append
-    channel = FileStateChannel(tmp_path / "scratch", datetime.now() - timedelta(seconds=1), log)
+    game = tmp_path / "game_0001"
+    game.mkdir()
+    channel = FileStateChannel(game, datetime.now() - timedelta(seconds=1), log)
     sink = Sink()
     channel.start(sink)
     try:
-        game = tmp_path / "scratch" / "game_0001"
-        game.mkdir()
         write(game / "lobby.json", LOBBY)
         for n in (1, 2, 3):
             write(game / f"tick_{n:03d}.json", tick(n))
@@ -272,7 +245,6 @@ def test_ticks_arrive_while_the_recorder_keeps_writing(tmp_path: Path, channel: 
     sink = Sink()
     channel.start(sink)
     game = tmp_path / "game_0001"
-    game.mkdir()
     write(game / "lobby.json", LOBBY)
     # the recorder never pauses: 8 ticks a second, all game
     for n in range(1, 25):
