@@ -745,6 +745,9 @@ local function poll_all()
 				out[tostring(id)] = unchanged
 			else
 				look(out, sent.entities, id, e, nil, Player_CanSeeEntity(lp, e), node_fields)
+				-- a killed animal stays a node under its ID, as a carcass to gather: read every tick from then
+				local f = out[tostring(id)]
+				if animals[id] and f.hp and (f.hp.current == 0 or not is_animal(f.blueprint)) then animals[id] = nil end
 			end
 		else
 			nodes[id] = nil

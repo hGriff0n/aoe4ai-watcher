@@ -52,7 +52,7 @@ A tick's errors are a string array (`$defs/errors`) in `errors_NNNNNN.json`, nam
 
 ### Diff rules
 
-The recorder keeps the state it has sent (`sent`), builds the current state in the same layout each tick, and writes the patch between them (`changed`). Once the write lands it applies the patch to `sent` (`commit`).
+The recorder keeps the state it has sent (`sent`), builds the current state in the same layout each tick, and writes the patch between them (`changed`). Once the write lands it applies the patch to `sent` (`commit`). An item's current-state tables are reused and emptied at its next read (`parts`), and every hidden item shares one table, so `commit` copies values into `sent` and nothing may keep a reference to them across ticks.
 
 - **A key missing from the current state** was not read, such as a hidden item's fields or a read that raised. Nothing is sent and the reader keeps its value.
 - **`NULL`** means none, such as `garrison` when the squad isn't garrisoned. It is sent as `null` once, when the reader holds a value, so the reader deletes the key. A table the reader doesn't hold yet is sent without its `NULL` keys: a squad first seen ungarrisoned has no `garrison` key.
@@ -116,7 +116,7 @@ Polled every tick. These are local-only reads, so they must not feed anything sy
 
 ### Visibility
 
-Squads and buildings of every player, and the polled resource nodes, are read each tick. The local player's own items are always visible; everything else uses `Player_CanSeeSquad`/`Player_CanSeeEntity`.
+Squads and buildings of every player, and the polled resource nodes, are read each tick; wild animals only every 2 s (see [Resource nodes](#resource-nodes)). The local player's own items are always visible; everything else uses `Player_CanSeeSquad`/`Player_CanSeeEntity`.
 
 - **Never seen:** not sent.
 - **Enters sight:** every field that differs from what was last sent, plus `visible: {<player>: true}`. The first sighting sends all fields.
@@ -142,12 +142,14 @@ Resource nodes are world entities whose blueprint starts with one of `NODE_PREFI
 
 A node spawned after game start, such as a Cifte Minareli Medrese orchard, isn't in that list. When a squad's `gather_target` names an entity that isn't polled, isn't in a squad and has a node blueprint, the recorder adds it to the polled nodes, so it appears from the next tick. Such a node can belong to a player rather than the world, so a node stays polled while it is world-owned or has no squad.
 
-Every node is checked each tick with `Player_CanSeeEntity`, but only a node in sight is read. A node's `resource` is read only:
+Every node except a wild animal is checked each tick with `Player_CanSeeEntity`, but only a node in sight is read. A node's `resource` is read only:
 
 - when it comes into sight, the first time or again after being hidden, so a node mined out in fog that stays spawned at 0 sends `0` then;
 - once a second (`REFRESH_TICKS`, 8 ticks), by the `AoE4AI_RefreshNodes` rule, for every node in sight that some squad had as its `gather_target` during that second. The same rule re-reads gathered trees (see [Trees](#trees)). Each tick adds its targets to a list; the rule swaps the list for an empty one and reads the nodes in it, and the next tick sends any change.
 
 So a node in sight that nobody gathers from, such as one an opponent works in fog, keeps the `resource` it had when it came into sight.
+
+A wild animal is a node whose blueprint starts with `gaia_huntable` or `gaia_herdable` and doesn't contain `corpse` (`is_animal`), such as a deer, boar, wolf or unclaimed sheep. It is read, sight check included, once every `ANIMAL_TICKS` (16 ticks, 2 s), on the ticks where its ID mod 16 equals `tick` mod 16; tick 1 reads every one. On other ticks nothing is sent for it and the reader keeps its fields, so a move, sighting or loss of sight shows up to 2 s late. Whether it is still valid and not captured is checked every tick, so its removal or capture is sent at once. A killed animal stays a node under its ID, as a carcass to gather; once a read finds it at 0 hp or with a `corpse` blueprint, it is read every tick like any other node.
 
 A node that despawns in fog: the recorder keeps its last seen spot and sends it as `null` once `Player_CanSeePosition` sees that spot (checked at height 0). Until then the reader keeps it hidden with its stale `resource`.
 
