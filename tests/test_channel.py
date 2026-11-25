@@ -266,3 +266,17 @@ def test_an_unwritable_game_log_still_delivers_every_record(tmp_path: Path) -> N
         assert ticks(sink.wait_for(4)) == [(1, False), (2, False), (3, False)]
     finally:
         channel.stop()
+
+
+def test_ticks_arrive_while_the_recorder_keeps_writing(tmp_path: Path, channel: FileStateChannel) -> None:
+    sink = Sink()
+    channel.start(sink)
+    game = tmp_path / "game_0001"
+    game.mkdir()
+    write(game / "lobby.json", LOBBY)
+    # the recorder never pauses: 8 ticks a second, all game
+    for n in range(1, 25):
+        write(game / f"tick_{n:03d}.json", tick(n))
+        time.sleep(0.125)
+        if n == 16:
+            assert len(ticks(sink.records)) >= 12

@@ -9,10 +9,11 @@ from datetime import datetime
 from pathlib import Path
 from typing import Dict, Optional, Tuple
 
-from watchdog.events import FileSystemEvent, FileSystemEventHandler
-from watchdog.observers import Observer
-
 from harness.gameshim.channel import RecordData, Sink, StateChannel, Record
+
+
+# Well under the recorder's 0.125 s tick, so a tick is read about as soon as it's written
+POLL_SECONDS = 0.05
 
 
 def _created(path: Path) -> datetime:
@@ -56,7 +57,7 @@ def _is_tick(path: Path) -> bool:
 
 
 class FileStateChannel(StateChannel):
-    """Watches the recorder's game folder: the first folder under `recorder_root` created, or given
+    """Polls the recorder's game folder: the first folder under `recorder_root` created, or given
     a new lobby.json, at or after `started_at`. Ticks are identified by their `tick` field, never by file name, so the
     recorder is free to reuse files. Given `game_log`, appends each delivered Record to it as one JSON line."""
 
@@ -68,7 +69,9 @@ class FileStateChannel(StateChannel):
         self._log_lines: Optional[queue.SimpleQueue] = queue.SimpleQueue() if game_log else None
         self._log_writer: Optional[threading.Thread] = None
         self._lock = threading.Lock()
-        self._observer: Optional[Observer] = None
+        self._stopping = threading.Event()
+        self._poller: Optional[threading.Thread] = None
+        self._seen: Dict[str, Tuple[int, int]] = {}  # file name -> (mtime_ns, size) when last read
         self._sink: Optional[Sink] = None
         self._game_dir: Optional[Path] = None
         self._lobby_done = False
@@ -82,81 +85,78 @@ class FileStateChannel(StateChannel):
             self._log_writer = threading.Thread(target=self._write_game_log, name="game-log", daemon=True)
             self._log_writer.start()
         self._root.mkdir(parents=True, exist_ok=True)
-        handler = FileSystemEventHandler()
-        handler.on_created = self._on_event
-        handler.on_modified = self._on_event
-        handler.on_moved = lambda e: self._on_path(Path(os.fsdecode(e.dest_path)))
-        self._observer = Observer()
-        self._observer.schedule(handler, str(self._root), recursive=True)
-        self._observer.start()
-        # Watch, then scan: files written before the watch started still arrive. Duplicates are
-        # dropped by the tick rule.
-        with self._lock:
-            if self._game_dir is None:
-                self._find_game_dir()
+        self._poller = threading.Thread(target=self._poll, name="state-channel", daemon=True)
+        self._poller.start()
 
     def stop(self) -> None:
         with self._lock:
             self._sink = None
-        if self._observer:
-            self._observer.stop()
-            self._observer.join()
+        self._stopping.set()
+        if self._poller:
+            self._poller.join()
         if self._log_writer:
             # A writer stuck on a slow disk loses its unwritten lines rather than hold up shutdown
             self._log(None)
             self._log_writer.join(timeout=1)
 
-    def _on_event(self, event: FileSystemEvent) -> None:
-        if not event.is_directory:
-            self._on_path(Path(os.fsdecode(event.src_path)))
-
-    def _on_path(self, path: Path) -> None:
-        with self._lock:
-            if self._game_dir is None and not self._find_game_dir():
+    def _poll(self) -> None:
+        # ponytail: polling, as watchdog 7's Windows emitter holds every event until 1 s without a
+        # change, which the recorder's 8 writes a second never give it
+        while True:
+            with self._lock:
+                if self._sink is not None:
+                    self._poll_once()
+            if self._stopping.wait(POLL_SECONDS):
                 return
-            if path.parent == self._game_dir:
-                self._handle(path)
+
+    def _poll_once(self) -> None:
+        """Reads every file in the game folder written since the last pass. Only that folder is
+        listed, so old game folders and anything else under the root cost nothing."""
+        if self._game_dir is None and not self._find_game_dir():
+            return
+        changed = []
+        try:
+            entries = list(os.scandir(self._game_dir))
+        except OSError:
+            return
+        for entry in entries:
+            try:
+                st = entry.stat()
+            except OSError:
+                continue
+            stamp = (st.st_mtime_ns, st.st_size)
+            if self._seen.get(entry.name) == stamp:
+                continue
+            # A partly written file is read again once its size or mtime changes
+            self._seen[entry.name] = stamp
+            # A reused folder still holds the last game's files until the recorder overwrites them
+            if datetime.fromtimestamp(st.st_mtime) >= self._started_at:
+                changed.append(Path(entry.path))
+        for path in changed:
+            if path.name in ("lobby.json", "errors_lobby.json"):
+                self._on_lobby(path)
+        # The recorder writes ticks to a ring of files, so name order isn't tick order: parse every
+        # changed tick first, then deliver them by number
+        found = [t for t in (self._read_tick(p) for p in changed if _is_tick(p)) if t]
+        for tick, text in sorted(found, key=lambda t: t[0].number):
+            self._accept_tick(tick, text)
 
     def _find_game_dir(self) -> bool:
-        """Picks the game folder once it exists. Scans its files on discovery."""
-        candidates = [(_claimed(d), d) for d in self._root.iterdir() if d.is_dir()]
+        """Picks the game folder once it exists."""
+        try:
+            candidates = [(_claimed(d), d) for d in self._root.iterdir() if d.is_dir()]
+        except OSError:
+            return False
         candidates = [c for c in candidates if c[0] >= self._started_at]
         if not candidates:
             return False
         self._game_dir = min(candidates)[1]
         print(f"[StateChannel] Following game_dir={self._game_dir}")
-        # The recorder writes ticks to a ring of files, so name order isn't tick order: parse every
-        # tick first, then deliver them by number
-        paths = list(self._game_dir.iterdir())
-        for path in paths:
-            if not _is_tick(path):
-                self._handle(path)
-        found = [t for t in (self._read_tick(p) for p in paths if _is_tick(p) and self._fresh(p)) if t]
-        for tick, text in sorted(found, key=lambda t: t[0].number):
-            self._accept_tick(tick, text)
         return True
 
     ###
     # Delivery
     ###
-
-    def _fresh(self, path: Path) -> bool:
-        """Written in this game: a reused folder still holds the last game's files until the
-        recorder overwrites them."""
-        try:
-            return datetime.fromtimestamp(path.stat().st_mtime) >= self._started_at
-        except OSError:
-            return False
-
-    def _handle(self, path: Path) -> None:
-        if self._sink is None or not self._fresh(path):
-            return
-        if path.name in ("lobby.json", "errors_lobby.json"):
-            self._on_lobby(path)
-        elif _is_tick(path):
-            tick = self._read_tick(path)
-            if tick:
-                self._accept_tick(*tick)
 
     def _on_lobby(self, path: Path) -> None:
         if self._lobby_done:
