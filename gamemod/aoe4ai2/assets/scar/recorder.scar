@@ -277,6 +277,16 @@ local BASIC = {food = RT_Food, wood = RT_Wood, gold = RT_Gold, stone = RT_Stone}
 local tick = 0
 -- entity ID -> true, then its entity once polled, for resource nodes found at start or as a gather target
 local nodes = {}
+-- Wild animals (deer, boar, wolves, unclaimed sheep) are read once per this many ticks, 2 s, each on
+-- its own tick by ID; their moves were most of the late-game output. Whether one is still there,
+-- or captured, is checked every tick.
+local ANIMAL_TICKS = 16
+local animals = {}  -- node ID -> true for wild animals
+
+local function is_animal(bp)
+	local kind = bp:sub(1, 13)
+	return (kind == "gaia_huntable" or kind == "gaia_herdable") and not bp:find("corpse", 1, true)
+end
 -- A node's res is read when it comes into sight, and once a second while a squad gathers from it:
 -- reading every node every tick is the recorder's largest cost.
 local REFRESH_TICKS = 8
@@ -624,6 +634,8 @@ end
 
 -- Every hidden item's fields, shared, as nothing writes to them; set at start, once lpk is known
 local hidden
+-- The fields of an item not read this tick: nothing changed, and the reader keeps what it has
+local unchanged = {visible = {}}
 
 -- A hidden item is not read: the reader keeps its last seen fields, and only visible changes.
 local function look(out, known, id, u, owner, visible, read)
@@ -661,6 +673,7 @@ local function track_targets(cur)
 			local bp = e and not packed_squad(e) and BP_GetName(Entity_GetBlueprint(e))
 			if bp and is_node(bp) then
 				nodes[id] = true
+				animals[id] = is_animal(bp) or nil
 			elseif bp then
 				report_tree(id, e, bp)
 			end
@@ -728,7 +741,11 @@ local function poll_all()
 		-- a captured animal leaves the world player and shows up in its owner's squads; a node a
 		-- landmark spawns (Cifte Minareli orchards) may belong to its owner, but has no squad
 		if e and (World_OwnsEntity(e) or not packed_squad(e)) then
-			look(out, sent.entities, id, e, nil, Player_CanSeeEntity(lp, e), node_fields)
+			if animals[id] and tick > 1 and id % ANIMAL_TICKS ~= tick % ANIMAL_TICKS then
+				out[tostring(id)] = unchanged
+			else
+				look(out, sent.entities, id, e, nil, Player_CanSeeEntity(lp, e), node_fields)
+			end
 		else
 			nodes[id] = nil
 			local k = sent.entities[tostring(id)]
@@ -1131,6 +1148,7 @@ function AoE4AI_Start()
 	for _, e in ipairs(world) do
 		if is_node(e.bp) then
 			nodes[e.id] = true
+			animals[e.id] = is_animal(e.bp) or nil
 		elseif is_tree(e.bp) then
 			unseen_trees[#unseen_trees + 1] = e.id
 		end

@@ -141,6 +141,22 @@ def test_slow_drift_adds_up(runner: Runner, world: World) -> None:
     assert [entities(runner, n) for n in (2, 3, 4)] == [{}, {}, {"7": {"position": {"x": 60.6}}}]
 
 
+def test_a_wild_animal_is_read_every_two_seconds_and_its_death_at_once(runner: Runner, world: World) -> None:
+    world.add_entity(id=320, owner=None, bp="gaia_huntable_deer", pos=(40, 0, 40), resources={'food': 300})
+    runner.start()
+    runner.step()
+    assert entities(runner, 1)["320"]["position"] == {"x": 40, "z": 40}
+    for n in range(2, 21):
+        runner.sim.set_pos(320, (40 + n, 0, 40))
+        runner.step()
+    # 320 % 16 == 0, so it is read on ticks 16 and 32
+    assert [n for n in range(2, 21) if "320" in entities(runner, n)] == [16]
+    assert entities(runner, 16)["320"] == {"position": {"x": 56}}
+    runner.sim.destroy_entity(320)
+    runner.step()
+    assert entities(runner, 21)["320"] is None
+
+
 def test_destroyed_squad_in_sight_is_null(runner: Runner, world: World) -> None:
     runner.start()
     runner.step()
