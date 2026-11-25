@@ -88,12 +88,12 @@ Each tick reads every player. Fields marked *own* are read for the local player 
 |---|---|---|---|
 | `owner` | squad, building | string | Owning player ID. Absent for resource nodes and trees |
 | `blueprint` | all | string | Blueprint name. See [Blueprint re-reads](#blueprint-re-reads) for when a change is sent |
-| `position` | all | `{x, z}` | Ground position; see `STEP` in [Diff rules](#diff-rules). Height is not recorded. A garrisoned squad sits at its building's centre |
+| `position` | all | `{x, z}` | Ground position; see `STEP` in [Diff rules](#diff-rules). Height is not recorded. A garrisoned squad sits at its building's centre. A building doesn't move, so its position is read only when its blueprint is ([Blueprint re-reads](#blueprint-re-reads)) |
 | `hp` | squad, building, node | `{current, max}` | Health, rounded to 1; summed over members for a squad |
 | `visible` | squad, building, node | `{<player>: boolean}` | Whether the player can see the item. A tree is sent once, at first sight, with `true`, and stays `true`: trees don't move, and the fog still shows them |
-| `selected` | squad, building, node | `{<player>: boolean}` | Whether the item is in the player's selection (`Misc_IsSquadSelected`/`Misc_IsEntitySelected`). Stale while `visible` is false |
+| `selected` | squad, building, node | `{<player>: boolean}` | Whether the item is in the player's selection. The whole selection is read once a tick (`Misc_GetSelectedSquads`/`Misc_GetSelectedEntities`); absent when it can't be read. Stale while `visible` is false |
 | `on_screen` | squad, building, node | `{<player>: boolean}` | Whether the item is on screen (`Misc_IsSquadOnScreen`/`Misc_IsEntityOnScreen`). Stale while `visible` is false |
-| `resource` | squad, node, tree | `{current, max}` | Resource left to gather (`Entity_GetRemainingResourceDepositAmount`, on a squad's first member), rounded to 1; 0 for a squad that isn't a deposit. A herded sheep stays a squad at 0 HP as a carcass, and this is its food. `max` is the largest amount read, since no API gives a deposit's starting amount and a live sheep may read 0 first. A squad's is read every tick; a node's and a tree's only at the times in [Resource nodes](#resource-nodes) and [Trees](#trees) |
+| `resource` | squad, node, tree | `{current, max}` | Resource left to gather (`Entity_GetRemainingResourceDepositAmount`, on a squad's first member), rounded to 1; 0 for a squad that isn't a deposit. A herded sheep stays a squad at 0 HP as a carcass, and this is its food. `max` is the largest amount read, since no API gives a deposit's starting amount and a live sheep may read 0 first. A herded animal's (a `gaia_` squad) is read every tick. Any other squad's never changes from its first read, so it is read only when its blueprint is ([Blueprint re-reads](#blueprint-re-reads)). A node's and a tree's only at the times in [Resource nodes](#resource-nodes) and [Trees](#trees) |
 | `garrison` | squad | string | ID of the building or squad (a ship, a ram) the squad is garrisoned in. Absent when it isn't |
 | `held_item` | squad | integer | Slot items carried (`Squad_GetSlotItemCount`), such as a relic |
 | `gather_target` | squad | string | ID of the node, tree or carcass the squad's first member is gathering (`Entity_GetStateTreeTargeting_EntityTarget`, slot `COMMITTED_RESOURCE_DEPOSIT`). Absent when the slot is empty. It follows a villager onto the next tree with no new order, and is absent while the villager walks to a drop-off |
@@ -149,7 +149,7 @@ Every node except a wild animal is checked each tick with `Player_CanSeeEntity`,
 
 So a node in sight that nobody gathers from, such as one an opponent works in fog, keeps the `resource` it had when it came into sight.
 
-A wild animal is a node whose blueprint starts with `gaia_huntable` or `gaia_herdable` and doesn't contain `corpse` (`is_animal`), such as a deer, boar, wolf or unclaimed sheep. It is read, sight check included, once every `ANIMAL_TICKS` (16 ticks, 2 s), on the ticks where its ID mod 16 equals `tick` mod 16; tick 1 reads every one. On other ticks nothing is sent for it and the reader keeps its fields, so a move, sighting or loss of sight shows up to 2 s late. Whether it is still there and not captured is part of that read, so a removal also shows up to 2 s late, and a captured sheep can show both as a node and as its new owner's squad until then. A killed animal stays a node under its ID, as a carcass to gather, and keeps this schedule; its `resource` still comes from the gather refresh ([below](#resource-nodes)), sent on its next read.
+A wild animal is a node whose blueprint starts with `gaia_huntable` or `gaia_herdable` and doesn't contain `corpse` (`is_animal`), such as a deer, boar, wolf or unclaimed sheep. It is read, sight check included, once every `ANIMAL_TICKS` (16 ticks, 2 s), on the ticks where its ID mod 16 equals `tick` mod 16; tick 1 reads every one. On other ticks nothing is sent for it and the reader keeps its fields, so a move, sighting or loss of sight shows up to 2 s late. Whether it is still there is part of that read, so a removal also shows up to 2 s late. A captured animal is dropped as a node as soon as it shows up, in sight, as its new owner's squad's first member. A killed animal stays a node under its ID, as a carcass to gather: once a read finds it at 0 hp or with a `corpse` blueprint, it is read only on the tick after a gather refresh found it gathered, which also sends it as gone once gathered out. It is otherwise never read again, so its `visible` and `on_screen` stay as they were at that read.
 
 A node that despawns in fog: the recorder keeps its last seen spot and sends it as `null` once `Player_CanSeePosition` sees that spot (checked at height 0). Until then the reader keeps it hidden with its stale `resource`.
 
@@ -171,7 +171,7 @@ A squad or entity can change blueprint in place, keeping its ID (veterancy, wall
 - for every item, for 4 ticks (`REREAD_TICKS`) after any `GE_UpgradeComplete` or `GE_ConstructionComplete`,
 - for an ability's executer, and its squad when the executer is an entity, for 4 ticks after `GE_AbilityExecuted`. Jeanne's levels 2 and 4 fire only this.
 
-The triggers come from the event listeners, before the fog filter, so these three events must stay in `EVENTS`. A change with none of these triggers is not sent.
+The triggers come from the event listeners, before the fog filter, so these three events must stay in `EVENTS`. A change with none of these triggers is not sent. A building's `position` and a non-`gaia_` squad's `resource` are read on the same triggers.
 
 ### Civ state
 

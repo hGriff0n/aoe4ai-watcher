@@ -159,6 +159,19 @@ def test_a_wild_animal_is_read_every_two_seconds(runner: Runner, world: World) -
     assert entities(runner, 32)["320"] is None
 
 
+def test_a_killed_animal_is_read_only_once_gathered(runner: Runner, world: World) -> None:
+    world.add_entity(id=320, owner=None, bp="gaia_huntable_deer", pos=(40, 0, 40), resources={'food': 300})
+    runner.start()
+    runner.step(15)
+    runner.sim.set_health(320, 0)
+    runner.step()  # tick 16 reads it, dead
+    assert entities(runner, 16)["320"]["hp"]["current"] == 0
+    for n in range(17, 40):
+        runner.sim.set_pos(320, (40 + n, 0, 40))
+        runner.step()
+    assert [n for n in range(17, 40) if "320" in entities(runner, n)] == []
+
+
 def test_destroyed_squad_in_sight_is_null(runner: Runner, world: World) -> None:
     runner.start()
     runner.step()

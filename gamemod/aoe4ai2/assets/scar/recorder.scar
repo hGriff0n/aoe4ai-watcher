@@ -282,6 +282,10 @@ local nodes = {}
 -- or captured, is checked every tick.
 local ANIMAL_TICKS = 16
 local animals = {}  -- node ID -> true for wild animals
+-- A killed animal stays a node under its ID, as a carcass. Only gathering changes it from then on,
+-- so it is read only on the poll after a gather refresh that found it gathered (due).
+local carcasses = {}  -- node ID -> true
+local due = {}  -- carcass ID -> true when the next poll reads it
 
 local function is_animal(bp)
 	local kind = bp:sub(1, 13)
@@ -538,9 +542,29 @@ end
 
 local function round_or_nil(v) return type(v) == "number" and round(v, 1) or nil end
 
+-- The local player's selection, read once a tick (read_selection): squad or entity ID -> true, or
+-- nil when it can't be read
+local selected_squads, selected_entities
+local selection = {squads = {}, entities = {}}  -- the sets, refilled; groups is added on first read
+
+local function selected_in(set, id)
+	if set then return set[id] == true end
+end
+
+-- Herded animals are the only squads whose deposit changes; every unit's reads 0 from first sight
+local function is_gaia(bp) return bp:sub(1, 5) == "gaia_" end
+
+local function drop_node(id)
+	nodes[id], animals[id], carcasses[id], due[id] = nil, nil, nil, nil
+	local k = sent.entities[tostring(id)]
+	-- ponytail: height 0; fog is assumed flat, as Player_CanSeePosition is only used on the ground
+	if k and not seen(k) and k.position then ghosts[tostring(id)] = World_Pos(k.position.x, 0, k.position.z) end
+end
+
 -- id is the squad's ID as a string. Its first member stands for it, and is its only one named in
--- members (Player_GetEntities adds members of packed squads in poll_all).
-local function squad_fields(s, owner, bp, _, P, id)
+-- members (Player_GetEntities adds members of packed squads in poll_all). bp is set when the
+-- blueprint the reader has still holds (keeps_bp); then known is what the reader has.
+local function squad_fields(s, owner, bp, known, P, id)
 	local f, e = P.f, try(Squad_GetFirstEntity, s)
 	f.owner = owner
 	f.blueprint = bp or BP_GetName(Squad_GetBlueprint(s))
@@ -549,27 +573,45 @@ local function squad_fields(s, owner, bp, _, P, id)
 	f.hp = P.hp
 	f.garrison = try(garrisoned_in, s)
 	f.held_item = try(Squad_GetSlotItemCount, s)
-	-- a herded sheep stays a squad after it dies, as a carcass to gather from
-	f.resource = resource(id, try(deposit, e), P.resource)
+	if bp and not is_gaia(bp) then
+		-- a unit's deposit doesn't change, so it keeps what was read at first sight
+		local r = known.resource
+		if r then P.resource.current, P.resource.max = r.current, r.max end
+		f.resource = r and P.resource
+	else
+		-- a herded sheep stays a squad after it dies, as a carcass to gather from
+		f.resource = resource(id, try(deposit, e), P.resource)
+	end
 	f.gather_target = try(gather_target, e)
-	P.selected[lpk] = try(Misc_IsSquadSelected, s)
+	P.selected[lpk] = selected_in(selected_squads, id)
 	f.selected = P.selected
 	P.on_screen[lpk] = try(Misc_IsSquadOnScreen, s, SCREEN_SHARE)
 	f.on_screen = P.on_screen
 	-- ponytail: one member per squad; most squads have one, add the rest if a getter turns up
-	if e then P.members[sid(Entity_GetID(e))] = true end
+	if e then
+		local eid = Entity_GetID(e)
+		P.members[sid(eid)] = true
+		-- a captured animal: its owner's squad replaces its node now, not on the node's next read
+		if nodes[eid] then drop_node(eid) end
+	end
 	f.members = P.members
 	return e and add_item_keys(f, e, P) or f
 end
 
-local function entity_fields(e, owner, bp, _, P)
+-- fixed is set for buildings, which never move: one whose blueprint still holds keeps its position
+local function entity_fields(e, owner, bp, known, P, id, fixed)
 	local f = P.f
 	f.owner = owner
 	f.blueprint = bp or BP_GetName(Entity_GetBlueprint(e))
-	f.position = pos2(Entity_GetPosition(e), P.position)
+	if fixed and bp and known.position then
+		P.position.x, P.position.z = known.position.x, known.position.z
+		f.position = P.position
+	else
+		f.position = pos2(Entity_GetPosition(e), P.position)
+	end
 	P.hp.current, P.hp.max = round(Entity_GetHealth(e), 1), round_or_nil(try(Entity_GetHealthMax, e))
 	f.hp = P.hp
-	P.selected[lpk] = try(Misc_IsEntitySelected, e)
+	P.selected[lpk] = selected_in(selected_entities, id)
 	f.selected = P.selected
 	P.on_screen[lpk] = try(Misc_IsEntityOnScreen, e, SCREEN_SHARE)
 	f.on_screen = P.on_screen
@@ -604,15 +646,15 @@ local function rally(e)
 	return p and complete({position = pos2(p)}) or NULL
 end
 
-local function building_fields(e, owner, bp, known, P)
-	local f = entity_fields(e, owner, bp, known, P)
+local function building_fields(e, owner, bp, known, P, id)
+	local f = entity_fields(e, owner, bp, known, P, id, true)
 	f.rally = try(rally, e)
 	return f
 end
 
 -- known is what the reader holds: a node already in sight keeps its res until a refresh reads it
-local function node_fields(e, owner, bp, known, P)
-	local f = entity_fields(e, owner, bp, known, P)
+local function node_fields(e, owner, bp, known, P, id)
+	local f = entity_fields(e, owner, bp, known, P, id)
 	local id = Entity_GetID(e)
 	local res
 	if fresh_res[id] ~= nil then
@@ -709,8 +751,30 @@ local function node_handle(id, h)
 	return h
 end
 
+-- Fills set with the IDs in the selection, or gives nil when it can't be read
+local function read_set(get, group, count, at, id_of, set)
+	for k in pairs(set) do set[k] = nil end
+	if not group or not pcall(get, group, false) then return nil end
+	for i = 1, count(group) do set[tostring(id_of(at(group, i)))] = true end
+	return set
+end
+
+-- One read of the whole selection instead of a Misc_Is*Selected per item
+local function read_selection()
+	local g = selection.groups
+	if not g then
+		g = {squads = try(SGroup_Create, "aoe4ai_selected"), entities = try(EGroup_Create, "aoe4ai_selected")}
+		selection.groups = g
+	end
+	selected_squads = read_set(Misc_GetSelectedSquads, g.squads, SGroup_CountSpawned, SGroup_GetSpawnedSquadAt,
+		Squad_GetID, selection.squads)
+	selected_entities = read_set(Misc_GetSelectedEntities, g.entities, EGroup_Count, EGroup_GetEntityAt,
+		Entity_GetID, selection.entities)
+end
+
 local function poll_all()
 	local out = {}
+	read_selection()
 	for i = 1, World_GetPlayerCount() do
 		local p = World_GetPlayerAt(i)
 		local owner = Player_GetID(p)
@@ -737,19 +801,23 @@ local function poll_all()
 		end
 	end
 	for id, h in pairs(nodes) do
-		local off_tick = animals[id] and tick > 1 and id % ANIMAL_TICKS ~= tick % ANIMAL_TICKS
-		local e = not off_tick and Entity_IsValid(id) and node_handle(id, h)
+		-- a wild animal is read, presence included, on its own tick; a carcass once gathered
+		local skip = (carcasses[id] and not due[id])
+			or (animals[id] and tick > 1 and id % ANIMAL_TICKS ~= tick % ANIMAL_TICKS)
+		due[id] = nil
+		local e = not skip and Entity_IsValid(id) and node_handle(id, h)
 		-- a captured animal leaves the world player and shows up in its owner's squads; a node a
 		-- landmark spawns (Cifte Minareli orchards) may belong to its owner, but has no squad
-		if off_tick then
-			out[tostring(id)] = unchanged  -- a wild animal is read, presence included, on its own tick
+		if skip then
+			out[tostring(id)] = unchanged
 		elseif e and (World_OwnsEntity(e) or not packed_squad(e)) then
 			look(out, sent.entities, id, e, nil, Player_CanSeeEntity(lp, e), node_fields)
+			local f = out[tostring(id)]
+			if animals[id] and f.hp and (f.hp.current == 0 or f.blueprint:find("corpse", 1, true)) then
+				animals[id], carcasses[id] = nil, true
+			end
 		else
-			nodes[id] = nil
-			local k = sent.entities[tostring(id)]
-			-- ponytail: height 0; fog is assumed flat, as Player_CanSeePosition is only used on the ground
-			if k and not seen(k) and k.position then ghosts[tostring(id)] = World_Pos(k.position.x, 0, k.position.z) end
+			drop_node(id)
 		end
 	end
 	-- Like check_tree: a node gone in fog stays hidden until its spot is seen, then is sent as null
@@ -797,6 +865,8 @@ function AoE4AI_RefreshNodes()
 		if trees[id] then
 			check_tree(id)
 		else
+			-- read on the next poll, which also sends it as gone once gathered out
+			if carcasses[id] then due[id] = true end
 			local e = nodes[id] and Entity_IsValid(id) and Entity_FromID(id)
 			if e and try(Player_CanSeeEntity, lp, e) then fresh_res[id] = try(deposit, e) end
 		end
