@@ -10,9 +10,18 @@ local ROOT = "scratch:aoe4ai/"
 
 local function log(s) print(TAG .. s) end
 
-local function try(f, ...)
+-- TEMPORARY: name is the read's, for logging failed reads to find the ones that fail every tick.
+-- Each distinct failure is logged the first time and every 1000th, with its count. Drop this
+-- commit's logging (not the names) once that's settled.
+local try_failed = {}  -- "<name>: <error, digits as #>" -> count
+
+local function try(name, f, ...)
 	local ok, r = pcall(f, ...)
 	if ok then return r end
+	local key = name .. ": " .. tostring(r):gsub("%d+", "#")
+	local n = (try_failed[key] or 0) + 1
+	try_failed[key] = n
+	if n == 1 or n % 1000 == 0 then log("try failed x" .. n .. " " .. key) end
 end
 
 -----------------------------------------------------------------------
@@ -31,13 +40,13 @@ local function sid(v) return v ~= nil and tostring(v) or nil end
 
 local function group_ids(count, at, id, g)
 	local ids = {}
-	for i = 1, count(g) do ids[#ids + 1] = sid(try(id, at(g, i))) end
+	for i = 1, count(g) do ids[#ids + 1] = sid(try("group member id", id, at(g, i))) end
 	return ids
 end
 
 -- tostring on a loc string gives "utf8_mt: <address>", not its text
 local function loc_text(v)
-	if try(scartype_tostring, v) == "LOCSTRING" then return v.LocString end
+	if try("scartype_tostring", scartype_tostring, v) == "LOCSTRING" then return v.LocString end
 	return tostring(v)
 end
 
@@ -60,10 +69,10 @@ local HANDLES = {
 local function id_field(v, name) return type(v) == "table" and rawget(v, name) or nil end
 
 local function handle_id(v)
-	local st = try(scartype, v)
+	local st = try("scartype", scartype, v)
 	for kind, k in pairs(HANDLES) do
 		for _, t in ipairs(k.st) do
-			if st ~= nil and st == t then return kind, try(k.id, v) or id_field(v, k.field) end
+			if st ~= nil and st == t then return kind, try("HANDLES.id", k.id, v) or id_field(v, k.field) end
 		end
 	end
 	-- a bare ID table holds only its ID field; a larger table with one is a payload, not a name
@@ -78,7 +87,7 @@ end
 local function as_handle(v)
 	local kind, id = handle_id(v)
 	if id == nil then return end
-	return kind, id, try(HANDLES[kind].from, id)
+	return kind, id, try("HANDLES.from", HANDLES[kind].from, id)
 end
 
 local function friendly(p) return Player_GetTeam(p) == lp_team end
@@ -87,16 +96,16 @@ local function friendly(p) return Player_GetTeam(p) == lp_team end
 local SIGHT = {
 	player = friendly,
 	squad = function(s)
-		return try(function() return friendly(Squad_GetPlayerOwner(s)) end) or Player_CanSeeSquad(lp, s, false)
+		return try("squad owner friendly", function() return friendly(Squad_GetPlayerOwner(s)) end) or Player_CanSeeSquad(lp, s, false)
 	end,
 	entity = function(e)
-		return try(function() return friendly(Entity_GetPlayerOwner(e)) end) or Player_CanSeeEntity(lp, e)
+		return try("entity owner friendly", function() return friendly(Entity_GetPlayerOwner(e)) end) or Player_CanSeeEntity(lp, e)
 	end,
 }
 
 local function in_sight(v)
 	local kind, _, h = as_handle(v)
-	return h ~= nil and try(SIGHT[kind], h) == true
+	return h ~= nil and try("SIGHT", SIGHT[kind], h) == true
 end
 
 -- Each kind is replaced by its ID. Blueprint and squad are added only for an item in sight, since
@@ -105,15 +114,15 @@ local COPY = {
 	player = function(id) return {player = sid(id)} end,
 	squad = function(id, s)
 		local out = {squad = sid(id)}
-		if in_sight(s) then out.bp = try(function() return BP_GetName(Squad_GetBlueprint(s)) end) end
+		if in_sight(s) then out.bp = try("squad blueprint", function() return BP_GetName(Squad_GetBlueprint(s)) end) end
 		return out
 	end,
 	entity = function(id, e)
 		local out = {entity = sid(id)}
 		if not in_sight(e) then return out end
-		out.bp = try(function() return BP_GetName(Entity_GetBlueprint(e)) end)
+		out.bp = try("entity blueprint", function() return BP_GetName(Entity_GetBlueprint(e)) end)
 		-- joins a member's events to the squads in the state; absent for buildings
-		out.squad = sid(try(function() return Squad_GetID(Entity_GetSquad(e)) end))
+		out.squad = sid(try("entity squad id", function() return Squad_GetID(Entity_GetSquad(e)) end))
 		return out
 	end,
 }
@@ -132,10 +141,10 @@ copy = function(v, seen)
 	local t = type(v)
 	if t == "function" or t == "thread" then return tostring(v) end
 	if t ~= "table" and t ~= "userdata" then return v end
-	if try(scartype_tostring, v) == "LOCSTRING" then return loc_text(v) end
+	if try("scartype_tostring", scartype_tostring, v) == "LOCSTRING" then return loc_text(v) end
 	local kind, id, h = as_handle(v)
 	if kind then return COPY[kind](id, h) end
-	local st = try(scartype, v)
+	local st = try("scartype", scartype, v)
 	for _, pair in ipairs(VALUES) do
 		if st ~= nil and st == pair[1] then
 			local ok, r = pcall(pair[2], v)
@@ -143,7 +152,7 @@ copy = function(v, seen)
 			break
 		end
 	end
-	if t == "userdata" then return {scartype = try(scartype_tostring, v), str = tostring(v)} end
+	if t == "userdata" then return {scartype = try("scartype_tostring", scartype_tostring, v), str = tostring(v)} end
 	if seen[v] then return "<cycle>" end
 	seen[v] = true
 	local out = {}
@@ -192,12 +201,12 @@ end
 local game_dir
 
 local function writes(path, text)
-	return (try(Misc_WriteFile, path, text) or 0) > 0
+	return (try("Misc_WriteFile", Misc_WriteFile, path, text) or 0) > 0
 end
 
 local function open_game_dir()
 	local counter = ROOT .. "last_game.txt"
-	local n = (tonumber(try(Misc_ReadFile, counter)) or 0) + 1
+	local n = (tonumber(try("Misc_ReadFile", Misc_ReadFile, counter)) or 0) + 1
 	local dir = string.format("%sgame_%04d/", ROOT, n)
 	if writes(counter, tostring(n)) and writes(dir .. "lobby.json", "{}") then
 		return dir
@@ -211,14 +220,14 @@ end
 -- Player_GetEntities also holds packed buildings, which move and so are reported as their squad,
 -- and visuals and markers (viz entities, scout falcons) at 0 hp, which aren't reported. Carcasses
 -- and trees are world entities, so the 0 hp rule doesn't reach them.
-local function packed_squad(e) return try(Entity_GetSquad, e) end
-local function is_building(e) return try(Entity_IsBuilding, e) or Entity_GetHealth(e) > 0 end
+local function packed_squad(e) return try("Entity_GetSquad", Entity_GetSquad, e) end
+local function is_building(e) return try("Entity_IsBuilding", Entity_IsBuilding, e) or Entity_GetHealth(e) > 0 end
 
 local function lobby_player(p)
 	return {
-		name = try(function() return loc_text(Player_GetDisplayName(p)) end),
-		race = try(Player_GetRaceName, p),
-		team = try(Player_GetTeam, p),
+		name = try("player name", function() return loc_text(Player_GetDisplayName(p)) end),
+		race = try("Player_GetRaceName", Player_GetRaceName, p),
+		team = try("Player_GetTeam", Player_GetTeam, p),
 	}
 end
 
@@ -243,9 +252,9 @@ end
 -- with tick 1.
 local function lobby_state()
 	return {
-		local_player = try(function() return sid(Player_GetID(Game_GetLocalPlayer())) end),
+		local_player = try("local player", function() return sid(Player_GetID(Game_GetLocalPlayer())) end),
 		-- no SCAR getter for the map name; the harness reads it from warnings.log ("MapGen -- Generating with layout <name>")
-		map = {width = try(World_GetWidth), length = try(World_GetLength)},
+		map = {width = try("World_GetWidth", World_GetWidth), length = try("World_GetLength", World_GetLength)},
 	}
 end
 
@@ -417,7 +426,7 @@ local GATHER_SLOT = {"statetree_commited_target_type", "COMMITTED_RESOURCE_DEPOS
 -- (deer, boar, wild sheep) is a node under its entity ID. A herded carcass's entity is world-owned
 -- while its squad is the player's (game_0035), so this goes by the squad's owner.
 local function item_id(e)
-	local s = try(Entity_GetSquad, e)
+	local s = try("Entity_GetSquad", Entity_GetSquad, e)
 	if s and World_OwnsSquad(s) then s = nil end
 	return sid(s and Squad_GetID(s) or Entity_GetID(e))
 end
@@ -456,7 +465,7 @@ end
 local function read_keys(scope, target, keys, step, into)
 	local out
 	for key, kind in pairs(keys or NONE) do
-		local v = try(getter(scope, kind), target, key)
+		local v = try(key, getter(scope, kind), target, key)
 		if type(v) == "boolean" then
 			v = v and 1 or 0
 		elseif type(v) == "number" then
@@ -565,14 +574,14 @@ end
 -- members (Player_GetEntities adds members of packed squads in poll_all). bp is set when the
 -- blueprint the reader has still holds (keeps_bp); then known is what the reader has.
 local function squad_fields(s, owner, bp, known, P, id)
-	local f, e = P.f, try(Squad_GetFirstEntity, s)
+	local f, e = P.f, try("Squad_GetFirstEntity", Squad_GetFirstEntity, s)
 	f.owner = owner
 	f.blueprint = bp or BP_GetName(Squad_GetBlueprint(s))
 	f.position = pos2(Squad_GetPosition(s), P.position)
-	P.hp.current, P.hp.max = round(Squad_GetHealth(s), 1), round_or_nil(try(Squad_GetHealthMax, s))
+	P.hp.current, P.hp.max = round(Squad_GetHealth(s), 1), round_or_nil(try("Squad_GetHealthMax", Squad_GetHealthMax, s))
 	f.hp = P.hp
-	f.garrison = try(garrisoned_in, s)
-	f.held_item = try(Squad_GetSlotItemCount, s)
+	f.garrison = try("garrisoned_in", garrisoned_in, s)
+	f.held_item = try("Squad_GetSlotItemCount", Squad_GetSlotItemCount, s)
 	if bp and not is_gaia(bp) then
 		-- a unit's deposit doesn't change, so it keeps what was read at first sight
 		local r = known.resource
@@ -580,12 +589,12 @@ local function squad_fields(s, owner, bp, known, P, id)
 		f.resource = r and P.resource
 	else
 		-- a herded sheep stays a squad after it dies, as a carcass to gather from
-		f.resource = resource(id, try(deposit, e), P.resource)
+		f.resource = resource(id, try("deposit", deposit, e), P.resource)
 	end
-	f.gather_target = try(gather_target, e)
+	f.gather_target = try("gather_target", gather_target, e)
 	P.selected[lpk] = selected_in(selected_squads, id)
 	f.selected = P.selected
-	P.on_screen[lpk] = try(Misc_IsSquadOnScreen, s, SCREEN_SHARE)
+	P.on_screen[lpk] = try("Misc_IsSquadOnScreen", Misc_IsSquadOnScreen, s, SCREEN_SHARE)
 	f.on_screen = P.on_screen
 	-- ponytail: one member per squad; most squads have one, add the rest if a getter turns up
 	if e then
@@ -609,11 +618,11 @@ local function entity_fields(e, owner, bp, known, P, id, fixed)
 	else
 		f.position = pos2(Entity_GetPosition(e), P.position)
 	end
-	P.hp.current, P.hp.max = round(Entity_GetHealth(e), 1), round_or_nil(try(Entity_GetHealthMax, e))
+	P.hp.current, P.hp.max = round(Entity_GetHealth(e), 1), round_or_nil(try("Entity_GetHealthMax", Entity_GetHealthMax, e))
 	f.hp = P.hp
 	P.selected[lpk] = selected_in(selected_entities, id)
 	f.selected = P.selected
-	P.on_screen[lpk] = try(Misc_IsEntityOnScreen, e, SCREEN_SHARE)
+	P.on_screen[lpk] = try("Misc_IsEntityOnScreen", Misc_IsEntityOnScreen, e, SCREEN_SHARE)
 	f.on_screen = P.on_screen
 	return add_item_keys(f, e, P)
 end
@@ -648,7 +657,7 @@ end
 
 local function building_fields(e, owner, bp, known, P, id)
 	local f = entity_fields(e, owner, bp, known, P, id, true)
-	f.rally = try(rally, e)
+	f.rally = try("rally", rally, e)
 	return f
 end
 
@@ -663,7 +672,7 @@ local function node_fields(e, owner, bp, known, P, id)
 	elseif seen(known) then
 		res = known.resource and known.resource.current
 	else
-		res = try(deposit, e)
+		res = try("deposit", deposit, e)
 	end
 	f.resource = resource(id, res, P.resource)
 	return f
@@ -695,7 +704,7 @@ end
 
 -- A tree is sent in full once, at first sight or first gather, whichever comes first
 local function report_tree(id, e, bp)
-	local res = try(deposit, e)
+	local res = try("deposit", deposit, e)
 	-- visible from then on: trees don't move, and the fog still shows them
 	spotted[tostring(id)] = {blueprint = bp, position = pos2(Entity_GetPosition(e)), resource = resource(id, res),
 		visible = {[lpk] = true}}
@@ -763,7 +772,7 @@ end
 local function read_selection()
 	local g = selection.groups
 	if not g then
-		g = {squads = try(SGroup_Create, "aoe4ai_selected"), entities = try(EGroup_Create, "aoe4ai_selected")}
+		g = {squads = try("SGroup_Create", SGroup_Create, "aoe4ai_selected"), entities = try("EGroup_Create", EGroup_Create, "aoe4ai_selected")}
 		selection.groups = g
 	end
 	selected_squads = read_set(Misc_GetSelectedSquads, g.squads, SGroup_CountSpawned, SGroup_GetSpawnedSquadAt,
@@ -841,7 +850,7 @@ end
 -- the last second, so a felling is sent even if the tree is now hidden.
 local function check_tree(id)
 	local e = Entity_IsValid(id) and Entity_FromID(id)
-	local res = e and Entity_IsSpawned(e) and try(deposit, e)
+	local res = e and Entity_IsSpawned(e) and try("deposit", deposit, e)
 	local key = tostring(id)
 	if res == false or res == 0 then
 		spotted[key] = NULL
@@ -868,7 +877,7 @@ function AoE4AI_RefreshNodes()
 			-- read on the next poll, which also sends it as gone once gathered out
 			if carcasses[id] then due[id] = true end
 			local e = nodes[id] and Entity_IsValid(id) and Entity_FromID(id)
-			if e and try(Player_CanSeeEntity, lp, e) then fresh_res[id] = try(deposit, e) end
+			if e and try("Player_CanSeeEntity", Player_CanSeeEntity, lp, e) then fresh_res[id] = try("deposit", deposit, e) end
 		end
 	end
 end
@@ -941,10 +950,10 @@ end
 local function read_resources(errors)
 	local res = {progress_bars = {}}
 	for name, rt in pairs(BASIC) do
-		local v = try(Player_GetResource, lp, rt)
+		local v = try("Player_GetResource", Player_GetResource, lp, rt)
 		res[name] = v and round(v, 1)
 	end
-	local all = try(Player_GetResources, lp)
+	local all = try("Player_GetResources", Player_GetResources, lp)
 	for name, v in pairs(type(all) == "table" and all or {}) do
 		if type(name) == "string" and type(v) == "number" and not BASIC[name] and name ~= "popcap" then
 			if CURRENCIES[name] then
@@ -966,12 +975,12 @@ local function poll_players(errors)
 		local p = World_GetPlayerAt(i)
 		local id = Player_GetID(p)
 		local f = lobby_player(p)
-		f.alive = try(Player_IsAlive, p)
+		f.alive = try("Player_IsAlive", Player_IsAlive, p)
 		if id == lp_id then
-			f.age = try(Player_GetCurrentAge, lp)
+			f.age = try("Player_GetCurrentAge", Player_GetCurrentAge, lp)
 			-- RT_Popcap reads 0 in game (game_0035)
-			f.population = {current = try(Player_GetCurrentPopulation, lp, CT_Personnel),
-				max = try(Player_GetCurrentPopulationCap, lp, CT_Personnel)}
+			f.population = {current = try("Player_GetCurrentPopulation", Player_GetCurrentPopulation, lp, CT_Personnel),
+				max = try("Player_GetCurrentPopulationCap", Player_GetCurrentPopulationCap, lp, CT_Personnel)}
 			f.resources = read_resources(errors)
 		end
 		out[sid(id)] = f
@@ -983,12 +992,12 @@ end
 -- The other camera reads tried in game_0014 to game_0021 were duplicates, underground or always empty.
 local function poll_view()
 	local function view_number(read)
-		local v = try(read)
+		local v = try("camera number", read)
 		return type(v) == "number" and round(v, PRECISION) or nil
 	end
 	return {
 		-- inside try: a raise here would cost the whole tick's state, not just this field
-		camera_center = try(function()
+		camera_center = try("camera center", function()
 			local p = Misc_GetScreenCenterPosition()
 			return {x = round(p.x, PRECISION), y = round(p.y, PRECISION), z = round(p.z, PRECISION)}
 		end),
@@ -1073,12 +1082,12 @@ local function ability_key(ctx)
 	local fields = {}
 	for k, v in pairs(ctx) do
 		local kind, id = handle_id(v)
-		local st = id == nil and try(scartype, v)
+		local st = id == nil and try("scartype", scartype, v)
 		local text
 		if id ~= nil then
 			text = kind .. id
 		elseif st ~= nil and st == ST_PBG then
-			text = try(BP_GetName, v)
+			text = try("BP_GetName", BP_GetName, v)
 		elseif st ~= nil and st == ST_SCARPOS then
 			text = v.x .. "," .. v.y .. "," .. v.z
 		end
@@ -1107,7 +1116,7 @@ local function mark_reread(name, ctx)
 		local kind, id, h = as_handle(ctx.executer)
 		if id == nil then return end
 		reread[tostring(id)] = tick + REREAD_TICKS
-		local s = kind == "entity" and h and try(Entity_GetSquad, h)
+		local s = kind == "entity" and h and try("Entity_GetSquad", Entity_GetSquad, h)
 		if s then reread[tostring(Squad_GetID(s))] = tick + REREAD_TICKS end
 	end
 end
@@ -1135,10 +1144,10 @@ end
 local function listener(k)
 	local fname = "AoE4AI_ev_" .. k
 	_G[fname] = function(ctx)
-		try(mark_reread, k, ctx)
-		try(note_rally, k, ctx)
+		try("mark_reread", mark_reread, k, ctx)
+		try("note_rally", note_rally, k, ctx)
 		-- spam first, on the raw event: it costs no sight check or copy
-		if try(no_income, k, ctx) or try(ability_spam, k, ctx) or not try(visible_event, ctx) then return end
+		if try("no_income", no_income, k, ctx) or try("ability_spam", ability_spam, k, ctx) or not try("visible_event", visible_event, ctx) then return end
 		receive(events, k, ctx)
 	end
 	return _G[fname]
@@ -1226,9 +1235,9 @@ function AoE4AI_Start()
 	hidden = {visible = {[lpk] = false}}
 	progress = {}
 	for key, kind in pairs(PROGRESS_ALL) do progress[key] = kind end
-	for key, kind in pairs(PROGRESS[try(Player_GetRaceName, lp)] or {}) do progress[key] = kind end
+	for key, kind in pairs(PROGRESS[try("Player_GetRaceName", Player_GetRaceName, lp)] or {}) do progress[key] = kind end
 	log("recording to " .. game_dir .. ", " .. subscribe_events() .. " events subscribed")
-	local world = try(world_entities) or {}
+	local world = try("world_entities", world_entities) or {}
 	for _, e in ipairs(world) do
 		if is_node(e.bp) then
 			nodes[e.id] = true
