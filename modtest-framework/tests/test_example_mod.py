@@ -141,7 +141,7 @@ def test_slow_drift_adds_up(runner: Runner, world: World) -> None:
     assert [entities(runner, n) for n in (2, 3, 4)] == [{}, {}, {"7": {"position": {"x": 60.6}}}]
 
 
-def test_a_wild_animal_is_read_every_two_seconds_and_its_death_at_once(runner: Runner, world: World) -> None:
+def test_a_wild_animal_is_read_every_two_seconds(runner: Runner, world: World) -> None:
     world.add_entity(id=320, owner=None, bp="gaia_huntable_deer", pos=(40, 0, 40), resources={'food': 300})
     runner.start()
     runner.step()
@@ -153,20 +153,10 @@ def test_a_wild_animal_is_read_every_two_seconds_and_its_death_at_once(runner: R
     assert [n for n in range(2, 21) if "320" in entities(runner, n)] == [16]
     assert entities(runner, 16)["320"] == {"position": {"x": 56}}
     runner.sim.destroy_entity(320)
-    runner.step()
-    assert entities(runner, 21)["320"] is None
-
-
-def test_a_killed_animal_is_read_every_tick_from_then(runner: Runner, world: World) -> None:
-    world.add_entity(id=320, owner=None, bp="gaia_huntable_deer", pos=(40, 0, 40), resources={'food': 300})
-    runner.start()
-    runner.step(15)
-    runner.sim.set_health(320, 0)
-    runner.step()  # tick 16 reads it, dead
-    runner.sim.set_pos(320, (45, 0, 40))
-    runner.step()
-    assert entities(runner, 16)["320"]["hp"]["current"] == 0
-    assert entities(runner, 17)["320"] == {"position": {"x": 45}}
+    runner.step(12)
+    # its presence is read with the rest of it, so its removal is sent on its next read
+    assert [n for n in range(21, 33) if "320" in entities(runner, n)] == [32]
+    assert entities(runner, 32)["320"] is None
 
 
 def test_destroyed_squad_in_sight_is_null(runner: Runner, world: World) -> None:

@@ -737,18 +737,14 @@ local function poll_all()
 		end
 	end
 	for id, h in pairs(nodes) do
-		local e = Entity_IsValid(id) and node_handle(id, h)
+		local off_tick = animals[id] and tick > 1 and id % ANIMAL_TICKS ~= tick % ANIMAL_TICKS
+		local e = not off_tick and Entity_IsValid(id) and node_handle(id, h)
 		-- a captured animal leaves the world player and shows up in its owner's squads; a node a
 		-- landmark spawns (Cifte Minareli orchards) may belong to its owner, but has no squad
-		if e and (World_OwnsEntity(e) or not packed_squad(e)) then
-			if animals[id] and tick > 1 and id % ANIMAL_TICKS ~= tick % ANIMAL_TICKS then
-				out[tostring(id)] = unchanged
-			else
-				look(out, sent.entities, id, e, nil, Player_CanSeeEntity(lp, e), node_fields)
-				-- a killed animal stays a node under its ID, as a carcass to gather: read every tick from then
-				local f = out[tostring(id)]
-				if animals[id] and f.hp and (f.hp.current == 0 or not is_animal(f.blueprint)) then animals[id] = nil end
-			end
+		if off_tick then
+			out[tostring(id)] = unchanged  -- a wild animal is read, presence included, on its own tick
+		elseif e and (World_OwnsEntity(e) or not packed_squad(e)) then
+			look(out, sent.entities, id, e, nil, Player_CanSeeEntity(lp, e), node_fields)
 		else
 			nodes[id] = nil
 			local k = sent.entities[tostring(id)]
@@ -964,7 +960,7 @@ local EVENTS = {
 local ABILITY_REPEAT = 1.125
 
 local events = {}  -- GE_* name -> event, ping and broadcast payloads since the last successful write
-local ability_seen = {}  -- payload text -> game time last received, within ABILITY_REPEAT
+local ability_seen = {}  -- ability_key -> game time last received, within ABILITY_REPEAT
 
 -- Each executer and target fire their own payloads, so drop those that have stopped repeating
 local function prune_abilities(gt)
@@ -974,17 +970,11 @@ local function prune_abilities(gt)
 end
 
 -- copy now: the engine may reuse or invalidate the context after the callback
-local function copy_payload(ctx)
+local function receive(into, kind, ctx)
 	local ok, payload = pcall(copy, ctx, {})
-	return ok and payload or {error = tostring(payload)}, ok
-end
-
-local function add_event(into, kind, payload)
 	into[kind] = into[kind] or {}
-	table.insert(into[kind], payload)
+	table.insert(into[kind], ok and payload or {error = tostring(payload)})
 end
-
-local function receive(into, kind, ctx) add_event(into, kind, (copy_payload(ctx))) end
 
 function AoE4AI_OnPing(ctx) receive(events, "GE_Ping", ctx) end
 function AoE4AI_OnBroadcast(ctx) receive(events, "GE_BroadcastMessage", ctx) end
@@ -1006,10 +996,32 @@ local function no_income(name, ctx)
 	return true
 end
 
--- payload is the event copied, as it would be written; nil when copying it raised
-local function ability_spam(name, payload)
-	if name ~= "GE_AbilityExecuted" or payload == nil then return false end
-	local text, gt = json(payload), World_GetGameTime()
+-- What tells one ability event from another, read straight from the event: each field's handle ID,
+-- blueprint name, position or value. Cheaper than copying the event, which checks sight per handle.
+-- A field of any other kind keys as its address, so that event is never taken for a repeat.
+local function ability_key(ctx)
+	local fields = {}
+	for k, v in pairs(ctx) do
+		local kind, id = handle_id(v)
+		local st = id == nil and try(scartype, v)
+		local text
+		if id ~= nil then
+			text = kind .. id
+		elseif st ~= nil and st == ST_PBG then
+			text = try(BP_GetName, v)
+		elseif st ~= nil and st == ST_SCARPOS then
+			text = v.x .. "," .. v.y .. "," .. v.z
+		end
+		fields[#fields + 1] = tostring(k) .. "=" .. tostring(text or v)
+	end
+	table.sort(fields)
+	return table.concat(fields, ";")
+end
+
+-- Judged before sight, so a repeat is spam even when the event it repeats was out of sight
+local function ability_spam(name, ctx)
+	if name ~= "GE_AbilityExecuted" then return false end
+	local text, gt = ability_key(ctx), World_GetGameTime()
 	local last = ability_seen[text]
 	ability_seen[text] = gt
 	return last and gt - last <= ABILITY_REPEAT
@@ -1055,10 +1067,9 @@ local function listener(k)
 	_G[fname] = function(ctx)
 		try(mark_reread, k, ctx)
 		try(note_rally, k, ctx)
-		if not try(visible_event, ctx) or try(no_income, k, ctx) then return end
-		-- copied once: the spam check keys on the copy, and the copy is what's written
-		local payload, ok = copy_payload(ctx)
-		if not try(ability_spam, k, ok and payload or nil) then add_event(events, k, payload) end
+		-- spam first, on the raw event: it costs no sight check or copy
+		if try(no_income, k, ctx) or try(ability_spam, k, ctx) or not try(visible_event, ctx) then return end
+		receive(events, k, ctx)
 	end
 	return _G[fname]
 end

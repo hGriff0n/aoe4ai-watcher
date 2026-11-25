@@ -149,7 +149,7 @@ Every node except a wild animal is checked each tick with `Player_CanSeeEntity`,
 
 So a node in sight that nobody gathers from, such as one an opponent works in fog, keeps the `resource` it had when it came into sight.
 
-A wild animal is a node whose blueprint starts with `gaia_huntable` or `gaia_herdable` and doesn't contain `corpse` (`is_animal`), such as a deer, boar, wolf or unclaimed sheep. It is read, sight check included, once every `ANIMAL_TICKS` (16 ticks, 2 s), on the ticks where its ID mod 16 equals `tick` mod 16; tick 1 reads every one. On other ticks nothing is sent for it and the reader keeps its fields, so a move, sighting or loss of sight shows up to 2 s late. Whether it is still valid and not captured is checked every tick, so its removal or capture is sent at once. A killed animal stays a node under its ID, as a carcass to gather; once a read finds it at 0 hp or with a `corpse` blueprint, it is read every tick like any other node.
+A wild animal is a node whose blueprint starts with `gaia_huntable` or `gaia_herdable` and doesn't contain `corpse` (`is_animal`), such as a deer, boar, wolf or unclaimed sheep. It is read, sight check included, once every `ANIMAL_TICKS` (16 ticks, 2 s), on the ticks where its ID mod 16 equals `tick` mod 16; tick 1 reads every one. On other ticks nothing is sent for it and the reader keeps its fields, so a move, sighting or loss of sight shows up to 2 s late. Whether it is still there and not captured is part of that read, so a removal also shows up to 2 s late, and a captured sheep can show both as a node and as its new owner's squad until then. A killed animal stays a node under its ID, as a carcass to gather, and keeps this schedule; its `resource` still comes from the gather refresh ([below](#resource-nodes)), sent on its next read.
 
 A node that despawns in fog: the recorder keeps its last seen spot and sends it as `null` once `Player_CanSeePosition` sees that spot (checked at height 0). Until then the reader keeps it hidden with its stale `resource`.
 
@@ -274,7 +274,7 @@ A player, squad or entity can arrive as a handle (a table with a per-kind metata
 
 Two kinds of spam are dropped:
 
-- `GE_AbilityExecuted` identical to one received within 1.125 s (`ABILITY_REPEAT`). Always-on abilities such as `mill_influence_eng` and `wool_industries_lan` repeat on the same entity every tick or every second.
+- `GE_AbilityExecuted` identical to one received within 1.125 s (`ABILITY_REPEAT`). Always-on abilities such as `mill_influence_eng` and `wool_industries_lan` repeat on the same entity every tick or every second. Two events are identical when every field has the same handle ID, blueprint name, position or value (`ability_key`), read from the raw event before the sight check, so a repeat is dropped even when the event it repeats was out of sight, and spam is never copied.
 - `GE_PlayerAddResource` with every resource 0.
 
 ### Lost writes
