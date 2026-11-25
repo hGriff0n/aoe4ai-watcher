@@ -175,6 +175,26 @@ def test_events_fired_by_the_test_land_in_the_next_tick(runner: Runner) -> None:
     assert "events" not in tick(runner, 1)
 
 
+def test_spam_is_dropped(runner: Runner) -> None:
+    """A repeat of an ability event within ABILITY_REPEAT (1.125 s) and income of nothing."""
+    runner.start()
+    runner.step()
+    ability = {'executer': ('entity', 100), 'ability': "toggle_x"}
+    runner.fire_event("GE_AbilityExecuted", ability)
+    runner.fire_event("GE_AbilityExecuted", ability)
+    runner.fire_event("GE_PlayerAddResource", {'player': ('player', 1), 'resources': {'food': 0}})
+    runner.fire_event("GE_PlayerAddResource", {'player': ('player', 1), 'resources': {'food': 5}})
+    runner.step(10)  # 1.25 s later
+    runner.fire_event("GE_AbilityExecuted", ability)
+    runner.step()
+    assert tick(runner, 2)["events"] == {
+        "GE_AbilityExecuted": [{"executer": {"entity": "100", "bp": "building_town_center_eng"}, "ability": "toggle_x"}],
+        "GE_PlayerAddResource": [{"player": {"player": "1"}, "resources": {"food": 5}}],
+    }
+    assert tick(runner, 12)["events"]["GE_AbilityExecuted"] == [
+        {"executer": {"entity": "100", "bp": "building_town_center_eng"}, "ability": "toggle_x"}]
+
+
 def test_an_empty_payload_is_an_object(runner: Runner) -> None:
     runner.start()
     runner.step()
