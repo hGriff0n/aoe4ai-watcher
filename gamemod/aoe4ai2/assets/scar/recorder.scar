@@ -319,6 +319,7 @@ local spotted = {}  -- ID -> fields of trees found or changed, or NULL for trees
 local sent = {entities = {}, players = {}, view = {}}  -- what the reader holds, in the tick's layout
 local reread_all = 0  -- last tick on which every blueprint is re-read
 local reread = {}  -- item ID -> last tick on which its blueprint is re-read
+local reread_owner = {}  -- player ID (string) -> last tick on which its items' blueprints are re-read
 local rallies = {}  -- building ID (string) -> {target, position} from its last CMD_RallyPoint event
 local reported = {}  -- unknown Player_GetResources keys already written to errors
 
@@ -682,9 +683,14 @@ local function node_fields(e, owner, bp, known, P, id)
 	return f
 end
 
--- A blueprint only changes in place after certain events (see AoE4AI_ev), or while out of sight
-local function keeps_bp(id, k)
-	return seen(k) and tick > reread_all and tick > (reread[id] or 0)
+-- A blueprint only changes in place after certain events (see mark_reread), or while out of sight.
+-- An animal's turns into a corpse's with no event, so a gaia_ item reads it whenever it is read.
+local function keeps_bp(id, k, owner)
+	return seen(k)
+		and not is_gaia(k.blueprint or "")
+		and tick > reread_all
+		and tick > (reread[id] or 0)
+		and tick > (owner and reread_owner[owner] or 0)
 end
 
 -- Every hidden item's fields, shared, as nothing writes to them; set at start, once lpk is known
@@ -700,7 +706,7 @@ local function look(out, known, id, u, owner, visible, read)
 		return
 	end
 	local k, P = known[id], parts(id)
-	local f = read(u, owner, keeps_bp(id, k) and k.blueprint or nil, k, P, id)
+	local f = read(u, owner, keeps_bp(id, k, owner) and k.blueprint or nil, k, P, id)
 	P.visible[lpk] = true
 	f.visible = P.visible
 	out[id] = f
@@ -829,6 +835,8 @@ local function poll_all()
 			if animals[id] and f.hp and (f.hp.current == 0 or f.blueprint:find("corpse", 1, true)) then
 				animals[id], carcasses[id] = nil, true
 			end
+			-- read each tick until its blueprint is a corpse's, which may come after its hp reads 0
+			if carcasses[id] and f.blueprint and not f.blueprint:find("corpse", 1, true) then due[id] = true end
 		else
 			drop_node(id)
 		end
@@ -1110,11 +1118,41 @@ local function ability_spam(name, ctx)
 	return last and gt - last <= ABILITY_REPEAT
 end
 
--- Upgrades (veterancy) and constructions (gates, Mongol unpacking) can change any item's blueprint.
--- Abilities change their executer's: Jeanne d'Arc's levels are an SCMD_Ability, then a
--- jeanne_d_arc_journey_of_a_hero_* ability on her entity, with no upgrade event on levels 2 and 4.
+-- A veterancy upgrade, upgrade_unit_<unit>_<tier 2-5>[_<civ>...], changes its owner's units'
+-- blueprints. No other upgrade changed one in game_0046. A few non-veterancy techs match too
+-- (upgrade_unit_religious_piety_4, upgrade_unit_town_center_wheelbarrow_2_jpn); they cost one re-read.
+local function is_veterancy(bp)
+	return bp:find("^upgrade_unit_.+_[2-5]$") ~= nil or bp:find("^upgrade_unit_.+_[2-5]_") ~= nil
+end
+
+-- The player behind an upgrade's executer: the player itself, or the building or squad's owner
+local function upgrade_owner(executer)
+	local kind, id, h = as_handle(executer)
+	if kind == "player" then return sid(id) end
+	if kind == "entity" and h then return sid(Player_GetID(Entity_GetPlayerOwner(h))) end
+	if kind == "squad" and h then return sid(Player_GetID(Squad_GetPlayerOwner(h))) end
+end
+
+-- Veterancy re-reads its owner's items, every player's, so a unit in sight is caught when the
+-- enemy upgrades it; one out of sight is read when it comes back into sight. Constructions (gates,
+-- Mongol unpacking) can change any item's. Abilities change their executer's: Jeanne d'Arc's
+-- levels are an SCMD_Ability, then a jeanne_d_arc_journey_of_a_hero_* ability on her entity, with
+-- no upgrade event on levels 2 and 4.
+-- TODO: veterancy re-reads every item of its owner, though it changes one unit line. Which line
+-- an upgrade changes isn't in its name (upgrade_unit_hospitaller_3_tem changes
+-- unit_knight_hospitaller_*, upgrade_unit_knight_4_sul_ha_tug knights and lancers).
 local function mark_reread(name, ctx)
-	if name == "GE_UpgradeComplete" or name == "GE_ConstructionComplete" then
+	if name == "GE_UpgradeComplete" then
+		local upgrade = try("upgrade blueprint", BP_GetName, ctx.upgrade)
+		if not (upgrade and is_veterancy(upgrade)) then return end
+		local owner = try("upgrade_owner", upgrade_owner, ctx.executer)
+		if owner then
+			reread_owner[owner] = tick + REREAD_TICKS
+		else
+			log("no owner for " .. tostring(upgrade) .. "; re-reading every blueprint")
+			reread_all = tick + REREAD_TICKS
+		end
+	elseif name == "GE_ConstructionComplete" then
 		reread_all = tick + REREAD_TICKS
 	elseif name == "GE_AbilityExecuted" then
 		local kind, id, h = as_handle(ctx.executer)

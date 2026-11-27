@@ -164,12 +164,71 @@ def test_a_killed_animal_is_read_only_once_gathered(runner: Runner, world: World
     runner.start()
     runner.step(15)
     runner.sim.set_health(320, 0)
+    runner.sim.set_blueprint(320, "gaia_food_deer_corpse")
     runner.step()  # tick 16 reads it, dead
     assert entities(runner, 16)["320"]["hp"]["current"] == 0
     for n in range(17, 40):
         runner.sim.set_pos(320, (40 + n, 0, 40))
         runner.step()
     assert [n for n in range(17, 40) if "320" in entities(runner, n)] == []
+
+
+def test_a_killed_animal_is_read_until_its_blueprint_is_a_corpse(runner: Runner, world: World) -> None:
+    world.add_entity(id=320, owner=None, bp="gaia_huntable_deer", pos=(40, 0, 40), resources={'food': 300})
+    runner.start()
+    runner.step(15)
+    runner.sim.set_health(320, 0)
+    runner.step(3)  # tick 16 reads it dead, still a deer, then each tick until it is a corpse
+    runner.sim.set_blueprint(320, "gaia_food_deer_corpse")
+    runner.step(4)
+    assert [entities(runner, n)["320"].get("blueprint") for n in range(17, 23) if "320" in entities(runner, n)]         == ["gaia_food_deer_corpse"]
+
+
+def test_a_herded_sheep_reads_its_corpse_blueprint_with_no_event(runner: Runner, world: World) -> None:
+    world.add_squad(id=8, owner=1, bp="gaia_herdable_sheep", pos=(14, 0, 14), health=10)
+    runner.start()
+    runner.step()
+    runner.sim.set_blueprint(8, "gaia_herdable_sheep_corpse")
+    runner.step()
+    assert entities(runner, 2)["8"]["blueprint"] == "gaia_herdable_sheep_corpse"
+
+
+def veterancy(runner: Runner, unit: int, bp: str, upgrade: str, executer: tuple) -> None:
+    runner.sim.set_blueprint(unit, bp)
+    runner.fire_event("GE_UpgradeComplete", {'executer': executer, 'upgrade': ('blueprint', 'upgrade', upgrade)})
+
+
+def test_veterancy_rereads_its_owners_units(runner: Runner, world: World) -> None:
+    world.add_squad(id=9, owner=1, bp="unit_archer_2_eng", pos=(14, 0, 14), health=50)
+    runner.start()
+    runner.step()
+    veterancy(runner, 9, "unit_archer_3_eng", "upgrade_unit_archer_3", ('entity', 100))
+    runner.step(2)
+    assert entities(runner, 2)["9"]["blueprint"] == "unit_archer_3_eng"
+
+
+def test_an_enemys_veterancy_rereads_its_units_in_sight(runner: Runner) -> None:
+    runner.start()
+    runner.step()
+    veterancy(runner, 7, "unit_knight_4_eng", "upgrade_unit_knight_4", ('player', 2))
+    runner.step()
+    assert entities(runner, 2)["7"]["blueprint"] == "unit_knight_4_eng"
+
+
+def test_veterancy_leaves_other_players_blueprints_alone(runner: Runner) -> None:
+    runner.start()
+    runner.step()
+    veterancy(runner, 7, "unit_knight_4_eng", "upgrade_unit_archer_3", ('entity', 100))
+    runner.step(5)
+    assert all("blueprint" not in entities(runner, n).get("7", {}) for n in range(2, 7))
+
+
+def test_an_upgrade_that_isnt_veterancy_rereads_nothing(runner: Runner) -> None:
+    runner.start()
+    runner.step()
+    veterancy(runner, 5, "unit_villager_2_eng", "upgrade_unit_town_center_wheelbarrow_1", ('entity', 100))
+    runner.step(5)
+    assert all("blueprint" not in entities(runner, n).get("5", {}) for n in range(2, 7))
 
 
 def test_destroyed_squad_in_sight_is_null(runner: Runner, world: World) -> None:

@@ -173,6 +173,13 @@ def _entity(sim: Simulator, entity: int, fn: str):
     return sim.world.entities[entity]
 
 
+def set_blueprint(sim: Simulator, id: "int | Ref", bp: str) -> None:
+    """Changes a squad's or entity's blueprint in place, keeping its ID, as veterancy or an
+    animal's death does in the game. Fires no event."""
+    ref = sim.resolve(id, "set_blueprint")
+    (sim.world.squads if ref.kind == 'squad' else sim.world.entities)[ref.id].bp = bp
+
+
 def destroy_squad(sim: Simulator, squad: int) -> None:
     """Removes a squad and its members; accounting frees its population on the next tick."""
     sim.world.destroy_squad(squad)
@@ -191,7 +198,7 @@ def destroy_entity(sim: Simulator, entity: int) -> None:
 PRIMITIVES = [
     spawn_squad, set_resource, set_resources, set_population, set_state_model, set_age, grant_upgrade, defeat_player,
     set_pos, set_health, set_visible, create_entity, set_spawned, set_complete, set_entity_resource, set_rally,
-    set_entity_state_model, destroy_squad, destroy_entity,
+    set_entity_state_model, set_blueprint, destroy_squad, destroy_entity,
 ]
 for _primitive in PRIMITIVES:
     setattr(Simulator, _primitive.__name__, _primitive)
