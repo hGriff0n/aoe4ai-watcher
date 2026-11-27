@@ -15,7 +15,6 @@ from pathlib import Path
 from typing import Any, BinaryIO, Dict, List, Optional, Set
 
 from harness.gameshim import facts as factlib
-from harness.gameshim.defender_trace import DefenderTrace  # temporary
 from harness.gameshim.ipc import Message, Registry, format_address
 from harness.gameshim.ipc_server import AgentHandle, AgentServer
 from harness.gameshim.session import Session
@@ -64,18 +63,14 @@ class Watcher:
         self._prime = True  # the first log opened is tailed from its end
         self._partial = b""
         self._started_at: Optional[datetime] = None
-        self._defender = DefenderTrace()  # temporary
 
     def run(self) -> None:
         print(f"[Watcher] Watching logs={self._logfiles} ipc={format_address(self._server.address)}")
-        try:
-            while True:
-                for line in self._read_lines():
-                    self.session.feed(line)
-                self._drop_finished_agents()
-                time.sleep(POLL_SECONDS)
-        finally:
-            self._defender.stop()  # temporary
+        while True:
+            for line in self._read_lines():
+                self.session.feed(line)
+            self._drop_finished_agents()
+            time.sleep(POLL_SECONDS)
 
     ###
     # Tailing
@@ -160,7 +155,6 @@ class Watcher:
         log_path = self._runs_dir / f"{started_at:%Y-%m-%d_%H-%M-%S}" / f"{agent_id}.log"
         argv += ["--agent-id", agent_id, "--game-log", str(log_path.with_suffix(".jsonl"))]
         log_path.parent.mkdir(parents=True, exist_ok=True)
-        self._defender.start(log_path.parent)  # temporary
         with open(log_path, "wb") as out:
             process = subprocess.Popen(argv, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                        close_fds=True, **_detached())
@@ -190,8 +184,6 @@ class Watcher:
 
     def _send(self, msg: Message) -> None:
         """Session's emit: sends to the current game's Agents."""
-        if msg['type'] == 'game_over':
-            self._defender.stop()  # temporary: the game ended, even if its Agent already stopped
         agents = [a for a in self._server.agents() if a.game == self._current]
         if not agents:
             return
