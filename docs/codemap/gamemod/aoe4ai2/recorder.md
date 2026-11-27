@@ -12,11 +12,15 @@ Every ID the recorder writes is a string, as a JSON object key is: player, squad
 
 `Misc_WriteFile` only writes under `scratch:` (`Documents/My Games/Age of Empires IV/Scratch/`) and returns 0 bytes without raising on any other path, so a bad path loses data silently.
 
-On init (`AoE4AI_OnInit`) the recorder increments the counter `Scratch/aoe4ai/last_game.txt` and writes the game's files to `Scratch/aoe4ai/game_NNNN/` under the new number, starting with a `{}` placeholder `lobby.json`. If writing the counter or the placeholder returns 0 bytes, the scarlog shows `[AOE4AI] no writable scratch path; recorder disabled` and nothing is recorded. On success it shows `[AOE4AI] recording to <dir>, <n> events subscribed`.
+On init (`AoE4AI_OnInit`) the recorder increments the counter `Scratch/aoe4ai/last_game.txt` and writes the game's files to `Scratch/aoe4ai/game_NNNN/` under the new number, starting with a `{}` placeholder `lobby.json`. If writing the counter or the placeholder returns 0 bytes, the scarlog shows `[AOE4AI] no writable scratch path; recorder disabled` and nothing is recorded. On success `AoE4AI_Start` shows `[AOE4AI] recording to <dir>, <n> events subscribed, ring <ring>`, `<ring>` being the [ring size](#ring-size) in use.
 
 Deleting the counter restarts numbering at `0001` and overwrites old games. The harness's Watcher reads the counter before this init to name and create the game's folder, so the recorder's counter rule and the init's timing are a contract with it ([gameshim.md](../../harness/gameshim.md#agent-processes)). The harness skips older files in a reused folder ([gameshim.md](../../harness/gameshim.md#filestatechannel)).
 
 If building `lobby.json` raises, it keeps its `{}` placeholder and the message goes to `errors_lobby.json` ([Errors](#errors)). A field that fails to read is omitted.
+
+### Ring size
+
+`AoE4AI_Start` reads the ring size from the text datastore `aoe4ai_recorder` (`Game_LoadTextDataStore`, then `Game_RetrieveTableData`), the file `Documents/My Games/Age of Empires IV/Users/<profile>/datastore/aoe4ai_recorder.rlt`. Its `ring` field must be a whole number from 0; when the file, the field or a valid value is missing, the recorder uses `RING_DEFAULT` (256) and logs `[AOE4AI] no ring in datastore aoe4ai_recorder; using 256`. It is read at every game's start, so a change applies from the next game. The harness's Watcher writes the field on startup (`harness.py --ring-size`, [gameshim.md](../../harness/gameshim.md#recorder-settings)), and the harness's `config.RING_SIZE` default must match `RING_DEFAULT`.
 
 ## `lobby.json`
 
@@ -31,7 +35,7 @@ The map name is not recorded: We have not found a SCAR method for getting it (`g
 
 ## `tick_NNN.json`
 
-Ticks are numbered from 1. Tick files form a ring of `RING` (256) files, 32 s of game time: tick `n` goes to slot `n % RING`, zero-padded to three digits, so tick 256 overwrites `tick_000.json` and tick 257 `tick_001.json`. The overwrite is the only rotation; the recorder never reads or deletes tick files, so a game folder holds at most `RING` tick files, `lobby.json` and the errors files. A reader identifies a tick by its `tick` field, never by the file name, and must read each file before the recorder laps it. Polling starts in `AoE4AI_Start`; nothing before game start is recorded. Game time is `tick` × 0.125 s.
+Ticks are numbered from 1. Tick `n` goes to `tick_<n % ring>.json`, zero-padded to at least three digits, where `ring` is the [ring size](#ring-size): with the default 256 (32 s of game time), tick 256 overwrites `tick_000.json` and tick 257 `tick_001.json`. With ring 0 there is no ring: tick `n` goes to `tick_<n>.json` (`tick_257.json`) and is never overwritten. The overwrite is the only rotation; the recorder never reads or deletes tick files, so with a ring a game folder holds at most `ring` tick files, `lobby.json` and the errors files. A reader identifies a tick by its `tick` field, never by the file name, and must read each ring file before the recorder laps it. Polling starts in `AoE4AI_Start`; nothing before game start is recorded. Game time is `tick` × 0.125 s.
 
 Each file is a [JSON merge patch](https://www.rfc-editor.org/rfc/rfc7396) onto the state built from all previous tick files, starting from `{}`. Apply the ticks in `tick` order to get the local player's current view. Tick 1 holds every visible item and every player. After that, only fields that changed are sent (see [Diff rules](#diff-rules)): a unit that moves sends `{"position": {"x": ..}}` under its ID and nothing else. A tick where nothing changed is `{"tick": n}`, so every tick still writes a file.
 

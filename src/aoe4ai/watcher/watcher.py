@@ -14,6 +14,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, BinaryIO, Dict, List, Optional, Set
 
+from harness import config
+from harness.gameshim import datastore
 from harness.gameshim import facts as factlib
 from harness.gameshim.ipc import Message, Registry, format_address
 from harness.gameshim.ipc_server import AgentHandle, AgentServer
@@ -47,10 +49,12 @@ def started_at_from(at: Optional[str], now: Optional[datetime] = None) -> dateti
 
 
 class Watcher:
-    def __init__(self, documents_root: Path, runs_dir: Path):
+    def __init__(self, documents_root: Path, runs_dir: Path, ring_size: int = config.RING_SIZE):
+        self._documents_root = documents_root
         self._logfiles = documents_root / "LogFiles"
         self._recorder_root = documents_root / "Scratch" / "aoe4ai"
         self._runs_dir = runs_dir
+        self._ring_size = ring_size
         registry = Registry("Watcher")
         registry.on('game_over', self._on_agent_game_over)
         self._server = AgentServer(registry)
@@ -66,11 +70,25 @@ class Watcher:
 
     def run(self) -> None:
         print(f"[Watcher] Watching logs={self._logfiles} ipc={format_address(self._server.address)}")
+        self._write_settings()
         while True:
             for line in self._read_lines():
                 self.session.feed(line)
             self._drop_finished_agents()
             time.sleep(POLL_SECONDS)
+
+    def _write_settings(self) -> None:
+        """Writes the ring size to the recorder's datastore in each profile, where it differs. The
+        recorder reads it at each game's start, so it applies from the next game."""
+        files = datastore.paths(self._documents_root)
+        if not files:
+            print(f"[Watcher] No profile for the recorder's datastore users={self._documents_root / 'Users'}")
+        for path in files:
+            data = datastore.load_datastore(path)
+            if data.get('ring') == self._ring_size:
+                continue
+            datastore.save_datastore(data | {'ring': self._ring_size}, path)
+            print(f"[Watcher] Set recorder ring_size={self._ring_size} datastore={path}")
 
     ###
     # Tailing

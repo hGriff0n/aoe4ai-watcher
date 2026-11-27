@@ -5,7 +5,8 @@
 | Module | Contents |
 |---|---|
 | `session.py` | `Session` (log lines to launches and messages) and `read_datacrc` |
-| `watcher.py` | `Watcher`: tailing, the Agent processes and their table |
+| `watcher.py` | `Watcher`: tailing, the recorder's settings, the Agent processes and their table |
+| `datastore.py` | Reads and writes the recorder's text datastore (`luadata`) |
 | `facts.py` | The Fact arguments and their parsers, shared by `aoe4_agent.py` and `facts` messages |
 | `ipc.py` | The wire format and the message `Registry`, shared by both sides |
 | `ipc_server.py` | `AgentServer` and `AgentHandle`, the Watcher side |
@@ -31,6 +32,10 @@ Lines are read in both formats the game writes, so either file works as test inp
 |---|---|
 | `LogFiles/AoE4_<session>/warnings.*.txt` (tailed) | `hh:mm:ss.mmm   `, or blanks for some lines |
 | `<documents root>/warnings.log` | `(I) [hh:mm:ss.mmm] [thread]: ` |
+
+### Recorder settings
+
+On `run()` the Watcher writes its ring size (`harness.py --ring-size`) as `ring` into the recorder's datastore, `<documents root>/Users/<profile>/datastore/aoe4ai_recorder.rlt`, for every profile folder, since the game reads the signed-in profile's. A file whose `ring` already matches is left alone; otherwise the field is set and the file's other keys are kept, logging `[Watcher] Set recorder ring_size=<n> datastore=<path>`. With no profile folder it logs `[Watcher] No profile for the recorder's datastore users=<path>` and writes nothing. The recorder reads the file at each game's start ([recorder.md](../gamemod/aoe4ai2/recorder.md#ring-size)), so a game already running keeps its ring. `datastore.py` writes the file in the game's layout, `LuaDataStore = {aoe4ai_recorder = {...}}`.
 
 ### Game start
 
@@ -125,14 +130,14 @@ The channel reads only the game folder it is given (`--game-dir`, which the Watc
 
 - **Watching.** `start` schedules a `watchdog` `PollingObserver` that checks the game folder, not its subfolders, every `POLL_SECONDS` (0.05 s), then reads the files already there: it parses every tick first and delivers them in `tick` order, since the recorder's ring of files ([recorder.md](../gamemod/aoe4ai2/recorder.md#tick_nnnjson)) makes name order differ from tick order once it laps. `stop` stops the observer and waits for it. The polling observer is needed because `watchdog` 7's native Windows observer holds every event until 1 s passes with no change, which the recorder's writes never give.
 - **Lobby.** `lobby.json` is delivered once it parses with `local_player` or `map`; the recorder's `{}` placeholder waits. When the recorder failed to build the lobby, `errors_lobby.json` is delivered as the lobby instead, as `{"errors": [...]}`. Ticks that arrive before it wait and follow it in number order.
-- **Ticks.** A poll reports the files it saw change in no set order, so on each tick event the channel first reads ahead: while the ring slot after the highest delivered tick, `tick_<(highest+1) % RING>.json`, holds that next tick, or that tick is already waiting, it delivers it. Only then does it handle the event's own file. So a tick never overtakes the one before it. `RING` (256) must match `recorder.scar`'s. The lobby, once delivered, reads ahead the same way before releasing the ticks that waited for it. For each tick file, the channel parses the file and reads its `tick` field, which is the tick's identity, never the file name, so the recorder may reuse files. A number already delivered is dropped. The tick's errors file, `errors_NNNNNN.json` under the tick's number (not the tick file's ring slot), which the recorder writes first, is read with it and attached as the tick's `errors`.
+- **Ticks.** A poll reports the files it saw change in no set order, so on each tick event the channel first reads ahead: while the tick after the highest delivered is already waiting, or is in the file numbered one past the highest's file or in `tick_000.json` (where a ring wraps), it delivers it. Only then does it handle the event's own file. So a tick never overtakes the one before it. Following the file numbers works with any ring size and with no ring, so the channel doesn't know the ring size. The lobby, once delivered, reads ahead the same way before releasing the ticks that waited for it. For each tick file, the channel parses the file and reads its `tick` field, which is the tick's identity, never the file name, so the recorder may reuse files. A number already delivered is dropped. The tick's errors file, `errors_NNNNNN.json` under the tick's number (not the tick file's ring slot), which the recorder writes first, is read with it and attached as the tick's `errors`.
 - **Gaps.** A tick more than one above the highest delivered logs `[StateChannel] Gap ticks=a..b` for the numbers skipped. Either the recorder lapped those ring files before they were read, and they are lost, or they arrive later as late ticks.
 - **Partial writes.** A file that fails to parse is read again on the observer's next modify event, which follows any change to its mtime or size.
 - **Shape checks.** A file whose top level isn't an object, or a tick without an integer `tick`, is logged and skipped. Full `docs/schemas/tick.schema.json` validation runs only in tests.
 
 ### Game log
 
-Given a path (`aoe4_agent.py --game-log`), `FileStateChannel` appends every Record it delivers to it as one JSON line, in delivery order: the lobby first, then the ticks, a late tick where it was delivered. Each line is the Record's file text re-serialized, with the tick's `errors` attached when it has any, so a game log replays the game without the ring files, which the recorder overwrites.
+Given a path (`aoe4_agent.py --game-log`), `FileStateChannel` appends every Record it delivers to it as one JSON line, in delivery order: the lobby first, then the ticks, a late tick where it was delivered. Each line is the Record's file text re-serialized, with the tick's `errors` attached when it has any, so a game log replays the game without the tick files, which a ring overwrites.
 
 Delivery only puts the line on a `queue.SimpleQueue`; a daemon thread (`game-log`) writes and flushes it, so disk speed never delays the Agent. A failed write is logged (`[StateChannel] Game log write failed`) and skipped. A log that can't be opened logs `[StateChannel] Game log disabled` and turns the log off; delivery is unaffected. `stop` waits up to 1 s for the writer, so lines still queued behind a slow disk are lost, and the last line can be cut short.
 

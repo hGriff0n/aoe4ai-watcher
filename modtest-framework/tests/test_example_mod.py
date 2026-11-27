@@ -54,7 +54,7 @@ def runner(world: World):
     assert [e for name, text in files.items() for e in schema_errors(name, text)] == []
 
 
-RING = 256  # recorder.scar's RING: tick files kept
+RING = 256  # recorder.scar's RING_DEFAULT: tick files kept when the datastore has no ring
 
 
 def tick(runner: Runner, n: int) -> dict:
@@ -78,7 +78,7 @@ def test_start_writes_only_the_lobby(runner: Runner) -> None:
     lobby = json.loads(runner.scratch[f"{GAME}lobby.json"])
     assert lobby == {"local_player": "1", "map": {"width": 300, "length": 400}}
     assert f"{GAME}init.json" not in runner.scratch
-    assert runner.prints[0].startswith("[AOE4AI] recording to scratch:aoe4ai/game_0001/")
+    assert any(line.startswith("[AOE4AI] recording to scratch:aoe4ai/game_0001/") for line in runner.prints)
 
 
 def test_first_tick_holds_every_visible_item(runner: Runner) -> None:
@@ -344,6 +344,31 @@ def test_ticks_past_the_ring_overwrite_its_oldest_files(runner: Runner) -> None:
     runner.step(RING + 1)
     assert len([k for k in runner.scratch if k.startswith(f"{GAME}tick_")]) == RING
     assert json.loads(runner.scratch[f"{GAME}tick_000.json"])["tick"] == RING
+
+
+def ticks_written(runner: Runner) -> dict:
+    return {k.removeprefix(GAME): json.loads(v)["tick"] for k, v in runner.scratch.items() if k.startswith(f"{GAME}tick_")}
+
+
+def test_the_ring_size_comes_from_the_datastore(runner: Runner) -> None:
+    runner.datastores["aoe4ai_recorder"] = {"ring": 4}
+    runner.start()
+    runner.step(5)
+    assert ticks_written(runner) == {"tick_000.json": 4, "tick_001.json": 5, "tick_002.json": 2, "tick_003.json": 3}
+
+
+def test_ring_zero_keeps_every_tick_in_its_own_file(runner: Runner) -> None:
+    runner.datastores["aoe4ai_recorder"] = {"ring": 0}
+    runner.start()
+    runner.step(RING + 1)
+    assert len(ticks_written(runner)) == RING + 1
+    assert ticks_written(runner)["tick_257.json"] == RING + 1
+
+
+def test_a_bad_ring_in_the_datastore_falls_back_to_the_default(runner: Runner) -> None:
+    runner.datastores["aoe4ai_recorder"] = {"ring": -3}
+    runner.start()
+    assert any(f"ring {RING}" in line for line in runner.prints)
 
 
 ###

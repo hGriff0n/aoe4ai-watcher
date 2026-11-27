@@ -21,6 +21,8 @@ class CommandCall:
 @dataclass
 class Capture:
     scratch: Dict[str, str] = field(default_factory=dict)  # path after "scratch:" -> last text written
+    # text datastore id -> the table Game_RetrieveTableData gives, as on disk; a test sets it
+    datastores: Dict[str, Dict[str, Any]] = field(default_factory=dict)
     prints: List[str] = field(default_factory=list)
     commands: List[CommandCall] = field(default_factory=list)
     # called with each CommandCall as it's recorded; the Runner hands them to its Simulator

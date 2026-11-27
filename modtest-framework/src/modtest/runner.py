@@ -121,6 +121,10 @@ class Runner:
         return self.capture.scratch
 
     @property
+    def datastores(self) -> Dict[str, Dict[str, Any]]:
+        return self.capture.datastores
+
+    @property
     def prints(self) -> List[str]:
         return self.capture.prints
 

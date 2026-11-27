@@ -192,6 +192,37 @@ def test_a_mid_game_scan_delivers_the_ring_in_tick_order(tmp_path: Path, channel
     assert ticks(sink.wait_for(4)) == [(255, False), (256, False), (257, False)]
 
 
+def test_with_no_ring_each_tick_is_read_ahead_from_its_own_file(tmp_path: Path) -> None:
+    game = tmp_path / "game_0001"
+    game.mkdir()
+    write(game / "lobby.json", LOBBY)
+    write(game / "tick_299.json", tick(299))
+    channel = FileStateChannel(game, datetime.now() - timedelta(seconds=1))
+    sink = Sink()
+    channel.start(sink)
+    sink.wait_for(2)
+    # one poll sees both; whichever comes first, 300 is read ahead from tick_300.json, not a ring slot
+    write(game / "tick_300.json", tick(300))
+    write(game / "tick_301.json", tick(301))
+    try:
+        assert ticks(sink.wait_for(4)) == [(299, False), (300, False), (301, False)]
+    finally:
+        channel.stop()
+
+
+def test_a_wrapped_ring_is_read_ahead_from_its_first_file(tmp_path: Path, channel: FileStateChannel) -> None:
+    game = tmp_path / "game_0001"
+    write(game / "lobby.json", LOBBY)
+    write(game / "tick_255.json", tick(255))
+    sink = Sink()
+    channel.start(sink)
+    sink.wait_for(2)
+    # one poll sees both; whichever comes first, 256 is read ahead from tick_000.json
+    write(game / "tick_000.json", tick(256))
+    write(game / "tick_001.json", tick(257))
+    assert ticks(sink.wait_for(4)) == [(255, False), (256, False), (257, False)]
+
+
 def test_a_gap_is_logged(tmp_path: Path, channel: FileStateChannel, capsys: pytest.CaptureFixture) -> None:
     sink = Sink()
     channel.start(sink)

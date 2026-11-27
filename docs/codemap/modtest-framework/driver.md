@@ -22,6 +22,7 @@ runner.fire_event("GE_PlayerKilled", {'victim': 2})
 | `sim` | The Simulator, always set: the one given as `simulator=`, or the no-mechanics one. Issue test commands and call state primitives through it (`runner.sim.command(...)`, `runner.sim.set_pos(7, pos)`) |
 | `game_time` | `world.game_time`, the value `World_GetGameTime` returns |
 | `scratch` | `{path after "scratch:": last text written}` through `Misc_WriteFile` |
+| `datastores` | `Capture.datastores`; set an entry before `start()` to give the mod a text datastore (`runner.datastores["aoe4ai_recorder"] = {"ring": 4}`) |
 | `prints` | Each `print` call as one tab-joined line |
 | `commands` | `CommandCall` records, see Capture |
 | `modules` | `Core_RegisterModule` names in registration order |
@@ -38,7 +39,7 @@ Later hooks the fakes call: `Core_SetPlayerDefeated` calls `OnPlayerDefeated(pla
 
 ## Ticks and rules
 
-A tick is 0.125 s of game time (`world.TICK`), 8 per game second ([mod_comms.md](../../research/mod_comms.md)); `World_GetGameTime` starts at 0 and only `Simulator.step` advances it. Each tick is a Simulator tick ([sim.md](sim.md#a-tick)); the mod's part of it comes after the mechanics:
+A tick is 0.125 s of game time (`world.TICK`), 8 per game second ([mod_comms.md](../../research/replay-files/mod_comms.md)); `World_GetGameTime` starts at 0 and only `Simulator.step` advances it. Each tick is a Simulator tick ([sim.md](sim.md#a-tick)); the mod's part of it comes after the mechanics:
 
 1. Game time advances, the tick's commands apply and the enabled mechanics run.
 2. Each event the mechanics emitted reaches the mod's listeners through the Runner's subscriber, its tagged-tuple payload values turned into handles (`Runner._lua_payload`).
@@ -63,7 +64,7 @@ Lua functions are compared with Lua's `rawequal`: lupa wraps a Lua function in a
 
 `GE_*` event types are integer constants in the dump, not userdata. `Rule_AddGlobalEvent(f, GE_x, data)` and the scoped `Rule_AddPlayerEvent`/`Rule_AddSquadEvent`/`Rule_AddEntityEvent(f, target, GE_x, data)` all accept any `GE_*` value and record a listener; a value that isn't a `GE_*` constant raises. `Rule_RemoveGlobalEvent(f)` removes every event listener of `f`.
 
-`runner.fire_event(event, payload)` takes the event by name (`"GE_PlayerKilled"`) or value, records it in `runner.events` through `Simulator.fire` and calls every listener of it as `f(payload, data)` at once, regardless of scope or target, without advancing time. A dict payload becomes a Lua table (nested dicts and lists too); a tagged tuple (`('squad', 7)`, `('entity', id)`, `('player', id)`, `('blueprint', kind, name)`) becomes that handle, as for the Simulator's own events; any other value, a handle included, is passed through. Payload fields are whatever the test passes: the game's payload fields are mostly unknown ([mod_comms.md](../../research/mod_comms.md) shows them as userdata), so a test chooses the fields the mod reads. The Simulator's events arrive the same way, with the fields listed per mechanic in [sim.md](sim.md#mechanics). Since handles are Lua tables, not the game's userdata, a mod that walks a payload by Lua type (the recorder's `copy()`) sees the handle's ID fields (`{EntityID = 100}`) where the game would give it opaque userdata.
+`runner.fire_event(event, payload)` takes the event by name (`"GE_PlayerKilled"`) or value, records it in `runner.events` through `Simulator.fire` and calls every listener of it as `f(payload, data)` at once, regardless of scope or target, without advancing time. A dict payload becomes a Lua table (nested dicts and lists too); a tagged tuple (`('squad', 7)`, `('entity', id)`, `('player', id)`, `('blueprint', kind, name)`) becomes that handle, as for the Simulator's own events; any other value, a handle included, is passed through. Payload fields are whatever the test passes: the game's payload fields are mostly unknown ([mod_comms.md](../../research/replay-files/mod_comms.md) shows them as userdata), so a test chooses the fields the mod reads. The Simulator's events arrive the same way, with the fields listed per mechanic in [sim.md](sim.md#mechanics). Since handles are Lua tables, not the game's userdata, a mod that walks a payload by Lua type (the recorder's `copy()`) sees the handle's ID fields (`{EntityID = 100}`) where the game would give it opaque userdata.
 
 ## Capture
 
@@ -72,6 +73,7 @@ Lua functions are compared with Lua's `rawequal`: lupa wraps a Lua function in a
 | Record | Contents |
 |---|---|
 | `Capture.scratch` | Path after `scratch:` → the last text written. A mod that writes a file per tick leaves one key per tick |
+| `Capture.datastores` | Text datastore id → the table `Game_RetrieveTableData` returns, as stored in the file. Set by the test; nothing the mod does changes it |
 | `Capture.prints` | One string per `print` call, arguments `tostring`ed and tab-joined; also echoed to stdout so pytest shows them with a failing test |
 | `Capture.commands` | `CommandCall(name, args, game_time)` per command call, which returns nil and changes nothing by itself. `args` are plain values: a handle becomes `(kind, id)`, a blueprint `('blueprint', name)`, a position `(x, y, z)`, a loc string its text, an enum its name. `Core_SetPlayerDefeated` records `(player_id, reason)`, `Core_OnGameOver` `()` and `Entity_CancelProductionQueueItem` `(('entity', id), index)` the same way. `commands_named(name)` filters |
 | `Capture.record(name, args, game_time)` | Appends a `CommandCall` and passes it to `Capture.on_command`, when set. A fake that should be seen as a command (by tests, and by the Simulator) records through this, never by appending to `commands` |

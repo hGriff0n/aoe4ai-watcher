@@ -17,7 +17,6 @@ from harness.gameshim.channel import RecordData, Sink, StateChannel, Record
 
 # Well under the recorder's 0.125 s tick, so a tick is read about as soon as it's written
 POLL_SECONDS = 0.05
-RING = 256  # recorder.scar's RING: tick n is in tick_<n % RING>.json
 
 
 def _read_json(path: Path) -> Optional[Tuple[RecordData, str]]:
@@ -44,14 +43,14 @@ def _read_errors(path: Path) -> Optional[list]:
 
 
 def _is_tick(path: Path) -> bool:
-    return path.name.startswith("tick_") and path.name.endswith(".json")
+    return path.name.startswith("tick_") and path.suffix == ".json" and path.stem[5:].isdigit()
 
 
 class FileStateChannel(StateChannel):
     """Watches one game's folder, which the Watcher names and creates. Files last written before
     `started_at` are a reused folder's leftovers and are skipped. Ticks are identified by their
-    `tick` field, never by file name, so the recorder is free to reuse files. Given `game_log`,
-    appends each delivered Record to it as one JSON line."""
+    `tick` field, never by file name, so the recorder is free to reuse files. Given
+    `game_log`, appends each delivered Record to it as one JSON line."""
 
     def __init__(self, game_dir: Path, started_at: datetime, game_log: Optional[Path] = None):
         self._game_dir = game_dir
@@ -64,9 +63,10 @@ class FileStateChannel(StateChannel):
         self._observer: Optional[PollingObserver] = None
         self._sink: Optional[Sink] = None
         self._lobby_done = False
-        self._waiting: Dict[int, Tuple[Record, str]] = {}  # ticks parsed before the lobby was delivered
+        self._waiting: Dict[int, Tuple[Record, str, int]] = {}  # ticks parsed before the lobby was delivered
         self._delivered: set[int] = set()
         self._highest = 0
+        self._slot = 0  # the file number (tick_<slot>.json) the highest delivered tick was read from
 
     def start(self, sink: Sink) -> None:
         self._sink = sink
@@ -115,8 +115,8 @@ class FileStateChannel(StateChannel):
             if not _is_tick(path):
                 self._handle(path)
         found = [t for t in (self._read_tick(p) for p in paths if _is_tick(p) and self._fresh(p)) if t]
-        for tick, text in sorted(found, key=lambda t: t[0].number):
-            self._accept_tick(tick, text)
+        for tick in sorted(found, key=lambda t: t[0].number):
+            self._accept_tick(*tick)
 
     ###
     # Delivery
@@ -143,17 +143,22 @@ class FileStateChannel(StateChannel):
 
     def _read_ahead(self) -> None:
         """Delivers the ticks the ring holds in order after the highest one delivered. A poll reports
-        the files it saw change in no set order, so a tick never overtakes the one before it."""
+        the files it saw change in no set order, so a tick never overtakes the one before it. The
+        next tick is in the file after the last one's, or in tick_000.json once a ring wraps; with no
+        ring that file is just the next number, so the reader needs no ring size."""
         while self._lobby_done:
             n = self._highest + 1
             if n in self._waiting:
                 self._deliver_tick(*self._waiting.pop(n))
                 continue
-            slot = self._game_dir / f"tick_{n % RING:03d}.json"
-            tick = self._read_tick(slot) if self._fresh(slot) else None
-            if not tick or tick[0].number != n:
+            tick = next((t for t in map(self._read_slot, (self._slot + 1, 0)) if t and t[0].number == n), None)
+            if not tick:
                 return
             self._deliver_tick(*tick)
+
+    def _read_slot(self, slot: int) -> Optional[Tuple[Record, str, int]]:
+        path = self._game_dir / f"tick_{slot:03d}.json"
+        return self._read_tick(path) if self._fresh(path) else None
 
     def _on_lobby(self, path: Path) -> None:
         if self._lobby_done:
@@ -176,8 +181,8 @@ class FileStateChannel(StateChannel):
             self._deliver_tick(*self._waiting[n])
         self._waiting.clear()
 
-    def _read_tick(self, path: Path) -> Optional[Tuple[Record, str]]:
-        """The tick in a tick file, with its errors attached, and the file's text."""
+    def _read_tick(self, path: Path) -> Optional[Tuple[Record, str, int]]:
+        """The tick in a tick file, with its errors attached, the file's text and its number."""
         read = _read_json(path)
         if read is None:
             return None
@@ -190,23 +195,24 @@ class FileStateChannel(StateChannel):
         errors = _read_errors(path.with_name(f"errors_{number:06d}.json"))
         if errors is not None:
             data['errors'] = errors
-        return Record(data), text
+        return Record(data), text, int(path.stem.removeprefix("tick_"))
 
-    def _accept_tick(self, tick: Record, text: str) -> None:
+    def _accept_tick(self, tick: Record, text: str, slot: int) -> None:
         if tick.number in self._delivered or tick.number in self._waiting:
             return
         if not self._lobby_done:
-            self._waiting[tick.number] = (tick, text)
+            self._waiting[tick.number] = (tick, text, slot)
             return
-        self._deliver_tick(tick, text)
+        self._deliver_tick(tick, text, slot)
 
-    def _deliver_tick(self, tick: Record, text: str) -> None:
+    def _deliver_tick(self, tick: Record, text: str, slot: int) -> None:
         if tick.number > self._highest + 1:
             # The recorder overwrote these ring files before they were read, or they arrive late
             print(f"[StateChannel] Gap ticks={self._highest + 1}..{tick.number - 1}")
         tick.late = tick.number < self._highest
         self._delivered.add(tick.number)
-        self._highest = max(self._highest, tick.number)
+        if tick.number > self._highest:
+            self._highest, self._slot = tick.number, slot
         self._log(text, tick.data.get('errors'))
         self._sink(tick)
 
