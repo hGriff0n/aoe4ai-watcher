@@ -9,8 +9,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional, Tuple
 
-from watchdog.events import FileSystemEvent, FileSystemEventHandler
-from watchdog.observers.polling import PollingObserver
+from watchdog.utils.dirsnapshot import DirectorySnapshot, DirectorySnapshotDiff, EmptyDirectorySnapshot
 
 from harness.gameshim.channel import RecordData, Sink, StateChannel, Record
 
@@ -58,8 +57,8 @@ def _path(game_dir: Path, slot: int) -> Path:
 class FileStateChannel(StateChannel):
     """Watches one game's folder, which the Watcher names and creates. Files last written before
     `started_at` are a reused folder's leftovers and are skipped. File names give the order ticks
-    are read in; ticks are identified by their `tick` field, so the recorder is free to reuse files. Given
-    `game_log`, appends each delivered Record to it as one JSON line."""
+    are read in; ticks are identified by their `tick` field, so the recorder is free to reuse
+    files. Given `game_log`, appends each delivered Record to it as one JSON line."""
 
     def __init__(self, game_dir: Path, started_at: datetime, game_log: Optional[Path] = None):
         self._game_dir = game_dir
@@ -68,67 +67,51 @@ class FileStateChannel(StateChannel):
         # (file text, errors) per delivered Record, for the game log's writer; None once disabled
         self._log_lines: Optional[queue.SimpleQueue] = queue.SimpleQueue() if game_log else None
         self._log_writer: Optional[threading.Thread] = None
-        self._lock = threading.Lock()
-        self._observer: Optional[PollingObserver] = None
+        self._poller: Optional[threading.Thread] = None
+        self._stopping = threading.Event()
         self._sink: Optional[Sink] = None
         self._lobby_done = False
         self._pending: set[int] = set()  # file numbers (tick_<n>.json) written but not yet read
         self._delivered: set[int] = set()
         self._highest = 0
         self._slot = 0  # file of the highest delivered tick; the first tick is in tick_001.json
-        self._slot_mtime = 0  # that file's mtime, in ns
 
     def start(self, sink: Sink) -> None:
         self._sink = sink
         if self._log_lines is not None:
             self._log_writer = threading.Thread(target=self._write_game_log, name="game-log", daemon=True)
             self._log_writer.start()
-        handler = FileSystemEventHandler()
-        handler.on_created = self._on_event
-        handler.on_modified = self._on_event
-        handler.on_moved = lambda e: self._on_path(Path(os.fsdecode(e.dest_path)))
-        # Polling: watchdog 7's Windows emitter holds every event until 1 s passes without a change,
-        # which the recorder's 8 writes a second never give it
-        self._observer = PollingObserver(timeout=POLL_SECONDS)
-        self._observer.schedule(handler, str(self._game_dir), recursive=False)
-        self._observer.start()
+        self._poller = threading.Thread(target=self._poll, name="state-poll", daemon=True)
+        self._poller.start()
         print(f"[StateChannel] Following game_dir={self._game_dir}")
-        # Watch, then scan: files written before the watch started still arrive. Duplicates are
-        # dropped by the tick rule.
-        with self._lock:
-            self._scan()
 
     def stop(self) -> None:
-        with self._lock:
-            self._sink = None
-        if self._observer:
-            self._observer.stop()
-            self._observer.join()
+        self._stopping.set()
+        if self._poller:
+            self._poller.join()
         if self._log_writer:
             # A writer stuck on a slow disk loses its unwritten lines rather than hold up shutdown
             self._log(None)
             self._log_writer.join(timeout=1)
 
-    def _on_event(self, event: FileSystemEvent) -> None:
-        if not event.is_directory:
-            self._on_path(Path(os.fsdecode(event.src_path)))
-
-    def _on_path(self, path: Path) -> None:
-        with self._lock:
-            self._handle(path)
-
-    def _scan(self) -> None:
-        """Queues the tick files already in the folder, then reads the rest. A ring may have
-        wrapped, so the file written first sets where the order starts."""
-        paths = list(self._game_dir.iterdir())
-        ticks = [p for p in paths if _is_tick(p) and self._fresh(p)]
-        if ticks:
-            self._pending.update(map(_slot, ticks))
-            self._slot = _slot(min(ticks, key=lambda p: p.stat().st_mtime_ns)) - 1
-        for path in paths:
-            if not _is_tick(path):
-                self._handle(path)
-        self._drain()
+    def _poll(self) -> None:
+        """Snapshots the game folder, not its subfolders, every POLL_SECONDS and handles each
+        poll's changed files together. The first poll compares with an empty folder, so files
+        written before the start arrive too. Polling, not watchdog's Windows observer, which holds
+        every event until 1 s passes without a change, and the recorder's 8 writes a second never
+        give it that."""
+        before = EmptyDirectorySnapshot()
+        while not self._stopping.is_set():
+            try:
+                now = DirectorySnapshot(str(self._game_dir), recursive=False)
+            except OSError:
+                now = before  # the folder is missing for now; try again next poll
+            if now is not before:
+                diff = DirectorySnapshotDiff(before, now)
+                changed = diff.files_created + diff.files_modified + [dest for _, dest in diff.files_moved]
+                self._handle([Path(os.fsdecode(p)) for p in changed])
+                before = now
+            self._stopping.wait(POLL_SECONDS)
 
     ###
     # Delivery
@@ -142,14 +125,15 @@ class FileStateChannel(StateChannel):
         except OSError:
             return False
 
-    def _handle(self, path: Path) -> None:
-        if self._sink is None or not self._fresh(path):
-            return
-        if path.name in ("lobby.json", "errors_lobby.json"):
-            self._on_lobby(path)
-        elif _is_tick(path):
-            self._pending.add(_slot(path))
-            self._drain()
+    def _handle(self, paths: list[Path]) -> None:
+        """Queues one poll's tick files, then reads the lobby and the queued ticks, so a poll's
+        ticks are ordered among themselves before any is opened."""
+        fresh = [p for p in paths if self._fresh(p)]
+        self._pending.update(_slot(p) for p in fresh if _is_tick(p))
+        for path in fresh:
+            if path.name in ("lobby.json", "errors_lobby.json"):
+                self._on_lobby(path)
+        self._drain()
 
     def _drain(self) -> None:
         """Reads and delivers the queued files in write order, which file numbers give without
@@ -158,27 +142,10 @@ class FileStateChannel(StateChannel):
         so the reader needs no ring size. A file is opened only once it's next."""
         if not self._lobby_done:
             return
-        self._queue_next()
         while self._pending:
             slot = min([s for s in self._pending if s > self._slot] or self._pending)
             self._pending.discard(slot)
-            if self._deliver_slot(slot):
-                self._queue_next()
-
-    def _queue_next(self) -> None:
-        """Queues the file the next tick goes to once it's been written over, even before its
-        event arrives: a poll reports the files it saw change in no set order, so a tick never
-        overtakes the one before it. That's the file after the last one's, or tick_000.json once
-        a ring wraps; a ring file has been written over when it's newer than the last one read."""
-        for slot in (self._slot + 1, 0):
-            path = _path(self._game_dir, slot)
-            try:
-                newer = path.stat().st_mtime_ns >= self._slot_mtime
-            except OSError:
-                continue
-            if newer and self._fresh(path):
-                self._pending.add(slot)
-                return
+            self._deliver_slot(slot)
 
     def _on_lobby(self, path: Path) -> None:
         if self._lobby_done:
@@ -196,27 +163,22 @@ class FileStateChannel(StateChannel):
         self._lobby_done = True
         self._log(text, data.get('errors'))
         self._sink(Record(data))
-        self._drain()
 
-    def _deliver_slot(self, slot: int) -> bool:
-        """Reads a tick file and delivers its tick, with its errors attached. False when it can't
-        be read, is partly written (its next write queues it again) or holds a tick already
+    def _deliver_slot(self, slot: int) -> None:
+        """Reads a tick file and delivers its tick, with its errors attached, unless it can't be
+        read, is partly written (its next write queues it again) or holds a tick already
         delivered."""
         path = _path(self._game_dir, slot)
-        try:
-            mtime = path.stat().st_mtime_ns
-        except OSError:
-            return False
         read = _read_json(path)
         if read is None:
-            return False
+            return
         data, text = read
         number = data.get('tick')
         if not isinstance(number, int) or isinstance(number, bool):
             print(f"[StateChannel] Skipped tick without tick file={path.name}")
-            return False
+            return
         if number in self._delivered:
-            return False
+            return
         # written before its tick, so it's already there; named by the tick's number, not its ring slot
         errors = _read_errors(path.with_name(f"errors_{number:06d}.json"))
         if errors is not None:
@@ -228,10 +190,9 @@ class FileStateChannel(StateChannel):
         tick.late = number < self._highest
         self._delivered.add(number)
         if number > self._highest:
-            self._highest, self._slot, self._slot_mtime = number, slot, mtime
+            self._highest, self._slot = number, slot
         self._log(text, errors)
         self._sink(tick)
-        return True
 
     ###
     # Game log

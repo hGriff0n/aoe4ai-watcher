@@ -182,17 +182,7 @@ def test_a_ring_file_overwritten_delivers_both_ticks(tmp_path: Path, channel: Fi
     assert ticks(sink.wait_for(3)) == [(1, False), (2, False)]
 
 
-def test_a_mid_game_scan_delivers_the_ring_in_tick_order(tmp_path: Path, channel: FileStateChannel) -> None:
-    game = tmp_path / "game_0001"
-    write(game / "lobby.json", LOBBY)
-    for n in (255, 256, 257):  # slots 255, 000 and 001 of a 256-file ring
-        write(game / f"tick_{n % 256:03d}.json", tick(n))
-    sink = Sink()
-    channel.start(sink)
-    assert ticks(sink.wait_for(4)) == [(255, False), (256, False), (257, False)]
-
-
-def test_with_no_ring_each_tick_is_read_ahead_from_its_own_file(tmp_path: Path) -> None:
+def test_with_no_ring_one_polls_ticks_arrive_in_order(tmp_path: Path) -> None:
     game = tmp_path / "game_0001"
     game.mkdir()
     write(game / "lobby.json", LOBBY)
@@ -201,7 +191,7 @@ def test_with_no_ring_each_tick_is_read_ahead_from_its_own_file(tmp_path: Path) 
     sink = Sink()
     channel.start(sink)
     sink.wait_for(2)
-    # one poll sees both; whichever comes first, 300 is read ahead from tick_300.json, not a ring slot
+    # one poll sees both; tick_300.json is lowest, so 300 is read first
     write(game / "tick_300.json", tick(300))
     write(game / "tick_301.json", tick(301))
     try:
@@ -210,14 +200,14 @@ def test_with_no_ring_each_tick_is_read_ahead_from_its_own_file(tmp_path: Path) 
         channel.stop()
 
 
-def test_a_wrapped_ring_is_read_ahead_from_its_first_file(tmp_path: Path, channel: FileStateChannel) -> None:
+def test_a_wrapped_rings_ticks_from_one_poll_arrive_in_order(tmp_path: Path, channel: FileStateChannel) -> None:
     game = tmp_path / "game_0001"
     write(game / "lobby.json", LOBBY)
     write(game / "tick_255.json", tick(255))
     sink = Sink()
     channel.start(sink)
     sink.wait_for(2)
-    # one poll sees both; whichever comes first, 256 is read ahead from tick_000.json
+    # one poll sees both; none is past tick_255.json, so the ring wrapped and tick_000.json is first
     write(game / "tick_000.json", tick(256))
     write(game / "tick_001.json", tick(257))
     assert ticks(sink.wait_for(4)) == [(255, False), (256, False), (257, False)]
