@@ -51,7 +51,7 @@
                     }
                 },
                 "entities": {
-                    "description": "Squads, buildings, nodes and trees by ID; null when gone in sight",
+                    "description": "Squads, buildings, nodes and trees by ID, in sight or not; null when gone",
                     "type": "object",
                     "propertyNames": {
                         "$ref": "#/$defs/idKey"
@@ -155,15 +155,15 @@
                     "$ref": "#/$defs/health_bar"
                 },
                 "visible": {
-                    "description": "Is the entity currently visible to the given player",
+                    "description": "Is the entity currently visible to the given player; every player has a key, and teammates share one value",
                     "$ref": "#/$defs/playerBooleanMap"
                 },
                 "selected": {
-                    "description": "Is the entity currently selected by the given player",
+                    "description": "Is the entity currently selected by the given player; the local player's key only",
                     "$ref": "#/$defs/playerBooleanMap"
                 },
                 "on_screen": {
-                    "description": "Theoretically, this can be calculated from camera",
+                    "description": "Is the entity on the given player's screen; the local player's key only. Theoretically, this can be calculated from camera",
                     "$ref": "#/$defs/playerBooleanMap"
                 },
                 "resource": {
@@ -312,7 +312,7 @@
                     "minimum": 0
                 },
                 "progress_bars": {
-                    "description": "Civ state-model keys of the local player (PROGRESS and PROGRESS_ALL in recorder.scar), such as imperial_council_exp_ott: bools as 1/0, targets as IDs; only the keys that changed are sent",
+                    "description": "Civ state-model keys of the player (PROGRESS and PROGRESS_ALL in recorder.scar), such as imperial_council_exp_ott: bools as 1/0, targets as IDs; only the keys that changed are sent",
                     "type": "object",
                     "additionalProperties": {
                         "type": "number"
