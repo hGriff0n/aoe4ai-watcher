@@ -819,9 +819,8 @@ local function read_selection()
 end
 
 -- ponytail: every player's squads and buildings are read in full each tick, so the cost grows
--- with the total item count, not one player's view. If the 0.125 s cadence slips, the levers are,
--- in order: read hp.max and state_model keys only on the blueprint re-read triggers (keeps_bp);
--- spread item reads across ticks by ID, as wild animals are (ANIMAL_TICKS); raise TREE_SLICES.
+-- with the total item count, not one player's view. If the 0.125 s cadence slips, spread item
+-- reads across ticks by ID, as wild animals are (ANIMAL_TICKS), or raise TREE_SLICES.
 local function poll_all()
 	local out = {}
 	read_selection()
