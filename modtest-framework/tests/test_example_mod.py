@@ -81,7 +81,7 @@ def test_start_writes_only_the_lobby(runner: Runner) -> None:
     assert any(line.startswith("[AOE4AI] recording to scratch:aoe4ai/game_0001/") for line in runner.prints)
 
 
-def test_first_tick_holds_every_visible_item(runner: Runner) -> None:
+def test_first_tick_holds_every_item_and_every_players_economy(runner: Runner) -> None:
     runner.start()
     assert not any(k.startswith(f"{GAME}tick_") for k in runner.scratch)
     runner.step()
@@ -90,16 +90,17 @@ def test_first_tick_holds_every_visible_item(runner: Runner) -> None:
     assert "gt" not in first
     assert first["entities"]["7"] == {"owner": "2", "blueprint": "unit_knight_3_eng", "position": {"x": 60, "z": 60},
                                       "hp": {"current": 180}, "resource": {"current": 0, "max": 0},
-                                      "visible": {"1": True}, "members": {str(runner.world.squads[7].entities[0]): True}}
+                                      "visible": {"1": True, "2": True}, "members": {str(runner.world.squads[7].entities[0]): True}}
     assert first["entities"]["300"]["resource"] == {"current": 900, "max": 900}
     assert first["entities"]["301"] == {"blueprint": "tree_ponytail", "position": {"x": 30, "z": 30},
-                                        "resource": {"current": 100, "max": 100}, "visible": {"1": True}}
+                                        "resource": {"current": 100, "max": 100}, "visible": {"1": True, "2": True}}
     me, bot = first["players"]["1"], first["players"]["2"]
     assert me["resources"] == {"food": 200, "wood": 150, "gold": 100, "stone": 0,
                                "progress_bars": {"total_keep_count": 0}}
     assert me["population"] == {"current": 6, "max": 20}
     assert (me["name"], me["race"], me["team"], me["age"], me["alive"]) == ("Me", "english", 1, 1, True)
-    assert bot == {"name": "Bot", "race": "french", "team": 2, "alive": True}
+    assert (bot["name"], bot["race"], bot["team"], bot["alive"]) == ("Bot", "french", 2, True)
+    assert {"age", "population", "resources"} <= bot.keys()
 
 
 def test_players_are_sent_again_only_when_they_change(runner: Runner) -> None:
@@ -110,7 +111,7 @@ def test_players_are_sent_again_only_when_they_change(runner: Runner) -> None:
     assert tick(runner, 2)["players"] == {"1": {"resources": {"food": 250}}}
 
 
-def test_hidden_squad_sends_visible_false_once(runner: Runner, world: World) -> None:
+def test_a_hidden_squad_is_still_read(runner: Runner, world: World) -> None:
     runner.start()
     runner.step()
     runner.sim.set_visible(7, player=1, visible=False)
@@ -118,7 +119,16 @@ def test_hidden_squad_sends_visible_false_once(runner: Runner, world: World) -> 
     assert entities(runner, 2) == {"7": {"visible": {"1": False}}}
     runner.sim.set_pos(7, (61, 0, 61))
     runner.step()
-    assert tick(runner, 3) == {"tick": 3}
+    assert entities(runner, 3) == {"7": {"position": {"x": 61, "z": 61}}}
+
+
+def test_destroyed_squad_out_of_sight_is_null(runner: Runner, world: World) -> None:
+    runner.start()
+    runner.step()
+    runner.sim.set_visible(7, player=1, visible=False)
+    runner.sim.destroy_squad(7)
+    runner.step()
+    assert entities(runner, 2) == {"7": None}
 
 
 def test_moved_squad_sends_only_the_axis_that_moved_a_step(runner: Runner, world: World) -> None:
@@ -246,7 +256,35 @@ def test_squad_spawned_by_the_world_appears_with_all_fields(runner: Runner, worl
     runner.step()
     assert entities(runner, 3) == {"9": {"owner": "1", "blueprint": "unit_archer_2_eng", "position": {"x": 14, "z": 14},
                                          "hp": {"current": 70}, "resource": {"current": 0, "max": 0},
-                                         "visible": {"1": True}, "members": {str(world.squads[9].entities[0]): True}}}
+                                         "visible": {"1": True, "2": True}, "members": {str(world.squads[9].entities[0]): True}}}
+
+
+def test_an_items_own_team_always_sees_it(runner: Runner, world: World) -> None:
+    runner.sim.set_visible(7, player=2, visible=False)
+    runner.sim.set_visible(5, player=2, visible=False)
+    runner.start()
+    runner.step()
+    assert entities(runner, 1)["7"]["visible"] == {"1": True, "2": True}
+    assert entities(runner, 1)["5"]["visible"] == {"1": True, "2": False}
+
+
+def test_a_teams_sight_is_shared_by_its_players(world: World) -> None:
+    world.add_player(id=3, name="Ally", race="english", team=1)
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world)
+    runner.start()
+    runner.step()
+    assert entities(runner, 1)["7"]["visible"] == {"1": True, "2": True, "3": True}
+
+
+def test_a_construction_rereads_only_its_owners_blueprints(runner: Runner) -> None:
+    runner.start()
+    runner.step()
+    runner.sim.set_blueprint(7, "unit_knight_4_eng")
+    runner.sim.set_blueprint(5, "unit_villager_2_eng")
+    runner.fire_event("GE_ConstructionComplete", {'executer': ('entity', 100), 'pbg': ('blueprint', 'entity', "building_town_center_eng")})
+    runner.step(5)
+    assert entities(runner, 2)["5"]["blueprint"] == "unit_villager_2_eng"
+    assert all("blueprint" not in entities(runner, n).get("7", {}) for n in range(2, 7))
 
 
 def test_events_fired_by_the_test_land_in_the_next_tick(runner: Runner) -> None:
@@ -312,23 +350,14 @@ def test_a_table_with_an_id_field_and_more_keeps_its_fields(runner: Runner) -> N
     assert tick(runner, 2)["events"]["GE_EntityKilled"][0]["info"] == {"EntityID": 300, "n": 2}
 
 
-def test_an_event_naming_only_hidden_or_gone_items_is_dropped(runner: Runner) -> None:
+def test_an_event_naming_only_hidden_or_gone_items_is_kept(runner: Runner) -> None:
     runner.start()
     runner.step()
     runner.sim.set_visible(7, player=1, visible=False)
     runner.fire_event("GE_SquadKilled", {'victim': {'SquadID': 7}, 'killer': {'EntityID': 999}})
     runner.step()
-    assert "events" not in tick(runner, 2)
-
-
-def test_a_hidden_item_in_a_visible_event_gives_only_its_id(runner: Runner) -> None:
-    runner.start()
-    runner.step()
-    runner.sim.set_visible(7, player=1, visible=False)
-    runner.fire_event("GE_SquadKilled", {'victim': ('squad', 5), 'killer': ('squad', 7)})
-    runner.step()
     assert tick(runner, 2)["events"]["GE_SquadKilled"] == [{
-        "victim": {"squad": "5", "bp": "unit_villager_1_eng"}, "killer": {"squad": "7"},
+        "victim": {"squad": "7", "bp": "unit_knight_3_eng"}, "killer": {"entity": "999"},
     }]
 
 
@@ -459,7 +488,7 @@ def test_a_queued_villager_shows_up_in_the_recording_when_trained(world: World) 
     }]
     assert last["entities"][str(squad.id)] == {
         "owner": "1", "blueprint": "unit_villager_1_abb", "position": {"x": 10, "z": 10},
-        "hp": {"current": 50}, "resource": {"current": 0, "max": 0}, "visible": {"1": True},
+        "hp": {"current": 50}, "resource": {"current": 0, "max": 0}, "visible": {"1": True, "2": True},
         "members": {str(squad.entities[0]): True}}
     assert world.players[1].population == 7
 
@@ -541,15 +570,22 @@ def tree_sends(runner: Runner, ticks: range) -> list:
     return [entities(runner, n)["301"] for n in ticks if "301" in entities(runner, n)]
 
 
-def test_a_tree_out_of_sight_is_sent_when_first_seen(runner: Runner) -> None:
+def test_a_tree_is_sent_at_its_first_sighting_by_any_team(runner: Runner) -> None:
     runner.sim.set_visible(301, player=1, visible=False)
+    runner.sim.set_visible(301, player=2, visible=False)
     runner.start()
     runner.step(8)
     assert tree_sends(runner, range(1, 9)) == []
-    runner.sim.set_visible(301, player=1, visible=True)
+    runner.sim.set_visible(301, player=2, visible=True)
     runner.step(8)
     assert tree_sends(runner, range(9, 17)) == [{"blueprint": "tree_ponytail", "position": {"x": 30, "z": 30},
-                                                   "resource": {"current": 100, "max": 100}, "visible": {"1": True}}]
+                                                   "resource": {"current": 100, "max": 100},
+                                                   "visible": {"1": False, "2": True}}]
+    runner.sim.set_visible(301, player=1, visible=True)
+    runner.step(8)
+    assert tree_sends(runner, range(17, 25)) == [{"visible": {"1": True}}]
+    runner.step(8)
+    assert tree_sends(runner, range(25, 33)) == []
 
 
 def test_a_seen_tree_nobody_gathers_is_not_reread(runner: Runner) -> None:
@@ -604,6 +640,7 @@ def test_a_civ_progress_bar_is_read_only_for_its_race(world: World) -> None:
     runner.start()
     runner.step()
     assert "imperial_council_exp_ott" not in tick(runner, 1)["players"]["1"]["resources"]["progress_bars"]
+    assert "imperial_council_exp_ott" in tick(runner, 1)["players"]["3"]["resources"]["progress_bars"]
 
 
 def test_the_ottoman_vizier_bar_is_sent_when_it_changes() -> None:
@@ -714,7 +751,7 @@ def test_a_node_in_sight_sends_res_only_at_a_refresh_while_gathered(world: World
     assert entities(runner, sends[-1])["300"]["resource"]["current"] < 850
 
 
-def test_a_node_back_in_sight_sends_its_res(runner: Runner, world: World) -> None:
+def test_a_node_back_in_sight_keeps_its_res_until_a_refresh(runner: Runner, world: World) -> None:
     runner.start()
     runner.step()
     runner.sim.set_visible(300, player=1, visible=False)
@@ -722,15 +759,15 @@ def test_a_node_back_in_sight_sends_its_res(runner: Runner, world: World) -> Non
     runner.sim.set_entity_resource(300, 'gold', 700)
     runner.sim.set_visible(300, player=1, visible=True)
     runner.step()
-    assert entities(runner, 3)["300"] == {"resource": {"current": 700}, "visible": {"1": True}}
+    assert entities(runner, 3)["300"] == {"visible": {"1": True}}
 
 
-def test_a_node_gone_in_fog_is_null_once_its_spot_is_seen(runner: Runner, world: World) -> None:
+def test_a_node_gone_in_fog_is_null_at_once(runner: Runner, world: World) -> None:
     runner.start()
     runner.step()
     runner.sim.set_visible(300, player=1, visible=False)
+    runner.sim.set_visible(300, player=2, visible=False)
     runner.step()
     runner.sim.destroy_entity(300)
     runner.step()
-    # Player_CanSeePosition's fake sees every spot, so the null follows on the next tick
     assert entities(runner, 3)["300"] is None
