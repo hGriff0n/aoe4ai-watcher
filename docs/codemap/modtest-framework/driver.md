@@ -45,26 +45,15 @@ A tick is 0.125 s of game time (`world.TICK`), 8 per game second ([mod_comms.md]
 2. Each event the mechanics emitted reaches the mod's listeners through the Runner's subscriber, its tagged-tuple payload values turned into handles (`Runner._lua_payload`).
 3. `Driver.run_rules` (an `after_tick` hook) fires every rule whose due time has arrived, in registration order; a rule never fires on the tick it was registered in, and a callback added by another callback waits for the next tick.
 
-A command call the mod makes in step 3 reaches the Simulator at once through `Capture.on_command` and is applied on the next tick. Rule callbacks must be named global functions (the game rejects closures, [scar.md](../../styleguide/scar.md)); the driver finds the name by scanning `_G` and raises `ScarError` otherwise. Callbacks are called as `f(context, data)` with an empty table as `context`.
-
-| Fake | Scheduling |
-|---|---|
-| `Rule_Add(f, data)` | Every tick |
-| `Rule_AddInterval(f, n, data)` | First `n` seconds after registration, then every `n` |
-| `Rule_AddInterval(f, {delay, interval, count}, data)` | The table form of official `rulesystem.scar`: `interval` defaults to 1, `delay` to `interval`, `count` to unlimited |
-| `Rule_AddOneShot(f, delay, data)` | Once, `delay` seconds after registration; `0` or nil is the next tick |
-| `Rule_Remove(f)` | Removes every rule of `f`; unknown `f` is a no-op |
-| `Rule_RemoveMe()` | Removes the rule whose callback is running; raises outside one |
-| `Rule_ChangeInterval(f, n)` | Sets the interval and the next firing to now + `n` |
-| `Rule_Exists(f)` | True for a tick rule or an event rule of `f` |
+A command call the mod makes in step 3 reaches the Simulator at once through `Capture.on_command` and is applied on the next tick. What each `Rule_*` fake takes and schedules, and the named-global rule for callbacks, is in [api/rules.md](api/rules.md).
 
 Lua functions are compared with Lua's `rawequal`: lupa wraps a Lua function in a new proxy on every crossing, so Python equality would never match. Keep that in mind in any new fake that stores callbacks.
 
 ## Events
 
-`GE_*` event types are integer constants in the dump, not userdata. `Rule_AddGlobalEvent(f, GE_x, data)` and the scoped `Rule_AddPlayerEvent`/`Rule_AddSquadEvent`/`Rule_AddEntityEvent(f, target, GE_x, data)` all accept any `GE_*` value and record a listener; a value that isn't a `GE_*` constant raises. `Rule_RemoveGlobalEvent(f)` removes every event listener of `f`.
+`GE_*` event types are integer constants in the dump, not userdata. Listeners are registered with the `Rule_Add*Event` fakes ([api/rules.md](api/rules.md)).
 
-`runner.fire_event(event, payload)` takes the event by name (`"GE_PlayerKilled"`) or value, records it in `runner.events` through `Simulator.fire` and calls every listener of it as `f(payload, data)` at once, regardless of scope or target, without advancing time. A dict payload becomes a Lua table (nested dicts and lists too); a tagged tuple (`('squad', 7)`, `('entity', id)`, `('player', id)`, `('blueprint', kind, name)`) becomes that handle, as for the Simulator's own events; any other value, a handle included, is passed through. Payload fields are whatever the test passes: the game's payload fields are mostly unknown ([mod_comms.md](../../research/replay-files/mod_comms.md) shows them as userdata), so a test chooses the fields the mod reads. The Simulator's events arrive the same way, with the fields listed per mechanic in [sim.md](sim.md#mechanics). Since handles are Lua tables, not the game's userdata, a mod that walks a payload by Lua type (the recorder's `copy()`) sees the handle's ID fields (`{EntityID = 100}`) where the game would give it opaque userdata.
+`runner.fire_event(event, payload)` takes the event by name (`"GE_PlayerKilled"`) or value, records it in `runner.events` through `Simulator.fire` and calls every listener of it as `f(payload, data)` at once, regardless of scope or target, without advancing time. A dict payload becomes a Lua table (nested dicts and lists too); a tagged tuple (`('squad', 7)`, `('entity', id)`, `('player', id)`, `('blueprint', kind, name)`) becomes that handle, as for the Simulator's own events; any other value, a handle included, is passed through. Payload fields are whatever the test passes, so a test chooses the fields the mod reads. The Simulator's events arrive the same way, with the fields in [api/events.md](api/events.md). Since handles are Lua tables, not the game's userdata, a mod that walks a payload by Lua type (the recorder's `copy()`) sees the handle's ID fields (`{EntityID = 100}`) where the game would give it opaque userdata.
 
 ## Capture
 

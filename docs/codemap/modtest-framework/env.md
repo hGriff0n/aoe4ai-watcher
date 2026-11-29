@@ -15,7 +15,7 @@ env.imported, env.game_imports     # what `import` ran, and which game scripts i
 
 ## Stdlib
 
-Present: `string`, `table`, `math`, `coroutine`, `utf8`, `load`, `loadfile` and the base functions (`pairs`, `setmetatable`, `print`, ...), all lupa's own. Nil: `io`, `os`, `debug`, `package`, `require`, `dofile`, `bit32`, `loadstring`, `setfenv`, `getfenv`, and lupa's `python` (set to nil; `register_eval`/`register_builtins` are off). Observed set: [mod_comms.md](../../research/mod_comms.md). The dump lists some base functions too; where it does, lupa's definition stays.
+Present: `string`, `table`, `math`, `coroutine`, `utf8`, `load`, `loadfile` and the base functions (`pairs`, `setmetatable`, `print`, ...), all lupa's own. Nil: `io`, `os`, `debug`, `package`, `require`, `dofile`, `bit32`, `loadstring`, `setfenv`, `getfenv`, and lupa's `python` (set to nil; `register_eval`/`register_builtins` are off). Observed set: [mod_comms.md](../../research/replay-files/mod_comms.md). The dump lists some base functions too; where it does, lupa's definition stays.
 
 ## Globals from the dump
 
