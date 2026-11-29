@@ -170,7 +170,7 @@ A squad or entity can change blueprint in place, keeping its ID (veterancy, wall
 
 - when the item is first read,
 - for every item of the upgrading player, for 4 ticks (`REREAD_TICKS`) after a `GE_UpgradeComplete` for a veterancy upgrade: one named `upgrade_unit_<unit>_<tier>`, tier 2 to 5, with or without a civ suffix (`upgrade_unit_spearman_3`, `upgrade_unit_hospitaller_3_tem`). The player is the event's `executer`, or the owner of the building or squad it names; with none found, every item is re-read and the scarlog shows `[AOE4AI] no owner for <upgrade>; re-reading every blueprint`. A few techs that aren't veterancy match the name too (`upgrade_unit_religious_piety_4`) and only cost a re-read. Other upgrades re-read nothing,
-- for every item of the constructing player, for 4 ticks after a `GE_ConstructionComplete`: the owner of its `executer`, found the same way (`executer_owner`); with none found, every item is re-read and the scarlog shows `[AOE4AI] no owner for GE_ConstructionComplete; re-reading every blueprint`,
+- for every item of the constructing player, for 4 ticks after a `GE_ConstructionComplete`: its `player` field (`executer_owner`; the event has no `executer`); with no player, every item is re-read and the scarlog shows `[AOE4AI] no owner for GE_ConstructionComplete; re-reading every blueprint`,
 - for an ability's executer, and its squad when the executer is an entity, for 4 ticks after `GE_AbilityExecuted`. Jeanne's levels 2 and 4 fire only this.
 
 A `gaia_` item (a wild or herded animal, or its carcass) reads its blueprint whenever it is read, since an animal turns into a corpse with no event. A killed wild animal is read each tick until its blueprint is a corpse's ([Resource nodes](#resource-nodes)).

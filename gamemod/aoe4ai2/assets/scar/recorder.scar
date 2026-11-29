@@ -112,7 +112,10 @@ local COPY = {
 		if not e then return out end
 		out.bp = try("entity blueprint", function() return BP_GetName(Entity_GetBlueprint(e)) end)
 		-- joins a member's events to the squads in the state; absent for buildings
-		out.squad = sid(try("entity squad id", function() return Squad_GetID(Entity_GetSquad(e)) end))
+		out.squad = sid(try("entity squad id", function()
+			local s = Entity_GetSquad(e)
+			return s and Squad_GetID(s)
+		end))
 		return out
 	end,
 }
@@ -1167,7 +1170,7 @@ local function mark_reread(name, ctx)
 		local upgrade = try("upgrade blueprint", BP_GetName, ctx.upgrade)
 		if upgrade and is_veterancy(upgrade) then reread_owner_of(upgrade, ctx.executer) end
 	elseif name == "GE_ConstructionComplete" then
-		reread_owner_of(name, ctx.executer)
+		reread_owner_of(name, ctx.player)
 	elseif name == "GE_AbilityExecuted" then
 		local kind, id, h = as_handle(ctx.executer)
 		if id == nil then return end

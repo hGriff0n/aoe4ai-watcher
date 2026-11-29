@@ -281,7 +281,7 @@ def test_a_construction_rereads_only_its_owners_blueprints(runner: Runner) -> No
     runner.step()
     runner.sim.set_blueprint(7, "unit_knight_4_eng")
     runner.sim.set_blueprint(5, "unit_villager_2_eng")
-    runner.fire_event("GE_ConstructionComplete", {'executer': ('entity', 100), 'pbg': ('blueprint', 'entity', "building_town_center_eng")})
+    runner.fire_event("GE_ConstructionComplete", {'entity': ('entity', 100), 'player': ('player', 1), 'pbg': ('blueprint', 'entity', "building_town_center_eng")})
     runner.step(5)
     assert entities(runner, 2)["5"]["blueprint"] == "unit_villager_2_eng"
     assert all("blueprint" not in entities(runner, n).get("7", {}) for n in range(2, 7))
