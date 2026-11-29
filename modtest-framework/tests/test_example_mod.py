@@ -771,3 +771,14 @@ def test_a_node_gone_in_fog_is_null_at_once(runner: Runner, world: World) -> Non
     runner.sim.destroy_entity(300)
     runner.step()
     assert entities(runner, 3)["300"] is None
+
+
+def test_game_over_writes_a_last_tick_and_stops(runner: Runner) -> None:
+    runner.start()
+    runner.step(2)
+    runner.env.globals.Core_SetPlayerDefeated(runner.env.globals.Player_FromId(2), None, None)
+    runner.env.globals.Core_OnGameOver()
+    last = tick(runner, 3)
+    assert last["tick"] == 3 and last["players"]["2"]["alive"] is False
+    runner.step(10)
+    assert max(ticks_written(runner).values()) == 3

@@ -1322,3 +1322,12 @@ function AoE4AI_Start()
 	Rule_AddInterval(AoE4AI_Tick, TICK)
 	Rule_AddInterval(AoE4AI_RefreshNodes, REFRESH_TICKS * TICK)
 end
+
+-- The win condition calls this at victory, seconds before the game stops. One last tick sends
+-- the defeat and anything else since the previous tick; the recording ends there.
+function AoE4AI_OnGameOver()
+	if not game_dir then return end
+	AoE4AI_Tick()
+	Rule_Remove(AoE4AI_Tick)
+	Rule_Remove(AoE4AI_RefreshNodes)
+end
