@@ -10,7 +10,7 @@
 | `Squad_IsAlive(squad)` | boolean | Whether the members' health sums to more than 0 |
 | `Squad_GetBlueprint(squad)` | blueprint | The squad blueprint named by `Squad.bp`; a name the catalogue lacks gets a synthetic blueprint ([world.md](../world.md#blueprint-catalogue)) |
 | `Squad_GetHealth(squad)` | number | The sum of the members' health |
-| `Squad_SetHealth(squad, fraction: any)` | nil | Sets each member's health to `fraction` of its own max health through `ops.set_health` |
+| `Squad_SetHealth(squad, fraction: number)` | nil | Sets each member's health to `fraction` of its own max health through `ops.set_health` |
 | `Squad_GetPosition(squad)` | pos | `Squad.pos`, not a member average |
 | `Squad_SetPosition(squad, pos, toward?: any)` | nil | Moves the squad and its members to `pos` through `ops.set_pos`. A walking squad keeps its destination and order; `toward` is ignored |
 | `Squad_GetPlayerOwner(squad)` | player | Raises `Squad_GetPlayerOwner: the object is owned by the world, not a player` for a world-owned squad |

@@ -61,7 +61,7 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
                          if e.spawned and fits(e.owner) and (e.pos[0] - x) ** 2 + (e.pos[2] - z) ** 2 <= r * r]
 
     def World_Pos(x: Any, y: Any, z: Any) -> Any:
-        return ctx.h.position(float(x), float(y), float(z))
+        return ctx.h.position(*(ctx.number("World_Pos", v, i) for i, v in enumerate((x, y, z), 1)))
 
     def World_GetRand(low: Any, high: Any) -> int:
         # deterministic: tests should not depend on randomness

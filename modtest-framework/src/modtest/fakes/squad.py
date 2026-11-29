@@ -65,6 +65,7 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
         ops.destroy_squad(ctx.sim, ctx.squad("Squad_Destroy", s).id)
 
     def Squad_SetHealth(s: Any, percent: Any) -> None:
-        ops.set_health(ctx.sim, Ref('squad', ctx.squad("Squad_SetHealth", s).id), float(percent))
+        ops.set_health(ctx.sim, Ref('squad', ctx.squad("Squad_SetHealth", s).id),
+                       ctx.number("Squad_SetHealth", percent, 2))
 
     return {k: v for k, v in locals().items() if k.startswith("Squad_")}

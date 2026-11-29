@@ -12,7 +12,7 @@
 | `Entity_GetBlueprint(entity)` | blueprint | The entity blueprint named by `Entity.bp`; a name the catalogue lacks gets a synthetic blueprint |
 | `Entity_GetHealth(entity)` | number | `Entity.health` |
 | `Entity_GetHealthMax(entity)` | number | `Entity.max_health` |
-| `Entity_SetHealth(entity, fraction: any)` | nil | Sets health to `fraction` of max health through `ops.set_health` |
+| `Entity_SetHealth(entity, fraction: number)` | nil | Sets health to `fraction` of max health through `ops.set_health` |
 | `Entity_GetPosition(entity)` | pos | `Entity.pos` |
 | `Entity_SetPosition(entity, pos)` | nil | Moves the entity through `ops.set_pos` |
 | `Entity_GetRallyPointPositions(entity)` | table or nil | `{position1 = pos}` from `Entity.rally`; nil when it has none |

@@ -90,3 +90,5 @@ def test_egroup_filter_under_construction(world, lua, setup) -> None:
     lua("G = EGroup_Create('all'); EGroup_Add(G, Entity_FromID(100)); EGroup_Add(G, Entity_FromID(101))")
     lua("EGroup_FilterUnderConstruction(G, FILTER_REMOVE)")
     assert ids(lua, "G") == [100]
+    with pytest.raises(ScarError, match="argument 2 expected FILTER_KEEP"):
+        lua("EGroup_FilterUnderConstruction(G, 3)")

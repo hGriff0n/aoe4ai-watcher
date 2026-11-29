@@ -104,11 +104,11 @@ def _family(ctx: Context, prefix: str, kind: str, member_kind: str) -> Dict[str,
         named['GetSquadAt'] = lambda g, i: at("GetSquadAt", group("GetSquadAt", g).members, i)
         named['GetSpawnedSquadAt'] = lambda g, i: at("GetSpawnedSquadAt", spawned(group("GetSpawnedSquadAt", g)), i)
     else:
-        named['Filter'] = lambda g, bps, ft, split=None: _filter(ctx, "EGroup_Filter", group("Filter", g), bps, ft, split,
+        named['Filter'] = lambda g, bps, ft, split=None: _filter(ctx, "EGroup_Filter", group("Filter", g), ft, 3, split,
                                                                    lambda e: _matches(ctx, e.bp, bps))
         # library function: official keeps an entity whose Entity_GetBuildingProgress is 1 on FILTER_REMOVE
         named['FilterUnderConstruction'] = lambda g, ft: _filter(ctx, "EGroup_FilterUnderConstruction",
-                                                                 group("FilterUnderConstruction", g), None, ft, None,
+                                                                 group("FilterUnderConstruction", g), ft, 2, None,
                                                                  lambda e: not e.complete)
         named['GetEntityAt'] = lambda g, i: at("GetEntityAt", group("GetEntityAt", g).members, i)
         named['GetSpawnedEntityAt'] = lambda g, i: at("GetSpawnedEntityAt", spawned(group("GetSpawnedEntityAt", g)), i)
@@ -131,12 +131,12 @@ def _matches(ctx: Context, bp: str, value: Any) -> bool:
     return any(name == bp or f"_{name}_" in words for name in _names(ctx, value))
 
 
-def _filter(ctx: Context, fn: str, grp: Group, _value: Any, filter_type: Any, split: Any, hit: Callable) -> None:
+def _filter(ctx: Context, fn: str, grp: Group, filter_type: Any, arg: int, split: Any, hit: Callable) -> None:
     """FILTER_KEEP keeps the members `hit` accepts, FILTER_REMOVE removes them; removed members
     go to `split` when given."""
     keep = getattr(filter_type, 'name', None)
     if keep not in ("FILTER_KEEP", "FILTER_REMOVE"):
-        raise ScarError(f"{fn}: argument 3 expected FILTER_KEEP or FILTER_REMOVE")
+        raise ScarError(f"{fn}: argument {arg} expected FILTER_KEEP or FILTER_REMOVE")
     stays = [m for m in grp.members if hit(ctx.world.entities[m]) == (keep == "FILTER_KEEP")]
     if split is not None:
         out = ctx.group(fn, split, 'egroup', 4)

@@ -94,6 +94,13 @@ def test_set_health_is_a_fraction_of_max(world, lua, setup) -> None:
     assert lua("Entity_IsAlive(Entity_FromID(300))") is False
 
 
+@pytest.mark.parametrize("call", ["Squad_SetHealth(Squad_FromID(7), 'x')", "Entity_SetHealth(Entity_FromID(300), 'x')",
+                                  "World_Pos(1, 'x', 2)"])
+def test_a_non_number_is_a_scar_error(lua, setup, call) -> None:
+    with pytest.raises(ScarError, match="expected a number"):
+        lua(call)
+
+
 def test_deposit_amount_is_what_the_node_holds(lua, setup) -> None:
     assert lua("Entity_GetRemainingResourceDepositAmount(Entity_FromID(300))") == 900
     squad, _ = setup

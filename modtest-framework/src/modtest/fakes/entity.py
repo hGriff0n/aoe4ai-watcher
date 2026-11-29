@@ -48,7 +48,8 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
         return ctx.entity("Entity_GetHealthMax", e).max_health
 
     def Entity_SetHealth(e: Any, percent: Any) -> None:
-        ops.set_health(ctx.sim, Ref('entity', ctx.entity("Entity_SetHealth", e).id), float(percent))
+        ops.set_health(ctx.sim, Ref('entity', ctx.entity("Entity_SetHealth", e).id),
+                       ctx.number("Entity_SetHealth", percent, 2))
 
     def Entity_GetPosition(e: Any) -> Any:
         return ctx.position_handle(ctx.entity("Entity_GetPosition", e).pos)

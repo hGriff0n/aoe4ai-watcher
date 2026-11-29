@@ -11,6 +11,6 @@
 | `World_OwnsEntity(entity)`, `World_OwnsSquad(squad)` | boolean | Whether the record's owner is `None` |
 | `World_GetAllEntities(egroup)` | nil | Replaces the group's members with every live entity, spawned or not, squad members included |
 | `World_GetEntitiesNearPoint(player, egroup, pos, radius: number, ownerType: enum)` | nil | Replaces the group's members with the spawned entities within `radius` of `pos` on the ground (x and z; height is ignored) whose owner fits `ownerType` as `player` sees it: `OT_Player` its own, `OT_Ally` a teammate's, `OT_Enemy` another team's, `OT_Neutral` the world's. Any other `ownerType` matches nothing. Squad members are included |
-| `World_Pos(x: any, y: any, z: any)` | pos | A position handle of the three values as floats |
+| `World_Pos(x: number, y: number, z: number)` | pos | A position handle of the three values as floats |
 | `World_GetRand(min: integer, max: any)` | integer | `min`, always: tests stay deterministic |
 | `Game_GetLocalPlayer()` | player | The first player added with `local=True`, else the first player added. Raises `Game_GetLocalPlayer: the World has no players` on an empty World |

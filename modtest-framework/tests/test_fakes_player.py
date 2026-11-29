@@ -111,3 +111,9 @@ def test_type_to_squad_blueprint_follows_the_race(world, lua, players) -> None:
     assert lua(convert, P=p2) == "unit_villager_1_fre_ha_01"
     assert lua("Cardinal_ConvertTypeToSquadBlueprint({'villager'}, P)", P=p1) is not None
     assert lua("Cardinal_ConvertTypeToSquadBlueprint('dragon', P)", P=p1) is None
+
+
+def test_set_resource_needs_a_number(world, lua) -> None:
+    world.add_player(id=1)
+    with pytest.raises(ScarError, match="Player_SetResource: argument 3 expected a number"):
+        lua("Player_SetResource(Player_FromId(1), RT_Food, 'lots')")

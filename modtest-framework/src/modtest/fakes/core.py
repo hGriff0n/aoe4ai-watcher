@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import Any, Callable, Dict
 
-from modtest.capture import CommandCall
 from modtest.fakes.context import Context
 from modtest.sim import ops
 
@@ -33,6 +32,11 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
         name = ctx.string("Core_UnregisterModule", name)
         if name in ctx.modules:
             ctx.modules.remove(name)
+            # and from the game's registry table, as official core.scar does
+            registry = ctx.env.globals.t_registeredScriptModules
+            for i in range(len(registry), 0, -1):
+                if registry[i].name == name:
+                    ctx.env.globals.table.remove(registry, i)
 
     def Core_IsModuleRegistered(name: Any) -> Any:
         return True if name in ctx.modules else None
@@ -42,7 +46,7 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
 
     def Core_SetPlayerDefeated(p: Any, presentation: Any = None, reason: Any = None) -> None:
         player = ctx.player("Core_SetPlayerDefeated", p)
-        ctx.capture.commands.append(CommandCall("Core_SetPlayerDefeated", (player.id, reason), ctx.world.game_time))
+        ctx.capture.record("Core_SetPlayerDefeated", (player.id, reason), ctx.world.game_time)
         ops.defeat_player(ctx.sim, player.id)
         call_delegates(ctx, "OnPlayerDefeated", ctx.player_handle(player), reason)
 
@@ -50,7 +54,7 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
         return not ctx.player("Core_IsPlayerEliminated", p).alive
 
     def Core_OnGameOver() -> None:
-        ctx.capture.commands.append(CommandCall("Core_OnGameOver", (), ctx.world.game_time))
+        ctx.capture.record("Core_OnGameOver", (), ctx.world.game_time)
         call_delegates(ctx, "OnGameOver")
 
     return {k: v for k, v in locals().items() if k.startswith("Core_")}

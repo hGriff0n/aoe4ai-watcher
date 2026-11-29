@@ -28,6 +28,7 @@ function T_Counted(context, data) counted[#counted + 1] = data.tag .. World_GetG
 function T_Once() once = World_GetGameTime() end
 function T_OnKill(context) kills[#kills + 1] = context.victim end
 function T_RemovesItself() ticks = ticks + 100; Rule_RemoveMe() end
+function T_OnKillOnce(context) kills[#kills + 1] = context.victim; Rule_RemoveMe() end
 """
 
 
@@ -153,6 +154,25 @@ def test_event_registration_needs_a_ge_enum(runner: Runner) -> None:
     runner.start()
     with pytest.raises(ScarError, match="GE_\\* event"):
         lua(runner, "Rule_AddGlobalEvent(T_OnKill, -5)")
+    with pytest.raises(ScarError, match="argument 3 expected a GE_"):
+        lua(runner, "Rule_AddPlayerEvent(T_OnKill, Player_FromId(1), -5)")
+
+
+def test_remove_me_in_an_event_callback_removes_its_event_rule(runner: Runner) -> None:
+    runner.start()
+    lua(runner, "Rule_RemoveGlobalEvent(T_OnKill)")
+    lua(runner, "Rule_AddGlobalEvent(T_OnKillOnce, GE_PlayerKilled)")
+    runner.fire_event("GE_PlayerKilled", {'victim': 2})
+    runner.fire_event("GE_PlayerKilled", {'victim': 3})
+    assert list(lua(runner, "kills").values()) == [2]
+    assert lua(runner, "Rule_Exists(T_OnKillOnce)") is False
+
+
+@pytest.mark.parametrize("call", ["Rule_AddOneShot(T_Once, 'soon')", "Rule_ChangeInterval(T_Half, 'often')"])
+def test_rule_times_must_be_numbers(runner: Runner, call: str) -> None:
+    runner.start()
+    with pytest.raises(ScarError, match="argument 2 expected a number"):
+        lua(runner, call)
 
 
 def test_prints_and_commands_are_captured(runner: Runner) -> None:

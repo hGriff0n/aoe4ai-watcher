@@ -14,7 +14,7 @@
 | `Player_GetStartingPosition(player)` | pos | `Player.start` |
 | `Player_GetResource(player, RT)` | number | The stockpile of that resource; 0 when never set |
 | `Player_GetResources(player)` | table | `{resource key: amount}` for every key in `Player.resources`, `popcap` and civ currencies included |
-| `Player_SetResource(player, RT, amount: any)` | nil | Sets the stockpile to `amount` through `ops.set_resource` (an `accounting` change by the difference), with no clamping and no event |
+| `Player_SetResource(player, RT, amount: number)` | nil | Sets the stockpile to `amount` through `ops.set_resource` (an `accounting` change by the difference), with no clamping and no event |
 | `Player_GetCurrentPopulation(player, capType?: any)` | number | `Player.population`; `capType` is ignored |
 | `Player_GetCurrentPopulationCap(player, capType?: any)` | number | The `popcap` resource, 0 when unset; `capType` is ignored |
 | `Player_GetMaxPopulationCap(player, capType?: any)` | number | `Player.max_population`; `capType` is ignored |

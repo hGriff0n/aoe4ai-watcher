@@ -30,7 +30,7 @@ The signatures use these types. Each is checked by a `Context` converter ([fakes
 | `string` | A Lua string | `... expected a string, got <value>` |
 | `RT` | An `RT_*` constant's value, read as the World's resource key ([world.md](../world.md#resource-keys)) | `... is not an RT_* resource type: <value>` |
 | `id` | An `integer` naming a record by its numeric ID | as `integer` |
-| `any` | Not checked. An ignored argument, or one passed to Python's `float()`, which raises a Python error for a non-number | none |
+| `any` | Not checked: the fake ignores it or stores it as given | none |
 
 An argument shown `name?` may be left out.
 

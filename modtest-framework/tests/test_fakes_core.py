@@ -43,3 +43,18 @@ def test_on_game_over_calls_delegates(ctx, lua, setup) -> None:
 def test_call_delegate_functions_passes_arguments(lua, setup) -> None:
     lua("function Alpha_Custom(a, b) log[#log + 1] = a .. b end; Core_CallDelegateFunctions('Custom', 'x', 'y')")
     assert list(lua("log").values()) == ["xy"]
+
+
+def test_core_commands_reach_the_command_hook(ctx, lua, setup) -> None:
+    seen = []
+    ctx.capture.on_command = seen.append
+    lua("Core_SetPlayerDefeated(World_GetPlayerAt(2), nil, WR_CONQUEST)")
+    lua("Core_OnGameOver()")
+    assert [c.name for c in seen] == ["Core_SetPlayerDefeated", "Core_OnGameOver"]
+
+
+def test_unregister_module_leaves_the_registry(ctx, lua, setup) -> None:
+    lua("Core_UnregisterModule('Alpha')")
+    assert ctx.modules == ["Beta"]
+    names = [m.name for m in lua("t_registeredScriptModules").values()]
+    assert "Alpha" not in names and "Beta" in names

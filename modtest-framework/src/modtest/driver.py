@@ -103,7 +103,11 @@ class Driver:
         context = self._lua_value(payload)
         for rule in list(self.event_rules):
             if rule.event == value:
-                rule.fn(context, rule.data)
+                self._current = rule
+                try:
+                    rule.fn(context, rule.data)
+                finally:
+                    self._current = None
 
     ###
     # Rule_* fakes
@@ -118,7 +122,7 @@ class Driver:
             self._add(f, "Rule_AddInterval", interval=every, delay=delay, count=count, data=data)
 
         def Rule_AddOneShot(f: Any, delay: Any = None, data: Any = None, group: Any = None) -> None:
-            seconds = float(delay) if delay is not None else 0.0
+            seconds = self.ctx.number("Rule_AddOneShot", delay, 2) if delay is not None else 0.0
             self._add(f, "Rule_AddOneShot", interval=None, delay=seconds, count=1, data=data)
 
         def Rule_Remove(f: Any) -> None:
@@ -127,23 +131,26 @@ class Driver:
         def Rule_RemoveMe() -> None:
             if self._current is None:
                 raise ScarError("Rule_RemoveMe: no rule is running")
+            # official rulesystem.scar tries both the time and the event rule systems
             self.rules = [r for r in self.rules if r is not self._current]
+            self.event_rules = [r for r in self.event_rules if r is not self._current]
 
         def Rule_Exists(f: Any) -> bool:
             return any(self._same(r.fn, f) for r in self.rules + self.event_rules)
 
         def Rule_ChangeInterval(f: Any, interval: Any) -> None:
+            interval = self.ctx.number("Rule_ChangeInterval", interval, 2)
             for rule in self.rules:
                 if self._same(rule.fn, f):
-                    rule.interval = float(interval)
+                    rule.interval = interval
                     rule.next_due = self.world.game_time + rule.interval
 
         def Rule_AddGlobalEvent(f: Any, event: Any, data: Any = None) -> None:
-            self._add_event(f, "Rule_AddGlobalEvent", event, None, data)
+            self._add_event(f, "Rule_AddGlobalEvent", event, None, data, 2)
 
         def scoped(fn_name: str) -> Callable:
             def add(f: Any, target: Any, event: Any, data: Any = None) -> None:
-                self._add_event(f, fn_name, event, target, data)
+                self._add_event(f, fn_name, event, target, data, 3)
 
             return add
 
@@ -173,10 +180,10 @@ class Driver:
         name = self._global_name(fn_name, f)
         self.rules.append(Rule(f, name, interval, self.world.game_time + delay, count, data))
 
-    def _add_event(self, f: Any, fn_name: str, event: Any, target: Any, data: Any) -> None:
+    def _add_event(self, f: Any, fn_name: str, event: Any, target: Any, data: Any, arg: int) -> None:
         name = self._global_name(fn_name, f)
         if isinstance(event, bool) or not isinstance(event, (int, float)) or int(event) not in self.event_names:
-            raise ScarError(f"{fn_name}: argument 2 expected a GE_* event, got {event!r}")
+            raise ScarError(f"{fn_name}: argument {arg} expected a GE_* event, got {event!r}")
         self.event_rules.append(EventRule(f, name, int(event), target, data))
 
     def _fire_due(self) -> None:
