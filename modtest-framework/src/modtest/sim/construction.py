@@ -88,7 +88,14 @@ def build(sim: Simulator, command: Command) -> None:
                                 max_health=hitpoints, complete=False, cost=paid)
     for squad in builders:
         assign(squad, site)
-    sim.emit("GE_ConstructionStart", executer=('entity', site.id), pbg=('blueprint', KIND, bp))
+    site_event(sim, "GE_ConstructionStart", site)
+
+
+def site_event(sim: Simulator, name: str, site: Entity) -> None:
+    # Observed (game_0048): the GE_Construction* events carry the building as `entity`, its
+    # blueprint as `pbg` and its owner as `player`; there is no `executer`.
+    # ponytail: GE_ConstructionWorkerStart shares the shape by assumption; no recording of its fields
+    sim.emit(name, entity=('entity', site.id), pbg=('blueprint', KIND, site.bp), player=('player', site.owner))
 
 
 def assign(squad: Squad, site: Entity) -> None:
@@ -122,7 +129,7 @@ def tick(sim: Simulator) -> None:
             continue
         if site.progress == 0:
             # Observed (game_0010): fires when the hit points start rising, not at placement.
-            sim.emit("GE_ConstructionWorkerStart", executer=('entity', site.id), pbg=('blueprint', KIND, site.bp))
+            site_event(sim, "GE_ConstructionWorkerStart", site)
         player = sim.world.players[site.owner]
         time = float(effects.costs(sim.world, player, KIND, site.bp).get('time', 0))
         site.progress = 1.0 if time <= 0 else min(1.0, site.progress + len(builders) * TICK / time)
@@ -136,7 +143,7 @@ def complete(sim: Simulator, site: Entity) -> None:
     site.progress = 1.0
     site.health = site.max_health
     release(sim, site)
-    sim.emit("GE_ConstructionComplete", executer=('entity', site.id), pbg=('blueprint', KIND, site.bp))
+    site_event(sim, "GE_ConstructionComplete", site)
 
 
 def release(sim: Simulator, site: Entity) -> None:
@@ -162,9 +169,9 @@ def cancel_construction(sim: Simulator, command: Command) -> None:
     site = site_of(sim, command)
     accounting.refund(sim, queue.player_of(sim, command), site.cost)
     release(sim, site)
-    # The event goes out before the site is removed, so a listener's `executer` handle still
+    # The event goes out before the site is removed, so a listener's `entity` handle still
     # works (the recorder shows the entity at 0 HP on that tick, then gone on the next).
-    sim.emit("GE_ConstructionCancelled", executer=('entity', site.id), pbg=('blueprint', KIND, site.bp))
+    site_event(sim, "GE_ConstructionCancelled", site)
     sim.world.destroy_entity(site.id)
 
 

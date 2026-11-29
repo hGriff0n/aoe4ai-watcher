@@ -242,7 +242,7 @@ Core_RegisterModule("T")
 log = {}
 local function note(s) log[#log + 1] = s end
 function T_OnStart(ctx) note("start " .. BP_GetName(ctx.pbg)) end
-function T_OnDone(ctx) note("done " .. Entity_GetID(ctx.executer) .. " hp=" .. Entity_GetHealth(ctx.executer)) end
+function T_OnDone(ctx) note("done " .. Entity_GetID(ctx.entity) .. " hp=" .. Entity_GetHealth(ctx.entity)) end
 function T_Start()
     Rule_AddGlobalEvent(T_OnStart, GE_ConstructionStart)
     Rule_AddGlobalEvent(T_OnDone, GE_ConstructionComplete)

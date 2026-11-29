@@ -77,11 +77,11 @@ def test_a_drop_off_trip_names_the_drop_off(world: World) -> None:
         sim.step()
 
 
-def test_an_injected_construction_complete_without_executer_names_the_field(world: World) -> None:
+def test_an_injected_construction_complete_without_entity_names_the_field(world: World) -> None:
     sim = Simulator(world, ["age_up"])
     sim.step()
     sim.fire("GE_ConstructionComplete", {'pbg': ('blueprint', 'entity', ABBEY)})
-    with pytest.raises(SimError, match=r"GE_ConstructionComplete on tick 1 needs executer=\('entity', id\)"):
+    with pytest.raises(SimError, match=r"GE_ConstructionComplete on tick 1 needs entity=\('entity', id\)"):
         sim.step()
 
 
@@ -89,6 +89,6 @@ def test_an_injected_construction_complete_grants_the_age(world: World) -> None:
     world.add_entity(id=101, owner=1, bp=ABBEY, pos=(40, 0, 40))
     sim = Simulator(world, ["age_up"])
     sim.step()
-    sim.fire("GE_ConstructionComplete", {'executer': ('entity', 101)})
+    sim.fire("GE_ConstructionComplete", {'entity': ('entity', 101), 'player': ('player', 1)})
     sim.step()
     assert world.players[1].age == 2

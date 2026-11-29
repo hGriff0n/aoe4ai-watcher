@@ -65,8 +65,9 @@ def spawn(sim: Simulator, building, bp: str, popcap: float) -> None:
                            f"so squad {squad.id} ({bp}) can't walk to it; enable 'movement'")
         # Observed (game_0013): new squads walk to the building's rally point.
         movement.send(squad, building.rally, f"rally point of building {building.id}")
-    sim.emit("GE_BuildItemComplete", executer=('entity', building.id), spawnedSquad=('squad', squad.id),
-             pbg=('blueprint', KIND, bp))
+    # Observed (game_0048): the payload names the owner as `player`, not the building
+    sim.emit("GE_BuildItemComplete", pbg=('blueprint', KIND, bp), player=('player', building.owner),
+             spawnedSquad=('squad', squad.id))
 
 
 def mod_build_squad(sim: Simulator, player: int, args: tuple) -> Iterable[Tuple[str, dict]]:

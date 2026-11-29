@@ -35,7 +35,7 @@ def test_a_queued_villager_spawns_at_the_building_after_its_train_time(world: Wo
     assert len(squad.entities) == 1
     assert world.entities[squad.entities[0]].health == 50
     assert events == [Event(160, "GE_BuildItemComplete", {
-        'executer': ('entity', 100), 'spawnedSquad': ('squad', squad.id), 'pbg': ('blueprint', 'squad', VILLAGER)})]
+        'pbg': ('blueprint', 'squad', VILLAGER), 'player': ('player', 1), 'spawnedSquad': ('squad', squad.id)})]
     assert world.entities[100].queue == []
     assert sim.step(8) == []
 

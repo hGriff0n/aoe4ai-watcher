@@ -49,7 +49,7 @@ def test_a_builder_on_site_raises_the_building_from_ten_percent_to_complete(worl
     assert site.complete and site.health == 1500 and site.progress == 1
     assert world.squads[5].building is None
     assert sim.events[-1] == Event(8, "GE_ConstructionComplete", {
-        'executer': ('entity', site.id), 'pbg': ('blueprint', 'entity', BARRACKS)})
+        'entity': ('entity', site.id), 'pbg': ('blueprint', 'entity', BARRACKS), 'player': ('player', 1)})
     assert sim.step(3) == []
 
 
@@ -126,7 +126,7 @@ def test_cancel_refunds_removes_the_site_and_frees_the_builders(world: World) ->
     assert world.players[1].resources['wood'] == 400
     assert world.squads[5].building is None
     assert sim.events[-1] == Event(4, "GE_ConstructionCancelled", {
-        'executer': ('entity', site), 'pbg': ('blueprint', 'entity', BARRACKS)})
+        'entity': ('entity', site), 'pbg': ('blueprint', 'entity', BARRACKS), 'player': ('player', 1)})
 
 
 def test_mod_commands_become_build_and_cancel_entries(world: World) -> None:

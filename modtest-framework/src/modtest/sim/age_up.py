@@ -31,21 +31,21 @@ def granted_age(classes: List[str]) -> Optional[int]:
     return next((ROMAN[c] for c in classes if c in ROMAN), None)
 
 
-def executer_entity(event: Event) -> int:
-    """The entity ID in the event's `executer`. Injected events drive the simulation like
+def landmark_entity(event: Event) -> int:
+    """The entity ID in the event's `entity`. Injected events drive the simulation like
     emitted ones, so a malformed one is the test's mistake and fails here, naming the field."""
-    executer = event.payload.get('executer') if isinstance(event.payload, dict) else None
-    if not (isinstance(executer, tuple) and len(executer) == 2 and executer[0] == 'entity'):
-        raise SimError(f"{event.name} on tick {event.tick} needs executer=('entity', id) for the age_up "
-                       f"mechanic, got {executer!r}")
-    return executer[1]
+    entity = event.payload.get('entity') if isinstance(event.payload, dict) else None
+    if not (isinstance(entity, tuple) and len(entity) == 2 and entity[0] == 'entity'):
+        raise SimError(f"{event.name} on tick {event.tick} needs entity=('entity', id) for the age_up "
+                       f"mechanic, got {entity!r}")
+    return entity[1]
 
 
 def tick(sim: Simulator) -> None:
     for event in sim.events_at(sim.tick - 1):
         if event.name != "GE_ConstructionComplete":
             continue
-        landmark = sim.world.entities.get(executer_entity(event))
+        landmark = sim.world.entities.get(landmark_entity(event))
         if landmark is None or landmark.owner not in sim.world.players:
             continue
         if not data.has_attribute(sim.world, KIND, landmark.bp, 'classes'):

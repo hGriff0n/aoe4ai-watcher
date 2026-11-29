@@ -482,7 +482,7 @@ def test_a_queued_villager_shows_up_in_the_recording_when_trained(world: World) 
     squad = world.squads[world.player_squads(1)[-1]]
     last = tick(runner, 161)
     assert last["events"]["GE_BuildItemComplete"] == [{
-        "executer": {"entity": "100", "bp": "building_town_center_eng"},
+        "player": {"player": "1"},
         "spawnedSquad": {"squad": str(squad.id), "bp": "unit_villager_1_abb"},
         "pbg": {"bp": "unit_villager_1_abb"},
     }]
