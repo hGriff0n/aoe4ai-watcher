@@ -408,7 +408,8 @@ local function deposit(e)
 	return v and round(v, 1)
 end
 
--- A deposit only shrinks, so its largest amount read is its starting one. A live sheep may read 0
+-- A deposit mostly shrinks, so its largest amount read stands in for its starting one (a farm
+-- refills, and some technologies and landmarks add to berry bushes). A live sheep may read 0
 -- before it becomes a carcass, which is why this isn't the first amount read.
 local function resource(id, res, into)
 	if res == nil then return nil end
