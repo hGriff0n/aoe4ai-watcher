@@ -263,7 +263,7 @@ Every event received is recorded, whoever it names, except the two kinds of spam
 
 Payload values are converted as they arrive, since the engine may reuse the context after the callback. A payload that fails to convert is recorded as `{"error": "<message>"}`.
 
-A player, squad or entity can arrive as a handle (a table with a per-kind metatable, or userdata) or as a bare ID table, `{PlayerID = n}`, `{SquadID = n}` or `{EntityID = n}` with no other key; all forms are recorded the same way (`HANDLES`). `bp` and `squad` are added for a squad or entity still in the game; one already gone when the event arrives, such as a victim, gets its ID only.
+A player, squad or entity can arrive as a handle (a table with a per-kind metatable, or userdata) or as a bare ID table, `{PlayerID = n}`, `{SquadID = n}` or `{EntityID = n}` with no other key; all forms are recorded the same way (`HANDLES`). `bp` and `squad` are added for a squad or entity still in the game; one already gone when the event arrives, such as a victim, gets its ID only. A world-owned one (`World_OwnsSquad`, `World_OwnsEntity`), such as a tree, deposit, wild animal or trade post, has no player owner. `squad` is absent for an entity with no squad, such as a building.
 
 | Engine value | Recorded as |
 |---|---|
