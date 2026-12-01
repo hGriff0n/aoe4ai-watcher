@@ -298,6 +298,15 @@ end
 local REFRESH_TICKS = 8
 local gathered = {}  -- node or tree ID -> true for gather targets since the last refresh
 local fresh_res = {}  -- node or farm ID -> res read at the last refresh, for the next poll to send
+-- Deposits that gain food: AoE4AI_RefreshNodes reads them though nobody gathers them
+local refilling = {}  -- farm or orchard ID -> true while below its max
+local recheck = {}  -- node ID -> true to read once at the next refresh
+local berries = {}  -- berry bush ID -> true
+-- Mills that add 100 food to the berry bushes near them when built
+local BERRY_MILLS = {
+	building_econ_food_control_abb = true, building_econ_food_control_abb_ha_01 = true,
+	building_econ_food_ayy = true, building_econ_food_control_sul = true,
+}
 local res_max = {}  -- item ID (string) -> largest res read: no API gives a deposit's starting amount
 local unseen_trees = {}  -- entity IDs of trees not yet seen by every team
 local tree_vis = {}  -- tree ID -> teams entry -> true for the teams that have seen it
@@ -657,23 +666,29 @@ local function rally(e)
 end
 
 -- known is what the reader holds: a deposit already sent keeps its res until a refresh reads it
+-- A farm is a player's building holding a food deposit, read like a node's
+local function is_farm(bp) return bp:find("farm", 1, true) ~= nil end
+
+-- A farm refills as it's worked; a Twin Minaret Medrese bush regrows 120 s after running out
+local function refills(bp) return is_farm(bp) or bp:find("orchard", 1, true) ~= nil end
+
 local function deposit_fields(f, e, known, P)
 	local id = Entity_GetID(e)
-	local res
+	local res, read = nil, true
 	if fresh_res[id] ~= nil then
 		res = fresh_res[id]
 		fresh_res[id] = nil
 	elseif known then
-		res = known.resource and known.resource.current
+		res, read = known.resource and known.resource.current, false
 	else
 		res = try("deposit", deposit, e)
 	end
 	f.resource = resource(id, res, P.resource)
+	local r = f.resource
+	-- read until it is full again; while gathered it is read as a gather target anyway
+	if read and r and f.blueprint and refills(f.blueprint) then refilling[id] = r.current < r.max or nil end
 	return f
 end
-
--- A farm is a player's building holding a food deposit, read like a node's
-local function is_farm(bp) return bp:find("farm", 1, true) ~= nil end
 
 local function building_fields(e, owner, bp, known, P, id)
 	local f = entity_fields(e, owner, bp, known, P, id, true)
@@ -771,6 +786,7 @@ local function track_targets(cur)
 			if bp and is_node(bp) then
 				nodes[id] = true
 				animals[id] = is_animal(bp) or nil
+				berries[id] = bp:find("berry", 1, true) and true
 			elseif bp then
 				sight_tree(id, e)
 				report_tree(id, e, bp)
@@ -925,6 +941,14 @@ function AoE4AI_RefreshNodes()
 			if e then fresh_res[id] = try("deposit", deposit, e) end
 		end
 	end
+	-- deposits that gain food while nobody gathers them, then the one-off re-reads
+	for _, set in ipairs({refilling, recheck}) do
+		for id in pairs(set) do
+			local e = not ids[id] and Entity_IsValid(id) and Entity_FromID(id)
+			if e then fresh_res[id] = try("deposit", deposit, e) elseif not ids[id] then refilling[id] = nil end
+		end
+	end
+	recheck = {}
 end
 
 -- Civ bars and counters, which the game keeps in the player's state model rather than as a resource:
@@ -1183,6 +1207,13 @@ local function mark_reread(name, ctx)
 		if upgrade and is_veterancy(upgrade) then reread_owner_of(upgrade, ctx.executer) end
 	elseif name == "GE_ConstructionComplete" then
 		reread_owner_of(name, ctx.player)
+		local _, id, h = as_handle(ctx.entity)
+		local bp = h and try("built blueprint", function() return BP_GetName(Entity_GetBlueprint(h)) end)
+		-- a farm reads 0 while it is built
+		if bp and refills(bp) then refilling[id] = true end
+		if bp and BERRY_MILLS[bp] then
+			for b in pairs(berries) do recheck[b] = true end
+		end
 	elseif name == "GE_AbilityExecuted" then
 		local kind, id, h = as_handle(ctx.executer)
 		if id == nil then return end
@@ -1324,6 +1355,7 @@ function AoE4AI_Start()
 		if is_node(e.bp) then
 			nodes[e.id] = true
 			animals[e.id] = is_animal(e.bp) or nil
+			berries[e.id] = e.bp:find("berry", 1, true) and true
 		elseif is_tree(e.bp) then
 			unseen_trees[#unseen_trees + 1] = e.id
 		end

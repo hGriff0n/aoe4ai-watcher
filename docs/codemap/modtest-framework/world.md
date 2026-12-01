@@ -85,6 +85,10 @@ A squad is `count` member entities sharing its `bp` and `pos`; `add_squad(health
 
 `destination`, `building`, `gathering` and `dropoff` together are the squad's one task: each of the Simulator's orders clears the others ([sim.md](sim.md#mechanics)).
 
+#### Wild animals
+
+A wild animal in the game is a world-owned squad (`owner=None`) with one member entity of the same blueprint, such as `gaia_huntable_deer`. Map animals at the start and animals spawned during the game, such as the High Trade House's deer, have the same shape (`game_0051`). Build one the same way: a squad with `owner=None` and `count=0`, then its member with `add_entity(owner=None, squad=<the squad's id>, resources=...)`, appended to the squad's `entities`. `wild_deer` in `tests/test_example_mod.py` does this. Its food is on the member entity, which is the ID a hunter's `gather_target` and the recorder's node use. A bare entity with no squad is a deposit, such as a berry bush or a gold vein, not an animal.
+
 ### `Group`
 
 A named `SGroup` or `EGroup`. `add_group(kind, name, members)` with `kind` `'sgroup'` or `'egroup'`; `members` are squad or entity IDs in insertion order, which is the order `*_GetSquadAt`/`*_ForEach` use. Groups named `__Player_GetSquads_<id>` and `__Player_GetEntities_<id>` are made by those fakes and recomputed on every call; don't rely on their contents between calls.

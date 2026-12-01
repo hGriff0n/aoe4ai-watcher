@@ -824,3 +824,57 @@ def test_a_wild_animal_spawned_after_start_is_polled_once_gathered(world: World)
     assert entities(runner, 2)["6"]["gather_target"] == "403"
     runner.step()
     assert entities(runner, 3)["403"]["blueprint"] == "gaia_huntable_deer"
+
+
+def food_sends(runner: Runner, id: str, ticks) -> list:
+    return [entities(runner, n)[id]["resource"]["current"] for n in ticks if "resource" in entities(runner, n).get(id, {})]
+
+
+def test_a_farm_below_full_is_read_while_idle_until_full_again(runner: Runner, world: World) -> None:
+    world.add_entity(id=400, owner=1, bp="building_resource_farm_eng", pos=(30, 0, 30), resources={'food': 120})
+    world.add_squad(id=6, owner=1, bp="unit_villager_1_abb", pos=(30, 0, 30), health=50)
+    world.squads[6].gathering = 400  # the target only; no gathering mechanic runs
+    runner.start()
+    runner.step()
+    runner.sim.set_entity_resource(400, 'food', 100)
+    runner.step(8)
+    assert food_sends(runner, "400", range(2, 10)) == [100]
+    world.squads[6].gathering = None
+    runner.sim.set_entity_resource(400, 'food', 110)
+    runner.step(8)
+    assert food_sends(runner, "400", range(10, 18)) == [110]
+    runner.sim.set_entity_resource(400, 'food', 120)
+    runner.step(8)
+    assert food_sends(runner, "400", range(18, 26)) == [120]
+    # full again, so no longer read until something gathers it
+    runner.sim.set_entity_resource(400, 'food', 90)
+    runner.step(16)
+    assert food_sends(runner, "400", range(26, 42)) == []
+
+
+def test_a_farm_finished_with_nobody_on_it_sends_its_food(runner: Runner, world: World) -> None:
+    world.add_entity(id=400, owner=1, bp="building_resource_farm_eng", pos=(30, 0, 30), resources={'food': 0},
+                     complete=False)
+    runner.start()
+    runner.step()
+    assert entities(runner, 1)["400"]["resource"] == {"current": 0, "max": 0}
+    runner.sim.set_entity_resource(400, 'food', 120)
+    runner.fire_event("GE_ConstructionComplete", {'entity': ('entity', 400), 'player': ('player', 1),
+                                                  'pbg': ('blueprint', 'entity', "building_resource_farm_eng")})
+    runner.step(16)
+    assert food_sends(runner, "400", range(2, 18)) == [120]
+
+
+def test_a_berry_mill_rereads_berry_bushes_once(runner: Runner, world: World) -> None:
+    world.add_entity(id=330, owner=None, bp="resource_food_forage_berry_bush_sml", pos=(50, 0, 50), resources={'food': 200})
+    world.add_entity(id=410, owner=1, bp="building_econ_food_control_abb", pos=(52, 0, 52))
+    runner.start()
+    runner.step()
+    runner.sim.set_entity_resource(330, 'food', 300)
+    runner.fire_event("GE_ConstructionComplete", {'entity': ('entity', 410), 'player': ('player', 1),
+                                                  'pbg': ('blueprint', 'entity', "building_econ_food_control_abb")})
+    runner.step(16)
+    assert food_sends(runner, "330", range(2, 18)) == [300]
+    runner.sim.set_entity_resource(330, 'food', 250)
+    runner.step(16)
+    assert food_sends(runner, "330", range(18, 34)) == []
