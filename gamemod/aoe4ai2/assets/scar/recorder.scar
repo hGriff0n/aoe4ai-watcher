@@ -302,6 +302,17 @@ local fresh_res = {}  -- node or farm ID -> res read at the last refresh, for th
 local refilling = {}  -- farm or orchard ID -> true while below its max
 local recheck = {}  -- node ID -> true to read once at the next refresh
 local berries = {}  -- berry bush ID -> true
+-- Meditation Gardens (Zhu Xi's Legacy) add to the gold, stone, berries and trees within 8 tiles
+-- every 30 s, 12 times (+60%, trees +30%). Each pulse queues those nodes, and each refresh reads
+-- up to QUEUE_READS of the queue, so a pulse never lands on one tick.
+-- ponytail: pulses count from GE_ConstructionComplete, a second late; if the game's timer runs
+-- from elsewhere, a read can see the previous pulse's amount, up to 30 s stale.
+local GARDEN_RADIUS = 40  -- 8 tiles of 4 units plus the landmark's half-width; wider only costs reads
+local GARDEN_PULSE = 240  -- ticks, 30 s
+local GARDEN_PULSES = 12
+local QUEUE_READS = 32
+local gardens = {}  -- {ids, next, left} per Meditation Gardens
+local queue = {}  -- node or tree IDs waiting for a read
 -- Mills that add 100 food to the berry bushes near them when built
 local BERRY_MILLS = {
 	building_econ_food_control_abb = true, building_econ_food_control_abb_ha_01 = true,
@@ -941,6 +952,19 @@ function AoE4AI_RefreshNodes()
 			if e then fresh_res[id] = try("deposit", deposit, e) end
 		end
 	end
+	for i = #gardens, 1, -1 do
+		local g = gardens[i]
+		if tick >= g.next then
+			for _, id in ipairs(g.ids) do queue[#queue + 1] = id end
+			g.next, g.left = g.next + GARDEN_PULSE, g.left - 1
+			if g.left == 0 then table.remove(gardens, i) end
+		end
+	end
+	for _ = 1, math.min(QUEUE_READS, #queue) do
+		local id = table.remove(queue)
+		-- a tree not yet reported is read in full when it is
+		if nodes[id] then recheck[id] = true elseif type(trees[id]) == "number" then check_tree(id) end
+	end
 	-- deposits that gain food while nobody gathers them, then the one-off re-reads
 	for _, set in ipairs({refilling, recheck}) do
 		for id in pairs(set) do
@@ -1201,6 +1225,20 @@ local function reread_owner_of(what, executer)
 	end
 end
 
+-- The nodes and trees a Meditation Gardens grows; they don't move, so they're found once
+local function garden_nodes(h)
+	local eg = EGroup_Create("aoe4ai_garden")
+	World_GetEntitiesNearPoint(Entity_GetPlayerOwner(h), eg, Entity_GetPosition(h), GARDEN_RADIUS, OT_Neutral)
+	local ids = {}
+	for i = 1, EGroup_Count(eg) do
+		local e = EGroup_GetEntityAt(eg, i)
+		local bp = BP_GetName(Entity_GetBlueprint(e))
+		if (is_node(bp) and not is_animal(bp)) or is_tree(bp) then ids[#ids + 1] = Entity_GetID(e) end
+	end
+	EGroup_Destroy(eg)
+	return ids
+end
+
 local function mark_reread(name, ctx)
 	if name == "GE_UpgradeComplete" then
 		local upgrade = try("upgrade blueprint", BP_GetName, ctx.upgrade)
@@ -1213,6 +1251,10 @@ local function mark_reread(name, ctx)
 		if bp and refills(bp) then refilling[id] = true end
 		if bp and BERRY_MILLS[bp] then
 			for b in pairs(berries) do recheck[b] = true end
+		end
+		if bp and bp:find("meditation_gardens", 1, true) then
+			local ids = try("garden nodes", garden_nodes, h)
+			if ids then gardens[#gardens + 1] = {ids = ids, next = tick + GARDEN_PULSE + REFRESH_TICKS, left = GARDEN_PULSES} end
 		end
 	elseif name == "GE_AbilityExecuted" then
 		local kind, id, h = as_handle(ctx.executer)
