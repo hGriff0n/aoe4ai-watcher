@@ -167,7 +167,7 @@
                     "$ref": "#/$defs/playerBooleanMap"
                 },
                 "resource": {
-                    "description": "squad- and resource-only",
+                    "description": "squads, resource nodes, trees and farms",
                     "$ref": "#/$defs/health_bar"
                 },
                 "garrison": {

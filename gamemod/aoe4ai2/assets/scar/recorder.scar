@@ -297,7 +297,7 @@ end
 -- reading every node every tick is the recorder's largest cost.
 local REFRESH_TICKS = 8
 local gathered = {}  -- node or tree ID -> true for gather targets since the last refresh
-local fresh_res = {}  -- node ID -> res read at the last refresh, for the next poll to send
+local fresh_res = {}  -- node or farm ID -> res read at the last refresh, for the next poll to send
 local res_max = {}  -- item ID (string) -> largest res read: no API gives a deposit's starting amount
 local unseen_trees = {}  -- entity IDs of trees not yet seen by every team
 local tree_vis = {}  -- tree ID -> teams entry -> true for the teams that have seen it
@@ -655,15 +655,8 @@ local function rally(e)
 	return p and complete({position = pos2(p)}) or NULL
 end
 
-local function building_fields(e, owner, bp, known, P, id)
-	local f = entity_fields(e, owner, bp, known, P, id, true)
-	f.rally = try("rally", rally, e)
-	return f
-end
-
--- known is what the reader holds: a node already sent keeps its res until a refresh reads it
-local function node_fields(e, owner, bp, known, P, id)
-	local f = entity_fields(e, owner, bp, known, P, id)
+-- known is what the reader holds: a deposit already sent keeps its res until a refresh reads it
+local function deposit_fields(f, e, known, P)
 	local id = Entity_GetID(e)
 	local res
 	if fresh_res[id] ~= nil then
@@ -676,6 +669,20 @@ local function node_fields(e, owner, bp, known, P, id)
 	end
 	f.resource = resource(id, res, P.resource)
 	return f
+end
+
+-- A farm is a player's building holding a food deposit, read like a node's
+local function is_farm(bp) return bp:find("farm", 1, true) ~= nil end
+
+local function building_fields(e, owner, bp, known, P, id)
+	local f = entity_fields(e, owner, bp, known, P, id, true)
+	f.rally = try("rally", rally, e)
+	if is_farm(f.blueprint) then deposit_fields(f, e, known, P) end
+	return f
+end
+
+local function node_fields(e, owner, bp, known, P, id)
+	return deposit_fields(entity_fields(e, owner, bp, known, P, id), e, known, P)
 end
 
 -- A blueprint only changes in place after certain events (see mark_reread). An animal's turns
@@ -911,7 +918,8 @@ function AoE4AI_RefreshNodes()
 		else
 			-- read on the next poll, which also sends it as gone once gathered out
 			if carcasses[id] then due[id] = true end
-			local e = nodes[id] and Entity_IsValid(id) and Entity_FromID(id)
+			-- a node, or a farm (a building, not in nodes)
+			local e = Entity_IsValid(id) and Entity_FromID(id)
 			if e then fresh_res[id] = try("deposit", deposit, e) end
 		end
 	end

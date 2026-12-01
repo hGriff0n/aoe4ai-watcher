@@ -782,3 +782,19 @@ def test_game_over_writes_a_last_tick_and_stops(runner: Runner) -> None:
     assert last["tick"] == 3 and last["players"]["2"]["alive"] is False
     runner.step(10)
     assert max(ticks_written(runner).values()) == 3
+
+
+def test_a_farm_sends_its_food_at_first_poll_and_at_a_refresh_while_gathered(world: World) -> None:
+    world.add_entity(id=400, owner=1, bp="building_resource_farm_eng", pos=(30, 0, 30), resources={'food': 1000})
+    world.add_squad(id=6, owner=1, bp="unit_villager_1_abb", pos=(30, 0, 30), health=50)
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world)
+    runner.start()
+    runner.step()
+    assert entities(runner, 1)["400"]["resource"] == {"current": 1000, "max": 1000}
+    runner.sim.set_entity_resource(400, 'food', 900)
+    runner.step(8)
+    assert not any("resource" in entities(runner, n).get("400", {}) for n in range(2, 10))
+    world.squads[6].gathering = 400  # the target only; no gathering mechanic runs
+    runner.step(16)
+    sends = [entities(runner, n)["400"]["resource"] for n in range(10, 26) if "resource" in entities(runner, n).get("400", {})]
+    assert sends and sends[0] == {"current": 900}
