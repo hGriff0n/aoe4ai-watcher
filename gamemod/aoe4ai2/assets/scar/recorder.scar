@@ -313,7 +313,8 @@ local GARDEN_PULSES = 12
 local QUEUE_READS = 32
 local gardens = {}  -- {key, base, next, left} per Meditation Gardens; base: node ID -> amount at completion
 local queue = {}  -- {g, id, first} reads waiting, oldest first
--- Ayyubid Growth economic wings: orchards gain 50 (Feudal) or 100 (Castle) food
+-- Ayyubid Growth economic wings: orchards, the berry bushes under a mill's influence not yet
+-- gathered out, gain 50 (Feudal) or 100 (Castle) food. Every bush is re-read, a superset.
 local ORCHARD_UPGRADES = {
 	upgrade_add_economy_wing_dark_a_abb_ha_01 = true, upgrade_add_economy_wing_feudal_a_abb_ha_01 = true,
 }
