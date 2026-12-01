@@ -757,8 +757,9 @@ local function report_tree(id, e, bp, new)
 end
 
 -- Every gather target is queued for the next refresh. One that isn't polled is either a node spawned
--- after the start, such as a landmark's orchard (game_0030), polled from the next tick, or a tree
--- no team's sight pass has reached yet, sent in full now with every team's sight of it.
+-- after the start, such as a landmark's orchard (game_0030) or a High Trade House deer (game_0051),
+-- polled from the next tick, or a tree no team's sight pass has reached yet, sent in full now with
+-- every team's sight of it. A wild animal is a world-owned squad's member, so it counts as a node.
 local function track_targets(cur)
 	for _, f in pairs(cur) do
 		local key = f.gather_target
@@ -766,7 +767,7 @@ local function track_targets(cur)
 		if id then gathered[id] = true end
 		if id and not nodes[id] and trees[id] == nil and not cur[key] then
 			local e = Entity_IsValid(id) and Entity_FromID(id)
-			local bp = e and not packed_squad(e) and BP_GetName(Entity_GetBlueprint(e))
+			local bp = e and (World_OwnsEntity(e) or not packed_squad(e)) and BP_GetName(Entity_GetBlueprint(e))
 			if bp and is_node(bp) then
 				nodes[id] = true
 				animals[id] = is_animal(bp) or nil
@@ -1079,6 +1080,8 @@ local EVENTS = {
 	"GE_BuildItemComplete", "GE_PlayerAddResource", "GE_TradeRouteCompleted", "GE_AbilityExecuted",
 	"GE_SquadKilled", "GE_EntityKilled",
 	"GE_PlayerCommandIssued", "GE_SquadCommandIssued", "GE_EntityCommandIssued",
+	-- probe: whether these fire for squads the game spawns (High Trade House deer), and their payloads
+	"GE_SquadSpawn", "GE_EntitySpawn",
 }
 -- An ability event identical to one this recent is spam: always-on abilities repeat every tick or second
 local ABILITY_REPEAT = 1.125

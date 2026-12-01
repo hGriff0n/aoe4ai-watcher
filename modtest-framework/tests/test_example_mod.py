@@ -151,8 +151,17 @@ def test_slow_drift_adds_up(runner: Runner, world: World) -> None:
     assert [entities(runner, n) for n in (2, 3, 4)] == [{}, {}, {"7": {"position": {"x": 60.6}}}]
 
 
+def wild_deer(world: World, id: int = 320, pos=(40, 0, 40)) -> None:
+    """A wild deer as the game has it (game_0051): a world-owned gaia_huntable_deer squad whose one
+    member entity has the same blueprint."""
+    squad = world.add_squad(owner=None, bp="gaia_huntable_deer", pos=pos, health=5, count=0)
+    world.add_entity(id=id, owner=None, bp="gaia_huntable_deer", pos=pos, health=5, squad=squad.id,
+                     resources={'food': 350})
+    squad.entities.append(id)
+
+
 def test_a_wild_animal_is_read_every_two_seconds(runner: Runner, world: World) -> None:
-    world.add_entity(id=320, owner=None, bp="gaia_huntable_deer", pos=(40, 0, 40), resources={'food': 300})
+    wild_deer(world)
     runner.start()
     runner.step()
     assert entities(runner, 1)["320"]["position"] == {"x": 40, "z": 40}
@@ -170,7 +179,7 @@ def test_a_wild_animal_is_read_every_two_seconds(runner: Runner, world: World) -
 
 
 def test_a_killed_animal_is_read_only_once_gathered(runner: Runner, world: World) -> None:
-    world.add_entity(id=320, owner=None, bp="gaia_huntable_deer", pos=(40, 0, 40), resources={'food': 300})
+    wild_deer(world)
     runner.start()
     runner.step(15)
     runner.sim.set_health(320, 0)
@@ -184,7 +193,7 @@ def test_a_killed_animal_is_read_only_once_gathered(runner: Runner, world: World
 
 
 def test_a_killed_animal_is_read_until_its_blueprint_is_a_corpse(runner: Runner, world: World) -> None:
-    world.add_entity(id=320, owner=None, bp="gaia_huntable_deer", pos=(40, 0, 40), resources={'food': 300})
+    wild_deer(world)
     runner.start()
     runner.step(15)
     runner.sim.set_health(320, 0)
@@ -798,3 +807,20 @@ def test_a_farm_sends_its_food_at_first_poll_and_at_a_refresh_while_gathered(wor
     runner.step(16)
     sends = [entities(runner, n)["400"]["resource"] for n in range(10, 26) if "resource" in entities(runner, n).get("400", {})]
     assert sends and sends[0] == {"current": 900}
+
+
+def test_a_wild_animal_spawned_after_start_is_polled_once_gathered(world: World) -> None:
+    world.blueprints.override('squad', "unit_villager_1_abb", movement={'speed': 8}, gather={'rate': 1, 'capacity': 10})
+    world.add_squad(id=6, owner=1, bp="unit_villager_1_abb", pos=(20, 0, 20), health=50)
+    sim = Simulator(world, ["gathering"])
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, simulator=sim)
+    runner.start()
+    runner.step()
+    # a High Trade House deer (game_0051), which isn't in the start-of-game node list
+    # 403 % ANIMAL_TICKS == 3, so it is read on tick 3
+    wild_deer(world, id=403, pos=(22, 0, 22))
+    sim.command(1, "gather", squad=6, node=403)
+    runner.step()
+    assert entities(runner, 2)["6"]["gather_target"] == "403"
+    runner.step()
+    assert entities(runner, 3)["403"]["blueprint"] == "gaia_huntable_deer"

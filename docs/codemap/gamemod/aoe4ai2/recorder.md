@@ -142,7 +142,7 @@ World entities are read once, at game start, into the resource nodes and the tre
 
 Resource nodes are world entities whose blueprint starts with one of `NODE_PREFIXES` (`resource_`, `gaia_`, `relic`, `holy_site`, `building_trade_post`), excluding minimap `dummy` markers. A captured animal stops being a node (`null`) and appears as its new owner's squad.
 
-A node spawned after game start, such as a Cifte Minareli Medrese orchard, isn't in that list. When a squad's `gather_target` names an entity that isn't polled, isn't in a squad and has a node blueprint, the recorder adds it to the polled nodes, so it appears from the next tick. Such a node can belong to a player rather than the world, so a node stays polled while it is world-owned or has no squad.
+A node spawned after game start, such as a Cifte Minareli Medrese orchard or a High Trade House deer, isn't in that list. When a squad's `gather_target` names an entity that isn't polled, is world-owned or isn't in a squad (a wild animal is a world-owned squad's member), and has a node blueprint, the recorder adds it to the polled nodes, so it appears from the next tick. Such a node can belong to a player rather than the world, so a node stays polled while it is world-owned or has no squad. One that no squad gathers is never added.
 
 Every node except a wild animal is read each tick. A node's `resource` is read only:
 
@@ -257,7 +257,7 @@ A script sets one with `LocalCommand_EntityPos(player, egroup, CMD_RallyPoint, p
 
 ### Events
 
-Only the events in `EVENTS` are recorded: research, construction, production, income, trade, abilities, kills and commands, the ones that show what the state can't. Each is registered with `Rule_AddGlobalEvent`; one that is missing or raises logs `[AOE4AI] event_sub FAIL <name>`. `GE_Ping` and `GE_BroadcastMessage` are registered on their own and recorded under `events` like the others, without the spam rules. `GE_BroadcastMessage` is the channel behind `Command_PlayerBroadcastMessage`, so it can carry script traffic; whether player chat arrives on it is unconfirmed. To find the payload of another event, or test a different registration scope, run the [dump mod](../aoe4dump/dump.md#events), which records them all.
+Only the events in `EVENTS` are recorded: research, construction, production, income, trade, abilities, kills and commands, the ones that show what the state can't. `GE_SquadSpawn` and `GE_EntitySpawn` are recorded too, to find whether they fire for what the game spawns, such as High Trade House deer, and with what payload. Each is registered with `Rule_AddGlobalEvent`; one that is missing or raises logs `[AOE4AI] event_sub FAIL <name>`. `GE_Ping` and `GE_BroadcastMessage` are registered on their own and recorded under `events` like the others, without the spam rules. `GE_BroadcastMessage` is the channel behind `Command_PlayerBroadcastMessage`, so it can carry script traffic; whether player chat arrives on it is unconfirmed. To find the payload of another event, or test a different registration scope, run the [dump mod](../aoe4dump/dump.md#events), which records them all.
 
 Every event received is recorded, whoever it names, except the two kinds of spam below.
 
