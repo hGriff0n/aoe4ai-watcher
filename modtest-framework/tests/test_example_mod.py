@@ -883,23 +883,27 @@ def test_a_berry_mill_rereads_berry_bushes_once(runner: Runner, world: World) ->
 GARDENS = "building_landmark_age1_meditation_gardens_control_chi_ha_01"
 
 
-def test_meditation_gardens_queue_nearby_nodes_every_30_seconds(runner: Runner, world: World) -> None:
+def test_meditation_gardens_reread_nearby_nodes_every_30_game_seconds(runner: Runner, world: World) -> None:
     world.add_entity(id=330, owner=None, bp="resource_food_forage_berry_bush_sml", pos=(55, 0, 55), resources={'food': 200})
+    world.add_entity(id=332, owner=None, bp="resource_stone_deposit_small", pos=(45, 0, 45), resources={'stone': 500})
     world.add_entity(id=331, owner=None, bp="resource_gold_deposit_small", pos=(150, 0, 150), resources={'gold': 1000})
     world.add_entity(id=420, owner=1, bp=GARDENS, pos=(50, 0, 50))
     runner.start()
     runner.step()
     runner.fire_event("GE_ConstructionComplete", {'entity': ('entity', 420), 'player': ('player', 1),
                                                   'pbg': ('blueprint', 'entity', GARDENS)})
+    runner.step()  # tick 2 takes the event at game time 0.125, so the first pulse is read at 30.25, tick 242
     runner.sim.set_entity_resource(330, 'food', 210)
     runner.sim.set_entity_resource(331, 'gold', 1100)
-    runner.step(200)
-    # nothing before the first pulse, 30 s after completion
-    assert food_sends(runner, "330", range(2, 202)) == []
-    runner.step(64)
-    assert food_sends(runner, "330", range(202, 266)) == [210]
-    # the bush out of range is never re-read
-    assert food_sends(runner, "331", range(2, 266)) == []
+    runner.step(239)
+    assert food_sends(runner, "330", range(3, 242)) == []
+    runner.step()
+    assert food_sends(runner, "330", [242]) == [210]
+    # the gold is out of reach, and the stone was left as it was at completion, so it's dropped
+    assert food_sends(runner, "331", range(2, 243)) == []
+    assert any("node 332 unchanged by its first pulse; dropped" in line for line in runner.prints)
     runner.sim.set_entity_resource(330, 'food', 220)
+    runner.sim.set_entity_resource(332, 'stone', 600)
     runner.step(240)
-    assert food_sends(runner, "330", range(266, 506)) == [220]
+    assert food_sends(runner, "330", range(243, 483)) == [220]
+    assert food_sends(runner, "332", range(243, 483)) == []
