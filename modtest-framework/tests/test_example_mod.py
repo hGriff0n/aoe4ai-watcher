@@ -907,3 +907,17 @@ def test_meditation_gardens_reread_nearby_nodes_every_30_game_seconds(runner: Ru
     runner.step(240)
     assert food_sends(runner, "330", range(243, 483)) == [220]
     assert food_sends(runner, "332", range(243, 483)) == []
+
+
+def test_an_ayyubid_growth_wing_rereads_berry_bushes_once(runner: Runner, world: World) -> None:
+    world.add_entity(id=330, owner=None, bp="resource_food_forage_berry_bush_sml", pos=(50, 0, 50), resources={'food': 200})
+    runner.start()
+    runner.step()
+    runner.sim.set_entity_resource(330, 'food', 250)
+    runner.fire_event("GE_UpgradeComplete", {'executer': ('entity', 100),
+                                             'upgrade': ('blueprint', 'upgrade', "upgrade_add_economy_wing_dark_a_abb_ha_01")})
+    runner.step(16)
+    assert food_sends(runner, "330", range(2, 18)) == [250]
+    runner.sim.set_entity_resource(330, 'food', 240)
+    runner.step(16)
+    assert food_sends(runner, "330", range(18, 34)) == []

@@ -301,7 +301,7 @@ local fresh_res = {}  -- node or farm ID -> res read at the last refresh, for th
 -- Deposits that gain food: AoE4AI_RefreshNodes reads them though nobody gathers them
 local refilling = {}  -- farm or orchard ID -> true while below its max
 local recheck = {}  -- node ID -> true to read once at the next refresh
-local berries = {}  -- berry bush ID -> true
+local berries = {}  -- berry bush or orchard ID -> true
 -- Meditation Gardens (Zhu Xi's Legacy) add to the gold, stone, berries and trees within 8 tiles
 -- every 30 game seconds, 12 times (+60%, trees +30%). Each pulse queues those nodes, and each
 -- tick reads up to QUEUE_READS of the queue, so a pulse spreads over the ticks after it.
@@ -313,6 +313,10 @@ local GARDEN_PULSES = 12
 local QUEUE_READS = 32
 local gardens = {}  -- {key, base, next, left} per Meditation Gardens; base: node ID -> amount at completion
 local queue = {}  -- {g, id, first} reads waiting, oldest first
+-- Ayyubid Growth economic wings: orchards gain 50 (Feudal) or 100 (Castle) food
+local ORCHARD_UPGRADES = {
+	upgrade_add_economy_wing_dark_a_abb_ha_01 = true, upgrade_add_economy_wing_feudal_a_abb_ha_01 = true,
+}
 -- Mills that add 100 food to the berry bushes near them when built
 local BERRY_MILLS = {
 	building_econ_food_control_abb = true, building_econ_food_control_abb_ha_01 = true,
@@ -797,7 +801,7 @@ local function track_targets(cur)
 			if bp and is_node(bp) then
 				nodes[id] = true
 				animals[id] = is_animal(bp) or nil
-				berries[id] = bp:find("berry", 1, true) and true
+				berries[id] = (bp:find("berry", 1, true) or bp:find("orchard", 1, true)) and true
 			elseif bp then
 				sight_tree(id, e)
 				report_tree(id, e, bp)
@@ -1257,6 +1261,9 @@ local function mark_reread(name, ctx)
 	if name == "GE_UpgradeComplete" then
 		local upgrade = try("upgrade blueprint", BP_GetName, ctx.upgrade)
 		if upgrade and is_veterancy(upgrade) then reread_owner_of(upgrade, ctx.executer) end
+		if upgrade and ORCHARD_UPGRADES[upgrade] then
+			for b in pairs(berries) do recheck[b] = true end
+		end
 	elseif name == "GE_ConstructionComplete" then
 		reread_owner_of(name, ctx.player)
 		local _, id, h = as_handle(ctx.entity)
@@ -1414,7 +1421,7 @@ function AoE4AI_Start()
 		if is_node(e.bp) then
 			nodes[e.id] = true
 			animals[e.id] = is_animal(e.bp) or nil
-			berries[e.id] = e.bp:find("berry", 1, true) and true
+			berries[e.id] = (e.bp:find("berry", 1, true) or e.bp:find("orchard", 1, true)) and true
 		elseif is_tree(e.bp) then
 			unseen_trees[#unseen_trees + 1] = e.id
 		end
