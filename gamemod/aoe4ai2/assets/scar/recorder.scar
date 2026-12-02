@@ -302,14 +302,16 @@ local fresh_res = {}  -- node or farm ID -> res read at the last refresh, for th
 local refilling = {}  -- farm, olive grove or Medrese orchard ID -> true while below its max
 local recheck = {}  -- node ID -> true to read once at the next refresh
 local berries = {}  -- berry bush or orchard ID -> true
--- Meditation Gardens (Zhu Xi's Legacy) add to the gold, stone, berries and trees within 8 tiles
--- 0.5 game seconds after GE_ConstructionComplete, then 30.375 s after it and every 30 s after that
--- (game_0062), 12 times. Each pulse is read on the first tick at or after its time: each pulse
--- queues those nodes, and each tick reads up to QUEUE_READS of the queue, so a pulse spreads over
--- the ticks after it.
+-- A landmark that acts on a cadence pulses 0.5 game seconds after its GE_ConstructionComplete, then
+-- 0.375 s past each cadence mark from it (a Meditation Gardens, game_0062). The recorder acts on
+-- the first tick at or after each pulse.
+local PULSE_FIRST = 0.5  -- game seconds from completion to the first pulse
+local PULSE_OFFSET = 0.375  -- game seconds past each cadence mark of the later pulses
+local function pulse_time(done, n, every) return n == 0 and done + PULSE_FIRST or done + n * every + PULSE_OFFSET end
+-- Meditation Gardens (Zhu Xi's Legacy) add to the gold, stone, berries and trees within 8 tiles on
+-- a 30 s cadence, 12 times. Each pulse queues those nodes, and each tick reads up to QUEUE_READS
+-- of the queue, so a pulse spreads over the ticks after it.
 local GARDEN_RADIUS = 40  -- 8 tiles of 4 units plus the landmark's half-width; too wide is pruned
-local GARDEN_FIRST = 0.5  -- game seconds from completion to the first pulse
-local GARDEN_OFFSET = 0.375  -- game seconds past each 30 s mark from completion of the later pulses
 local GARDEN_PULSE = 30  -- game seconds
 local GARDEN_PULSES = 12
 local QUEUE_READS = 32
@@ -327,17 +329,17 @@ local BERRY_MILLS = {
 	building_econ_food_ayy = true, building_econ_food_control_sul = true,
 }
 -- Landmarks that spawn world-owned nodes no spawn event reports (2026-12-02). The ground near each
--- is searched 1 s after completion and every `every` game seconds after for blueprints containing
--- `match`, adding the ones not yet polled, until `want` are found.
--- ponytail: the High Trade House is searched on its 60 s cycle counted from completion; if its
--- timer runs from elsewhere, a deer is found up to 60 s late, or missed if it has wandered off.
+-- is searched at its pulses, on an `every` s cadence, for blueprints containing `match`, adding the
+-- ones not yet polled, until `want` are found.
+-- ponytail: pulse timings measured on a Meditation Gardens; if a spawner's run from elsewhere, a
+-- node is found up to a cadence late, or a deer missed if it has wandered off by then.
 local SPAWNERS = {
 	-- grows 4 orchards (berry bushes) one by one, about 40 s apart
 	building_landmark_age1_cifte_minareli_medrese_ott = {match = "cifte_orchard", every = 10, radius = 20, want = 4},
 	-- a huntable deer every 60 s
 	building_landmark_age2_muscovy_trade_company_control_rus = {match = "deer", every = 60, radius = 30},
 }
-local spawners = {}  -- {id, h, kind, next, label} per spawning landmark built
+local spawners = {}  -- {id, h, kind, done, n, next} per spawning landmark built; n: pulses so far
 local landmarks_on = false  -- whether AoE4AI_Landmarks is running
 local res_max = {}  -- item ID (string) -> largest res read: no API gives a deposit's starting amount
 local unseen_trees = {}  -- entity IDs of trees not yet seen by every team
@@ -999,7 +1001,7 @@ local function pulse_gardens(now)
 			local prune = g.left == GARDEN_PULSES - 1
 			for id in pairs(g.base) do queue[#queue + 1] = {g = g, id = id, prune = prune} end
 			g.left = g.left - 1
-			g.next = g.done + (GARDEN_PULSES - g.left) * GARDEN_PULSE + GARDEN_OFFSET
+			g.next = pulse_time(g.done, GARDEN_PULSES - g.left, GARDEN_PULSE)
 			if g.left == 0 then table.remove(gardens, i) end
 		end
 	end
@@ -1039,14 +1041,12 @@ local function scan_spawners(now)
 			table.remove(spawners, i)
 		else
 			if now >= s.next then
-				s.next = now + k.every
+				s.n = s.n + 1
+				s.next = pulse_time(s.done, s.n, k.every)
 				local n = 0
 				for id, bp in pairs(spawned_near(s)) do
 					n = n + 1
-					if not nodes[id] then
-						add_node(id, bp)
-						log(string.format("%s: %s %d found at t=%.3f", s.label, bp, id, now))
-					end
+					if not nodes[id] then add_node(id, bp) end
 				end
 				if k.want and n >= k.want then table.remove(spawners, i) end
 			end
@@ -1353,13 +1353,13 @@ local function mark_reread(name, ctx)
 			local base = try("garden nodes", garden_nodes, h)
 			if base then
 				local now = World_GetGameTime()
-				gardens[#gardens + 1] = {key = id, done = now, base = base, next = now + GARDEN_FIRST, left = GARDEN_PULSES}
+				gardens[#gardens + 1] = {key = id, done = now, base = base, next = pulse_time(now, 0), left = GARDEN_PULSES}
 				start_landmarks()
 			end
 		end
 		if bp and SPAWNERS[bp] then
 			local now = World_GetGameTime()
-			spawners[#spawners + 1] = {id = id, h = h, kind = SPAWNERS[bp], next = now + 1, label = bp .. " " .. id}
+			spawners[#spawners + 1] = {id = id, h = h, kind = SPAWNERS[bp], done = now, n = 0, next = pulse_time(now, 0)}
 			start_landmarks()
 		end
 	elseif name == "GE_AbilityExecuted" then

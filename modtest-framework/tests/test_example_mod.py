@@ -927,10 +927,10 @@ def test_a_medrese_adds_the_orchards_it_grows_every_10_game_seconds(runner: Runn
     world.add_entity(id=431, owner=None, bp=ORCHARD, pos=(66, 0, 60), resources={'food': 175})
     runner.fire_event("GE_ConstructionComplete", {'entity': ('entity', 430), 'player': ('player', 1),
                                                   'pbg': ('blueprint', 'entity', MEDRESE)})
-    runner.step(16)  # searched 1 s after completion
+    runner.step(16)  # searched at its first pulse, 0.5 s after completion
     assert any(entities(runner, n).get("431", {}).get("blueprint") == ORCHARD for n in range(2, 18))
     world.add_entity(id=432, owner=None, bp=ORCHARD, pos=(54, 0, 60), resources={'food': 175})
-    runner.step(80)  # and every 10 s after
+    runner.step(80)  # and on its 10 s cadence after
     assert any(entities(runner, n).get("432", {}).get("blueprint") == ORCHARD for n in range(18, 98))
 
 
@@ -963,10 +963,10 @@ def test_a_high_trade_house_adds_its_deer_every_60_game_seconds(runner: Runner, 
     wild_deer(world, id=441, pos=(75, 0, 70))
     runner.fire_event("GE_ConstructionComplete", {'entity': ('entity', 440), 'player': ('player', 1),
                                                   'pbg': ('blueprint', 'entity', HIGH_TRADE_HOUSE)})
-    runner.step(32)  # searched 1 s after completion; an animal is polled on its 16-tick slot
+    runner.step(32)  # searched at its first pulse, 0.5 s after completion; an animal is polled on its 16-tick slot
     assert any("441" in entities(runner, n) for n in range(2, 34))
     wild_deer(world, id=442, pos=(65, 0, 70))
     runner.step(440)
     assert not any("442" in entities(runner, n) for n in range(34, 474))
-    runner.step(40)  # the next search is 60 s on, at tick 489
+    runner.step(40)  # the next pulse is 60.375 s after completion, at tick 484
     assert any("442" in entities(runner, n) for n in range(474, 514))
