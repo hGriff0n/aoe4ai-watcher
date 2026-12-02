@@ -892,24 +892,29 @@ def test_meditation_gardens_reread_nearby_nodes_every_30_game_seconds(runner: Ru
     runner.step()
     runner.fire_event("GE_ConstructionComplete", {'entity': ('entity', 420), 'player': ('player', 1),
                                                   'pbg': ('blueprint', 'entity', GARDENS)})
-    runner.step()  # tick 2 takes the event at game time 0.125, so the first pulse is read at 1.125, tick 9
+    # tick 2 takes the event at game time 0.125. AoE4AI_Landmarks runs after each tick's poll, so
+    # the first pulse, read at 1.125 (tick 9), is sent at tick 10
+    runner.step()
     runner.sim.set_entity_resource(330, 'food', 210)
     runner.sim.set_entity_resource(331, 'gold', 1100)
-    runner.step(6)
-    assert food_sends(runner, "330", range(3, 9)) == []
+    runner.step(7)
+    assert food_sends(runner, "330", range(3, 10)) == []
     runner.step()
-    assert food_sends(runner, "330", [9]) == [210]
-    assert food_sends(runner, "331", range(2, 10)) == []  # out of reach
+    assert food_sends(runner, "330", [10]) == [210]
+    assert food_sends(runner, "331", range(2, 11)) == []  # out of reach
     runner.sim.set_entity_resource(330, 'food', 220)
-    runner.step(240)  # the next pulse, 30 s on, is read at tick 249
-    assert food_sends(runner, "330", range(10, 250)) == [220]
+    runner.step(240)  # the next pulse, 30 s on, is sent at tick 250
+    assert food_sends(runner, "330", range(11, 251)) == [220]
     # the stone is still at its amount at completion 30 s on, so it's dropped; not at the 1 s read
     assert sum("node 332 unchanged 30 s after completion; dropped" in line for line in runner.prints) == 1
     runner.sim.set_entity_resource(330, 'food', 230)
     runner.sim.set_entity_resource(332, 'stone', 600)
     runner.step(240)
-    assert food_sends(runner, "330", range(250, 490)) == [230]
-    assert food_sends(runner, "332", range(10, 490)) == []
+    assert food_sends(runner, "330", range(251, 491)) == [230]
+    assert food_sends(runner, "332", range(11, 491)) == []
+    # the timing probe logs the 8 ticks from completion, and from each pulse time
+    assert any("watch Meditation Gardens 420 t=0.375 tick 3: 330=210" in line for line in runner.prints)
+    assert sum("watch Meditation Gardens 420 " in line for line in runner.prints) == 24
 
 
 MEDRESE = "building_landmark_age1_cifte_minareli_medrese_ott"
@@ -930,22 +935,23 @@ def test_a_medrese_adds_the_orchards_it_grows_every_10_game_seconds(runner: Runn
     assert any(entities(runner, n).get("432", {}).get("blueprint") == ORCHARD for n in range(18, 98))
 
 
-def test_a_run_out_medrese_orchard_is_read_again_120_game_seconds_on(runner: Runner, world: World) -> None:
+def test_a_medrese_orchard_below_full_is_read_while_idle_until_full_again(runner: Runner, world: World) -> None:
     world.add_entity(id=431, owner=None, bp=ORCHARD, pos=(66, 0, 60), resources={'food': 175})
     world.add_squad(id=6, owner=1, bp="unit_villager_1_ott", pos=(66, 0, 60), health=50)
     world.squads[6].gathering = 431  # the target only; no gathering mechanic runs
     runner.start()
     runner.step()
-    runner.sim.set_entity_resource(431, 'food', 0)
+    runner.sim.set_entity_resource(431, 'food', 100)
     runner.step(8)
-    assert food_sends(runner, "431", range(2, 10)) == [0]
     world.squads[6].gathering = None
-    runner.step(8)  # tick 9 still names it as a target, so the refresh at tick 16 reads it once more
-    runner.sim.set_entity_resource(431, 'food', 175)  # regrown early: not read until 120 s on
-    runner.step(940)
-    assert food_sends(runner, "431", range(722, 958)) == []
-    runner.step(40)  # it ran out at tick 10's poll, so it is read at the first refresh after 121 s
-    assert food_sends(runner, "431", range(958, 998)) == [175]
+    runner.step(8)
+    runner.sim.set_entity_resource(431, 'food', 175)  # regrown on its 120 s cycle
+    runner.step(8)
+    assert food_sends(runner, "431", range(2, 26)) == [100, 175]
+    # full again, so no longer read until something gathers it
+    runner.sim.set_entity_resource(431, 'food', 90)
+    runner.step(16)
+    assert food_sends(runner, "431", range(26, 42)) == []
 
 
 HIGH_TRADE_HOUSE = "building_landmark_age2_muscovy_trade_company_control_rus"

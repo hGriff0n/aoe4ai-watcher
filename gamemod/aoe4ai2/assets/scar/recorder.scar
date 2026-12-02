@@ -299,7 +299,7 @@ local REFRESH_TICKS = 8
 local gathered = {}  -- node or tree ID -> true for gather targets since the last refresh
 local fresh_res = {}  -- node or farm ID -> res read at the last refresh, for the next poll to send
 -- Deposits that gain food: AoE4AI_RefreshNodes reads them though nobody gathers them
-local refilling = {}  -- farm or olive grove ID -> true while below its max
+local refilling = {}  -- farm, olive grove or Medrese orchard ID -> true while below its max
 local recheck = {}  -- node ID -> true to read once at the next refresh
 local berries = {}  -- berry bush or orchard ID -> true
 -- Meditation Gardens (Zhu Xi's Legacy) add to the gold, stone, berries and trees within 8 tiles
@@ -313,8 +313,8 @@ local GARDEN_FIRST = 1  -- game seconds after completion
 local GARDEN_PULSE = 30  -- game seconds
 local GARDEN_PULSES = 12
 local QUEUE_READS = 32
-local gardens = {}  -- {key, base, next, left} per Meditation Gardens; base: node ID -> amount at completion
-local queue = {}  -- {g, id, first} reads waiting, oldest first
+local gardens = {}  -- {key, base, next, left, ...watched} per Meditation Gardens; base: node ID -> amount at completion
+local queue = {}  -- {g, id, prune} reads waiting, oldest first
 -- Ayyubid Growth economic wings: orchards, the berry bushes under a mill's influence not yet
 -- gathered out, gain 50 (Feudal) or 100 (Castle) food. Every bush is re-read, a superset.
 local ORCHARD_UPGRADES = {
@@ -328,18 +328,21 @@ local BERRY_MILLS = {
 -- Landmarks that spawn world-owned nodes no spawn event reports (2026-12-02). The ground near each
 -- is searched 1 s after completion and every `every` game seconds after for blueprints containing
 -- `match`, adding the ones not yet polled, until `want` are found.
--- ponytail: the High Trade House is searched on its 60 s cycle counted from completion; if its
--- timer runs from elsewhere, a deer is found up to 60 s late, or missed if it has wandered off.
+-- ponytail: the High Trade House is searched on its 60 s cycle counted from completion (`cycle`);
+-- if its timer runs from elsewhere, a deer is found up to 60 s late, or missed if it has wandered off.
 local SPAWNERS = {
 	-- grows 4 orchards (berry bushes) one by one, about 40 s apart
 	building_landmark_age1_cifte_minareli_medrese_ott = {match = "cifte_orchard", every = 10, radius = 20, want = 4},
 	-- a huntable deer every 60 s
-	building_landmark_age2_muscovy_trade_company_control_rus = {match = "deer", every = 60, radius = 30},
+	building_landmark_age2_muscovy_trade_company_control_rus = {match = "deer", every = 60, radius = 30, cycle = 60},
 }
-local spawners = {}  -- {id, h, kind, next} per spawning landmark built
--- A Medrese orchard regrows 120 s after it runs out, keeping its ID; berry bushes don't otherwise
-local ORCHARD_REGROW = 120  -- game seconds
-local regrow = {}  -- orchard ID -> game time from which it is read once a second until it regrows
+local spawners = {}  -- {id, h, kind, next, ...watched} per spawning landmark built
+-- ponytail: a timing probe. For 8 ticks from each landmark's completion, and from each time its
+-- cycle is due, the scarlog shows the amounts that changed. Remove once the timings are known.
+-- Watched: an entry with label, last (ID -> amount last logged), amounts() and watch_at.
+local WATCH_TICKS = 8
+local watches = {}  -- {o, left} per window open
+local landmarks_on = false  -- whether AoE4AI_Landmarks is running
 local res_max = {}  -- item ID (string) -> largest res read: no API gives a deposit's starting amount
 local unseen_trees = {}  -- entity IDs of trees not yet seen by every team
 local tree_vis = {}  -- tree ID -> teams entry -> true for the teams that have seen it
@@ -703,6 +706,10 @@ end
 -- food deposit that refills as it's worked, read like a node's
 local function is_farm(bp) return bp:find("farm", 1, true) ~= nil end
 
+-- Farms and olive groves refill as they're worked; a Twin Minaret Medrese orchard regrows to full on
+-- a 120 s cycle, gathered out or not. Other berry bushes don't refill.
+local function refills(bp) return is_farm(bp) or bp:find("cifte_orchard", 1, true) ~= nil end
+
 local function deposit_fields(f, e, known, P)
 	local id = Entity_GetID(e)
 	local res, read = nil, true
@@ -717,13 +724,7 @@ local function deposit_fields(f, e, known, P)
 	f.resource = resource(id, res, P.resource)
 	local r = f.resource
 	-- read until it is full again; while gathered it is read as a gather target anyway
-	if read and r and f.blueprint then
-		if is_farm(f.blueprint) then
-			refilling[id] = r.current < r.max or nil
-		elseif r.current == 0 and f.blueprint:find("cifte_orchard", 1, true) then
-			regrow[id] = regrow[id] or World_GetGameTime() + ORCHARD_REGROW
-		end
-	end
+	if read and r and f.blueprint and refills(f.blueprint) then refilling[id] = r.current < r.max or nil end
 	return f
 end
 
@@ -966,50 +967,9 @@ local function check_tree(id)
 	end
 end
 
--- Adds the nodes each spawning landmark has spawned, polled from the next tick
-local function scan_spawners()
-	local now = World_GetGameTime()
-	for i = #spawners, 1, -1 do
-		local s, k = spawners[i], spawners[i].kind
-		if not Entity_IsValid(s.id) then
-			table.remove(spawners, i)
-		elseif now >= s.next then
-			s.next = now + k.every
-			local eg = EGroup_Create("aoe4ai_spawner")
-			World_GetEntitiesNearPoint(Entity_GetPlayerOwner(s.h), eg, Entity_GetPosition(s.h), k.radius, OT_Neutral)
-			local n = 0
-			for j = 1, EGroup_Count(eg) do
-				local e = EGroup_GetEntityAt(eg, j)
-				local bp = BP_GetName(Entity_GetBlueprint(e))
-				if bp:find(k.match, 1, true) and is_node(bp) then
-					n = n + 1
-					local id = Entity_GetID(e)
-					if not nodes[id] then add_node(id, bp) end
-				end
-			end
-			EGroup_Destroy(eg)
-			if k.want and n >= k.want then table.remove(spawners, i) end
-		end
-	end
-end
-
--- Reads each run-out orchard from 120 s after it ran out, once a second, until it has regrown
-local function read_regrowing(skip)
-	local now = World_GetGameTime()
-	for id, at in pairs(regrow) do
-		if now >= at and not skip[id] then
-			local e = Entity_IsValid(id) and Entity_FromID(id)
-			local res = e and try("deposit", deposit, e)
-			if res then fresh_res[id] = res end
-			if not e or (res and res > 0) then regrow[id] = nil end
-		end
-	end
-end
-
 -- Reads the res of every node and tree gathered from since the last refresh: nodes for the next
 -- poll, trees straight into spotted
 function AoE4AI_RefreshNodes()
-	try("scan_spawners", scan_spawners)
 	local ids = gathered
 	gathered = {}
 	for id in pairs(ids) do
@@ -1031,16 +991,48 @@ function AoE4AI_RefreshNodes()
 		end
 	end
 	recheck = {}
-	try("read_regrowing", read_regrowing, ids)
+end
+
+local function watch(o) watches[#watches + 1] = {o = o, left = WATCH_TICKS} end
+
+local function log_watches(now)
+	for i = #watches, 1, -1 do
+		local w = watches[i]
+		local cur, parts = w.o.amounts(), {}
+		for id, amt in pairs(cur) do
+			if w.o.last[id] ~= amt then parts[#parts + 1] = id .. "=" .. tostring(amt) end
+		end
+		table.sort(parts)
+		log(string.format("watch %s t=%.3f tick %d: %s", w.o.label, now, tick, #parts > 0 and table.concat(parts, " ") or "no change"))
+		w.o.last, w.left = cur, w.left - 1
+		if w.left == 0 then table.remove(watches, i) end
+	end
+end
+
+-- Opens o's next window once its time comes; cycle nil: none after the first
+local function watch_due(o, now, cycle)
+	if o.watch_at and now >= o.watch_at then
+		watch(o)
+		o.watch_at = cycle and o.watch_at + cycle
+	end
+end
+
+local function amounts_of(ids)
+	local m = {}
+	for id in pairs(ids) do
+		local e = Entity_IsValid(id) and Entity_FromID(id)
+		m[id] = e and try("deposit", deposit, e) or "gone"
+	end
+	return m
 end
 
 -- Queues each Meditation Gardens' nodes at its pulses, then reads this tick's share of the queue.
 -- A node still at the amount read at completion 30 s later is out of its reach: dropped. Not at the
 -- 1 s read, which matches that amount too if the completion boost landed before it was read.
-local function pulse_gardens()
-	local now = World_GetGameTime()
+local function pulse_gardens(now)
 	for i = #gardens, 1, -1 do
 		local g = gardens[i]
+		watch_due(g, now, GARDEN_PULSE)
 		if now >= g.next then
 			local prune = g.left == GARDEN_PULSES - 1
 			for id in pairs(g.base) do queue[#queue + 1] = {g = g, id = id, prune = prune} end
@@ -1060,6 +1052,62 @@ local function pulse_gardens()
 			if nodes[q.id] then fresh_res[q.id] = res elseif type(trees[q.id]) == "number" then check_tree(q.id) end
 		end
 	end
+end
+
+-- The nodes near a spawning landmark that it spawns: ID -> blueprint
+local function spawned_near(s)
+	local eg = EGroup_Create("aoe4ai_spawner")
+	World_GetEntitiesNearPoint(Entity_GetPlayerOwner(s.h), eg, Entity_GetPosition(s.h), s.kind.radius, OT_Neutral)
+	local found = {}
+	for j = 1, EGroup_Count(eg) do
+		local e = EGroup_GetEntityAt(eg, j)
+		local bp = BP_GetName(Entity_GetBlueprint(e))
+		if bp:find(s.kind.match, 1, true) and is_node(bp) then found[Entity_GetID(e)] = bp end
+	end
+	EGroup_Destroy(eg)
+	return found
+end
+
+-- Adds the nodes each spawning landmark has spawned, polled from the next tick
+local function scan_spawners(now)
+	for i = #spawners, 1, -1 do
+		local s, k = spawners[i], spawners[i].kind
+		if not Entity_IsValid(s.id) then
+			table.remove(spawners, i)
+		else
+			watch_due(s, now, k.cycle)
+			if now >= s.next then
+				s.next = now + k.every
+				local n = 0
+				for id, bp in pairs(spawned_near(s)) do
+					n = n + 1
+					if not nodes[id] then
+						add_node(id, bp)
+						log(string.format("%s: %s %d found at t=%.3f", s.label, bp, id, now))
+					end
+				end
+				if k.want and n >= k.want then table.remove(spawners, i) end
+			end
+		end
+	end
+end
+
+-- Runs each tick from the first Meditation Gardens or spawning landmark completed until none needs it
+function AoE4AI_Landmarks()
+	local now = World_GetGameTime()
+	try("pulse_gardens", pulse_gardens, now)
+	try("scan_spawners", scan_spawners, now)
+	try("log_watches", log_watches, now)
+	if #gardens + #queue + #spawners + #watches == 0 then
+		landmarks_on = false
+		Rule_RemoveMe()
+	end
+end
+
+local function start_landmarks()
+	if landmarks_on then return end
+	landmarks_on = true
+	Rule_AddInterval(AoE4AI_Landmarks, TICK)
 end
 
 -- Civ bars and counters, which the game keeps in the player's state model rather than as a resource:
@@ -1336,18 +1384,28 @@ local function mark_reread(name, ctx)
 		local _, id, h = as_handle(ctx.entity)
 		local bp = h and try("built blueprint", function() return BP_GetName(Entity_GetBlueprint(h)) end)
 		-- a farm reads 0 while it is built
-		if bp and is_farm(bp) then refilling[id] = true end
+		if bp and refills(bp) then refilling[id] = true end
 		if bp and BERRY_MILLS[bp] then
 			for b in pairs(berries) do recheck[b] = true end
 		end
 		if bp and bp:find("meditation_gardens", 1, true) then
 			local base = try("garden nodes", garden_nodes, h)
 			if base then
-				gardens[#gardens + 1] = {key = id, base = base, next = World_GetGameTime() + GARDEN_FIRST, left = GARDEN_PULSES}
+				local now, last = World_GetGameTime(), {}
+				for k, v in pairs(base) do last[k] = v end
+				local g = {key = id, base = base, next = now + GARDEN_FIRST, left = GARDEN_PULSES,
+					label = "Meditation Gardens " .. id, last = last, watch_at = now}
+				g.amounts = function() return amounts_of(g.base) end
+				gardens[#gardens + 1] = g
+				start_landmarks()
 			end
 		end
 		if bp and SPAWNERS[bp] then
-			spawners[#spawners + 1] = {id = id, h = h, kind = SPAWNERS[bp], next = World_GetGameTime() + 1}
+			local now = World_GetGameTime()
+			local s = {id = id, h = h, kind = SPAWNERS[bp], next = now + 1, label = bp .. " " .. id, last = {}, watch_at = now}
+			s.amounts = function() return amounts_of(spawned_near(s)) end
+			spawners[#spawners + 1] = s
+			start_landmarks()
 		end
 	elseif name == "GE_AbilityExecuted" then
 		local kind, id, h = as_handle(ctx.executer)
@@ -1405,7 +1463,6 @@ end
 function AoE4AI_Tick()
 	tick = tick + 1
 	prune_abilities(World_GetGameTime())
-	try("pulse_gardens", pulse_gardens)
 	local errors = {}
 	local ok, patch = pcall(function()
 		local cur = poll_all()
@@ -1508,4 +1565,5 @@ function AoE4AI_OnGameOver()
 	AoE4AI_Tick()
 	Rule_Remove(AoE4AI_Tick)
 	Rule_Remove(AoE4AI_RefreshNodes)
+	if landmarks_on then Rule_Remove(AoE4AI_Landmarks) end
 end
