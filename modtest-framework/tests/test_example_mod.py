@@ -892,21 +892,43 @@ def test_meditation_gardens_reread_nearby_nodes_every_30_game_seconds(runner: Ru
     runner.step()
     runner.fire_event("GE_ConstructionComplete", {'entity': ('entity', 420), 'player': ('player', 1),
                                                   'pbg': ('blueprint', 'entity', GARDENS)})
-    runner.step()  # tick 2 takes the event at game time 0.125, so the first pulse is read at 30.25, tick 242
+    runner.step()  # tick 2 takes the event at game time 0.125, so the first pulse is read at 1.125, tick 9
     runner.sim.set_entity_resource(330, 'food', 210)
     runner.sim.set_entity_resource(331, 'gold', 1100)
-    runner.step(239)
-    assert food_sends(runner, "330", range(3, 242)) == []
+    runner.step(6)
+    assert food_sends(runner, "330", range(3, 9)) == []
     runner.step()
-    assert food_sends(runner, "330", [242]) == [210]
+    assert food_sends(runner, "330", [9]) == [210]
     # the gold is out of reach, and the stone was left as it was at completion, so it's dropped
-    assert food_sends(runner, "331", range(2, 243)) == []
+    assert food_sends(runner, "331", range(2, 10)) == []
     assert any("node 332 unchanged by its first pulse; dropped" in line for line in runner.prints)
     runner.sim.set_entity_resource(330, 'food', 220)
     runner.sim.set_entity_resource(332, 'stone', 600)
-    runner.step(240)
-    assert food_sends(runner, "330", range(243, 483)) == [220]
-    assert food_sends(runner, "332", range(243, 483)) == []
+    runner.step(239)  # the next pulse, 30 s on, is read at tick 249
+    assert food_sends(runner, "330", range(10, 249)) == []
+    runner.step()
+    assert food_sends(runner, "330", [249]) == [220]
+    assert food_sends(runner, "332", range(10, 250)) == []
+
+
+MEDRESE = "building_landmark_age1_cifte_minareli_medrese_ott"
+ORCHARD = "resource_cifte_orchard_front_ott"
+
+
+def test_a_medrese_adds_the_orchards_it_grows_every_120_game_seconds(runner: Runner, world: World) -> None:
+    world.add_entity(id=430, owner=1, bp=MEDRESE, pos=(60, 0, 60))
+    runner.start()
+    runner.step()
+    world.add_entity(id=431, owner=None, bp=ORCHARD, pos=(66, 0, 60), resources={'food': 175})
+    runner.fire_event("GE_ConstructionComplete", {'entity': ('entity', 430), 'player': ('player', 1),
+                                                  'pbg': ('blueprint', 'entity', MEDRESE)})
+    runner.step(16)  # searched 1 s after completion
+    assert any(entities(runner, n).get("431", {}).get("blueprint") == ORCHARD for n in range(2, 18))
+    world.add_entity(id=432, owner=None, bp=ORCHARD, pos=(54, 0, 60), resources={'food': 175})
+    runner.step(940)  # the next search is 120 s on
+    assert not any("432" in entities(runner, n) for n in range(18, 958))
+    runner.step(24)
+    assert any(entities(runner, n).get("432", {}).get("blueprint") == ORCHARD for n in range(958, 982))
 
 
 def test_an_ayyubid_growth_wing_rereads_berry_bushes_once(runner: Runner, world: World) -> None:

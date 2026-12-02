@@ -303,11 +303,13 @@ local refilling = {}  -- farm or orchard ID -> true while below its max
 local recheck = {}  -- node ID -> true to read once at the next refresh
 local berries = {}  -- berry bush or orchard ID -> true
 -- Meditation Gardens (Zhu Xi's Legacy) add to the gold, stone, berries and trees within 8 tiles
--- every 30 game seconds, 12 times (+60%, trees +30%). Each pulse queues those nodes, and each
--- tick reads up to QUEUE_READS of the queue, so a pulse spreads over the ticks after it.
--- ponytail: pulses count from GE_ConstructionComplete, read a tick late; if the game's timer runs
--- from elsewhere, a read can see the previous pulse's amount, up to 30 s stale.
+-- on completion and every 30 game seconds after, 12 times (+60%, trees +30%). Each pulse queues
+-- those nodes, and each tick reads up to QUEUE_READS of the queue, so a pulse spreads over the
+-- ticks after it.
+-- ponytail: pulses are read 1 s after completion and every 30 s after, on the game firing each
+-- within a tick or two; if it drifts later, a read sees the previous pulse's amount, 30 s stale.
 local GARDEN_RADIUS = 40  -- 8 tiles of 4 units plus the landmark's half-width; too wide is pruned
+local GARDEN_FIRST = 1  -- game seconds after completion
 local GARDEN_PULSE = 30  -- game seconds
 local GARDEN_PULSES = 12
 local QUEUE_READS = 32
@@ -323,6 +325,14 @@ local BERRY_MILLS = {
 	building_econ_food_control_abb = true, building_econ_food_control_abb_ha_01 = true,
 	building_econ_food_ayy = true, building_econ_food_control_sul = true,
 }
+-- A Twin Minaret Medrese grows 4 orchards (world-owned berry bushes) one by one, then regrows each
+-- 120 s after it runs out, keeping its ID. No spawn event fires for them (2026-12-02), so the ground
+-- near it is searched 1 s after completion and every 120 game seconds after until all 4 are found.
+-- Once one is gathered, refilling follows its regrowth.
+local MEDRESE_ORCHARDS = 4
+local MEDRESE_SCAN = 120  -- game seconds
+local MEDRESE_RADIUS = 20  -- orchards grow about 6 units from its centre
+local medreses = {}  -- {id, h, next} per Medrese with orchards still to find
 local res_max = {}  -- item ID (string) -> largest res read: no API gives a deposit's starting amount
 local unseen_trees = {}  -- entity IDs of trees not yet seen by every team
 local tree_vis = {}  -- tree ID -> teams entry -> true for the teams that have seen it
@@ -941,9 +951,36 @@ local function check_tree(id)
 	end
 end
 
+-- Adds the orchards each Medrese has grown as nodes, polled from the next tick
+local function scan_medreses()
+	local now = World_GetGameTime()
+	for i = #medreses, 1, -1 do
+		local m = medreses[i]
+		if not Entity_IsValid(m.id) then
+			table.remove(medreses, i)
+		elseif now >= m.next then
+			m.next = now + MEDRESE_SCAN
+			local eg = EGroup_Create("aoe4ai_medrese")
+			World_GetEntitiesNearPoint(Entity_GetPlayerOwner(m.h), eg, Entity_GetPosition(m.h), MEDRESE_RADIUS, OT_Neutral)
+			local n = 0
+			for j = 1, EGroup_Count(eg) do
+				local e = EGroup_GetEntityAt(eg, j)
+				if BP_GetName(Entity_GetBlueprint(e)):find("cifte_orchard", 1, true) then
+					n = n + 1
+					local id = Entity_GetID(e)
+					if not nodes[id] then nodes[id], berries[id] = true, true end
+				end
+			end
+			EGroup_Destroy(eg)
+			if n >= MEDRESE_ORCHARDS then table.remove(medreses, i) end
+		end
+	end
+end
+
 -- Reads the res of every node and tree gathered from since the last refresh: nodes for the next
 -- poll, trees straight into spotted
 function AoE4AI_RefreshNodes()
+	try("scan_medreses", scan_medreses)
 	local ids = gathered
 	gathered = {}
 	for id in pairs(ids) do
@@ -1277,8 +1314,11 @@ local function mark_reread(name, ctx)
 		if bp and bp:find("meditation_gardens", 1, true) then
 			local base = try("garden nodes", garden_nodes, h)
 			if base then
-				gardens[#gardens + 1] = {key = id, base = base, next = World_GetGameTime() + GARDEN_PULSE + TICK, left = GARDEN_PULSES}
+				gardens[#gardens + 1] = {key = id, base = base, next = World_GetGameTime() + GARDEN_FIRST, left = GARDEN_PULSES}
 			end
+		end
+		if bp and bp:find("cifte_minareli_medrese", 1, true) then
+			medreses[#medreses + 1] = {id = id, h = h, next = World_GetGameTime() + 1}
 		end
 	elseif name == "GE_AbilityExecuted" then
 		local kind, id, h = as_handle(ctx.executer)
