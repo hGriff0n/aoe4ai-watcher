@@ -303,17 +303,18 @@ local refilling = {}  -- farm, olive grove or Medrese orchard ID -> true while b
 local recheck = {}  -- node ID -> true to read once at the next refresh
 local berries = {}  -- berry bush or orchard ID -> true
 -- Meditation Gardens (Zhu Xi's Legacy) add to the gold, stone, berries and trees within 8 tiles
--- on completion and every 30 game seconds after, 12 times (+60%, trees +30%). Each pulse queues
--- those nodes, and each tick reads up to QUEUE_READS of the queue, so a pulse spreads over the
--- ticks after it.
--- ponytail: pulses are read 1 s after completion and every 30 s after, on the game firing each
--- within a tick or two; if it drifts later, a read sees the previous pulse's amount, 30 s stale.
+-- 0.5 game seconds after GE_ConstructionComplete, then 30.375 s after it and every 30 s after that
+-- (game_0062), 12 times. Each pulse is read on the first tick at or after its time: each pulse
+-- queues those nodes, and each tick reads up to QUEUE_READS of the queue, so a pulse spreads over
+-- the ticks after it.
 local GARDEN_RADIUS = 40  -- 8 tiles of 4 units plus the landmark's half-width; too wide is pruned
-local GARDEN_FIRST = 1  -- game seconds after completion
+local GARDEN_FIRST = 0.5  -- game seconds from completion to the first pulse
+local GARDEN_OFFSET = 0.375  -- game seconds past each 30 s mark from completion of the later pulses
 local GARDEN_PULSE = 30  -- game seconds
 local GARDEN_PULSES = 12
 local QUEUE_READS = 32
-local gardens = {}  -- {key, base, next, left, ...watched} per Meditation Gardens; base: node ID -> amount at completion
+local gardens = {}  -- {key, done, base, next, left, ...watched} per Meditation Gardens; done: completion's
+-- game time; base: node ID -> amount at completion
 local queue = {}  -- {g, id, prune} reads waiting, oldest first
 -- Ayyubid Growth economic wings: orchards, the berry bushes under a mill's influence not yet
 -- gathered out, gain 50 (Feudal) or 100 (Castle) food. Every bush is re-read, a superset.
@@ -1027,8 +1028,8 @@ local function amounts_of(ids)
 end
 
 -- Queues each Meditation Gardens' nodes at its pulses, then reads this tick's share of the queue.
--- A node still at the amount read at completion 30 s later is out of its reach: dropped. Not at the
--- 1 s read, which matches that amount too if the completion boost landed before it was read.
+-- A node still at the amount read at completion at the second pulse is out of its reach: dropped.
+-- Not at the first, which matches that amount too if the first boost landed before it was read.
 local function pulse_gardens(now)
 	for i = #gardens, 1, -1 do
 		local g = gardens[i]
@@ -1036,7 +1037,8 @@ local function pulse_gardens(now)
 		if now >= g.next then
 			local prune = g.left == GARDEN_PULSES - 1
 			for id in pairs(g.base) do queue[#queue + 1] = {g = g, id = id, prune = prune} end
-			g.next, g.left = g.next + GARDEN_PULSE, g.left - 1
+			g.left = g.left - 1
+			g.next = g.done + (GARDEN_PULSES - g.left) * GARDEN_PULSE + GARDEN_OFFSET
 			if g.left == 0 then table.remove(gardens, i) end
 		end
 	end
@@ -1046,7 +1048,7 @@ local function pulse_gardens(now)
 		local res = e and try("deposit", deposit, e)
 		if q.prune and res == q.g.base[q.id] then
 			q.g.base[q.id] = nil
-			log("Meditation Gardens " .. q.g.key .. ": node " .. q.id .. " unchanged 30 s after completion; dropped")
+			log("Meditation Gardens " .. q.g.key .. ": node " .. q.id .. " unchanged by its second pulse; dropped")
 		elseif res then
 			-- read in this tick's poll; a tree not yet reported is read in full when it is
 			if nodes[q.id] then fresh_res[q.id] = res elseif type(trees[q.id]) == "number" then check_tree(q.id) end
@@ -1393,7 +1395,7 @@ local function mark_reread(name, ctx)
 			if base then
 				local now, last = World_GetGameTime(), {}
 				for k, v in pairs(base) do last[k] = v end
-				local g = {key = id, base = base, next = now + GARDEN_FIRST, left = GARDEN_PULSES,
+				local g = {key = id, done = now, base = base, next = now + GARDEN_FIRST, left = GARDEN_PULSES,
 					label = "Meditation Gardens " .. id, last = last, watch_at = now}
 				g.amounts = function() return amounts_of(g.base) end
 				gardens[#gardens + 1] = g

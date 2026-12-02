@@ -892,29 +892,32 @@ def test_meditation_gardens_reread_nearby_nodes_every_30_game_seconds(runner: Ru
     runner.step()
     runner.fire_event("GE_ConstructionComplete", {'entity': ('entity', 420), 'player': ('player', 1),
                                                   'pbg': ('blueprint', 'entity', GARDENS)})
-    # tick 2 takes the event at game time 0.125. AoE4AI_Landmarks runs after each tick's poll, so
-    # the first pulse, read at 1.125 (tick 9), is sent at tick 10
+    # the event is taken at game time 0.125, and tick n runs at n * 0.125. AoE4AI_Landmarks runs after
+    # each tick's poll, so the first pulse, read at 0.625 (tick 5), is sent at tick 6
     runner.step()
     runner.sim.set_entity_resource(330, 'food', 210)
     runner.sim.set_entity_resource(331, 'gold', 1100)
-    runner.step(7)
-    assert food_sends(runner, "330", range(3, 10)) == []
+    runner.step(3)
+    assert food_sends(runner, "330", range(3, 6)) == []
     runner.step()
-    assert food_sends(runner, "330", [10]) == [210]
-    assert food_sends(runner, "331", range(2, 11)) == []  # out of reach
+    assert food_sends(runner, "330", [6]) == [210]
+    assert food_sends(runner, "331", range(2, 7)) == []  # out of reach
     runner.sim.set_entity_resource(330, 'food', 220)
-    runner.step(240)  # the next pulse, 30 s on, is sent at tick 250
-    assert food_sends(runner, "330", range(11, 251)) == [220]
-    # the stone is still at its amount at completion 30 s on, so it's dropped; not at the 1 s read
-    assert sum("node 332 unchanged 30 s after completion; dropped" in line for line in runner.prints) == 1
+    runner.step(238)
+    assert food_sends(runner, "330", range(7, 245)) == []
+    runner.step()  # the second, read at 30.5 (30.375 s after completion), is sent at tick 245
+    assert food_sends(runner, "330", [245]) == [220]
+    # the stone is still at its amount at completion at the second pulse, so it's dropped; not at the first
+    assert sum("node 332 unchanged by its second pulse; dropped" in line for line in runner.prints) == 1
     runner.sim.set_entity_resource(330, 'food', 230)
     runner.sim.set_entity_resource(332, 'stone', 600)
-    runner.step(240)
-    assert food_sends(runner, "330", range(251, 491)) == [230]
-    assert food_sends(runner, "332", range(11, 491)) == []
-    # the timing probe logs the 8 ticks from completion, and from each pulse time
+    runner.step(240)  # and every 30 s after: sent at tick 485
+    assert food_sends(runner, "330", range(246, 486)) == [230]
+    assert food_sends(runner, "332", range(7, 486)) == []
+    # the timing probe logs the 8 ticks from completion, and from each 30 s mark
     assert any("watch Meditation Gardens 420 t=0.375 tick 3: 330=210" in line for line in runner.prints)
-    assert sum("watch Meditation Gardens 420 " in line for line in runner.prints) == 24
+    # two full windows, and the third, from 60.125 (tick 481), 5 ticks in
+    assert sum("watch Meditation Gardens 420 " in line for line in runner.prints) == 21
 
 
 MEDRESE = "building_landmark_age1_cifte_minareli_medrese_ott"
