@@ -313,7 +313,7 @@ local GARDEN_OFFSET = 0.375  -- game seconds past each 30 s mark from completion
 local GARDEN_PULSE = 30  -- game seconds
 local GARDEN_PULSES = 12
 local QUEUE_READS = 32
-local gardens = {}  -- {key, done, base, next, left, ...watched} per Meditation Gardens; done: completion's
+local gardens = {}  -- {key, done, base, next, left} per Meditation Gardens; done: completion's
 -- game time; base: node ID -> amount at completion
 local queue = {}  -- {g, id, prune} reads waiting, oldest first
 -- Ayyubid Growth economic wings: orchards, the berry bushes under a mill's influence not yet
@@ -329,20 +329,15 @@ local BERRY_MILLS = {
 -- Landmarks that spawn world-owned nodes no spawn event reports (2026-12-02). The ground near each
 -- is searched 1 s after completion and every `every` game seconds after for blueprints containing
 -- `match`, adding the ones not yet polled, until `want` are found.
--- ponytail: the High Trade House is searched on its 60 s cycle counted from completion (`cycle`);
--- if its timer runs from elsewhere, a deer is found up to 60 s late, or missed if it has wandered off.
+-- ponytail: the High Trade House is searched on its 60 s cycle counted from completion; if its
+-- timer runs from elsewhere, a deer is found up to 60 s late, or missed if it has wandered off.
 local SPAWNERS = {
 	-- grows 4 orchards (berry bushes) one by one, about 40 s apart
 	building_landmark_age1_cifte_minareli_medrese_ott = {match = "cifte_orchard", every = 10, radius = 20, want = 4},
 	-- a huntable deer every 60 s
-	building_landmark_age2_muscovy_trade_company_control_rus = {match = "deer", every = 60, radius = 30, cycle = 60},
+	building_landmark_age2_muscovy_trade_company_control_rus = {match = "deer", every = 60, radius = 30},
 }
-local spawners = {}  -- {id, h, kind, next, ...watched} per spawning landmark built
--- ponytail: a timing probe. For 8 ticks from each landmark's completion, and from each time its
--- cycle is due, the scarlog shows the amounts that changed. Remove once the timings are known.
--- Watched: an entry with label, last (ID -> amount last logged), amounts() and watch_at.
-local WATCH_TICKS = 8
-local watches = {}  -- {o, left} per window open
+local spawners = {}  -- {id, h, kind, next, label} per spawning landmark built
 local landmarks_on = false  -- whether AoE4AI_Landmarks is running
 local res_max = {}  -- item ID (string) -> largest res read: no API gives a deposit's starting amount
 local unseen_trees = {}  -- entity IDs of trees not yet seen by every team
@@ -994,46 +989,12 @@ function AoE4AI_RefreshNodes()
 	recheck = {}
 end
 
-local function watch(o) watches[#watches + 1] = {o = o, left = WATCH_TICKS} end
-
-local function log_watches(now)
-	for i = #watches, 1, -1 do
-		local w = watches[i]
-		local cur, parts = w.o.amounts(), {}
-		for id, amt in pairs(cur) do
-			if w.o.last[id] ~= amt then parts[#parts + 1] = id .. "=" .. tostring(amt) end
-		end
-		table.sort(parts)
-		log(string.format("watch %s t=%.3f tick %d: %s", w.o.label, now, tick, #parts > 0 and table.concat(parts, " ") or "no change"))
-		w.o.last, w.left = cur, w.left - 1
-		if w.left == 0 then table.remove(watches, i) end
-	end
-end
-
--- Opens o's next window once its time comes; cycle nil: none after the first
-local function watch_due(o, now, cycle)
-	if o.watch_at and now >= o.watch_at then
-		watch(o)
-		o.watch_at = cycle and o.watch_at + cycle
-	end
-end
-
-local function amounts_of(ids)
-	local m = {}
-	for id in pairs(ids) do
-		local e = Entity_IsValid(id) and Entity_FromID(id)
-		m[id] = e and try("deposit", deposit, e) or "gone"
-	end
-	return m
-end
-
 -- Queues each Meditation Gardens' nodes at its pulses, then reads this tick's share of the queue.
 -- A node still at the amount read at completion at the second pulse is out of its reach: dropped.
 -- Not at the first, which matches that amount too if the first boost landed before it was read.
 local function pulse_gardens(now)
 	for i = #gardens, 1, -1 do
 		local g = gardens[i]
-		watch_due(g, now, GARDEN_PULSE)
 		if now >= g.next then
 			local prune = g.left == GARDEN_PULSES - 1
 			for id in pairs(g.base) do queue[#queue + 1] = {g = g, id = id, prune = prune} end
@@ -1077,7 +1038,6 @@ local function scan_spawners(now)
 		if not Entity_IsValid(s.id) then
 			table.remove(spawners, i)
 		else
-			watch_due(s, now, k.cycle)
 			if now >= s.next then
 				s.next = now + k.every
 				local n = 0
@@ -1099,8 +1059,7 @@ function AoE4AI_Landmarks()
 	local now = World_GetGameTime()
 	try("pulse_gardens", pulse_gardens, now)
 	try("scan_spawners", scan_spawners, now)
-	try("log_watches", log_watches, now)
-	if #gardens + #queue + #spawners + #watches == 0 then
+	if #gardens + #queue + #spawners == 0 then
 		landmarks_on = false
 		Rule_RemoveMe()
 	end
@@ -1393,20 +1352,14 @@ local function mark_reread(name, ctx)
 		if bp and bp:find("meditation_gardens", 1, true) then
 			local base = try("garden nodes", garden_nodes, h)
 			if base then
-				local now, last = World_GetGameTime(), {}
-				for k, v in pairs(base) do last[k] = v end
-				local g = {key = id, done = now, base = base, next = now + GARDEN_FIRST, left = GARDEN_PULSES,
-					label = "Meditation Gardens " .. id, last = last, watch_at = now}
-				g.amounts = function() return amounts_of(g.base) end
-				gardens[#gardens + 1] = g
+				local now = World_GetGameTime()
+				gardens[#gardens + 1] = {key = id, done = now, base = base, next = now + GARDEN_FIRST, left = GARDEN_PULSES}
 				start_landmarks()
 			end
 		end
 		if bp and SPAWNERS[bp] then
 			local now = World_GetGameTime()
-			local s = {id = id, h = h, kind = SPAWNERS[bp], next = now + 1, label = bp .. " " .. id, last = {}, watch_at = now}
-			s.amounts = function() return amounts_of(spawned_near(s)) end
-			spawners[#spawners + 1] = s
+			spawners[#spawners + 1] = {id = id, h = h, kind = SPAWNERS[bp], next = now + 1, label = bp .. " " .. id}
 			start_landmarks()
 		end
 	elseif name == "GE_AbilityExecuted" then

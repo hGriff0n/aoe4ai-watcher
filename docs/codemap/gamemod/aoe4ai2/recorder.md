@@ -151,9 +151,7 @@ A node spawned after game start, such as a Cifte Minareli Medrese orchard or a H
 
 The High Trade House is searched on a cycle counted from completion. If the game's timer runs from elsewhere, a deer is found up to 60 s late, or not at all if it has wandered out of `radius` by then; a hunted one is still added as a gather target. Each node a search adds shows in the scarlog as `[AOE4AI] <landmark blueprint> <id>: <node blueprint> <id> found at t=<game time>`.
 
-The gardens' pulses and the landmark searches run in the `AoE4AI_Landmarks` rule, every tick after that tick's poll, so what it reads is sent the tick after. The first Meditation Gardens or `SPAWNERS` landmark to complete starts the rule; it removes itself once no gardens, landmark, queued read or probe window is left, and `AoE4AI_OnGameOver` removes it too.
-
-The rule also runs a timing probe, to find the tick on which the game applies each landmark's effect. For the 8 ticks (`WATCH_TICKS`) from completion, and from each time the landmark's cycle is due (a gardens every 30 s, a High Trade House every 60 s; a Medrese only from completion), the scarlog shows one line a tick: `[AOE4AI] watch <label> t=<game time> tick <tick>: <id>=<amount> ...`, listing the nodes whose amount changed since the line before, or `no change`. A gardens' first line compares against the amounts at completion. A landmark's nodes are those its searches would find (`gone` for one no longer there); a gardens', its node list.
+The gardens' pulses and the landmark searches run in the `AoE4AI_Landmarks` rule, every tick after that tick's poll, so what it reads is sent the tick after. The first Meditation Gardens or `SPAWNERS` landmark to complete starts the rule; it removes itself once no gardens, landmark or queued read is left, and `AoE4AI_OnGameOver` removes it too.
 
 Every node except a wild animal is read each tick. A node's `resource` is read only:
 

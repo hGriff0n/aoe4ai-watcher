@@ -914,10 +914,6 @@ def test_meditation_gardens_reread_nearby_nodes_every_30_game_seconds(runner: Ru
     runner.step(240)  # and every 30 s after: sent at tick 485
     assert food_sends(runner, "330", range(246, 486)) == [230]
     assert food_sends(runner, "332", range(7, 486)) == []
-    # the timing probe logs the 8 ticks from completion, and from each 30 s mark
-    assert any("watch Meditation Gardens 420 t=0.375 tick 3: 330=210" in line for line in runner.prints)
-    # two full windows, and the third, from 60.125 (tick 481), 5 ticks in
-    assert sum("watch Meditation Gardens 420 " in line for line in runner.prints) == 21
 
 
 MEDRESE = "building_landmark_age1_cifte_minareli_medrese_ott"
