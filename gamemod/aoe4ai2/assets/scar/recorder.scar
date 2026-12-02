@@ -299,7 +299,7 @@ local REFRESH_TICKS = 8
 local gathered = {}  -- node or tree ID -> true for gather targets since the last refresh
 local fresh_res = {}  -- node or farm ID -> res read at the last refresh, for the next poll to send
 -- Deposits that gain food: AoE4AI_RefreshNodes reads them though nobody gathers them
-local refilling = {}  -- farm or orchard ID -> true while below its max
+local refilling = {}  -- farm or olive grove ID -> true while below its max
 local recheck = {}  -- node ID -> true to read once at the next refresh
 local berries = {}  -- berry bush or orchard ID -> true
 -- Meditation Gardens (Zhu Xi's Legacy) add to the gold, stone, berries and trees within 8 tiles
@@ -325,14 +325,21 @@ local BERRY_MILLS = {
 	building_econ_food_control_abb = true, building_econ_food_control_abb_ha_01 = true,
 	building_econ_food_ayy = true, building_econ_food_control_sul = true,
 }
--- A Twin Minaret Medrese grows 4 orchards (world-owned berry bushes) one by one, then regrows each
--- 120 s after it runs out, keeping its ID. No spawn event fires for them (2026-12-02), so the ground
--- near it is searched 1 s after completion and every 120 game seconds after until all 4 are found.
--- Once one is gathered, refilling follows its regrowth.
-local MEDRESE_ORCHARDS = 4
-local MEDRESE_SCAN = 120  -- game seconds
-local MEDRESE_RADIUS = 20  -- orchards grow about 6 units from its centre
-local medreses = {}  -- {id, h, next} per Medrese with orchards still to find
+-- Landmarks that spawn world-owned nodes no spawn event reports (2026-12-02). The ground near each
+-- is searched 1 s after completion and every `every` game seconds after for blueprints containing
+-- `match`, adding the ones not yet polled, until `want` are found.
+-- ponytail: the High Trade House is searched on its 60 s cycle counted from completion; if its
+-- timer runs from elsewhere, a deer is found up to 60 s late, or missed if it has wandered off.
+local SPAWNERS = {
+	-- grows 4 orchards (berry bushes) one by one, about 40 s apart
+	building_landmark_age1_cifte_minareli_medrese_ott = {match = "cifte_orchard", every = 10, radius = 20, want = 4},
+	-- a huntable deer every 60 s
+	building_landmark_age2_muscovy_trade_company_control_rus = {match = "deer", every = 60, radius = 30},
+}
+local spawners = {}  -- {id, h, kind, next} per spawning landmark built
+-- A Medrese orchard regrows 120 s after it runs out, keeping its ID; berry bushes don't otherwise
+local ORCHARD_REGROW = 120  -- game seconds
+local regrow = {}  -- orchard ID -> game time from which it is read once a second until it regrows
 local res_max = {}  -- item ID (string) -> largest res read: no API gives a deposit's starting amount
 local unseen_trees = {}  -- entity IDs of trees not yet seen by every team
 local tree_vis = {}  -- tree ID -> teams entry -> true for the teams that have seen it
@@ -692,11 +699,9 @@ local function rally(e)
 end
 
 -- known is what the reader holds: a deposit already sent keeps its res until a refresh reads it
--- A farm is a player's building holding a food deposit, read like a node's
+-- A farm, or a Byzantine olive grove (building_resource_farm_byz), is a player's building holding a
+-- food deposit that refills as it's worked, read like a node's
 local function is_farm(bp) return bp:find("farm", 1, true) ~= nil end
-
--- A farm refills as it's worked; a Twin Minaret Medrese bush regrows 120 s after running out
-local function refills(bp) return is_farm(bp) or bp:find("orchard", 1, true) ~= nil end
 
 local function deposit_fields(f, e, known, P)
 	local id = Entity_GetID(e)
@@ -712,7 +717,13 @@ local function deposit_fields(f, e, known, P)
 	f.resource = resource(id, res, P.resource)
 	local r = f.resource
 	-- read until it is full again; while gathered it is read as a gather target anyway
-	if read and r and f.blueprint and refills(f.blueprint) then refilling[id] = r.current < r.max or nil end
+	if read and r and f.blueprint then
+		if is_farm(f.blueprint) then
+			refilling[id] = r.current < r.max or nil
+		elseif r.current == 0 and f.blueprint:find("cifte_orchard", 1, true) then
+			regrow[id] = regrow[id] or World_GetGameTime() + ORCHARD_REGROW
+		end
+	end
 	return f
 end
 
@@ -801,6 +812,12 @@ end
 -- after the start, such as a landmark's orchard (game_0030) or a High Trade House deer (game_0051),
 -- polled from the next tick, or a tree no team's sight pass has reached yet, sent in full now with
 -- every team's sight of it. A wild animal is a world-owned squad's member, so it counts as a node.
+local function add_node(id, bp)
+	nodes[id] = true
+	animals[id] = is_animal(bp) or nil
+	berries[id] = (bp:find("berry", 1, true) or bp:find("orchard", 1, true)) and true
+end
+
 local function track_targets(cur)
 	for _, f in pairs(cur) do
 		local key = f.gather_target
@@ -810,9 +827,7 @@ local function track_targets(cur)
 			local e = Entity_IsValid(id) and Entity_FromID(id)
 			local bp = e and (World_OwnsEntity(e) or not packed_squad(e)) and BP_GetName(Entity_GetBlueprint(e))
 			if bp and is_node(bp) then
-				nodes[id] = true
-				animals[id] = is_animal(bp) or nil
-				berries[id] = (bp:find("berry", 1, true) or bp:find("orchard", 1, true)) and true
+				add_node(id, bp)
 			elseif bp then
 				sight_tree(id, e)
 				report_tree(id, e, bp)
@@ -951,28 +966,42 @@ local function check_tree(id)
 	end
 end
 
--- Adds the orchards each Medrese has grown as nodes, polled from the next tick
-local function scan_medreses()
+-- Adds the nodes each spawning landmark has spawned, polled from the next tick
+local function scan_spawners()
 	local now = World_GetGameTime()
-	for i = #medreses, 1, -1 do
-		local m = medreses[i]
-		if not Entity_IsValid(m.id) then
-			table.remove(medreses, i)
-		elseif now >= m.next then
-			m.next = now + MEDRESE_SCAN
-			local eg = EGroup_Create("aoe4ai_medrese")
-			World_GetEntitiesNearPoint(Entity_GetPlayerOwner(m.h), eg, Entity_GetPosition(m.h), MEDRESE_RADIUS, OT_Neutral)
+	for i = #spawners, 1, -1 do
+		local s, k = spawners[i], spawners[i].kind
+		if not Entity_IsValid(s.id) then
+			table.remove(spawners, i)
+		elseif now >= s.next then
+			s.next = now + k.every
+			local eg = EGroup_Create("aoe4ai_spawner")
+			World_GetEntitiesNearPoint(Entity_GetPlayerOwner(s.h), eg, Entity_GetPosition(s.h), k.radius, OT_Neutral)
 			local n = 0
 			for j = 1, EGroup_Count(eg) do
 				local e = EGroup_GetEntityAt(eg, j)
-				if BP_GetName(Entity_GetBlueprint(e)):find("cifte_orchard", 1, true) then
+				local bp = BP_GetName(Entity_GetBlueprint(e))
+				if bp:find(k.match, 1, true) and is_node(bp) then
 					n = n + 1
 					local id = Entity_GetID(e)
-					if not nodes[id] then nodes[id], berries[id] = true, true end
+					if not nodes[id] then add_node(id, bp) end
 				end
 			end
 			EGroup_Destroy(eg)
-			if n >= MEDRESE_ORCHARDS then table.remove(medreses, i) end
+			if k.want and n >= k.want then table.remove(spawners, i) end
+		end
+	end
+end
+
+-- Reads each run-out orchard from 120 s after it ran out, once a second, until it has regrown
+local function read_regrowing(skip)
+	local now = World_GetGameTime()
+	for id, at in pairs(regrow) do
+		if now >= at and not skip[id] then
+			local e = Entity_IsValid(id) and Entity_FromID(id)
+			local res = e and try("deposit", deposit, e)
+			if res then fresh_res[id] = res end
+			if not e or (res and res > 0) then regrow[id] = nil end
 		end
 	end
 end
@@ -980,7 +1009,7 @@ end
 -- Reads the res of every node and tree gathered from since the last refresh: nodes for the next
 -- poll, trees straight into spotted
 function AoE4AI_RefreshNodes()
-	try("scan_medreses", scan_medreses)
+	try("scan_spawners", scan_spawners)
 	local ids = gathered
 	gathered = {}
 	for id in pairs(ids) do
@@ -1002,17 +1031,19 @@ function AoE4AI_RefreshNodes()
 		end
 	end
 	recheck = {}
+	try("read_regrowing", read_regrowing, ids)
 end
 
 -- Queues each Meditation Gardens' nodes at its pulses, then reads this tick's share of the queue.
--- A node its first pulse leaves at the amount read at completion is out of its reach: dropped.
+-- A node still at the amount read at completion 30 s later is out of its reach: dropped. Not at the
+-- 1 s read, which matches that amount too if the completion boost landed before it was read.
 local function pulse_gardens()
 	local now = World_GetGameTime()
 	for i = #gardens, 1, -1 do
 		local g = gardens[i]
 		if now >= g.next then
-			local first = g.left == GARDEN_PULSES
-			for id in pairs(g.base) do queue[#queue + 1] = {g = g, id = id, first = first} end
+			local prune = g.left == GARDEN_PULSES - 1
+			for id in pairs(g.base) do queue[#queue + 1] = {g = g, id = id, prune = prune} end
 			g.next, g.left = g.next + GARDEN_PULSE, g.left - 1
 			if g.left == 0 then table.remove(gardens, i) end
 		end
@@ -1021,9 +1052,9 @@ local function pulse_gardens()
 		local q = table.remove(queue, 1)
 		local e = Entity_IsValid(q.id) and Entity_FromID(q.id)
 		local res = e and try("deposit", deposit, e)
-		if q.first and res == q.g.base[q.id] then
+		if q.prune and res == q.g.base[q.id] then
 			q.g.base[q.id] = nil
-			log("Meditation Gardens " .. q.g.key .. ": node " .. q.id .. " unchanged by its first pulse; dropped")
+			log("Meditation Gardens " .. q.g.key .. ": node " .. q.id .. " unchanged 30 s after completion; dropped")
 		elseif res then
 			-- read in this tick's poll; a tree not yet reported is read in full when it is
 			if nodes[q.id] then fresh_res[q.id] = res elseif type(trees[q.id]) == "number" then check_tree(q.id) end
@@ -1184,8 +1215,6 @@ local EVENTS = {
 	"GE_BuildItemComplete", "GE_PlayerAddResource", "GE_TradeRouteCompleted", "GE_AbilityExecuted",
 	"GE_SquadKilled", "GE_EntityKilled",
 	"GE_PlayerCommandIssued", "GE_SquadCommandIssued", "GE_EntityCommandIssued",
-	-- probe: whether these fire for squads the game spawns (High Trade House deer), and their payloads
-	"GE_SquadSpawn", "GE_EntitySpawn",
 }
 -- An ability event identical to one this recent is spam: always-on abilities repeat every tick or second
 local ABILITY_REPEAT = 1.125
@@ -1307,7 +1336,7 @@ local function mark_reread(name, ctx)
 		local _, id, h = as_handle(ctx.entity)
 		local bp = h and try("built blueprint", function() return BP_GetName(Entity_GetBlueprint(h)) end)
 		-- a farm reads 0 while it is built
-		if bp and refills(bp) then refilling[id] = true end
+		if bp and is_farm(bp) then refilling[id] = true end
 		if bp and BERRY_MILLS[bp] then
 			for b in pairs(berries) do recheck[b] = true end
 		end
@@ -1317,8 +1346,8 @@ local function mark_reread(name, ctx)
 				gardens[#gardens + 1] = {key = id, base = base, next = World_GetGameTime() + GARDEN_FIRST, left = GARDEN_PULSES}
 			end
 		end
-		if bp and bp:find("cifte_minareli_medrese", 1, true) then
-			medreses[#medreses + 1] = {id = id, h = h, next = World_GetGameTime() + 1}
+		if bp and SPAWNERS[bp] then
+			spawners[#spawners + 1] = {id = id, h = h, kind = SPAWNERS[bp], next = World_GetGameTime() + 1}
 		end
 	elseif name == "GE_AbilityExecuted" then
 		local kind, id, h = as_handle(ctx.executer)
@@ -1460,9 +1489,7 @@ function AoE4AI_Start()
 	local world = try("world_entities", world_entities) or {}
 	for _, e in ipairs(world) do
 		if is_node(e.bp) then
-			nodes[e.id] = true
-			animals[e.id] = is_animal(e.bp) or nil
-			berries[e.id] = (e.bp:find("berry", 1, true) or e.bp:find("orchard", 1, true)) and true
+			add_node(e.id, e.bp)
 		elseif is_tree(e.bp) then
 			unseen_trees[#unseen_trees + 1] = e.id
 		end
