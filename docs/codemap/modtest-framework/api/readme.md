@@ -12,6 +12,7 @@ What every faked SCAR function does in the Mod test runner, one file per family,
 | [misc.md](misc.md) | `Misc_*`, the text datastore, `scartype`, `fatal` | `fakes/misc.py` |
 | [blueprint.md](blueprint.md) | `BP_*`, `Cardinal_ConvertTypeToSquadBlueprint` | `fakes/blueprint.py` |
 | [core.md](core.md) | `Core_*` | `fakes/core.py` |
+| [ui.md](ui.md) | `UI_AddChild`, `UI_Remove`, `UI_CreateCommand`, `UI_CreateDataContext` | `fakes/ui.py` |
 | [rules.md](rules.md) | `Rule_*` | `driver.py` |
 | [events.md](events.md) | The `GE_*` events the Simulator emits, with their payloads | `sim/` |
 

@@ -6,10 +6,11 @@ The Game Mode mod that records Phase 1 Traces. The project file is `aoe4ai2/aoe4
 
 | File | Role |
 |---|---|
-| `scar/winconditions/aoe4ai2.scar` | The wincondition the Content Editor builds. A stub: it imports `gamemodes/standard_mode.scar` so the mode plays as Standard, then `import`s `recorder.scar` |
+| `scar/winconditions/aoe4ai2.scar` | The wincondition the Content Editor builds. A stub: it imports `gamemodes/standard_mode.scar` so the mode plays as Standard, then `import`s `recorder.scar` and `agent_wait.scar` |
 | `scar/winconditions/aoe4ai2.rdo` | Wincondition data, including the lobby options. The options copy Standard's keys, which `standard_mode.scar` reads without nil checks; see below |
 | `locdb/aoe4ai2_en.csv` | English strings referenced by `m_locStringKey` in the `.rdo` files (mod name, option names) |
 | `scar/recorder.scar` | Writes the per-game state and event files. See [aoe4ai2/recorder.md](aoe4ai2/recorder.md) |
+| `scar/agent_wait.scar` | Pauses the game at its start until the harness's Agent is running, behind a message with a Continue button. See [aoe4ai2/agent_wait.md](aoe4ai2/agent_wait.md) |
 
 New scripts go next to `recorder.scar` and are `import`ed from the stub, so they are packaged like it is.
 
