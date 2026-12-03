@@ -14,9 +14,12 @@ RecordData = Dict[str, Any]
 
 @dataclass
 class Record:
-    """A lobby or a tick, as the recorder wrote it. A lobby has no `tick`, so its number is None."""
+    """A lobby or a tick, as the recorder wrote it. A lobby has no `tick`, so its number is None.
+    `backlog` marks one already written when the channel started: a game the Agent joined late,
+    whose Records are history to catch up on, not moments to decide in."""
     data: RecordData
     late: bool = False
+    backlog: bool = False
 
     @property
     def number(self) -> Optional[int]:
