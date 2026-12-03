@@ -45,10 +45,10 @@ end
 -----------------------------------------------------------------------
 
 -- Runs each player's next script in game_dir, when it's there, and deletes it. Script errors are
--- appended to errors. Returns the names of the scripts run. Only the next seq is looked for: the
--- harness counts seq up only after a write, so no seq is ever skipped.
-function AoE4AICommands_RunNext(game_dir, errors)
-	local executed = {}
+-- appended to errors and each script's name to executed as it runs, so an error raised here later
+-- loses no name. Only the next seq is looked for: the harness counts seq up only after a write,
+-- so no seq is ever skipped.
+function AoE4AICommands_RunNext(game_dir, errors, executed)
 	for i = 1, World_GetPlayerCount() do
 		local player = World_GetPlayerAt(i)
 		local id = tostring(Player_GetID(player))
@@ -65,7 +65,6 @@ function AoE4AICommands_RunNext(game_dir, errors)
 			executed[#executed + 1] = name
 		end
 	end
-	return executed
 end
 
 -----------------------------------------------------------------------

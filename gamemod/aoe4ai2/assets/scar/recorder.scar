@@ -1424,9 +1424,8 @@ function AoE4AI_Tick()
 	prune_abilities(World_GetGameTime())
 	local errors = {}
 	-- before the poll, so a script's errors land in this tick's errors file
-	local run_ok, run = pcall(AoE4AICommands_RunNext, game_dir, errors)
-	if not run_ok then errors[#errors + 1] = tostring(run) end
-	for _, name in ipairs(run_ok and run or {}) do executed[#executed + 1] = name end
+	local run_ok, run_error = pcall(AoE4AICommands_RunNext, game_dir, errors, executed)
+	if not run_ok then errors[#errors + 1] = tostring(run_error) end
 	local ok, patch = pcall(function()
 		local cur = poll_all()
 		spot_trees()
