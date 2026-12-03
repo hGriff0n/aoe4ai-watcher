@@ -44,6 +44,14 @@ def test_read_file_sees_scratch_and_nothing_else(lua, setup) -> None:
     assert lua("Misc_ReadFile('C:/counter.txt')") == ""
 
 
+def test_remove_file_deletes_a_scratch_file(ctx, lua, setup) -> None:
+    lua("Misc_WriteFile('scratch:cmd.scar', 'x')")
+    assert lua("Misc_RemoveFile('scratch:cmd.scar')") is True
+    assert lua("Misc_RemoveFile('scratch:cmd.scar')") is True
+    assert lua("Misc_RemoveFile('C:/cmd.scar')") is False
+    assert ctx.capture.scratch == {}
+
+
 @pytest.mark.parametrize("expr, name", [
     ("nil", "NIL"), ("true", "BOOLEAN"), ("3", "NUMBER"), ("'s'", "STRING"), ("{}", "TABLE"),
     ("print", "FUNCTION"), ("World_Pos(0,0,0)", "SCARPOS"), ("World_GetPlayerAt(1)", "PLAYER"),

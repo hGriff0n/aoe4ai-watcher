@@ -53,6 +53,7 @@ Every row is something a fake or a Simulator mechanic does that was taken from t
 | `BP_Get{Squad,Entity,Upgrade,Ability}Blueprint(name)`, `BP_GetName(bp)` | The getters never fail: an unknown name gets a synthetic blueprint (pbgid ≥ 9000000); `BP_GetName` of a pbgid the catalogue lacks raises | none (test convenience) | The error for an unknown name and for a foreign pbgid |
 | `Misc_WriteFile` | The returned byte count is the UTF-8 length; a later write to the same path replaces the text | spike (returns bytes) | Count for non-ASCII text; append vs replace |
 | `Misc_ReadFile` | Returns `""` for a path never written or outside `scratch:` | spike (confined to `scratch:`) | nil vs `""` for a missing file |
+| `Misc_RemoveFile` | Deletes a `scratch:` file and returns true, also when it wasn't there; returns false outside `scratch:` | `.api` description | Whether it works at all in-game; the return value off `scratch:` |
 | `fatal(message)` | Raises a Lua error carrying the message | inferred | Whether `fatal` is catchable by `pcall` and what it does to the game |
 | `Core_SetPlayerDefeated(player, presentation, reason)` | Sets `alive` false, records a command call and calls `OnPlayerDefeated(player, reason)` on each module; `presentation` is not called and no game-over check follows | official `core.scar` | What the game does after the last opponent is defeated |
 | Rule callbacks | Called as `f(context, data)` with an empty table as `context` | 119 official callbacks take `(context, data)` | The fields of `context` for a tick rule |

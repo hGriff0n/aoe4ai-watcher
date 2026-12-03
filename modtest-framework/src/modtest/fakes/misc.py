@@ -25,6 +25,15 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
             return ""
         return capture.scratch.get(key, "")
 
+    def Misc_RemoveFile(path: Any) -> bool:
+        # The .api: true when the file was deleted or wasn't there. Assumed false off scratch:,
+        # where Misc_WriteFile can't write.
+        key = capture.scratch_key(ctx.string("Misc_RemoveFile", path))
+        if key is None:
+            return False
+        capture.scratch.pop(key, None)
+        return True
+
     def Game_LoadTextDataStore(id: Any, path: Any) -> None:
         # The game re-reads the file on every load (mod_comms.md), so the fakes read
         # Capture.datastores straight from Game_RetrieveTableData.
@@ -44,6 +53,6 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
     def fatal(message: Any = None) -> None:
         raise ScarError(f"fatal: {message}")
 
-    return {'Misc_WriteFile': Misc_WriteFile, 'Misc_ReadFile': Misc_ReadFile,
+    return {'Misc_WriteFile': Misc_WriteFile, 'Misc_ReadFile': Misc_ReadFile, 'Misc_RemoveFile': Misc_RemoveFile,
             'Game_LoadTextDataStore': Game_LoadTextDataStore, 'Game_RetrieveTableData': Game_RetrieveTableData,
             'scartype': scartype, 'scartype_tostring': scartype_tostring, 'fatal': fatal}

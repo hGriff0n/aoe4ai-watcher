@@ -6,6 +6,7 @@
 |---|---|---|
 | `Misc_WriteFile(path: string, text: string)` | integer | For a path starting `scratch:` (any case), stores `text` as `Capture.scratch[rest of the path]`, replacing what was there, and returns its UTF-8 byte count. Any other path returns 0, stores nothing and raises nothing, with `text` unchecked |
 | `Misc_ReadFile(path: string)` | string | The text last written to that `scratch:` path; `""` for a path never written or not under `scratch:` |
+| `Misc_RemoveFile(path: string)` | boolean | Deletes that `scratch:` path from `Capture.scratch` and returns true, also when nothing was there; false for a path not under `scratch:` |
 | `Game_LoadTextDataStore(id: string, path: any)` | nil | Does nothing |
 | `Game_RetrieveTableData(id: string, ...)` | table or nil | A new Lua table of `Capture.datastores[id]` on every call; nil when the test set none. Only a flat dict converts |
 | `scartype(value: any)` | enum | The `ST_*` enum for `scartype_tostring(value)` |

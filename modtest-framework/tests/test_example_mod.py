@@ -64,7 +64,7 @@ def tick(runner: Runner, n: int) -> dict:
 def test_entry_file_imports_and_registers_its_modules(runner: Runner) -> None:
     runner.start()
     assert runner.modules == ["AoE4AI", "Mod"]
-    assert runner.env.imported == ["recorder.scar"]
+    assert runner.env.imported == ["recorder.scar", "commands.scar"]
     assert runner.env.game_imports == ["cardinal.scar", "scarutil.scar", "gamemodes/standard_mode.scar"]
 
 
