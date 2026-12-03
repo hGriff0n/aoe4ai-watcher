@@ -1,0 +1,150 @@
+-- Holds the game at its start until the harness's Agent for the local player is running. The
+-- Agent writes agent_<n>.json into the recorder's game folder, n being the local player's
+-- number in World_GetPlayerAt order. Without it, the game pauses behind a message whose
+-- Continue button resumes it; a pause stops every rule, so only the human ends it.
+
+-----------------------------------------------------------------------
+-- Imports
+-----------------------------------------------------------------------
+import("recorder.scar")
+
+-----------------------------------------------------------------------
+-- Data
+-----------------------------------------------------------------------
+local _TAG = "[AOE4AI] "
+local _UI_NAME = "AoE4AIAgentWait"
+local _XAML = [[
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Width="460"
+      HorizontalAlignment="Center"
+      VerticalAlignment="Center"
+      Background="#F21B2638">
+	<Border BorderBrush="#FFC39A5A" BorderThickness="2">
+		<StackPanel Margin="24">
+			<TextBlock Margin="0,0,0,12"
+			           FontSize="22"
+			           FontWeight="Bold"
+			           Foreground="#FFF2E2B6"
+			           Text="Waiting for the agent" />
+			<TextBlock Margin="0,0,0,20"
+			           FontSize="16"
+			           Foreground="#FFF4F1E8"
+			           TextWrapping="Wrap"
+			           Text="No agent is running for this game. Start the harness (harness.py), wait for its agent to launch, then continue." />
+			<Button MinWidth="110"
+			        Padding="12,7"
+			        HorizontalAlignment="Left"
+			        Background="#FFD7A84A"
+			        Foreground="#FF172033"
+			        BorderBrush="#FFF0D08A"
+			        BorderThickness="1"
+			        FontWeight="Bold"
+			        OverridesDefaultStyle="True"
+			        Command="{Binding [continue]}"
+			        Content="Continue">
+				<Button.Template>
+					<ControlTemplate TargetType="{x:Type Button}">
+						<Border Padding="{TemplateBinding Padding}"
+						        Background="{TemplateBinding Background}"
+						        BorderBrush="{TemplateBinding BorderBrush}"
+						        BorderThickness="{TemplateBinding BorderThickness}">
+							<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+						</Border>
+					</ControlTemplate>
+				</Button.Template>
+			</Button>
+		</StackPanel>
+	</Border>
+</Grid>
+]]
+
+-- sim_rate: the rate to restore on Continue, set while paused
+local _wait = {shown = false, sim_rate = nil}
+
+-----------------------------------------------------------------------
+-- Private Implementation
+-----------------------------------------------------------------------
+local function _Log(s)
+	print(_TAG .. s)
+end
+
+-- The local player's number in World_GetPlayerAt order, the harness's --local-player
+local function _LocalPlayerNumber()
+	local id = Player_GetID(Game_GetLocalPlayer())
+	for i = 1, World_GetPlayerCount() do
+		if Player_GetID(World_GetPlayerAt(i)) == id then
+			return i
+		end
+	end
+end
+
+local function _AgentReady()
+	local path = AoE4AI_GetGameDir() .. "agent_" .. tostring(_LocalPlayerNumber()) .. ".json"
+	local ok, text = pcall(Misc_ReadFile, path)
+	return ok and type(text) == "string" and text ~= "", path
+end
+
+local function _Hide()
+	if _wait.shown then
+		UI_Remove(_UI_NAME)
+		_wait.shown = false
+	end
+end
+
+-----------------------------------------------------------------------
+-- Public Interface
+-----------------------------------------------------------------------
+Core_RegisterModule("AoE4AIWait")
+
+-- The recorder's game folder exists from its OnInit; with no folder there is no Agent to wait for
+function AoE4AIWait_Start()
+	if not AoE4AI_GetGameDir() then
+		return
+	end
+	Rule_Add(AoE4AIWait_Check)
+end
+
+-----------------------------------------------------------------------
+-- Public Implementation
+-----------------------------------------------------------------------
+
+-- First tick: shows the message when no Agent is ready. The pause waits a tick, or the UI won't load.
+function AoE4AIWait_Check()
+	Rule_RemoveMe()
+	local ready, path = _AgentReady()
+	if ready then
+		_Log("agent ready file=" .. tostring(path))
+		return
+	end
+	_Log("no agent file=" .. tostring(path) .. "; pausing for it")
+	UI_AddChild("ScarDefault", "XamlPresenter", _UI_NAME, {
+		IsHitTestVisible = true,
+		Xaml = _XAML,
+		DataContext = UI_CreateDataContext({continue = UI_CreateCommand("AoE4AIWait_Continue")}),
+	})
+	_wait.shown = true
+	Rule_Add(AoE4AIWait_Pause)
+end
+
+-- Second tick: an Agent that got ready meanwhile lets the game run on
+function AoE4AIWait_Pause()
+	Rule_RemoveMe()
+	if _AgentReady() then
+		_Log("agent ready before the pause")
+		_Hide()
+		return
+	end
+	_wait.sim_rate = Misc_GetSimRate()
+	Misc_SetSimRate(0)
+end
+
+function AoE4AIWait_Continue()
+	_Log("continued agent_ready=" .. tostring((_AgentReady())))
+	Rule_Remove(AoE4AIWait_Pause)  -- pressed before the pause landed
+	_Hide()
+	if _wait.sim_rate then
+		Misc_SetSimRate(_wait.sim_rate)
+		_wait.sim_rate = nil
+	end
+end
