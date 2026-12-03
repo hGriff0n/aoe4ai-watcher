@@ -115,10 +115,21 @@ class Session:
         self.game: Optional[_Game] = None
 
     def prime(self, text: str) -> None:
-        """Reads what later games need from a log the Watcher starts in the middle of."""
-        names = re.findall(r"GAME -- Current Steam name is \[(.*)\]", text)
-        if names:
-            self.steam_name = names[-1]
+        """Replays a log the Watcher starts in the middle of, launching and sending nothing, then
+        launches the last game if it is a recorder game that hasn't ended, with every Fact read so
+        far. Its later lines arrive through `feed` as usual."""
+        launch, emit = self._launch, self._emit
+        self._launch, self._emit = (lambda facts, at: None), (lambda msg: None)
+        try:
+            for line in text.splitlines():
+                self.feed(line)
+        finally:
+            self._launch, self._emit = launch, emit
+        game = self.game
+        if game is None or not game.live or game.over:
+            return
+        print(f"[Session] Launching agent for the running game at={game.at} started={game.started}")
+        self._launch(dict(game.facts), game.at)
 
     def feed(self, line: str) -> None:
         m = _LINE.match(line)

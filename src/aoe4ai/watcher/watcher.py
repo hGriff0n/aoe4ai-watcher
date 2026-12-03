@@ -27,13 +27,22 @@ AGENT_SCRIPT = Path(__file__).resolve().parents[2] / "aoe4_agent.py"
 
 def _detached() -> Dict[str, Any]:
     if sys.platform == "win32":
-        return {'creationflags': subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP}
+        # Not DETACHED_PROCESS: a venv's python.exe is a launcher, and the Python it starts opens a
+        # console window of its own when its parent has none. CREATE_NO_WINDOW gives both a hidden one.
+        return {'creationflags': subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP}
     return {'start_new_session': True}
 
 
 def _created(path: Path) -> float:
     st = path.stat()
     return getattr(st, 'st_birthtime', st.st_ctime)
+
+
+def _written_since(path: Path, at: datetime) -> bool:
+    try:
+        return datetime.fromtimestamp(path.stat().st_mtime) >= at
+    except OSError:
+        return False
 
 
 def started_at_from(at: Optional[str], now: Optional[datetime] = None) -> datetime:
@@ -112,8 +121,9 @@ class Watcher:
             return False
         self._log = open(log, "rb")
         if self._prime:
-            print(f"[Watcher] Tailing from the end log={log}")
-            self.session.prime(self._log.read().decode("utf-8", errors="replace"))
+            print(f"[Watcher] Replaying the running session log={log}")
+            text, _, self._partial = self._log.read().rpartition(b"\n")
+            self.session.prime(text.decode("utf-8", errors="replace"))
             self._prime = False
         return True
 
@@ -165,7 +175,7 @@ class Watcher:
         started_at = started_at_from(at)
         self._started_at = started_at
         argv = [sys.executable, "-u", str(AGENT_SCRIPT),
-                "--game-dir", str(self._claim_game_dir()),
+                "--game-dir", str(self._claim_game_dir(started_at)),
                 "--started-at", started_at.isoformat(),
                 "--ipc", format_address(self._server.address)] + factlib.to_args(facts)
         game = started_at.isoformat()
@@ -181,15 +191,19 @@ class Watcher:
         self._server.add(agent)
         self._current = agent.game
 
-    def _claim_game_dir(self) -> Path:
-        """The folder the recorder will write this game to, created here once per game so every
-        Agent of the game watches it from launch. The recorder takes the number after
-        last_game.txt's in its OnInit, which runs after the MapGen line that launches the Agents."""
+    def _claim_game_dir(self, started_at: datetime) -> Path:
+        """The folder the recorder writes this game to, created here once per game so every Agent
+        of the game watches it from launch. The recorder takes the number after last_game.txt's in
+        its OnInit, which runs after the MapGen line that launches the Agents. A game the Watcher
+        found already running may be past its OnInit: then the counter's own folder holds a
+        lobby.json written since the game started."""
         try:
             last = int((self._recorder_root / "last_game.txt").read_text(encoding="utf-8").strip())
         except (OSError, ValueError):
             last = 0  # as the recorder reads a missing or unreadable counter
-        game_dir = self._recorder_root / f"game_{last + 1:04d}"
+        game_dir = self._recorder_root / f"game_{last:04d}"
+        if not _written_since(game_dir / "lobby.json", started_at):
+            game_dir = self._recorder_root / f"game_{last + 1:04d}"
         game_dir.mkdir(parents=True, exist_ok=True)
         return game_dir
 

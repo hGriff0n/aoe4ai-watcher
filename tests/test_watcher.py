@@ -1,5 +1,6 @@
 import subprocess
 import sys
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from harness.gameshim.ipc_server import AgentHandle
@@ -71,7 +72,18 @@ def test_new_session_folder_ends_the_game_and_is_tailed_from_its_start(tmp_path:
 def test_the_game_folder_is_the_one_after_the_recorders_counter(tmp_path: Path) -> None:
     watcher = Watcher(tmp_path, tmp_path / "runs")
     root = tmp_path / "Scratch" / "aoe4ai"
-    assert watcher._claim_game_dir() == root / "game_0001"  # no counter yet
+    now = datetime.now()
+    assert watcher._claim_game_dir(now) == root / "game_0001"  # no counter yet
     (root / "last_game.txt").write_text("45", encoding="utf-8")
-    assert watcher._claim_game_dir() == root / "game_0046"
+    assert watcher._claim_game_dir(now) == root / "game_0046"
     assert (root / "game_0046").is_dir()
+
+
+def test_a_running_game_keeps_the_folder_its_recorder_already_took(tmp_path: Path) -> None:
+    watcher = Watcher(tmp_path, tmp_path / "runs")
+    root = tmp_path / "Scratch" / "aoe4ai"
+    (root / "game_0045").mkdir(parents=True)
+    (root / "game_0045" / "lobby.json").write_text("{}", encoding="utf-8")
+    (root / "last_game.txt").write_text("45", encoding="utf-8")
+    assert watcher._claim_game_dir(datetime.now() - timedelta(minutes=1)) == root / "game_0045"
+    assert watcher._claim_game_dir(datetime.now() + timedelta(minutes=1)) == root / "game_0046"

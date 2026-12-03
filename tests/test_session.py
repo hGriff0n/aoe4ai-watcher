@@ -164,6 +164,28 @@ def test_prime_reads_the_steam_name_from_a_running_log() -> None:
     assert r.messages[0]['local_player'] == 2
 
 
+def test_prime_launches_the_running_game_with_its_facts() -> None:
+    r = Recorder()
+    r.session.prime(HEAD + LOAD)
+    assert len(r.launches) == 1
+    facts, at = r.launches[0]
+    assert at == "07:28:18.265"
+    assert facts['local_player'] == 2
+    assert facts['map_layout'] == "dry_arabia"
+    assert facts['game_speed'] == 2
+    assert r.messages == []
+    r.feed(LOSS)
+    assert r.messages[-1]['type'] == 'game_over'
+
+
+def test_prime_launches_nothing_for_an_ended_or_non_recorder_game() -> None:
+    for log in (HEAD + LOAD + LOSS, HEAD + LOAD.replace("aoe4ai2", "standard_mode")):
+        r = Recorder()
+        r.session.prime(log)
+        assert r.launches == []
+        assert r.messages == []
+
+
 def test_game_with_no_win_condition_seen_launches_no_agent() -> None:
     r = Recorder()
     r.feed(HEAD + LOAD.replace("07:28:12.641   GAME -- Win Condition Name: aoe4ai2", ""))
