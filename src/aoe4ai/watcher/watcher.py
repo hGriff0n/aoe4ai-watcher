@@ -180,7 +180,7 @@ class Watcher:
                 "--started-at", game,
                 "--ipc", format_address(self._server.address)] + factlib.to_args(facts)
         for seat in seats:
-            agent_id = f"agent_{len(self._server.games.get(game, [])) + 1}"
+            agent_id = f"agent_{seat}"  # names its run log too, so agent_N.log is seat N's
             log_path = self._runs_dir / f"{started_at:%Y-%m-%d}" / f"{started_at:%H-%M-%S}" / f"{agent_id}.log"
             argv = base + ["--seat", str(seat), "--agent-id", agent_id, "--game-log", str(log_path.with_suffix(".jsonl"))]
             log_path.parent.mkdir(parents=True, exist_ok=True)
