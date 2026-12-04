@@ -87,7 +87,7 @@ class Recorder:
     def __init__(self, datacrc: Optional[str] = DATACRC):
         self.launches: List[tuple] = []
         self.messages: List[Dict[str, Any]] = []
-        self.session = Session(launch=lambda f, at, seats, **kw: self.launches.append((f, at, seats, kw)),
+        self.session = Session(launch=lambda f, at, seats: self.launches.append((f, at, seats)),
                                emit=self.messages.append, datacrc=lambda at: datacrc)
 
     def feed(self, text: str) -> None:
@@ -105,8 +105,7 @@ def test_launches_the_agent_seats_on_starting_mission_with_every_fact() -> None:
     r.feed(HEAD + LOAD.split("GAME -- Starting mission")[0])
     assert r.launches == []
     r.feed("07:28:27.656   GAME -- Starting mission: ")
-    facts, at, seats, kw = r.launches[0]
-    assert kw == {}  # the Watcher was running: no fast-forward
+    facts, at, seats = r.launches[0]
     assert at == "07:28:18.265"
     assert seats == [2]
     assert facts == {'map_biome': "subtropical_eastern", 'map_layout': "dry_arabia", 'map_size': "map_size_416",
@@ -184,8 +183,7 @@ def test_prime_launches_the_running_game_with_its_facts() -> None:
     r = Recorder()
     r.session.prime(HEAD + LOAD)
     assert len(r.launches) == 1
-    facts, at, seats, kw = r.launches[0]
-    assert kw == {'fast_forward': True}
+    facts, at, seats = r.launches[0]
     assert at == "07:28:18.265"
     assert seats == [2]
     assert facts['local_player'] == 2

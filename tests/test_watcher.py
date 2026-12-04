@@ -58,7 +58,7 @@ def test_new_session_folder_ends_the_game_and_is_tailed_from_its_start(tmp_path:
     old.mkdir(parents=True)
     (old / "warnings.2026-11-09.06-13-40.txt").write_text("\n".join(GAME_START) + "\n", encoding="utf-8")
     watcher = Watcher(tmp_path, tmp_path / "runs")
-    watcher.session = Session(launch=lambda *args, **kwargs: None, emit=watcher._send, datacrc=lambda at: SEAT_1)
+    watcher.session = Session(launch=lambda facts, at, seats: None, emit=watcher._send, datacrc=lambda at: SEAT_1)
     assert watcher._read_lines() == []  # the first read tails from the end
     for line in GAME_START:
         watcher.session.feed(line)
