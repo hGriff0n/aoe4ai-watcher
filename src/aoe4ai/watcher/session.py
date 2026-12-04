@@ -9,7 +9,6 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional
 
-from harness.gameshim import facts as factlib
 from harness.gameshim.facts import Player
 from harness.gameshim.ipc import Message
 
@@ -179,7 +178,6 @@ class Session:
     def _generated(self, game: _Game) -> None:
         game.generated = True
         win_condition, self.win_condition = self.win_condition, None
-        # A Watcher started mid-load misses the name too, and skips that game
         if win_condition != RECORDER_WIN_CONDITION:
             game.skipped = True
             print(f"[Session] Skipped game without the recorder win_condition={win_condition}")
@@ -198,9 +196,7 @@ class Session:
             found['local_player'] = local[0]
         else:
             print(f"[Session] No player matches steam_name={self.steam_name}")
-        game.facts |= found
-        if game.live:
-            self._emit({'type': 'facts'} | factlib.to_message(found))
+        game.facts |= found  # sent in the launch
 
     def _on_starting_mission(self, at: Optional[str], m: re.Match) -> None:
         """Launches an Agent for each agent seat the lobby turned on, up to the game's player
