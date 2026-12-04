@@ -1,20 +1,24 @@
 # Agent wait
 
-`gamemod/aoe4ai2/assets/scar/agent_wait.scar`, module `AoE4AIWait`, holds a game at its start until the harness's Agent for the local player is running, so no ticks pass undecided. It needs the [recorder](recorder.md)'s game folder (`AoE4AI_GetGameDir()`); with the recorder disabled there is no folder and no wait.
+`gamemod/aoe4ai2/assets/scar/agent_wait.scar`, module `AoE4AIWait`, holds a game at its start until the harness has an Agent running for every agent seat, so no ticks pass undecided. It needs the [recorder](recorder.md)'s game folder (`AoE4AI_GetGameDir()`); with the recorder disabled there is no folder and no wait.
 
-## Ready file
+## Agent seats
 
-The Agent writes `agent_<n>.json` into its game folder once it knows its local player ([harness readme](../../harness/readme.md#agent)). `n` is the local player's position in `World_GetPlayerAt` order from 1, the same number as the log's `Player N` and the harness's `--local-player`. The mod counts the file as there when `Misc_ReadFile` returns a non-empty string; it never reads the contents.
+At `Start` the mod reads the lobby's Agent Seats section (`section_agent_seats`, [lobby options](../readme.md#lobby-options)) through `Setup_GetWinConditionOptions`. Seat `n` is player `n` in `World_GetPlayerAt` order from 1, the same number as the log's `Player N` and the Agent's `--seat`, and is an agent seat when `option_agent_seat_<n>` is on. Options past `World_GetPlayerCount()` are ignored, as the Watcher ignores them. With no agent seat the game runs without waiting (`[AOE4AI] no agent seats`).
+
+## Ready files
+
+Each Agent writes `agent_<seat>.json` into the game folder at startup ([harness readme](../../harness/readme.md#agent)). The mod counts a file as there when `Misc_ReadFile` returns a non-empty string; it never reads the contents.
 
 ## Sequence
 
-1. **First tick after `Start`** (`AoE4AIWait_Check`). With the ready file there, the game runs on. Without it, a XAML message "Waiting for the agent" with a Continue button is added under the name `AoE4AIAgentWait`.
-2. **Next tick** (`AoE4AIWait_Pause`). If the ready file appeared meanwhile, the message goes and the game runs on. Otherwise the current sim rate is saved (`Misc_GetSimRate`) and the game paused with `Misc_SetSimRate(0)`. The pause comes a tick after the message because a message added on the tick the game pauses doesn't load.
-3. **Continue** (`AoE4AIWait_Continue`, the button's command). Removes the message and restores the saved rate. Pressed before step 2, it cancels the pause.
+1. **First tick after `Start`** (`AoE4AIWait_Check`). With every seat's ready file there, the game runs on. Otherwise a XAML message "Waiting for the agent" with a Continue button is added under the name `AoE4AIAgentWait`; its text names the missing seats (`{missing}` in `_XAML`, filled in when the message is added and not updated after).
+2. **Next tick** (`AoE4AIWait_Pause`). If every file appeared meanwhile, the message goes and the game runs on. Otherwise the current sim rate is saved (`Misc_GetSimRate`) and the game paused with `Misc_SetSimRate(0)`. The pause comes a tick after the message because a message added on the tick the game pauses doesn't load.
+3. **Continue** (`AoE4AIWait_Continue`, the button's command). Checks every seat's file. With one missing, nothing changes: the message stays and the game stays paused (`[AOE4AI] continue ignored; no agent for players=<seats>`). With all there, the message goes and the saved rate is restored; pressed before step 2, it cancels the pause.
 
-A paused game runs no rules, so the mod never notices the ready file once paused: only Continue ends the pause, whether or not an Agent has started.
+A paused game runs no rules, so the files are checked only when Continue is pressed. A seat whose Agent never starts (no Watcher running, or the Watcher launched none for the game, [gameshim.md](../../harness/gameshim.md#game-start)) keeps the game paused until the human leaves it.
 
 ## Open questions
 
-- **Untested in game:** `Misc_ReadFile` on a missing file (the call is `pcall`ed and anything but a non-empty string counts as missing); `Misc_SetSimRate(0)` as a pause, and whether the log shows `SimulationController::Pause` for it, which would send the Agent `paused`; that the button's command fires at sim rate 0; that the mod's player number matches the log's `Player N`.
-- **Reused folder.** After `last_game.txt` is deleted, a game folder can still hold an earlier game's `agent_<n>.json`, and the game then runs without waiting.
+- **Untested in game:** `Misc_ReadFile` on a missing file (the call is `pcall`ed and anything but a non-empty string counts as missing); `Misc_SetSimRate(0)` as a pause, and whether the log shows `SimulationController::Pause` for it, which would send the Agents `paused`; that the mod's seat number (`World_GetPlayerAt` order) matches the log's `Player N`.
+- **Reused folder.** After `last_game.txt` is deleted, a game folder can still hold an earlier game's `agent_<n>.json`, and the game then runs without waiting for that seat.
