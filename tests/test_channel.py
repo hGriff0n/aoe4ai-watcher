@@ -275,7 +275,7 @@ def test_ticks_arrive_while_the_recorder_keeps_writing(tmp_path: Path, channel: 
             assert len(ticks(sink.records)) >= 12
 
 
-def test_only_files_there_at_the_start_are_backlog(tmp_path: Path, channel: FileStateChannel) -> None:
+def test_only_files_there_at_the_start_are_fast_forwarding(tmp_path: Path, channel: FileStateChannel) -> None:
     game = tmp_path / "game_0001"
     write(game / "lobby.json", LOBBY)
     write(game / "tick_001.json", tick(1))
@@ -283,4 +283,4 @@ def test_only_files_there_at_the_start_are_backlog(tmp_path: Path, channel: File
     channel.start(sink)
     sink.wait_for(2)
     write(game / "tick_002.json", tick(2))
-    assert [(r.number, r.backlog) for r in sink.wait_for(3)] == [(None, True), (1, True), (2, False)]
+    assert [(r.number, r.fast_forwarding) for r in sink.wait_for(3)] == [(None, True), (1, True), (2, False)]

@@ -15,11 +15,12 @@ RecordData = Dict[str, Any]
 @dataclass
 class Record:
     """A lobby or a tick, as the recorder wrote it. A lobby has no `tick`, so its number is None.
-    `backlog` marks one already written when the channel started: a game the Agent joined late,
-    whose Records are history to catch up on, not moments to decide in."""
+    `fast_forwarding` marks one already written when the channel started: a game the Agent joined
+    late, whose Records are history to catch up on, not moments to decide in. It travels the same
+    path as any other Record; only the Agent's decision step looks at it."""
     data: RecordData
     late: bool = False
-    backlog: bool = False
+    fast_forwarding: bool = False
 
     @property
     def number(self) -> Optional[int]:

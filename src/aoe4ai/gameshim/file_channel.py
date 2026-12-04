@@ -75,7 +75,7 @@ class FileStateChannel(StateChannel):
         self._delivered: set[int] = set()
         self._highest = 0
         self._slot = 0  # file of the highest delivered tick; the first tick is in tick_001.json
-        self._backlog = True  # until the first poll's files are handled
+        self._fast_forwarding = True  # until the first poll's files are handled
 
     def start(self, sink: Sink) -> None:
         self._sink = sink
@@ -112,7 +112,7 @@ class FileStateChannel(StateChannel):
                 changed = diff.files_created + diff.files_modified + [dest for _, dest in diff.files_moved]
                 self._handle([Path(os.fsdecode(p)) for p in changed])
                 before = now
-                self._backlog = False
+                self._fast_forwarding = False
             self._stopping.wait(POLL_SECONDS)
 
     ###
@@ -164,7 +164,7 @@ class FileStateChannel(StateChannel):
         data, text = read
         self._lobby_done = True
         self._log(text, data.get('errors'))
-        self._sink(Record(data, backlog=self._backlog))
+        self._sink(Record(data, fast_forwarding=self._fast_forwarding))
 
     def _deliver_slot(self, slot: int) -> None:
         """Reads a tick file and delivers its tick, with its errors attached, unless it can't be
@@ -188,7 +188,7 @@ class FileStateChannel(StateChannel):
         if number > self._highest + 1:
             # The recorder overwrote these ring files before they were read, or they arrive late
             print(f"[StateChannel] Gap ticks={self._highest + 1}..{number - 1}")
-        tick = Record(data, late=number < self._highest, backlog=self._backlog)
+        tick = Record(data, late=number < self._highest, fast_forwarding=self._fast_forwarding)
         self._delivered.add(number)
         if number > self._highest:
             self._highest, self._slot = number, slot
