@@ -38,6 +38,7 @@ These fakes follow something seen in the game; the rest of the API is assumed.
 | Blueprint handles | Carry `PropertyBagGroupID`, `PropertyBagGroupModPackID` 0 and `PropertyBagGroupType` | the dump's `SBP`/`EBP` tables |
 | `Core_RegisterModule(name)` | Appends `{name, is_enabled = true}` to `t_registeredScriptModules`, the registry the dump shows the official modules in | the dump; official `core.scar` |
 | `UI_CreateCommand(function_name)`, `UI_CreateDataContext(table)` | A button bound to the command through the data context's key (`{Binding [continue]}`) calls the named global when pressed, also while the sim rate is 0 | the agent wait's Continue button in game ([agent_wait.md](../gamemod/aoe4ai2/agent_wait.md)) |
+| `Misc_GetSimRate()` | 8 at a game's start, the default rate; only a mod that sets the rate in its setup changes it | the developer's in-game experience |
 | `Misc_SetSimRate(rate)` | 0 pauses the game: no tick is written and no rule runs until a UI command restores the rate. The game's log has no `SimulationController::Pause` line for it | the agent wait in game ([agent_wait.md](../gamemod/aoe4ai2/agent_wait.md)) |
 | `Setup_GetWinConditionOptions(options)` | Fills `options` with a subtable per lobby section, keyed by section and option key; a boolean option is a Lua boolean | the agent wait's seats in game ([agent_wait.md](../gamemod/aoe4ai2/agent_wait.md)) |
 | `scartype`, `scartype_tostring` | Return the `ST_*` enum and name per the handle table; `ST_PLAYER` exists although the `.api` file omits it | `enums.json` in the dump |
