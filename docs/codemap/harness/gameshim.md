@@ -158,4 +158,3 @@ The fold records, per leaf path, the tick that last set it. A late tick sets onl
 
 - **Maps without a `MapGen` block.** Whether every hand-made map (scenario or custom) skips the `MapGen` block is untested beyond the two `rogue_mode` games. If an `aoe4ai2` game can run on one, the launch needs another trigger.
 - **Slot numbering.** Reading `World_KillPlayer`'s number as the lobby slot rests on games with the human in slot 1. A game with the human in slot 2 confirms it. Team games need a join key other than team.
-- **DataCRC before `Starting mission`.** The Watcher reads `DataCRCNNN.txt` on the `Starting mission` line. If the game can log that line before writing the file, the Watcher finds none and launches no Agents.

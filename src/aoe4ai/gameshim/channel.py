@@ -15,9 +15,8 @@ RecordData = Dict[str, Any]
 @dataclass
 class Record:
     """A lobby or a tick, as the recorder wrote it. A lobby has no `tick`, so its number is None.
-    `fast_forwarding` marks one already written when the channel started: a game the Agent joined
-    late, whose Records are history to catch up on, not moments to decide in. It travels the same
-    path as any other Record; only the Agent's decision step looks at it."""
+    `fast_forwarding` marks one already written when the channel started, by a game that ran
+    before its Agent was up: history to catch up on, not a moment to decide in."""
     data: RecordData
     late: bool = False
     fast_forwarding: bool = False

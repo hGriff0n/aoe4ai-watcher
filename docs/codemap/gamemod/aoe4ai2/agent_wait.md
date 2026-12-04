@@ -13,12 +13,11 @@ Each Agent writes `agent_<seat>.json` into the game folder once it has caught up
 ## Sequence
 
 1. **First tick after `Start`** (`AoE4AIWait_Check`). With every seat's ready file there, the game runs on. Otherwise a XAML message "Waiting for the agent" with a Continue button is added under the name `AoE4AIAgentWait`; its text names the missing seats (`{missing}` in `_XAML`, filled in when the message is added and not updated after).
-2. **Next tick** (`AoE4AIWait_Pause`). If every file appeared meanwhile, the message goes and the game runs on. Otherwise the current sim rate is saved (`Misc_GetSimRate`) and the game paused with `Misc_SetSimRate(0)`. The pause comes a tick after the message because a message added on the tick the game pauses doesn't load.
+2. **Next tick** (`AoE4AIWait_Pause`). If every file appeared meanwhile, the message goes and the game runs on. Otherwise the current sim rate is saved (`Misc_GetSimRate`) and the game paused with `Misc_SetSimRate(0)`. The game logs no `SimulationController::Pause` for this pause, so the Agents get no `paused` message. The pause comes a tick after the message because a message added on the tick the game pauses doesn't load.
 3. **Continue** (`AoE4AIWait_Continue`, the button's command). Checks every seat's file. With one missing, nothing changes: the message stays and the game stays paused (`[AOE4AI] continue ignored; no agent for players=<seats>`). With all there, the message goes and the saved rate is restored; pressed before step 2, it cancels the pause.
 
 A paused game runs no rules, so the files are checked only when Continue is pressed. A seat whose Agent never starts (no Watcher running, or the Watcher launched none for the game, [gameshim.md](../../harness/gameshim.md#game-start)) keeps the game paused until the human leaves it.
 
 ## Open questions
 
-- **Untested in game:** `Misc_ReadFile` on a missing file (the call is `pcall`ed and anything but a non-empty string counts as missing); `Misc_SetSimRate(0)` as a pause, and whether the log shows `SimulationController::Pause` for it, which would send the Agents `paused`; that the mod's seat number (`World_GetPlayerAt` order) matches the log's `Player N`.
 - **Reused folder.** After `last_game.txt` is deleted, a game folder can still hold an earlier game's `agent_<n>.json`, and the game then runs without waiting for that seat.
