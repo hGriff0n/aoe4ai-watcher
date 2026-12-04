@@ -106,12 +106,13 @@ class Session:
 
     Args:
         launch: called with a game's Facts, the log timestamp of its first `MapGen` line and its
-            agent seats, to launch an Agent per seat.
+            agent seats, to launch an Agent per seat; `fast_forward=True` when the game started
+            before the Watcher, so its Agents catch up on the ticks already written.
         emit: called with each IPC message for the current game's Agents.
         datacrc: given that timestamp, returns the game's DataCRCNNN.txt text, or None if it isn't there.
     """
 
-    def __init__(self, launch: Callable[[Dict[str, Any], Optional[str], List[int]], None],
+    def __init__(self, launch: Callable[..., None],
                  emit: Callable[[Message], None], datacrc: Callable[[Optional[str]], Optional[str]]):
         self._launch = launch
         self._emit = emit
@@ -125,7 +126,7 @@ class Session:
         launches the last game's Agents if it has started and hasn't ended, with every Fact read so
         far. Its later lines arrive through `feed` as usual."""
         launch, emit = self._launch, self._emit
-        self._launch, self._emit = (lambda facts, at, seats: None), (lambda msg: None)
+        self._launch, self._emit = (lambda *args, **kwargs: None), (lambda msg: None)
         try:
             for line in text.splitlines():
                 self.feed(line)
@@ -135,7 +136,7 @@ class Session:
         if game is None or not game.live or game.over:
             return
         print(f"[Session] Launching agents for the running game at={game.at} seats={game.seats}")
-        self._launch(dict(game.facts), game.at, game.seats)
+        self._launch(dict(game.facts), game.at, game.seats, fast_forward=True)
 
     def feed(self, line: str) -> None:
         m = _LINE.match(line)

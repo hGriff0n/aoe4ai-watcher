@@ -60,7 +60,8 @@ class FileStateChannel(StateChannel):
     are read in; ticks are identified by their `tick` field, so the recorder is free to reuse
     files. Given `game_log`, appends each delivered Record to it as one JSON line."""
 
-    def __init__(self, game_dir: Path, started_at: datetime, game_log: Optional[Path] = None):
+    def __init__(self, game_dir: Path, started_at: datetime, game_log: Optional[Path] = None,
+                 fast_forward: bool = False):
         self._game_dir = game_dir
         self._started_at = started_at
         self._game_log = game_log
@@ -75,7 +76,8 @@ class FileStateChannel(StateChannel):
         self._delivered: set[int] = set()
         self._highest = 0
         self._slot = 0  # file of the highest delivered tick; the first tick is in tick_001.json
-        self._fast_forwarding = True  # until the first poll's files are handled
+        # A late-launched Agent's catch-up: the files there at the first poll; otherwise nothing is
+        self._fast_forwarding = fast_forward
 
     def start(self, sink: Sink) -> None:
         self._sink = sink

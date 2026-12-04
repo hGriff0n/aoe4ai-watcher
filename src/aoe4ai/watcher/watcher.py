@@ -170,8 +170,9 @@ class Watcher:
     # Agents
     ###
 
-    def _launch(self, facts: Dict[str, Any], at: Optional[str], seats: List[int]) -> None:
-        """Launches one Agent per seat, all watching the game's one folder."""
+    def _launch(self, facts: Dict[str, Any], at: Optional[str], seats: List[int], fast_forward: bool = False) -> None:
+        """Launches one Agent per seat, all watching the game's one folder. `fast_forward`: the game
+        started before this Watcher, so the Agents catch up on its ticks without deciding."""
         self._close_agents(at)
         started_at = started_at_from(at)
         game = started_at.isoformat()
@@ -179,6 +180,8 @@ class Watcher:
                 "--game-dir", str(self._claim_game_dir(started_at)),
                 "--started-at", game,
                 "--ipc", format_address(self._server.address)] + factlib.to_args(facts)
+        if fast_forward:
+            base.append("--fast-forward")
         for seat in seats:
             agent_id = f"agent_{seat}"  # names its run log too, so agent_N.log is seat N's
             log_path = self._runs_dir / f"{started_at:%Y-%m-%d}" / f"{started_at:%H-%M-%S}" / f"{agent_id}.log"
