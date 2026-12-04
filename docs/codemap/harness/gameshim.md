@@ -129,7 +129,7 @@ The Watcher is the single producer and each Agent a consumer of its own messages
 
 ## State channel
 
-`channel.py` holds the interface and `file_channel.py` the file implementation; a shared-memory or API channel can replace the files behind the same interface. `start(sink, caught_up)` begins delivering Records to `sink` from any thread, and calls `caught_up` once, after delivering the Records already written at the start (the `fast_forwarding` ones; at once for a folder with none); after `stop()` returns no sink call starts. Every implementation delivers the lobby first, then each tick once, as it arrives; a tick whose number is below one already delivered has `late=True`. Each `Record` holds the file's parsed object as `data`; its `number` is the tick's `tick`, or `None` for the lobby. `fast_forwarding=True` marks a Record whose file was already in the game folder when the channel started, the game having run before its Agent launched: history to fold, not a moment to decide in. It is read and delivered the same way as any other Record; the flag is the only difference.
+`channel.py` holds the interface and `file_channel.py` the file implementation; a shared-memory or API channel can replace the files behind the same interface. `start(sink, caught_up)` begins delivering Records to `sink` from any thread, and calls `caught_up` once, after delivering the Records already written at the start (the `fast_forwarding` ones; at once for a folder with none); after `stop()` returns no sink call starts. Every implementation delivers the lobby first, then each tick once, as it arrives; a tick whose number is below one already delivered has `late=True`. Each `Record` holds the file's parsed object as `data`; its `number` is the tick's `tick`, or `None` for the lobby. `fast_forwarding=True` marks a Record whose file was already in the game folder when the channel started, the game having run before its Agent launched: history to fold, not a moment to decide in.
 
 ### `FileStateChannel`
 
@@ -144,7 +144,7 @@ The channel reads only the game folder it is given (`--game-dir`, which the Watc
 
 ### Game log
 
-Given a path (`aoe4_agent.py --game-log`), `FileStateChannel` appends every Record it delivers to it, `fast_forwarding` ones included, as one JSON line, in delivery order: the lobby first, then the ticks, a late tick where it was delivered. Each line is the Record's file text re-serialized, with the tick's `errors` attached when it has any, so a game log replays the game without the tick files, which a ring overwrites.
+Given a path (`aoe4_agent.py --game-log`), `FileStateChannel` appends every Record it delivers to it as one JSON line, in delivery order: the lobby first, then the ticks, a late tick where it was delivered. Each line is the Record's file text re-serialized, with the tick's `errors` attached when it has any, so a game log replays the game without the tick files, which a ring overwrites.
 
 Delivery only puts the line on a `queue.SimpleQueue`; a daemon thread (`game-log`) writes and flushes it, so disk speed never delays the Agent. A failed write is logged (`[StateChannel] Game log write failed`) and skipped. A log that can't be opened logs `[StateChannel] Game log disabled` and turns the log off; delivery is unaffected. `stop` waits up to 1 s for the writer, so lines still queued behind a slow disk are lost, and the last line can be cut short.
 
