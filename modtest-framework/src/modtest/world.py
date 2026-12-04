@@ -137,6 +137,8 @@ class World:
         # (kind, object ID, player ID) -> visible; anything unset is visible
         self.visibility: Dict[Tuple[str, int, int], bool] = {}
         self.blueprints = BlueprintCatalogue()
+        # the lobby's options, section key -> option key -> value, as Setup_GetWinConditionOptions gives them
+        self.win_condition_options: Dict[str, Dict[str, Any]] = {}
         self._next = {
             'player': FIRST_PLAYER_ID,
             'squad': FIRST_SQUAD_ID,
