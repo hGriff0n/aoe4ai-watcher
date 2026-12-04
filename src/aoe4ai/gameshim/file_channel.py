@@ -7,7 +7,7 @@ import queue
 import threading
 from datetime import datetime
 from pathlib import Path
-from typing import Optional, Tuple
+from typing import Callable, Optional, Tuple
 
 from watchdog.utils.dirsnapshot import DirectorySnapshot, DirectorySnapshotDiff, EmptyDirectorySnapshot
 
@@ -70,6 +70,7 @@ class FileStateChannel(StateChannel):
         self._poller: Optional[threading.Thread] = None
         self._stopping = threading.Event()
         self._sink: Optional[Sink] = None
+        self._caught_up: Optional[Callable[[], None]] = None
         self._lobby_done = False
         self._pending: set[int] = set()  # file numbers (tick_<n>.json) written but not yet read
         self._delivered: set[int] = set()
@@ -77,8 +78,9 @@ class FileStateChannel(StateChannel):
         self._slot = 0  # file of the highest delivered tick; the first tick is in tick_001.json
         self._fast_forwarding = True  # until the first poll's files are handled
 
-    def start(self, sink: Sink) -> None:
+    def start(self, sink: Sink, caught_up: Optional[Callable[[], None]] = None) -> None:
         self._sink = sink
+        self._caught_up = caught_up
         if self._log_lines is not None:
             self._log_writer = threading.Thread(target=self._write_game_log, name="game-log", daemon=True)
             self._log_writer.start()
@@ -112,7 +114,10 @@ class FileStateChannel(StateChannel):
                 changed = diff.files_created + diff.files_modified + [dest for _, dest in diff.files_moved]
                 self._handle([Path(os.fsdecode(p)) for p in changed])
                 before = now
-                self._fast_forwarding = False
+                if self._fast_forwarding:
+                    self._fast_forwarding = False
+                    if self._caught_up:
+                        self._caught_up()
             self._stopping.wait(POLL_SECONDS)
 
     ###

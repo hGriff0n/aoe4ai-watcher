@@ -275,12 +275,21 @@ def test_ticks_arrive_while_the_recorder_keeps_writing(tmp_path: Path, channel: 
             assert len(ticks(sink.records)) >= 12
 
 
-def test_only_files_there_at_the_start_are_fast_forwarding(tmp_path: Path, channel: FileStateChannel) -> None:
+def test_only_files_there_at_the_start_are_fast_forwarding_then_it_is_caught_up(
+        tmp_path: Path, channel: FileStateChannel) -> None:
     game = tmp_path / "game_0001"
     write(game / "lobby.json", LOBBY)
     write(game / "tick_001.json", tick(1))
     sink = Sink()
-    channel.start(sink)
+    delivered_when_caught_up = []
+    channel.start(sink, caught_up=lambda: delivered_when_caught_up.append(len(sink.records)))
     sink.wait_for(2)
     write(game / "tick_002.json", tick(2))
     assert [(r.number, r.fast_forwarding) for r in sink.wait_for(3)] == [(None, True), (1, True), (2, False)]
+    assert delivered_when_caught_up == [2]
+
+
+def test_an_empty_folder_is_caught_up_at_once(channel: FileStateChannel) -> None:
+    caught_up = threading.Event()
+    channel.start(Sink(), caught_up=caught_up.set)
+    assert caught_up.wait(5)

@@ -8,7 +8,7 @@ At `Start` the mod reads the lobby's Agent Seats section (`section_agent_seats`,
 
 ## Ready files
 
-Each Agent writes `agent_<seat>.json` into the game folder at startup ([harness readme](../../harness/readme.md#agent)). The mod counts a file as there when `Misc_ReadFile` returns a non-empty string; it never reads the contents.
+Each Agent writes `agent_<seat>.json` into the game folder once it has caught up on the files already written, so the game runs on only from a tick the Agent decides ([harness readme](../../harness/readme.md#agent)). An Agent that is slow to start, or launched into a running game, therefore usually finds the game paused behind the message. The mod counts a file as there when `Misc_ReadFile` returns a non-empty string; it never reads the contents.
 
 ## Sequence
 

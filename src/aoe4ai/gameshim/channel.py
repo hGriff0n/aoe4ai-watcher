@@ -35,8 +35,9 @@ class StateChannel(ABC):
     one already delivered carries `late=True`."""
 
     @abstractmethod
-    def start(self, sink: Sink) -> None:
-        """Begins delivering Records to sink, from any thread."""
+    def start(self, sink: Sink, caught_up: Optional[Callable[[], None]] = None) -> None:
+        """Begins delivering Records to sink, from any thread. `caught_up` is called once, after
+        the Records already written at the start (the `fast_forwarding` ones) are delivered."""
         pass
 
     @abstractmethod
