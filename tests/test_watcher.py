@@ -10,7 +10,10 @@ from harness.gameshim.watcher import Watcher
 
 GAME_START = ["07:28:12.641   GAME -- Win Condition Name: aoe4ai2"] + [
     f"07:28:18.265   MapGen -- Generating with {key} {value}"
-    for key, value in [("biome", "b"), ("layout", "l"), ("size", "s"), ("player count", "2")]]
+    for key, value in [("biome", "b"), ("layout", "l"), ("size", "s"), ("player count", "2")]] + [
+    "07:28:27.656   GAME -- Starting mission: "]
+# A DataCRC with the first seat's Agent turned on
+SEAT_1 = "      optionkey: [ option_agent_seat_1 ]\n      optionvalue: [ 1 ]\n"
 
 
 def exited() -> subprocess.Popen:
@@ -55,7 +58,7 @@ def test_new_session_folder_ends_the_game_and_is_tailed_from_its_start(tmp_path:
     old.mkdir(parents=True)
     (old / "warnings.2026-11-09.06-13-40.txt").write_text("\n".join(GAME_START) + "\n", encoding="utf-8")
     watcher = Watcher(tmp_path, tmp_path / "runs")
-    watcher.session = Session(launch=lambda facts, at: None, emit=watcher._send, datacrc=lambda: None)
+    watcher.session = Session(launch=lambda facts, at, seats: None, emit=watcher._send, datacrc=lambda at: SEAT_1)
     assert watcher._read_lines() == []  # the first read tails from the end
     for line in GAME_START:
         watcher.session.feed(line)
@@ -72,18 +75,18 @@ def test_new_session_folder_ends_the_game_and_is_tailed_from_its_start(tmp_path:
 def test_the_game_folder_is_the_one_after_the_recorders_counter(tmp_path: Path) -> None:
     watcher = Watcher(tmp_path, tmp_path / "runs")
     root = tmp_path / "Scratch" / "aoe4ai"
-    now = datetime.now()
-    assert watcher._claim_game_dir(now) == root / "game_0001"  # no counter yet
+    later = datetime.now() + timedelta(minutes=1)  # a counter from before this game started
+    assert watcher._claim_game_dir(later) == root / "game_0001"  # no counter yet
+    root.mkdir(parents=True, exist_ok=True)
     (root / "last_game.txt").write_text("45", encoding="utf-8")
-    assert watcher._claim_game_dir(now) == root / "game_0046"
+    assert watcher._claim_game_dir(later) == root / "game_0046"
     assert (root / "game_0046").is_dir()
 
 
 def test_a_running_game_keeps_the_folder_its_recorder_already_took(tmp_path: Path) -> None:
     watcher = Watcher(tmp_path, tmp_path / "runs")
     root = tmp_path / "Scratch" / "aoe4ai"
-    (root / "game_0045").mkdir(parents=True)
-    (root / "game_0045" / "lobby.json").write_text("{}", encoding="utf-8")
+    root.mkdir(parents=True)
     (root / "last_game.txt").write_text("45", encoding="utf-8")
     assert watcher._claim_game_dir(datetime.now() - timedelta(minutes=1)) == root / "game_0045"
     assert watcher._claim_game_dir(datetime.now() + timedelta(minutes=1)) == root / "game_0046"
