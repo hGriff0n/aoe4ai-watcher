@@ -1,0 +1,179 @@
+-- Holds the game at its start until the harness has an Agent running for every agent seat: each
+-- player the lobby's Agent Seats section turns on, numbered in World_GetPlayerAt order. Each Agent
+-- writes agent_<n>.json into the recorder's game folder, n being its seat. Until all are there,
+-- the game pauses behind a message whose Continue button resumes it once they are; a pause stops
+-- every rule, so the button does the check.
+
+-----------------------------------------------------------------------
+-- Imports
+-----------------------------------------------------------------------
+import("recorder.scar")
+
+-----------------------------------------------------------------------
+-- Data
+-----------------------------------------------------------------------
+local _TAG = "[AOE4AI] "
+local _UI_NAME = "AoE4AIAgentWait"
+local _SECTION = "section_agent_seats"
+local _OPTION = "option_agent_seat_"  -- .. seat number
+local _XAML = [[
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Width="460"
+      HorizontalAlignment="Center"
+      VerticalAlignment="Center"
+      Background="#F21B2638">
+	<Border BorderBrush="#FFC39A5A" BorderThickness="2">
+		<StackPanel Margin="24">
+			<TextBlock Margin="0,0,0,12"
+			           FontSize="22"
+			           FontWeight="Bold"
+			           Foreground="#FFF2E2B6"
+			           Text="Waiting for the agent" />
+			<TextBlock Margin="0,0,0,20"
+			           FontSize="16"
+			           Foreground="#FFF4F1E8"
+			           TextWrapping="Wrap"
+			           Text="No agent is running for player {missing}. Start the harness (harness.py), wait for its agents to launch, then press Continue. Continue does nothing until every agent is running." />
+			<Button MinWidth="110"
+			        Padding="12,7"
+			        HorizontalAlignment="Left"
+			        Background="#FFD7A84A"
+			        Foreground="#FF172033"
+			        BorderBrush="#FFF0D08A"
+			        BorderThickness="1"
+			        FontWeight="Bold"
+			        OverridesDefaultStyle="True"
+			        Command="{Binding [continue]}"
+			        Content="Continue">
+				<Button.Template>
+					<ControlTemplate TargetType="{x:Type Button}">
+						<Border Padding="{TemplateBinding Padding}"
+						        Background="{TemplateBinding Background}"
+						        BorderBrush="{TemplateBinding BorderBrush}"
+						        BorderThickness="{TemplateBinding BorderThickness}">
+							<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+						</Border>
+					</ControlTemplate>
+				</Button.Template>
+			</Button>
+		</StackPanel>
+	</Border>
+</Grid>
+]]
+
+-- seats: the agent seats, set at Start; sim_rate: the rate to restore on Continue, set while paused
+local _wait = {seats = {}, shown = false, sim_rate = nil}
+
+-----------------------------------------------------------------------
+-- Private Implementation
+-----------------------------------------------------------------------
+local function _Log(s)
+	print(_TAG .. s)
+end
+
+-- The players the lobby gives an Agent, by number; a seat past the game's player count has no player
+local function _Seats()
+	local options = {}
+	Setup_GetWinConditionOptions(options)
+	local section = options[_SECTION] or {}
+	local seats = {}
+	for i = 1, World_GetPlayerCount() do
+		if section[_OPTION .. i] == true then
+			seats[#seats + 1] = i
+		end
+	end
+	return seats
+end
+
+local function _FileThere(path)
+	local ok, text = pcall(Misc_ReadFile, path)
+	return ok and type(text) == "string" and text ~= ""
+end
+
+-- The seats whose Agent hasn't written its ready file, as a comma-separated list ("" when none)
+local function _Missing()
+	local missing = {}
+	for _, seat in ipairs(_wait.seats) do
+		if not _FileThere(AoE4AI_GetGameDir() .. "agent_" .. seat .. ".json") then
+			missing[#missing + 1] = tostring(seat)
+		end
+	end
+	return table.concat(missing, ", ")
+end
+
+local function _Hide()
+	if _wait.shown then
+		UI_Remove(_UI_NAME)
+		_wait.shown = false
+	end
+end
+
+-----------------------------------------------------------------------
+-- Public Interface
+-----------------------------------------------------------------------
+Core_RegisterModule("AoE4AIWait")
+
+-- The recorder's game folder exists from its OnInit; with no folder, or no agent seat, there is no Agent to wait for
+function AoE4AIWait_Start()
+	if not AoE4AI_GetGameDir() then
+		return
+	end
+	_wait.seats = _Seats()
+	if #_wait.seats == 0 then
+		_Log("no agent seats")
+		return
+	end
+	_Log("agent seats=" .. table.concat(_wait.seats, ","))
+	Rule_Add(AoE4AIWait_Check)
+end
+
+-----------------------------------------------------------------------
+-- Public Implementation
+-----------------------------------------------------------------------
+
+-- First tick: shows the message when an Agent isn't ready. The pause waits a tick, or the UI won't load.
+function AoE4AIWait_Check()
+	Rule_RemoveMe()
+	local missing = _Missing()
+	if missing == "" then
+		_Log("agents ready")
+		return
+	end
+	_Log("no agent for players=" .. missing .. "; pausing for them")
+	UI_AddChild("ScarDefault", "XamlPresenter", _UI_NAME, {
+		IsHitTestVisible = true,
+		Xaml = (_XAML:gsub("{missing}", missing)),
+		DataContext = UI_CreateDataContext({continue = UI_CreateCommand("AoE4AIWait_Continue")}),
+	})
+	_wait.shown = true
+	Rule_Add(AoE4AIWait_Pause)
+end
+
+-- Second tick: an Agent that got ready meanwhile lets the game run on
+function AoE4AIWait_Pause()
+	Rule_RemoveMe()
+	if _Missing() == "" then
+		_Log("agents ready before the pause")
+		_Hide()
+		return
+	end
+	_wait.sim_rate = Misc_GetSimRate()
+	Misc_SetSimRate(0)
+end
+
+-- Does nothing until every Agent is ready, so the game stays paused behind the message
+function AoE4AIWait_Continue()
+	local missing = _Missing()
+	if missing ~= "" then
+		_Log("continue ignored; no agent for players=" .. missing)
+		return
+	end
+	_Log("continued")
+	Rule_Remove(AoE4AIWait_Pause)  -- pressed before the pause landed
+	_Hide()
+	if _wait.sim_rate then
+		Misc_SetSimRate(_wait.sim_rate)
+		_wait.sim_rate = nil
+	end
+end

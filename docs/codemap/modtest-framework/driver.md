@@ -63,6 +63,8 @@ Lua functions are compared with Lua's `rawequal`: lupa wraps a Lua function in a
 |---|---|
 | `Capture.scratch` | Path after `scratch:` → the last text written. A mod that writes a file per tick leaves one key per tick |
 | `Capture.datastores` | Text datastore id → the table `Game_RetrieveTableData` returns, as stored in the file. Set by the test; nothing the mod does changes it |
+| `Capture.sim_rate` | The rate `Misc_SetSimRate` last set, 8 (the game's normal rate) until then; 0 is the mod pausing the game ([api/misc.md](api/misc.md)) |
+| `Capture.ui` | `UI_AddChild` name → its `Xaml`, until `UI_Remove` of that name. A key present means the mod's UI is on screen |
 | `Capture.prints` | One string per `print` call, arguments `tostring`ed and tab-joined; also echoed to stdout so pytest shows them with a failing test |
 | `Capture.commands` | `CommandCall(name, args, game_time)` per command call, which returns nil and changes nothing by itself. `args` are plain values: a handle becomes `(kind, id)`, a blueprint `('blueprint', name)`, a position `(x, y, z)`, a loc string its text, an enum its name. `Core_SetPlayerDefeated` records `(player_id, reason)`, `Core_OnGameOver` `()` and `Entity_CancelProductionQueueItem` `(('entity', id), index)` the same way. `commands_named(name)` filters |
 | `Capture.record(name, args, game_time)` | Appends a `CommandCall` and passes it to `Capture.on_command`, when set. A fake that should be seen as a command (by tests, and by the Simulator) records through this, never by appending to `commands` |

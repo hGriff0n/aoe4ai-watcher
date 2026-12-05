@@ -197,6 +197,11 @@ local function writes(path, text)
 	return (try("Misc_WriteFile", Misc_WriteFile, path, text) or 0) > 0
 end
 
+-- The game's folder under scratch:, or nil while the recorder is disabled
+function AoE4AI_GetGameDir()
+	return game_dir
+end
+
 local function open_game_dir()
 	local counter = ROOT .. "last_game.txt"
 	local n = (tonumber(try("Misc_ReadFile", Misc_ReadFile, counter)) or 0) + 1

@@ -8,6 +8,7 @@ import("ScarUtil.scar")							-- Contains game helper functions
 import("gamemodes/standard_mode.scar")
 
 import("recorder.scar")
+import("agent_wait.scar")
 
 
 -----------------------------------------------------------------------

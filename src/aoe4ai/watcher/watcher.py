@@ -1,5 +1,5 @@
-"""The Watcher: tails AoE4's log through a `Session`, launches an Agent per game and
-relays game-level signals to it.
+"""The Watcher: tails AoE4's log through a `Session`, launches an Agent per agent seat of each
+game and relays game-level signals to them.
 
 It keeps a table of every Agent process still running, by game id (the game's `started_at`), each
 Agent with its own IPC connection and queue, so an Agent left over from an earlier game is closed
@@ -27,13 +27,22 @@ AGENT_SCRIPT = Path(__file__).resolve().parents[2] / "aoe4_agent.py"
 
 def _detached() -> Dict[str, Any]:
     if sys.platform == "win32":
-        return {'creationflags': subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP}
+        # Not DETACHED_PROCESS: a venv's python.exe is a launcher, and the Python it starts opens a
+        # console window of its own when its parent has none. CREATE_NO_WINDOW gives both a hidden one.
+        return {'creationflags': subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP}
     return {'start_new_session': True}
 
 
 def _created(path: Path) -> float:
     st = path.stat()
     return getattr(st, 'st_birthtime', st.st_ctime)
+
+
+def _written_since(path: Path, at: datetime) -> bool:
+    try:
+        return datetime.fromtimestamp(path.stat().st_mtime) >= at
+    except OSError:
+        return False
 
 
 def started_at_from(at: Optional[str], now: Optional[datetime] = None) -> datetime:
@@ -66,7 +75,6 @@ class Watcher:
         self._log: Optional[BinaryIO] = None  # held open: the game appends to it and never rotates it
         self._prime = True  # the first log opened is tailed from its end
         self._partial = b""
-        self._started_at: Optional[datetime] = None
 
     def run(self) -> None:
         print(f"[Watcher] Watching logs={self._logfiles} ipc={format_address(self._server.address)}")
@@ -112,8 +120,9 @@ class Watcher:
             return False
         self._log = open(log, "rb")
         if self._prime:
-            print(f"[Watcher] Tailing from the end log={log}")
-            self.session.prime(self._log.read().decode("utf-8", errors="replace"))
+            print(f"[Watcher] Replaying the running session log={log}")
+            text, _, self._partial = self._log.read().rpartition(b"\n")
+            self.session.prime(text.decode("utf-8", errors="replace"))
             self._prime = False
         return True
 
@@ -146,13 +155,14 @@ class Watcher:
             self._log.close()
         self._log, self._prime, self._partial = None, False, b""
 
-    def _read_datacrc(self) -> Optional[str]:
-        """The client session's newest DataCRCNNN.txt, if it was written for the current game."""
+    def _read_datacrc(self, at: Optional[str]) -> Optional[str]:
+        """The client session's newest DataCRCNNN.txt, if it was written for the game whose first
+        MapGen line was logged at `at`."""
         files = list(self._session_dir.glob("DataCRC*.txt")) if self._session_dir else []
         if not files:
             return None
         newest = max(files, key=lambda p: p.stat().st_mtime)
-        if self._started_at and datetime.fromtimestamp(newest.stat().st_mtime) < self._started_at:
+        if not _written_since(newest, started_at_from(at)):
             return None
         return newest.read_text(encoding="utf-8", errors="replace")
 
@@ -160,36 +170,40 @@ class Watcher:
     # Agents
     ###
 
-    def _launch(self, facts: Dict[str, Any], at: Optional[str]) -> None:
+    def _launch(self, facts: Dict[str, Any], at: Optional[str], seats: List[int]) -> None:
+        """Launches one Agent per seat, all watching the game's one folder."""
         self._close_agents(at)
         started_at = started_at_from(at)
-        self._started_at = started_at
-        argv = [sys.executable, "-u", str(AGENT_SCRIPT),
-                "--game-dir", str(self._claim_game_dir()),
-                "--started-at", started_at.isoformat(),
-                "--ipc", format_address(self._server.address)] + factlib.to_args(facts)
         game = started_at.isoformat()
-        agent_id = f"agent_{len(self._server.games.get(game, [])) + 1}"
-        log_path = self._runs_dir / f"{started_at:%Y-%m-%d}" / f"{started_at:%H-%M-%S}" / f"{agent_id}.log"
-        argv += ["--agent-id", agent_id, "--game-log", str(log_path.with_suffix(".jsonl"))]
-        log_path.parent.mkdir(parents=True, exist_ok=True)
-        with open(log_path, "wb") as out:
-            process = subprocess.Popen(argv, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                                       close_fds=True, **_detached())
-        print(f"[Watcher] Launched agent game={game} agent={agent_id} pid={process.pid} log={log_path}")
-        agent = AgentHandle(game=game, id=agent_id, process=process)
-        self._server.add(agent)
-        self._current = agent.game
+        base = [sys.executable, "-u", str(AGENT_SCRIPT),
+                "--game-dir", str(self._claim_game_dir(started_at)),
+                "--started-at", game,
+                "--ipc", format_address(self._server.address)] + factlib.to_args(facts)
+        for seat in seats:
+            agent_id = f"agent_{seat}"  # names its run log too, so agent_N.log is seat N's
+            log_path = self._runs_dir / f"{started_at:%Y-%m-%d}" / f"{started_at:%H-%M-%S}" / f"{agent_id}.log"
+            argv = base + ["--seat", str(seat), "--agent-id", agent_id, "--game-log", str(log_path.with_suffix(".jsonl"))]
+            log_path.parent.mkdir(parents=True, exist_ok=True)
+            with open(log_path, "wb") as out:
+                process = subprocess.Popen(argv, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                           close_fds=True, **_detached())
+            print(f"[Watcher] Launched agent game={game} agent={agent_id} seat={seat} pid={process.pid} log={log_path}")
+            self._server.add(AgentHandle(game=game, id=agent_id, process=process))
+        self._current = game
 
-    def _claim_game_dir(self) -> Path:
-        """The folder the recorder will write this game to, created here once per game so every
-        Agent of the game watches it from launch. The recorder takes the number after
-        last_game.txt's in its OnInit, which runs after the MapGen line that launches the Agents."""
+    def _claim_game_dir(self, started_at: datetime) -> Path:
+        """The folder the recorder writes this game to, created here once per game so every Agent
+        of the game watches it from launch. The recorder takes the number after last_game.txt's in
+        its OnInit and writes it back, at about the time of the `Starting mission` line that
+        launches the Agents: a counter written since the game started already holds this game's."""
+        counter = self._recorder_root / "last_game.txt"
         try:
-            last = int((self._recorder_root / "last_game.txt").read_text(encoding="utf-8").strip())
+            last = int(counter.read_text(encoding="utf-8").strip())
         except (OSError, ValueError):
             last = 0  # as the recorder reads a missing or unreadable counter
-        game_dir = self._recorder_root / f"game_{last + 1:04d}"
+        if not _written_since(counter, started_at):
+            last += 1
+        game_dir = self._recorder_root / f"game_{last:04d}"
         game_dir.mkdir(parents=True, exist_ok=True)
         return game_dir
 

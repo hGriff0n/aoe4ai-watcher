@@ -19,6 +19,16 @@ moddllsetup:
       optionkey: [ option_win_condition_religious ]
       optionvalue: [ 1 ]
     }
+    sectionkey: [ section_agent_seats ]
+    section: 
+    {
+      optionkey: [ option_agent_seat_1 ]
+      optionvalue: [ 0 ]
+      optionkey: [ option_agent_seat_2 ]
+      optionvalue: [ 1 ]
+      optionkey: [ option_agent_seat_3 ]
+      optionvalue: [ 1 ]
+    }
     sectionkey: [ section_starting_conditions ]
     section: 
     {
@@ -77,8 +87,8 @@ class Recorder:
     def __init__(self, datacrc: Optional[str] = DATACRC):
         self.launches: List[tuple] = []
         self.messages: List[Dict[str, Any]] = []
-        self.session = Session(launch=lambda f, at: self.launches.append((f, at)),
-                               emit=self.messages.append, datacrc=lambda: datacrc)
+        self.session = Session(launch=lambda f, at, seats: self.launches.append((f, at, seats)),
+                               emit=self.messages.append, datacrc=lambda at: datacrc)
 
     def feed(self, text: str) -> None:
         for line in text.splitlines():
@@ -89,24 +99,29 @@ PLAYERS = [Player(id=1, name="2 A.I. Intermediate", civ="japanese_ha_sen", team=
            Player(id=2, name="hGriff0n", civ="english", team=1)]
 
 
-def test_launches_on_the_mapgen_block_with_map_facts() -> None:
+def test_launches_the_agent_seats_on_starting_mission_with_every_fact() -> None:
+    # Seat 3 is on in the lobby, but a 1v1 has no player 3
     r = Recorder()
-    r.feed(HEAD + LOAD.split("seed")[0])
+    r.feed(HEAD + LOAD.split("GAME -- Starting mission")[0])
     assert r.launches == []
-    r.feed(LOAD)
-    facts, at = r.launches[0]
+    r.feed("07:28:27.656   GAME -- Starting mission: ")
+    facts, at, seats = r.launches[0]
     assert at == "07:28:18.265"
-    assert facts == {'map_biome': "subtropical_eastern", 'map_layout': "dry_arabia", 'map_size': "map_size_416"}
+    assert seats == [2]
+    assert facts == {'map_biome': "subtropical_eastern", 'map_layout': "dry_arabia", 'map_size': "map_size_416",
+                     'player': PLAYERS, 'local_player': 2,
+                     'game_speed': 2, 'fog_of_war': 0, 'win_conditions': ["conquest", "religious"]}
     assert len(r.launches) == 1
+    assert r.messages == []
 
 
-def test_sends_players_then_datacrc_facts() -> None:
-    r = Recorder()
-    r.feed(HEAD + LOAD)
-    assert r.messages == [
-        {'type': 'facts', 'player': [vars(p) for p in PLAYERS], 'local_player': 2},
-        {'type': 'facts', 'game_speed': 2, 'fog_of_war': 0, 'win_conditions': ["conquest", "religious"]},
-    ]
+def test_no_agent_seat_or_no_datacrc_launches_no_agent() -> None:
+    no_seats = DATACRC.replace("option_agent_seat_", "option_other_")
+    for datacrc in (no_seats, None):
+        r = Recorder(datacrc)
+        r.feed(HEAD + LOAD + LOSS)
+        assert r.launches == []
+        assert r.messages == []
 
 
 def test_loss_relays_pause_kill_by_slot_and_match_end() -> None:
@@ -161,7 +176,30 @@ def test_prime_reads_the_steam_name_from_a_running_log() -> None:
     r = Recorder()
     r.session.prime(HEAD + "10:36:47.000   Loading step: [Render Window]\n")
     r.feed(LOAD)
-    assert r.messages[0]['local_player'] == 2
+    assert r.launches[0][0]['local_player'] == 2
+
+
+def test_prime_launches_the_running_game_with_its_facts() -> None:
+    r = Recorder()
+    r.session.prime(HEAD + LOAD)
+    assert len(r.launches) == 1
+    facts, at, seats = r.launches[0]
+    assert at == "07:28:18.265"
+    assert seats == [2]
+    assert facts['local_player'] == 2
+    assert facts['map_layout'] == "dry_arabia"
+    assert facts['game_speed'] == 2
+    assert r.messages == []
+    r.feed(LOSS)
+    assert r.messages[-1]['type'] == 'game_over'
+
+
+def test_prime_launches_nothing_for_an_ended_or_non_recorder_game() -> None:
+    for log in (HEAD + LOAD + LOSS, HEAD + LOAD.replace("aoe4ai2", "standard_mode")):
+        r = Recorder()
+        r.session.prime(log)
+        assert r.launches == []
+        assert r.messages == []
 
 
 def test_game_with_no_win_condition_seen_launches_no_agent() -> None:
@@ -174,6 +212,7 @@ def test_read_datacrc() -> None:
     crc = read_datacrc(DATACRC)
     assert crc.facts == {'game_speed': 2, 'fog_of_war': 0, 'win_conditions': ["conquest", "religious"]}
     assert crc.slot_teams == [0, 1]
+    assert crc.seats == [2, 3]
 
 
 def test_start_time_before_midnight_keeps_its_date() -> None:

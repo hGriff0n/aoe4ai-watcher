@@ -24,6 +24,8 @@ class Capture:
     # text datastore id -> the table Game_RetrieveTableData gives, as on disk; a test sets it
     datastores: Dict[str, Dict[str, Any]] = field(default_factory=dict)
     prints: List[str] = field(default_factory=list)
+    sim_rate: float = 8.0  # Misc_SetSimRate's last value; 8 is the game's normal rate, 0 pauses it
+    ui: Dict[str, str] = field(default_factory=dict)  # UI_AddChild name -> its Xaml, until UI_Remove
     commands: List[CommandCall] = field(default_factory=list)
     # called with each CommandCall as it's recorded; the Runner hands them to its Simulator
     on_command: Optional[Callable[[CommandCall], None]] = None
