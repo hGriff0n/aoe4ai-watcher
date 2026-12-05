@@ -14,9 +14,12 @@ RecordData = Dict[str, Any]
 
 @dataclass
 class Record:
-    """A lobby or a tick, as the recorder wrote it. A lobby has no `tick`, so its number is None."""
+    """A lobby or a tick, as the recorder wrote it. A lobby has no `tick`, so its number is None.
+    `fast_forwarding` marks one already written when the channel started, by a game that ran
+    before its Agent was up: history to catch up on, not a moment to decide in."""
     data: RecordData
     late: bool = False
+    fast_forwarding: bool = False
 
     @property
     def number(self) -> Optional[int]:
@@ -31,8 +34,9 @@ class StateChannel(ABC):
     one already delivered carries `late=True`."""
 
     @abstractmethod
-    def start(self, sink: Sink) -> None:
-        """Begins delivering Records to sink, from any thread."""
+    def start(self, sink: Sink, caught_up: Optional[Callable[[], None]] = None) -> None:
+        """Begins delivering Records to sink, from any thread. `caught_up` is called once, after
+        the Records already written at the start (the `fast_forwarding` ones) are delivered."""
         pass
 
     @abstractmethod

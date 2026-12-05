@@ -97,6 +97,10 @@ A named `SGroup` or `EGroup`. `add_group(kind, name, members)` with `kind` `'sgr
 
 `world.visibility` is a sparse `(kind, id, player) -> bool` map; anything unset is visible. `set_visible(player, visible, squad=|entity=)` sets one squad (and all its members) or one entity for one player. `Player_CanSeeSquad`/`CanSeeEntity` return true for the player's own objects regardless of the map.
 
+### Lobby options
+
+`world.win_condition_options` is what `Setup_GetWinConditionOptions` returns: `{section key: {option key: value}}`, empty by default. Set the values the mod reads, such as `{'section_agent_seats': {'option_agent_seat_1': True}}`; a key left out reads as nil.
+
 ### Destroying
 
 `destroy_entity(id)` removes the entity, takes it out of its squad and every `EGroup`; `destroy_squad(id)` destroys its members too and takes it out of every `SGroup`. Both remember the ID so `Entity_IsValid`/`Squad_IsValid` answer false for a handle the mod kept: `destroyed_entities` is a set of IDs, `destroyed_squads` a `{id: Squad}` dict keeping the record, so the `accounting` mechanic can read the owner and `population` to free. `sim.ops.destroy_entity`/`destroy_squad` call these, and `Entity_Destroy`/`Squad_Destroy` call those.

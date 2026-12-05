@@ -1,6 +1,7 @@
 -- Command executor: runs the command scripts the harness's CommandScriptWriter writes into the
--- game folder, one per player per tick, in seq order. A script is cmd_<seq>_<player>.scar, seq
--- counting from 0 per player; the recorder reports the names run in its tick's executed_script.
+-- game folder, one per player per tick, in seq order. A script is cmd_<seq>_<seat>.scar, the seat
+-- being the player's number in World_GetPlayerAt order (the agent seat, as in agent_wait.scar), seq
+-- counting from 0 per seat; the recorder reports the names run in its tick's executed_script.
 
 -----------------------------------------------------------------------
 -- Imports
@@ -10,7 +11,7 @@
 -- Data
 -----------------------------------------------------------------------
 
-local _next_seq = {}  -- player ID (string) -> seq of that player's next script
+local _next_seq = {}  -- seat -> seq of that seat's next script
 
 -----------------------------------------------------------------------
 -- Private Implementation
@@ -51,9 +52,8 @@ end
 function AoE4AICommands_RunNext(game_dir, errors, executed)
 	for i = 1, World_GetPlayerCount() do
 		local player = World_GetPlayerAt(i)
-		local id = tostring(Player_GetID(player))
-		local seq = _next_seq[id] or 0
-		local name = string.format("cmd_%d_%s", seq, id)
+		local seq = _next_seq[i] or 0
+		local name = string.format("cmd_%d_%d", seq, i)
 		local path = game_dir .. name .. ".scar"
 		-- "" when the file is missing; the harness never writes an empty script
 		local text = Misc_ReadFile(path)
@@ -61,7 +61,7 @@ function AoE4AICommands_RunNext(game_dir, errors, executed)
 			_Run(name, text, player, errors)
 			-- a file left behind is deleted by the harness once it reads executed_script
 			Misc_RemoveFile(path)
-			_next_seq[id] = seq + 1
+			_next_seq[i] = seq + 1
 			executed[#executed + 1] = name
 		end
 	end

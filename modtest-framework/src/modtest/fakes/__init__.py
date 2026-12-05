@@ -6,11 +6,11 @@ from __future__ import annotations
 from types import ModuleType
 from typing import Callable, Dict, List
 
-from modtest.fakes import blueprint, core, entity, groups, misc, player, squad
+from modtest.fakes import blueprint, core, entity, groups, misc, player, setup, squad, ui
 from modtest.fakes import world as world_fakes
 from modtest.fakes.context import Context, ScarError
 
-FAMILIES: List[ModuleType] = [player, squad, entity, groups, world_fakes, misc, blueprint, core]
+FAMILIES: List[ModuleType] = [player, squad, entity, groups, world_fakes, misc, blueprint, core, ui, setup]
 
 
 def all_fakes(ctx: Context) -> Dict[str, Callable]:

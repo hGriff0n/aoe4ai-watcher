@@ -12,7 +12,7 @@ Every ID the recorder writes is a string, as a JSON object key is: player, squad
 
 `Misc_WriteFile` only writes under `scratch:` (`Documents/My Games/Age of Empires IV/Scratch/`) and returns 0 bytes without raising on any other path, so a bad path loses data silently.
 
-On init (`AoE4AI_OnInit`) the recorder increments the counter `Scratch/aoe4ai/last_game.txt` and writes the game's files to `Scratch/aoe4ai/game_NNNN/` under the new number, starting with a `{}` placeholder `lobby.json`. If writing the counter or the placeholder returns 0 bytes, the scarlog shows `[AOE4AI] no writable scratch path; recorder disabled` and nothing is recorded. On success `AoE4AI_Start` shows `[AOE4AI] recording to <dir>, <n> events subscribed, ring <ring>`, `<ring>` being the [ring size](#ring-size) in use.
+On init (`AoE4AI_OnInit`) the recorder increments the counter `Scratch/aoe4ai/last_game.txt` and writes the game's files to `Scratch/aoe4ai/game_NNNN/` under the new number, starting with a `{}` placeholder `lobby.json`. `AoE4AI_GetGameDir()` returns that folder's `scratch:` path, for other modules such as [agent_wait.md](agent_wait.md). If writing the counter or the placeholder returns 0 bytes, the scarlog shows `[AOE4AI] no writable scratch path; recorder disabled` nothing is recorded and `AoE4AI_GetGameDir()` returns nil. On success `AoE4AI_Start` shows `[AOE4AI] recording to <dir>, <n> events subscribed, ring <ring>`, `<ring>` being the [ring size](#ring-size) in use.
 
 Deleting the counter restarts numbering at `0001` and overwrites old games. The harness's Watcher reads the counter before this init to name and create the game's folder, so the recorder's counter rule and the init's timing are a contract with it ([gameshim.md](../../harness/gameshim.md#agent-processes)). The harness skips older files in a reused folder ([gameshim.md](../../harness/gameshim.md#filestatechannel)).
 
@@ -46,7 +46,7 @@ Each file is a [JSON merge patch](https://www.rfc-editor.org/rfc/rfc7396) onto t
 | `entities` | object | Squad, building, resource node and tree ID → changed [entity fields](#entity-fields), or `null` once gone. Absent when none changed. See [Visibility](#visibility) and [What is polled](#what-is-polled) |
 | `view` | object | What the player is looking at; see [View](#view). Absent when unchanged |
 | `events` | object | `GE_*` name → payloads received since the last written tick. Not a merge patch: each entry is delivered once. Absent when none. See [Events](#events) |
-| `executed_script` | string array | Names of the [command scripts](commands.md) run since the last written tick, `cmd_<seq>_<player id>`, at most one per player per tick. The harness deletes its scripts up to each name's `seq`. Not a merge patch: each name is delivered once. Absent when none |
+| `executed_script` | string array | Names of the [command scripts](commands.md) run since the last written tick, `cmd_<seq>_<seat>`, at most one per seat per tick. The harness deletes its scripts up to each name's `seq`. Not a merge patch: each name is delivered once. Absent when none |
 
 ### Errors
 

@@ -1,7 +1,7 @@
 """`CommandScriptWriter`: the Command channel over the mod's command scripts.
 
-Each batch becomes one SCAR script, `cmd_<seq>_<player>.scar` in the game folder, which the mod
-(`gamemod/aoe4ai2/assets/scar/commands.scar`) runs on its next tick with `P` set to the player.
+Each batch becomes one SCAR script, `cmd_<seq>_<seat>.scar` in the game folder, which the mod
+(`gamemod/aoe4ai2/assets/scar/commands.scar`) runs on its next tick with `P` set to the seat's player.
 Each command translates to fixed SCAR through `_TRANSLATORS`, the same calls a mod would hardcode.
 """
 from __future__ import annotations
@@ -116,19 +116,19 @@ def _script(name: str, commands: List[Aoe4Command]) -> Optional[str]:
 ###
 
 class CommandScriptWriter(CommandSender):
-    """Writes each batch as the player's next script. `seq` counts from 0 and goes up only after a
+    """Writes each batch as the seat's next script. `seq` counts from 0 and goes up only after a
     script is written, so the mod, which looks only for the next seq, never waits on a gap."""
 
-    def __init__(self, game_dir: Path, player: str, trace: Optional[Path] = None,
+    def __init__(self, game_dir: Path, seat: str, trace: Optional[Path] = None,
                  tick: Callable[[], Optional[int]] = lambda: None):
         super().__init__(trace, tick)
         self._game_dir = game_dir
-        self._player = player
+        self._seat = seat
         self._seq = 0
         self._confirmed = 0  # seqs below this have run
 
     def _name(self, seq: int) -> str:
-        return f"cmd_{seq}_{self._player}"
+        return f"cmd_{seq}_{self._seat}"
 
     def _send(self, commands: List[Aoe4Command]) -> Optional[str]:
         name = self._name(self._seq)
@@ -148,10 +148,10 @@ class CommandScriptWriter(CommandSender):
         return name
 
     def confirm(self, executed: List[str]) -> None:
-        """Takes a tick's `executed_script` and deletes this player's scripts up to the highest
+        """Takes a tick's `executed_script` and deletes this seat's scripts up to the highest
         seq in it. The mod runs scripts in seq order, so every lower one has run too. The mod
         deletes each script it runs; this catches one it left behind."""
-        seqs = [int(m[1]) for m in map(_EXECUTED.fullmatch, executed) if m and m[2] == self._player]
+        seqs = [int(m[1]) for m in map(_EXECUTED.fullmatch, executed) if m and m[2] == self._seat]
         if not seqs:
             return
         for seq in range(self._confirmed, max(seqs) + 1):

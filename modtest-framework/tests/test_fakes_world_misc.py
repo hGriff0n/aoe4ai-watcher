@@ -52,6 +52,15 @@ def test_remove_file_deletes_a_scratch_file(ctx, lua, setup) -> None:
     assert ctx.capture.scratch == {}
 
 
+def test_sim_rate_reads_back_what_was_set(ctx, lua, setup) -> None:
+    assert lua("Misc_GetSimRate()") == 8
+    lua("Misc_SetSimRate(0)")
+    assert lua("Misc_GetSimRate()") == 0
+    assert ctx.capture.sim_rate == 0
+    with pytest.raises(ScarError, match="Misc_SetSimRate"):
+        lua("Misc_SetSimRate('fast')")
+
+
 @pytest.mark.parametrize("expr, name", [
     ("nil", "NIL"), ("true", "BOOLEAN"), ("3", "NUMBER"), ("'s'", "STRING"), ("{}", "TABLE"),
     ("print", "FUNCTION"), ("World_Pos(0,0,0)", "SCARPOS"), ("World_GetPlayerAt(1)", "PLAYER"),

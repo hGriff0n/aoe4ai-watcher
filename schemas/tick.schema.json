@@ -99,7 +99,7 @@
                     }
                 },
                 "executed_script": {
-                    "description": "Command scripts the mod ran this tick, at most one per player, by file name without extension (cmd_<seq>_<player>). Not a merge patch: each name is delivered once",
+                    "description": "Command scripts the mod ran this tick, at most one per seat, by file name without extension (cmd_<seq>_<seat>, the seat being the player's World_GetPlayerAt number). Not a merge patch: each name is delivered once",
                     "type": "array",
                     "items": {
                         "type": "string",

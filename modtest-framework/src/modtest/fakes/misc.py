@@ -34,6 +34,13 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
         capture.scratch.pop(key, None)
         return True
 
+    def Misc_GetSimRate() -> float:
+        return capture.sim_rate
+
+    def Misc_SetSimRate(rate: Any) -> None:
+        # Only recorded: the Runner still steps at a rate of 0, where the game stops its rules
+        capture.sim_rate = ctx.number("Misc_SetSimRate", rate)
+
     def Game_LoadTextDataStore(id: Any, path: Any) -> None:
         # The game re-reads the file on every load (mod_comms.md), so the fakes read
         # Capture.datastores straight from Game_RetrieveTableData.
@@ -54,5 +61,6 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
         raise ScarError(f"fatal: {message}")
 
     return {'Misc_WriteFile': Misc_WriteFile, 'Misc_ReadFile': Misc_ReadFile, 'Misc_RemoveFile': Misc_RemoveFile,
+            'Misc_GetSimRate': Misc_GetSimRate, 'Misc_SetSimRate': Misc_SetSimRate,
             'Game_LoadTextDataStore': Game_LoadTextDataStore, 'Game_RetrieveTableData': Game_RetrieveTableData,
             'scartype': scartype, 'scartype_tostring': scartype_tostring, 'fatal': fatal}
