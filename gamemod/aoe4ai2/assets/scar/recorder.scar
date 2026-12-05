@@ -3,6 +3,8 @@
 -- each new lap overwrites. Files are JSON under Scratch, one folder per game, in the layout of
 -- docs/schemas/tick.schema.json.
 
+import("commands.scar")
+
 local TAG = "[AOE4AI] "
 local TICK = 0.125  -- 8 sim ticks per game second
 -- The ring's size comes from this text datastore, which the harness's Watcher writes (harness.py
@@ -1420,10 +1422,15 @@ end
 -- Tick loop
 -----------------------------------------------------------------------
 
+local executed = {}  -- command scripts run since the last successful write
+
 function AoE4AI_Tick()
 	tick = tick + 1
 	prune_abilities(World_GetGameTime())
 	local errors = {}
+	-- before the poll, so a script's errors land in this tick's errors file
+	local run_ok, run_error = pcall(AoE4AICommands_RunNext, game_dir, errors, executed)
+	if not run_ok then errors[#errors + 1] = tostring(run_error) end
 	local ok, patch = pcall(function()
 		local cur = poll_all()
 		spot_trees()
@@ -1435,7 +1442,8 @@ function AoE4AI_Tick()
 	local entities = {}
 	for id, f in pairs(spotted) do entities[id] = f end
 	for id, f in pairs(ok and patch.entities or {}) do entities[id] = f end
-	local rec = {tick = tick, entities = next(entities) and entities or nil, events = next(events) and events or nil}
+	local rec = {tick = tick, entities = next(entities) and entities or nil, events = next(events) and events or nil,
+		executed_script = next(executed) and executed or nil}
 	if ok then rec.players, rec.view = patch.players, patch.view end
 	-- written before the tick, so a reader that sees the tick finds its errors
 	if next(errors) then writes(string.format("%serrors_%06d.json", game_dir, tick), json(errors)) end
@@ -1443,6 +1451,7 @@ function AoE4AI_Tick()
 	if writes(string.format("%stick_%03d.json", game_dir, ring > 0 and tick % ring or tick), json(rec)) then
 		events = {}
 		spotted = {}
+		executed = {}
 		if ok then commit(sent, patch) end
 	end
 end

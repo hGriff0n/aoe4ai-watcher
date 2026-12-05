@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import json
 import os
-import queue
 import threading
 from datetime import datetime
 from pathlib import Path
@@ -12,6 +11,7 @@ from typing import Callable, Optional, Tuple
 from watchdog.utils.dirsnapshot import DirectorySnapshot, DirectorySnapshotDiff, EmptyDirectorySnapshot
 
 from harness.gameshim.channel import RecordData, Sink, StateChannel, Record
+from harness.gameshim.trace import TraceWriter
 
 
 # Well under the recorder's 0.125 s tick, so a tick is read about as soon as it's written
@@ -64,9 +64,7 @@ class FileStateChannel(StateChannel):
         self._game_dir = game_dir
         self._started_at = started_at
         self._game_log = game_log
-        # (file text, errors) per delivered Record, for the game log's writer; None once disabled
-        self._log_lines: Optional[queue.SimpleQueue] = queue.SimpleQueue() if game_log else None
-        self._log_writer: Optional[threading.Thread] = None
+        self._log_writer: Optional[TraceWriter] = None
         self._poller: Optional[threading.Thread] = None
         self._stopping = threading.Event()
         self._sink: Optional[Sink] = None
@@ -81,9 +79,8 @@ class FileStateChannel(StateChannel):
     def start(self, sink: Sink, caught_up: Optional[Callable[[], None]] = None) -> None:
         self._sink = sink
         self._caught_up = caught_up
-        if self._log_lines is not None:
-            self._log_writer = threading.Thread(target=self._write_game_log, name="game-log", daemon=True)
-            self._log_writer.start()
+        if self._game_log is not None:
+            self._log_writer = TraceWriter(self._game_log, "[StateChannel] Game log", _game_log_line)
         self._poller = threading.Thread(target=self._poll, name="state-poll", daemon=True)
         self._poller.start()
         print(f"[StateChannel] Following game_dir={self._game_dir}")
@@ -93,9 +90,7 @@ class FileStateChannel(StateChannel):
         if self._poller:
             self._poller.join()
         if self._log_writer:
-            # A writer stuck on a slow disk loses its unwritten lines rather than hold up shutdown
-            self._log(None)
-            self._log_writer.join(timeout=1)
+            self._log_writer.stop()
 
     def _poll(self) -> None:
         """Snapshots the game folder, not its subfolders, every POLL_SECONDS and handles each
@@ -204,30 +199,17 @@ class FileStateChannel(StateChannel):
     # Game log
     ###
 
-    def _log(self, text: Optional[str], errors: Optional[list] = None) -> None:
-        """Queues a delivered Record's file text for the game log; None stops the writer. Delivery
-        leads into the Agent's decisions, so it pays only for the put."""
-        lines = self._log_lines
-        if lines is not None:
-            lines.put(None if text is None else (text, errors))
+    def _log(self, text: str, errors: Optional[list] = None) -> None:
+        """Queues a delivered Record's file text for the game log. Delivery leads into the Agent's
+        decisions, so it pays only for the put; the writer re-serializes the text."""
+        if self._log_writer:
+            self._log_writer.put((text, errors))
 
-    def _write_game_log(self) -> None:
-        """Appends each queued Record as one line. No error here reaches delivery or the Agent."""
-        lines = self._log_lines
-        try:
-            out = open(self._game_log, "a", encoding="utf-8")
-        except OSError as exc:
-            self._log_lines = None
-            print(f"[StateChannel] Game log disabled path={self._game_log} error={exc}")
-            return
-        with out:
-            while (item := lines.get()) is not None:
-                text, errors = item
-                try:
-                    data = json.loads(text)
-                    if errors is not None:
-                        data['errors'] = errors
-                    out.write(json.dumps(data) + "\n")
-                    out.flush()
-                except (OSError, ValueError) as exc:
-                    print(f"[StateChannel] Game log write failed path={self._game_log} error={exc}")
+
+def _game_log_line(item: Tuple[str, Optional[list]]) -> str:
+    """A Record's game log line: its file text re-serialized, with the tick's errors attached."""
+    text, errors = item
+    data = json.loads(text)
+    if errors is not None:
+        data['errors'] = errors
+    return json.dumps(data)

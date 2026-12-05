@@ -46,11 +46,13 @@ Each file is a [JSON merge patch](https://www.rfc-editor.org/rfc/rfc7396) onto t
 | `entities` | object | Squad, building, resource node and tree ID → changed [entity fields](#entity-fields), or `null` once gone. Absent when none changed. See [Visibility](#visibility) and [What is polled](#what-is-polled) |
 | `view` | object | What the player is looking at; see [View](#view). Absent when unchanged |
 | `events` | object | `GE_*` name → payloads received since the last written tick. Not a merge patch: each entry is delivered once. Absent when none. See [Events](#events) |
+| `executed_script` | string array | Names of the [command scripts](commands.md) run since the last written tick, `cmd_<seq>_<seat>`, at most one per seat per tick. The harness deletes its scripts up to each name's `seq`. Not a merge patch: each name is delivered once. Absent when none |
 
 ### Errors
 
 A tick's errors are a string array (`$defs/errors`) in `errors_NNNNNN.json`, named by the tick's number zero-padded to six digits (not its ring slot), written just before its tick file and only when there are any. `errors_lobby.json` holds the message when building `lobby.json` raised.
 
+- **A command script's errors** are prefixed with its name ([commands.md](commands.md#errors)); they go to the tick that ran it.
 - **A raise during the poll** gives its message, and that tick has no `players`, `view` or polled `entities`: their changes are sent in a later tick.
 - **An unknown currency:** a `Player_GetResources` key the recorder doesn't know gives `unknown currency <name>`, once per game. Add it to `CURRENCIES` and the schema's `allResources` to record it.
 
@@ -299,7 +301,7 @@ Two kinds of spam are dropped:
 
 ### Lost writes
 
-`sent` and the buffered `events` and tree changes only advance when `Misc_WriteFile` reports bytes written, so a failed write's changes go out in the next tick instead of being lost. A write that reports success but never lands is not detected.
+`sent` and the buffered `events`, `executed_script` and tree changes only advance when `Misc_WriteFile` reports bytes written, so a failed write's changes go out in the next tick instead of being lost. A write that reports success but never lands is not detected.
 
 ### Open questions
 

@@ -1,0 +1,78 @@
+import json
+from dataclasses import dataclass
+from pathlib import Path
+
+import pytest
+
+from harness.gameshim.command_scripts import CommandScriptWriter
+from harness.gameshim.commands import Aoe4Command, Move
+
+# The script the mod test runs (modtest-framework/tests/test_command_scripts.py), so both sides
+# test the same text
+FIXTURE = Path(__file__).parent / "fixtures" / "cmd_0_1.scar"
+
+
+def stop(writer: CommandScriptWriter) -> list:
+    """Flushes the writer's trace and returns its lines."""
+    writer.stop()
+    trace = writer._trace._path
+    return [json.loads(line) for line in trace.read_text(encoding="utf-8").splitlines()] if trace.exists() else []
+
+
+def test_a_command_traces_as_its_type_and_fields() -> None:
+    assert Move([5, 6], 1.5, 2).to_dict() == {'type': "Move", 'squads': [5, 6], 'x': 1.5, 'z': 2, 'y': 0.0}
+
+
+def test_a_batch_is_written_as_the_players_next_script_and_traced(tmp_path: Path) -> None:
+    writer = CommandScriptWriter(tmp_path, "1", tmp_path / "commands.jsonl", lambda: 7)
+    with writer.new_batch() as cmds:
+        cmds.add(Move([5], 40, 50))
+    with writer.new_batch() as cmds:
+        cmds.add(Move([6], 1, 2))
+    assert (tmp_path / "cmd_0_1.scar").read_text(encoding="utf-8") == FIXTURE.read_text(encoding="utf-8")
+    assert (tmp_path / "cmd_1_1.scar").exists()
+    assert sorted(p.name for p in tmp_path.glob("*.tmp")) == []
+    assert stop(writer) == [
+        {'tick': 7, 'file': "cmd_0_1", 'commands': [Move([5], 40, 50).to_dict()]},
+        {'tick': 7, 'file': "cmd_1_1", 'commands': [Move([6], 1, 2).to_dict()]},
+    ]
+
+
+def test_an_empty_or_failed_batch_writes_nothing_and_keeps_its_seq(tmp_path: Path) -> None:
+    writer = CommandScriptWriter(tmp_path, "1", tmp_path / "commands.jsonl")
+    with writer.new_batch():
+        pass
+    with pytest.raises(RuntimeError):
+        with writer.new_batch() as cmds:
+            cmds.add(Move([5], 0, 0))
+            raise RuntimeError("driver bug")
+    with writer.new_batch() as cmds:
+        cmds.add(Move([5], 0, 0))
+    assert [p.name for p in tmp_path.glob("cmd_*")] == ["cmd_0_1.scar"]
+    assert [line['file'] for line in stop(writer)] == ["cmd_0_1"]
+
+
+def test_a_command_without_a_translator_is_left_out(tmp_path: Path) -> None:
+    @dataclass
+    class Dance(Aoe4Command):
+        squads: list
+
+    writer = CommandScriptWriter(tmp_path, "1")
+    with writer.new_batch() as cmds:
+        cmds.add(Dance([5]))
+    with writer.new_batch() as cmds:
+        cmds.add(Dance([5]))
+        cmds.add(Move([6], 0, 0))
+    assert [p.name for p in tmp_path.glob("cmd_*")] == ["cmd_0_1.scar"]
+    assert "Dance" not in (tmp_path / "cmd_0_1.scar").read_text(encoding="utf-8")
+
+
+def test_an_executed_script_deletes_the_players_scripts_up_to_it(tmp_path: Path) -> None:
+    writer = CommandScriptWriter(tmp_path, "1")
+    for _ in range(3):
+        with writer.new_batch() as cmds:
+            cmds.add(Move([5], 0, 0))
+    (tmp_path / "cmd_0_2.scar").write_text("other player's", encoding="utf-8")
+    # cmd_0_1 is the mod's to delete; one it left behind goes too
+    writer.confirm(["cmd_1_1", "cmd_0_2"])
+    assert sorted(p.name for p in tmp_path.glob("cmd_*")) == ["cmd_0_2.scar", "cmd_2_1.scar"]

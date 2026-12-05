@@ -1,0 +1,38 @@
+-- cmd_0_1, written by the harness's CommandScriptWriter
+local errors = {}
+local squads, entities = {}, {}
+for _, id in ipairs({5}) do
+	if Squad_IsValid(id) then squads[id] = Squad_FromID(id) end
+end
+for _, id in ipairs({}) do
+	if Entity_IsValid(id) then entities[id] = Entity_FromID(id) end
+end
+
+local function sgroup(ids)
+	local sg = SGroup_CreateIfNotFound("aoe4ai_cmd")
+	SGroup_Clear(sg)
+	for _, id in ipairs(ids) do SGroup_Add(sg, squads[id]) end
+	return sg
+end
+
+local function run(desc, squad_ids, entity_ids, f)
+	for _, id in ipairs(squad_ids) do
+		if not squads[id] then
+			errors[#errors + 1] = "skipped " .. desc .. ": no squad " .. id
+			return
+		end
+	end
+	for _, id in ipairs(entity_ids) do
+		if not entities[id] then
+			errors[#errors + 1] = "skipped " .. desc .. ": no entity " .. id
+			return
+		end
+	end
+	local ok, err = pcall(f)
+	if not ok then errors[#errors + 1] = desc .. ": " .. tostring(err) end
+end
+
+run("#1 Move", {5}, {}, function()
+	LocalCommand_SquadMovePos(P, sgroup({5}), World_Pos(40.0, 0.0, 50.0), false, false, false, 0)
+end)
+return errors

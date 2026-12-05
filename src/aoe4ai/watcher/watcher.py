@@ -180,10 +180,11 @@ class Watcher:
                 "--started-at", game,
                 "--ipc", format_address(self._server.address)] + factlib.to_args(facts)
         for seat in seats:
-            agent_id = f"agent_{seat}"  # names its run log too, so agent_N.log is seat N's
-            log_path = self._runs_dir / f"{started_at:%Y-%m-%d}" / f"{started_at:%H-%M-%S}" / f"{agent_id}.log"
-            argv = base + ["--seat", str(seat), "--agent-id", agent_id, "--game-log", str(log_path.with_suffix(".jsonl"))]
-            log_path.parent.mkdir(parents=True, exist_ok=True)
+            agent_id = f"agent_{seat}"  # names its trace folder too, so agent_N/ is seat N's
+            trace_dir = self._runs_dir / f"{started_at:%Y-%m-%d}" / f"{started_at:%H-%M-%S}" / agent_id
+            log_path = trace_dir / "agent.log"
+            argv = base + ["--seat", str(seat), "--agent-id", agent_id, "--trace-dir", str(trace_dir)]
+            trace_dir.mkdir(parents=True, exist_ok=True)
             with open(log_path, "wb") as out:
                 process = subprocess.Popen(argv, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                            close_fds=True, **_detached())
