@@ -6,7 +6,7 @@ import time
 from multiprocessing.connection import Client, Connection
 from typing import Optional
 
-from harness.gameshim.ipc import Address, Message, Registry, format_address, recv, send
+from aoe4ai.watcher.ipc import Address, Message, Registry, format_address, recv, send
 
 RECONNECT_DELAY = 1.0
 

@@ -7,9 +7,9 @@ from typing import List
 
 import pytest
 
-from harness.gameshim.channel import Record
-from harness.gameshim.file_channel import FileStateChannel
-from tests.gameshim.recorder import LOBBY, tick, write
+from aoe4ai.gameshim.channel import Record
+from aoe4ai.gameshim.file_channel import FileStateChannel
+from tests.recorder import LOBBY, tick, write
 
 
 class Sink:

@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from harness.gameshim import datastore
-from harness.gameshim.watcher import Watcher
+from aoe4ai.watcher import datastore
+from aoe4ai.watcher.watcher import Watcher
 
 # As the game writes a text datastore
 GAME_FILE = 'LuaDataStore = \n{\n\taoe4ai_recorder = \n\t{\n\t\tring = 256,\n\t\tother = "kept",\n\t},\n}\n'

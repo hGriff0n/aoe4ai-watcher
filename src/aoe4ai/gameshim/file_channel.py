@@ -10,8 +10,8 @@ from typing import Callable, Optional, Tuple
 
 from watchdog.utils.dirsnapshot import DirectorySnapshot, DirectorySnapshotDiff, EmptyDirectorySnapshot
 
-from harness.gameshim.channel import RecordData, Sink, StateChannel, Record
-from harness.gameshim.trace import TraceWriter
+from aoe4ai.gameshim.channel import RecordData, Sink, StateChannel, Record
+from aoe4ai.gameshim.trace import TraceWriter
 
 
 # Well under the recorder's 0.125 s tick, so a tick is read about as soon as it's written

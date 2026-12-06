@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from multiprocessing.connection import Connection, Listener
 from typing import Dict, List, Optional
 
-from harness.gameshim.ipc import Address, Message, Registry, recv, send
+from aoe4ai.watcher.ipc import Address, Message, Registry, recv, send
 
 
 @dataclass

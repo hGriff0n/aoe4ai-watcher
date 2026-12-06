@@ -1,7 +1,7 @@
 from typing import Any, Dict, List, Optional
 
-from harness.gameshim.facts import Player
-from harness.gameshim.session import Session, read_datacrc
+from aoe4ai.watcher.facts import Player
+from aoe4ai.watcher.session import Session, read_datacrc
 
 DATACRC = """\
 moddllsetup: 
@@ -217,6 +217,6 @@ def test_read_datacrc() -> None:
 
 def test_start_time_before_midnight_keeps_its_date() -> None:
     from datetime import datetime
-    from harness.gameshim.watcher import started_at_from
+    from aoe4ai.watcher.watcher import started_at_from
     assert started_at_from("23:59:58.500", now=datetime(2026, 11, 12, 0, 0, 3)) == datetime(2026, 11, 11, 23, 59, 58, 500000)
     assert started_at_from("07:28:18.265", now=datetime(2026, 11, 12, 7, 30)) == datetime(2026, 11, 12, 7, 28, 18, 265000)

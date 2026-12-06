@@ -2,8 +2,8 @@ import argparse
 
 import pytest
 
-from harness.gameshim import facts as factlib
-from harness.gameshim.facts import Player
+from aoe4ai.watcher import facts as factlib
+from aoe4ai.watcher.facts import Player
 
 FACTS = {
     'player': [Player(id=1, name="2 A.I. Intermediate", civ="japanese_ha_sen", team=2),

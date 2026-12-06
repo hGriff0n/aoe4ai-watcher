@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from harness.gameshim.command_scripts import CommandScriptWriter
-from harness.gameshim.commands import Aoe4Command, Move
+from aoe4ai.gameshim.command_scripts import CommandScriptWriter
+from aoe4ai.gameshim.commands import Aoe4Command, Move
 
 # The script the mod test runs (modtest-framework/tests/test_command_scripts.py), so both sides
 # test the same text

@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterator, List, Optional
 
-from harness.gameshim.trace import TraceWriter
+from aoe4ai.gameshim.trace import TraceWriter
 
 CommandData = Dict[str, Any]
 

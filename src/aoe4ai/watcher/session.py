@@ -9,8 +9,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional
 
-from harness.gameshim.facts import Player
-from harness.gameshim.ipc import Message
+from aoe4ai.watcher.facts import Player
+from aoe4ai.watcher.ipc import Message
 
 # The recorder mod's win condition. A game run under another one has no recorder, so no Agent.
 RECORDER_WIN_CONDITION = "aoe4ai2"

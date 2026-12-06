@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
-from harness.gameshim.commands import Aoe4Command, CommandSender, Move
+from aoe4ai.gameshim.commands import Aoe4Command, CommandSender, Move
 
 _EXECUTED = re.compile(r"cmd_(\d+)_(\d+)")
 

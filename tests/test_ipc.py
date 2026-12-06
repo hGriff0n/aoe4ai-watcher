@@ -3,10 +3,10 @@ from typing import List
 
 import pytest
 
-from harness.gameshim import ipc_client
-from harness.gameshim.ipc import Registry
-from harness.gameshim.ipc_client import AgentClient
-from harness.gameshim.ipc_server import AgentHandle, AgentServer
+from aoe4ai.watcher import ipc_client
+from aoe4ai.watcher.ipc import Registry
+from aoe4ai.watcher.ipc_client import AgentClient
+from aoe4ai.watcher.ipc_server import AgentHandle, AgentServer
 
 
 def wait(condition, timeout: float = 5) -> None:

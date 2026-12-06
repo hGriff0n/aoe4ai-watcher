@@ -3,9 +3,9 @@ import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from harness.gameshim.ipc_server import AgentHandle
-from harness.gameshim.session import Session
-from harness.gameshim.watcher import Watcher
+from aoe4ai.watcher.ipc_server import AgentHandle
+from aoe4ai.watcher.session import Session
+from aoe4ai.watcher.watcher import Watcher
 
 
 GAME_START = ["07:28:12.641   GAME -- Win Condition Name: aoe4ai2"] + [

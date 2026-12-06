@@ -2,8 +2,8 @@
 import argparse
 from pathlib import Path
 
-from harness import config
-from harness.gameshim.watcher import Watcher
+from aoe4ai import config
+from aoe4ai.watcher.watcher import Watcher
 
 
 def _ring_size(text: str) -> int:

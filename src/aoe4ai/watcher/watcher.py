@@ -14,12 +14,12 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, BinaryIO, Dict, List, Optional, Set
 
-from harness import config
-from harness.gameshim import datastore
-from harness.gameshim import facts as factlib
-from harness.gameshim.ipc import Message, Registry, format_address
-from harness.gameshim.ipc_server import AgentHandle, AgentServer
-from harness.gameshim.session import Session
+from aoe4ai import config
+from aoe4ai.watcher import datastore
+from aoe4ai.watcher import facts as factlib
+from aoe4ai.watcher.ipc import Message, Registry, format_address
+from aoe4ai.watcher.ipc_server import AgentHandle, AgentServer
+from aoe4ai.watcher.session import Session
 
 POLL_SECONDS = 0.25
 AGENT_SCRIPT = Path(__file__).resolve().parents[2] / "aoe4_agent.py"
