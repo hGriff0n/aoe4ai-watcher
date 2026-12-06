@@ -122,6 +122,8 @@ The Watcher keeps a table of every Agent whose process is still running, keyed b
 
 - **New game.** Before launching, the Watcher sends `game_over` `superseded` to every Agent in the table whose game isn't over (`_close_agents`). A disconnected one gets it when it reconnects.
 - **Exit.** Each poll drops the Agents whose process has exited. One that exited before its game was over is that player disconnecting, logged as `game_over reason=agent_exit`. Ending the match in AoE4 belongs to the Command channel.
+- **Overdue exit.** An Agent still running `AGENT_EXIT_GRACE` (30 s) after its game was over (it was sent `game_over` or sent its own) is killed with its children (`taskkill /T` on Windows, its process group elsewhere), logged as `Killed agent still running after game_over`. Killing `uv` alone would leave the agent's Python running.
+- **Watcher stop.** Ctrl+C sends `game_over` `shutdown` to every Agent still playing, waits up to `AGENT_EXIT_GRACE` for them to exit, then kills the rest. On Windows the Watcher also puts itself in a job that kills every process in it when the Watcher exits, so Agents (launched into the job) die with a Watcher that is killed, crashes or has its console closed. If the job can't be set up, it logs `Agents can outlive the Watcher` and runs on.
 
 ## IPC
 

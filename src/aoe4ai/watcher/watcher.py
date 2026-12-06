@@ -8,6 +8,7 @@ rather than lost. Only one game runs at a time: `Session` messages go to the new
 from __future__ import annotations
 
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -23,6 +24,9 @@ from aoe4ai.watcher.ipc_server import AgentHandle, AgentServer
 from aoe4ai.watcher.session import Session
 
 POLL_SECONDS = 0.25
+# Seconds an Agent gets to exit once its game is over, or once the Watcher stops, before the
+# Watcher kills it and its children.
+AGENT_EXIT_GRACE = 30.0
 
 
 def _detached() -> Dict[str, Any]:
@@ -31,6 +35,52 @@ def _detached() -> Dict[str, Any]:
         # console window of its own when its parent has none. CREATE_NO_WINDOW gives both a hidden one.
         return {'creationflags': subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP}
     return {'start_new_session': True}
+
+
+def _kill_tree(process: subprocess.Popen) -> None:
+    """Kills the Agent's process and its children: under `uv run`, the venv launcher and the
+    Python it starts, which killing uv alone leaves running."""
+    if sys.platform == "win32":
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(process.pid)], capture_output=True)
+    else:
+        os.killpg(process.pid, signal.SIGKILL)  # its own session from _detached, so its own group
+
+
+def _kill_agents_with_watcher() -> None:
+    """Puts the Watcher in a Windows job that kills every process in it when its last handle
+    closes. Agents are launched into it, so a Watcher that is killed, crashes or has its console
+    closed takes its Agents with it."""
+    import ctypes
+    from ctypes import wintypes
+
+    class IoCounters(ctypes.Structure):
+        _fields_ = [(name, ctypes.c_ulonglong) for name in (
+            "ReadOperationCount", "WriteOperationCount", "OtherOperationCount",
+            "ReadTransferCount", "WriteTransferCount", "OtherTransferCount")]
+
+    class BasicLimits(ctypes.Structure):
+        _fields_ = [("PerProcessUserTimeLimit", ctypes.c_int64), ("PerJobUserTimeLimit", ctypes.c_int64),
+                    ("LimitFlags", wintypes.DWORD), ("MinimumWorkingSetSize", ctypes.c_size_t),
+                    ("MaximumWorkingSetSize", ctypes.c_size_t), ("ActiveProcessLimit", wintypes.DWORD),
+                    ("Affinity", ctypes.c_size_t), ("PriorityClass", wintypes.DWORD),
+                    ("SchedulingClass", wintypes.DWORD)]
+
+    class ExtendedLimits(ctypes.Structure):
+        _fields_ = [("BasicLimitInformation", BasicLimits), ("IoInfo", IoCounters),
+                    ("ProcessMemoryLimit", ctypes.c_size_t), ("JobMemoryLimit", ctypes.c_size_t),
+                    ("PeakProcessMemoryUsed", ctypes.c_size_t), ("PeakJobMemoryUsed", ctypes.c_size_t)]
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateJobObjectW.restype = wintypes.HANDLE
+    kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+    kernel32.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+    kernel32.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+    job = kernel32.CreateJobObjectW(None, None)  # never closed: the Watcher's exit closes it
+    limits = ExtendedLimits()
+    limits.BasicLimitInformation.LimitFlags = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+    if not (job and kernel32.SetInformationJobObject(job, 9, ctypes.byref(limits), ctypes.sizeof(limits))
+            and kernel32.AssignProcessToJobObject(job, kernel32.GetCurrentProcess())):
+        print(f"[Watcher] Agents can outlive the Watcher: no kill-on-close job error={ctypes.get_last_error()}")
 
 
 def _agent_env() -> Dict[str, str]:
@@ -88,12 +138,33 @@ class Watcher:
 
     def run(self) -> None:
         print(f"[Watcher] Watching logs={self._logfiles} ipc={format_address(self._server.address)}")
+        if sys.platform == "win32":
+            _kill_agents_with_watcher()
         self._write_settings()
-        while True:
-            for line in self._read_lines():
-                self.session.feed(line)
+        try:
+            while True:
+                for line in self._read_lines():
+                    self.session.feed(line)
+                self._drop_finished_agents()
+                time.sleep(POLL_SECONDS)
+        except KeyboardInterrupt:
+            self._stop_agents()
+
+    def _stop_agents(self) -> None:
+        """Sends `game_over` `shutdown` to every Agent still playing and waits for them all to
+        exit; an Agent still running after AGENT_EXIT_GRACE is killed."""
+        print("[Watcher] Stopping; ending every Agent")
+        for agent in self._server.agents():
+            if not agent.over:
+                self._send_over(agent, {'type': 'game_over', 'at': None, 'reason': 'shutdown'})
+        deadline = time.monotonic() + AGENT_EXIT_GRACE
+        while self._server.agents() and time.monotonic() < deadline:
             self._drop_finished_agents()
             time.sleep(POLL_SECONDS)
+        for agent in self._server.agents():
+            if agent.process is not None:
+                print(f"[Watcher] Killed agent game={agent.game} agent={agent.id} pid={agent.process.pid}")
+                _kill_tree(agent.process)
 
     def _write_settings(self) -> None:
         """Writes the ring size to the recorder's datastore in each profile, where it differs. The
@@ -249,9 +320,19 @@ class Watcher:
         print(f"[Watcher] Agent sent game_over reason={msg.get('reason')} game={agent.game} agent={agent.id}")
 
     def _drop_finished_agents(self) -> None:
-        """Drops every Agent whose process has exited."""
+        """Drops every Agent whose process has exited, and kills one still running
+        AGENT_EXIT_GRACE after its game was over (it got `game_over`, or sent its own)."""
         for agent in self._server.agents():
-            if agent.process is None or agent.process.poll() is None:
+            if agent.process is None:
+                continue
+            if agent.process.poll() is None:
+                if agent.over and agent.over_at is None:
+                    agent.over_at = time.monotonic()
+                if agent.over_at is not None and time.monotonic() - agent.over_at > AGENT_EXIT_GRACE:
+                    print(f"[Watcher] Killed agent still running after game_over game={agent.game} "
+                          f"agent={agent.id} pid={agent.process.pid}")
+                    _kill_tree(agent.process)
+                    agent.over_at = None  # dropped on a later poll, once it has exited
                 continue
             if not agent.over:
                 # An Agent that exits mid-game is its player disconnecting, which ends the game.
