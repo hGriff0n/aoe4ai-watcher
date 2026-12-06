@@ -4,3 +4,5 @@ data/
 **/.pytest_cache/
 docs/research/globals/
 !modtest-framework/src/modtest/data/
+**/cache/
+**/archives/
