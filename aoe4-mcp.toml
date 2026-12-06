@@ -1,0 +1,5 @@
+# aoe4-mcp config, loaded from the server's working directory (the repo root).
+# AOE4_MCP_DB_PATH / AOE4_MCP_SESSION_DIR / AOE4_PROJECT_ROOT env vars override these.
+[paths]
+# Where scripts/fetch-aoe4-db.sh puts the aoe4-db release asset.
+db_path = "~/.aoe4-mcp/index.sanitized.sqlite3"

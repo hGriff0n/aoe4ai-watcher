@@ -1,19 +1,18 @@
 # Game shim
 
-`harness/harness/gameshim/` is the harness's boundary with the running game ([shim.md](../../plans/harness/shim.md) has the design).
+`src/aoe4ai/gameshim/` (State channel, Command channel, Traces) and `src/aoe4ai/watcher/` (Watcher, Session, Facts, datastore, IPC) are the boundary with the running game. The Watcher's entry point is `src/aoe4ai/__main__.py` (`python -m aoe4ai`).
 
 | Module | Contents |
 |---|---|
 | `session.py` | `Session` (log lines to launches and messages) and `read_datacrc` |
 | `watcher.py` | `Watcher`: tailing, the recorder's settings, the Agent processes and their table |
 | `datastore.py` | Reads and writes the recorder's text datastore (`luadata`) |
-| `facts.py` | The Fact arguments and their parsers, shared by `aoe4_agent.py` and `facts` messages |
+| `facts.py` | The Fact arguments and their parsers, shared by the agent script's arguments and `facts` messages |
 | `ipc.py` | The wire format and the message `Registry`, shared by both sides |
 | `ipc_server.py` | `AgentServer` and `AgentHandle`, the Watcher side |
 | `ipc_client.py` | `AgentClient`, the Agent side |
 | `channel.py` | The `StateChannel` interface and its Records |
 | `file_channel.py` | `FileStateChannel`, the State channel over the recorder's files |
-| `snapshot.py` | `Snapshot`, the fold of Records with late-tick reconciliation |
 | `commands.py` | The Command channel's interface: `Aoe4Command`, the commands, `CommandBatch` and `CommandSender` |
 | `command_scripts.py` | `CommandScriptWriter`, the Command channel over the mod's command scripts |
 | `trace.py` | `TraceWriter`, which appends an Agent's trace lines to a JSONL file off the caller's thread |
@@ -38,7 +37,7 @@ Lines are read in both formats the game writes, so either file works as test inp
 
 ### Recorder settings
 
-On `run()` the Watcher writes its ring size (`harness.py --ring-size`) as `ring` into the recorder's datastore, `<documents root>/Users/<profile>/datastore/aoe4ai_recorder.rlt`, for every profile folder, since the game reads the signed-in profile's. A file whose `ring` already matches is left alone; otherwise the field is set and the file's other keys are kept, logging `[Watcher] Set recorder ring_size=<n> datastore=<path>`. With no profile folder it logs `[Watcher] No profile for the recorder's datastore users=<path>` and writes nothing. The recorder reads the file at each game's start ([recorder.md](../gamemod/aoe4ai2/recorder.md#ring-size)), so a game already running keeps its ring. `datastore.py` writes the file in the game's layout, `LuaDataStore = {aoe4ai_recorder = {...}}`.
+On `run()` the Watcher writes its ring size (`--ring-size`) as `ring` into the recorder's datastore, `<documents root>/Users/<profile>/datastore/aoe4ai_recorder.rlt`, for every profile folder, since the game reads the signed-in profile's. A file whose `ring` already matches is left alone; otherwise the field is set and the file's other keys are kept, logging `[Watcher] Set recorder ring_size=<n> datastore=<path>`. With no profile folder it logs `[Watcher] No profile for the recorder's datastore users=<path>` and writes nothing. The recorder reads the file at each game's start ([recorder.md](../gamemod/aoe4ai2/recorder.md#ring-size)), so a game already running keeps its ring. `datastore.py` writes the file in the game's layout, `LuaDataStore = {aoe4ai_recorder = {...}}`.
 
 ### Game start
 
@@ -69,7 +68,7 @@ The launch needs the `MapGen` block. Every game in the logs on hand that logged 
 
 ### Facts
 
-Facts are what the native logs say about a game that the Agent uses. Each is an `aoe4_agent.py` argument with an argparse `type=` parser, and can also arrive in a `facts` message keyed by the argument's dest name (`map_layout`, `local_player`), where the same parser checks it: `parse_facts_message` passes a message value to the argument's parser as its argument text, a list as a comma-separated string and a player object as JSON. An unknown key is logged and skipped. `to_args` and `to_message` are the Watcher's inverses. A Fact is added to `add_fact_arguments` when the Agent first uses it.
+Facts are what the native logs say about a game that the Agent uses. Each is an agent script argument with an argparse `type=` parser, and can also arrive in a `facts` message keyed by the argument's dest name (`map_layout`, `local_player`), where the same parser checks it: `parse_facts_message` passes a message value to the argument's parser as its argument text, a list as a comma-separated string and a player object as JSON. An unknown key is logged and skipped. `to_args` and `to_message` are the Watcher's inverses. A Fact is added to `add_fact_arguments` when the Agent first uses it.
 
 | Argument | Source |
 |---|---|
@@ -102,7 +101,7 @@ Kills before `Starting mission` are the tick-0 `unused player` slots and send no
 
 ### Agent processes
 
-The Watcher launches each Agent as `python -u aoe4_agent.py ...`, detached and without a console window (`CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP` on Windows, `start_new_session` elsewhere; not `DETACHED_PROCESS`, because a venv's `python.exe` is a launcher whose child Python opens a console of its own when its parent has none), with a trace folder of its own, `<runs dir>/<date>/<time>/<agent id>/`: one folder per game, `YYYY-MM-DD/HH-MM-SS` from its `started_at` (the game's id), and one subfolder per Agent, passed as `--trace-dir`. It holds:
+The Watcher launches each Agent as `<--agent-python> -u <--agent-script> ...`, detached and without a console window (`CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP` on Windows, `start_new_session` elsewhere; not `DETACHED_PROCESS`, because a venv's `python.exe` is a launcher whose child Python opens a console of its own when its parent has none), with a trace folder of its own, `<runs dir>/<date>/<time>/<agent id>/`: one folder per game, `YYYY-MM-DD/HH-MM-SS` from its `started_at` (the game's id), and one subfolder per Agent, passed as `--trace-dir`. It holds:
 
 | File | Written by | Contents |
 |---|---|---|
@@ -110,7 +109,7 @@ The Watcher launches each Agent as `python -u aoe4_agent.py ...`, detached and w
 | `gamestate.jsonl` | `FileStateChannel` | The [game log](#game-log) |
 | `commands.jsonl` | `CommandScriptWriter` | The [command trace](#command-trace) |
 
-The agent id is `agent_<seat>`, so a game's trace folders, its ready files and its command scripts share their numbers. The Agent gets it as `--agent-id` and sends it in `hello`, and the Watcher's and Agent's log lines carry it as `agent=<id>`, so a line ties back to its folder. The runs dir is `harness.py --runs-dir`, by default the main checkout's `data/runs`, also when the Watcher runs from a git worktree ([readme.md](readme.md#two-programs)).
+The agent id is `agent_<seat>`, so a game's trace folders, its ready files and its command scripts share their numbers. The Agent gets it as `--agent-id` and sends it in `hello`, and the Watcher's and Agent's log lines carry it as `agent=<id>`, so a line ties back to its folder. The runs dir is `--runs-dir`, by default the main checkout's `data/runs`, also when the Watcher runs from a git worktree.
 
 Once per game, before launching, the Watcher names the game's folder and creates it (`_claim_game_dir(started_at)`), zero-padded to four digits, where `n` is `last_game.txt`'s number, 0 when the file is missing or unreadable, as the recorder reads it:
 
@@ -151,7 +150,7 @@ The channel reads only the game folder it is given (`--game-dir`, which the Watc
 - **Ticks.** A poll queues its tick files' numbers; no file is opened yet. The channel then takes queued files in write order, which the numbers give: the lowest number above the highest delivered tick's file, or, when none is above it, the lowest number, where a ring wrapped ([recorder.md](../gamemod/aoe4ai2/recorder.md#tick_nnnjson)). A file is opened only when it is next. A poll's files are all queued before any is opened, so a tick never overtakes the one before it. Following the file numbers works with any ring size and with no ring, so the channel doesn't know the ring size. Ticks queued before the lobby wait for it. The opened file's `tick` field is the tick's identity, never the file name, so the recorder may reuse files. A number already delivered is dropped. The tick's errors file, `errors_NNNNNN.json` under the tick's number (not the tick file's ring slot), which the recorder writes first, is read with it and attached as the tick's `errors`.
 - **Gaps.** A tick more than one above the highest delivered logs `[StateChannel] Gap ticks=a..b` for the numbers skipped. Either the recorder lapped those ring files before they were read, and they are lost, or they arrive later as late ticks.
 - **Partial writes.** A file that fails to parse leaves the queue; the poll that sees its next change to mtime or size queues it again.
-- **Shape checks.** A file whose top level isn't an object, or a tick without an integer `tick`, is logged and skipped. Full `docs/schemas/tick.schema.json` validation runs only in tests.
+- **Shape checks.** A file whose top level isn't an object, or a tick without an integer `tick`, is logged and skipped. Full `schemas/tick.schema.json` validation runs only in tests.
 
 ### Game log
 
@@ -175,7 +174,7 @@ The batch is sent when the block closes. An empty block, or one that raises, sen
 The Agent opens one at its start, for its `--seat`, as `agent.commands`. Each batch becomes one script, `cmd_<seq>_<seat>.scar` in the game folder, `seq` counting from 0; the mod runs it with `P` set to the seat's player ([commands.md](../gamemod/aoe4ai2/commands.md#scripts)).
 
 - **Translation.** `_TRANSLATORS` maps each command class to a function returning its SCAR call and the squad and entity ids it needs handles for. A command with no translator is logged and left out; a batch with none that translate writes nothing. A new command is a dataclass plus one `_TRANSLATORS` entry.
-- **Script layout.** The script first looks up a handle for every id its commands use, then runs each command in its own `pcall`. A command whose squad or entity is gone, most often killed since the last tick, is skipped and reported as `skipped #<i> <Type>: no squad <id>` (or `no entity`), `<i>` being its place in the batch from 1. The script returns these messages and each failed command's error, which the mod writes to the tick's errors file ([commands.md](../gamemod/aoe4ai2/commands.md#errors)). `harness/tests/gameshim/fixtures/cmd_0_1.scar` is a script the writer's test expects verbatim and the mod's test (`modtest-framework/tests/test_command_scripts.py`) runs, so both sides test the same text: a layout change updates the fixture.
+- **Script layout.** The script first looks up a handle for every id its commands use, then runs each command in its own `pcall`. A command whose squad or entity is gone, most often killed since the last tick, is skipped and reported as `skipped #<i> <Type>: no squad <id>` (or `no entity`), `<i>` being its place in the batch from 1. The script returns these messages and each failed command's error, which the mod writes to the tick's errors file ([commands.md](../gamemod/aoe4ai2/commands.md#errors)). `tests/fixtures/cmd_0_1.scar` is a script the writer's test expects verbatim and the mod's test (`modtest-framework/tests/test_command_scripts.py`) runs, so both sides test the same text: a layout change updates the fixture.
 - **Writing.** A script is written to `.tmp` and renamed into place, so the mod never reads half a script. `seq` goes up only after a successful write, since the mod looks only for the next `seq` and would never run one past a gap. A failed write logs `[CommandScriptWriter] Write failed` and drops the batch.
 - **Confirmation.** The Agent passes each tick's `executed_script` to `confirm`, which deletes this player's scripts up to the highest `seq` named. The mod deletes each script it runs; this removes one it left behind.
 
@@ -186,12 +185,6 @@ Given a path (`commands.jsonl` in the Agent's `--trace-dir`), each sent batch is
 ## Traces
 
 `TraceWriter` appends one line per item from a daemon thread, so the caller pays only for a queue put and disk speed never delays the Agent. A line that fails to encode or write is logged (`<label> write failed`) and skipped. A file that can't be opened logs `<label> disabled` and turns that trace off; the Agent is unaffected. `stop` waits up to 1 s, so lines still queued behind a slow disk are lost, and the last line can be cut short.
-
-## Snapshot fold
-
-`Snapshot.fold(record)` stores `lobby.json` as `lobby`, and merge-patches ([RFC 7396](https://www.rfc-editor.org/rfc/rfc7396)) each tick's `players`, `entities` and `view` (`PATCHED`) into `state` at any depth, where a `null` deletes the key. `state` is built from ticks alone, since tick 1 holds every visible item and every player. A patch that isn't an object patches nothing. `tick` follows the newest non-late tick. For a tick, `fold` returns what the tick passes on: `tick`, `late` and any of `events` and `errors` (`PASSED_ON`).
-
-The fold records, per leaf path, the tick that last set it. A late tick sets only the paths that no later tick has set, an ancestor (a delete) or descendant included, so a tick whose file landed after later ticks can't undo their changes.
 
 ## Open questions
 

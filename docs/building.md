@@ -1,0 +1,29 @@
+
+### Mod
+
+The mod can be built by following the CLI workflow described in [.agents/skills/aoe4mod-build/SKILL.md](.agents/skills/aoe4mod-build/SKILL.md). Alternatively, the essence launcher GUI can be started from steam to load the requested mod.
+
+#### `aoe4ai2`
+
+Build `gamemod/aoe4ai2/aoe4ai2.aoe4mod`. The wincondition `import`s `recorder.scar`, which `import`s `commands.scar`, and `agent_wait.scar`, so all three are packaged with the mod and come from whichever checkout built it. Any script edit needs a rebuild.
+
+#### `aoe4dump` setup (once per checkout)
+
+1. Set `absoluteDir` in `gamemod/aoe4dump/assets/scar/utils/dynimport.scar` to this checkout's `gamemod/aoe4dump/assets/scar/`, with forward slashes and a trailing slash. It is hardcoded; with a wrong path every skirmish stops on a `fatal` import error.
+2. Build `gamemod/aoe4dump/aoe4dump.aoe4mod`.
+
+`dump.scar` is not packaged: the built wincondition loads it from the repo's absolute path through `DynImport` each time a skirmish starts. To pick up an edit, restart the skirmish; sometimes a full game restart is needed. Edits to the wincondition stub, `dynimport.scar`, the `.rdo` files or the locdb need a rebuild.
+
+### Mod test runner
+
+`cd modtest-framework && uv sync` builds it: uv downloads Python 3.12 if the pinned version (`.python-version`) is missing, creates `modtest-framework/.venv` and installs the package with lupa and pytest. `uv` is the only requirement; no game install is needed. The game's environment data (`src/modtest/data/environment.json.gz`) is committed and only needs rebuilding after a new dump ([env.md](codemap/modtest-framework/env.md#the-data-file)). Running the tests is in [testing.md](testing.md#mod-tests).
+
+### `aoe4ai` package
+
+`uv sync` at the repo root builds it, the same way as the Mod test runner; `uv` is the only requirement. Code layout is in [codemap/harness/gameshim.md](codemap/harness/gameshim.md), running the tests in [testing.md](testing.md#package-tests).
+
+```powershell
+uv run python -m aoe4ai --agent-script <path to agent script> --agent-python <that script's project>\.venv\Scripts\python.exe
+```
+
+runs the Watcher, which launches an Agent per agent seat for each game started with the `aoe4ai2` mod. `--agent-python` is the Python the agent script runs with, so a script from another uv project gets that project's venv. It can start before or after the client: it replays the log of a client session already running ([gameshim.md](codemap/harness/gameshim.md#tailing)), so a game loading or running when it starts still gets its Agents.
