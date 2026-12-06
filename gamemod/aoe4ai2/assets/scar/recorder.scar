@@ -1,7 +1,7 @@
 -- Phase 1 recorder: writes a lobby record, then one file per tick holding what changed in the
 -- full game state since the last tick, with who can see each item, in a ring of tick files that
 -- each new lap overwrites. Files are JSON under Scratch, one folder per game, in the layout of
--- docs/schemas/tick.schema.json.
+-- schemas/tick.schema.json.
 
 import("commands.scar")
 

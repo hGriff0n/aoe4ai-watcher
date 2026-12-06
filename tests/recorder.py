@@ -1,11 +1,11 @@
-"""Small recorder files for tests, each checked against docs/schemas/tick.schema.json."""
+"""Small recorder files for tests, each checked against schemas/tick.schema.json."""
 import json
 from pathlib import Path
 from typing import Any, Dict
 
 from jsonschema import Draft202012Validator
 
-SCHEMA = json.loads((Path(__file__).resolve().parents[3] / "docs" / "schemas" / "tick.schema.json")
+SCHEMA = json.loads((Path(__file__).resolve().parents[1] / "schemas" / "tick.schema.json")
                     .read_text(encoding="utf-8"))
 
 LOBBY = {'local_player': "1000", 'map': {'width': 416, 'length': 416}}

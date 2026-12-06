@@ -1,6 +1,6 @@
 -- Copied from aoe4-macro-trainer. Loads scar from the repo at runtime so edits
 -- only need a skirmish restart, not a Content Editor rebuild.
-local absoluteDir = "C:/Users/ghoop/Desktop/modwork/aoe4-ai/gamemod/aoe4dump/assets/scar/"
+local absoluteDir = "C:/Users/ghoop/Desktop/modwork/aoe4ai-watcher/gamemod/aoe4dump/assets/scar/"
 
 Import_UseAbsoluteDir = true
 

@@ -30,7 +30,7 @@ def world() -> World:
     return world
 
 
-SCHEMA = json.loads((MOD_ROOT.parents[3] / "docs" / "schemas" / "tick.schema.json").read_text(encoding="utf-8"))
+SCHEMA = json.loads((MOD_ROOT.parents[3] / "schemas" / "tick.schema.json").read_text(encoding="utf-8"))
 
 
 def schema_errors(name: str, text: str) -> list:

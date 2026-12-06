@@ -1,5 +1,5 @@
 """The recorder running the harness's command scripts (gamemod/aoe4ai2/assets/scar/commands.scar).
-The scripts are the harness's own output: harness/tests/gameshim/test_commands.py checks that its
+The scripts are the harness's own output: tests/test_commands.py checks that its
 CommandScriptWriter writes the fixture these tests run."""
 
 import json
@@ -13,9 +13,9 @@ from modtest.sim import Simulator
 
 REPO = Path(__file__).resolve().parents[2]
 MOD_ROOT = REPO / "gamemod" / "aoe4ai2" / "assets" / "scar"
-MOVE = (REPO / "harness" / "tests" / "gameshim" / "fixtures" / "cmd_0_1.scar").read_text(encoding="utf-8")
+MOVE = (REPO / "tests" / "fixtures" / "cmd_0_1.scar").read_text(encoding="utf-8")
 GAME = "aoe4ai/game_0001/"
-SCHEMA = json.loads((REPO / "docs" / "schemas" / "tick.schema.json").read_text(encoding="utf-8"))
+SCHEMA = json.loads((REPO / "schemas" / "tick.schema.json").read_text(encoding="utf-8"))
 
 
 @pytest.fixture
