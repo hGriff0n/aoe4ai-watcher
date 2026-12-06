@@ -1,0 +1,6 @@
+data/
+**/__pycache__/
+**/.venv/
+**/.pytest_cache/
+docs/research/globals/
+!modtest-framework/src/modtest/data/
