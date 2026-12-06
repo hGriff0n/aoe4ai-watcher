@@ -101,7 +101,7 @@ Kills before `Starting mission` are the tick-0 `unused player` slots and send no
 
 ### Agent processes
 
-The Watcher launches each Agent as `<--agent-python> -u <--agent-script> ...`, detached and without a console window (`CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP` on Windows, `start_new_session` elsewhere; not `DETACHED_PROCESS`, because a venv's `python.exe` is a launcher whose child Python opens a console of its own when its parent has none), with a trace folder of its own, `<runs dir>/<date>/<time>/<agent id>/`: one folder per game, `YYYY-MM-DD/HH-MM-SS` from its `started_at` (the game's id), and one subfolder per Agent, passed as `--trace-dir`. It holds:
+The Watcher launches each Agent as `uv run --frozen --project <script's folder> <--agent-script> ...` ([building.md](../../building.md#aoe4ai-package)), with `PYTHONUNBUFFERED=1` and without the Watcher's own `VIRTUAL_ENV`, detached and without a console window (`CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP` on Windows, `start_new_session` elsewhere; not `DETACHED_PROCESS`, because a venv's `python.exe` is a launcher whose child Python opens a console of its own when its parent has none), with a trace folder of its own, `<runs dir>/<date>/<time>/<agent id>/`: one folder per game, `YYYY-MM-DD/HH-MM-SS` from its `started_at` (the game's id), and one subfolder per Agent, passed as `--trace-dir`. It holds:
 
 | File | Written by | Contents |
 |---|---|---|

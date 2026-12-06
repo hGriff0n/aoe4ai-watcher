@@ -7,6 +7,7 @@ rather than lost. Only one game runs at a time: `Session` messages go to the new
 """
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 import time
@@ -30,6 +31,14 @@ def _detached() -> Dict[str, Any]:
         # console window of its own when its parent has none. CREATE_NO_WINDOW gives both a hidden one.
         return {'creationflags': subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP}
     return {'start_new_session': True}
+
+
+def _agent_env() -> Dict[str, str]:
+    """The Watcher's environment minus its own venv, which uv would otherwise warn doesn't match
+    the agent's project; unbuffered so agent.log is written as the Agent prints."""
+    env = {k: v for k, v in os.environ.items() if k != "VIRTUAL_ENV"}
+    env["PYTHONUNBUFFERED"] = "1"
+    return env
 
 
 def _created(path: Path) -> float:
@@ -58,10 +67,9 @@ def started_at_from(at: Optional[str], now: Optional[datetime] = None) -> dateti
 
 class Watcher:
     def __init__(self, documents_root: Path, runs_dir: Path, ring_size: int = config.RING_SIZE,
-                 agent_script: Optional[Path] = None, agent_python: Optional[Path] = None):
+                 agent_script: Optional[Path] = None):
         self._documents_root = documents_root
         self._agent_script = agent_script
-        self._agent_python = agent_python or Path(sys.executable)
         self._logfiles = documents_root / "LogFiles"
         self._recorder_root = documents_root / "Scratch" / "aoe4ai"
         self._runs_dir = runs_dir
@@ -177,7 +185,10 @@ class Watcher:
         self._close_agents(at)
         started_at = started_at_from(at)
         game = started_at.isoformat()
-        base = [str(self._agent_python), "-u", str(self._agent_script),
+        # uv finds the agent script's own project (or its inline PEP 723 metadata) and runs it with
+        # that environment. UV is uv's path when the Watcher itself runs under `uv run`.
+        script = Path(self._agent_script).resolve()
+        base = [os.environ.get("UV", "uv"), "run", "--frozen", "--project", str(script.parent), str(script),
                 "--game-dir", str(self._claim_game_dir(started_at)),
                 "--started-at", game,
                 "--ipc", format_address(self._server.address)] + factlib.to_args(facts)
@@ -189,7 +200,7 @@ class Watcher:
             trace_dir.mkdir(parents=True, exist_ok=True)
             with open(log_path, "wb") as out:
                 process = subprocess.Popen(argv, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                                           close_fds=True, **_detached())
+                                           close_fds=True, env=_agent_env(), **_detached())
             print(f"[Watcher] Launched agent game={game} agent={agent_id} seat={seat} pid={process.pid} log={log_path}")
             self._server.add(AgentHandle(game=game, id=agent_id, process=process))
         self._current = game
