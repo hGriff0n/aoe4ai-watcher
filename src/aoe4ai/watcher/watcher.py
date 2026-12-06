@@ -22,7 +22,6 @@ from aoe4ai.watcher.ipc_server import AgentHandle, AgentServer
 from aoe4ai.watcher.session import Session
 
 POLL_SECONDS = 0.25
-AGENT_SCRIPT = Path(__file__).resolve().parents[2] / "aoe4_agent.py"
 
 
 def _detached() -> Dict[str, Any]:
@@ -58,8 +57,11 @@ def started_at_from(at: Optional[str], now: Optional[datetime] = None) -> dateti
 
 
 class Watcher:
-    def __init__(self, documents_root: Path, runs_dir: Path, ring_size: int = config.RING_SIZE):
+    def __init__(self, documents_root: Path, runs_dir: Path, ring_size: int = config.RING_SIZE,
+                 agent_script: Optional[Path] = None, agent_python: Optional[Path] = None):
         self._documents_root = documents_root
+        self._agent_script = agent_script
+        self._agent_python = agent_python or Path(sys.executable)
         self._logfiles = documents_root / "LogFiles"
         self._recorder_root = documents_root / "Scratch" / "aoe4ai"
         self._runs_dir = runs_dir
@@ -175,7 +177,7 @@ class Watcher:
         self._close_agents(at)
         started_at = started_at_from(at)
         game = started_at.isoformat()
-        base = [sys.executable, "-u", str(AGENT_SCRIPT),
+        base = [str(self._agent_python), "-u", str(self._agent_script),
                 "--game-dir", str(self._claim_game_dir(started_at)),
                 "--started-at", game,
                 "--ipc", format_address(self._server.address)] + factlib.to_args(facts)
