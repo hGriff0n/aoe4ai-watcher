@@ -10,8 +10,8 @@ The Game Mode mod that records Phase 1 Traces. The project file is `aoe4ai2/aoe4
 | `scar/winconditions/aoe4ai2.rdo` | Wincondition data, including the lobby options. The options copy Standard's keys, which `standard_mode.scar` reads without nil checks, plus the Agent Seats section; see below |
 | `locdb/aoe4ai2_en.csv` | English strings referenced by `m_locStringKey` in the `.rdo` files (mod name, option names) |
 | `scar/recorder.scar` | Writes the per-game state and event files. See [aoe4ai2/recorder.md](aoe4ai2/recorder.md) |
-| `scar/commands.scar` | Runs the harness's command scripts each tick; imported by `recorder.scar`. See [aoe4ai2/commands.md](aoe4ai2/commands.md) |
-| `scar/agent_wait.scar` | Pauses the game at its start until the harness has an Agent running for every agent seat, behind a message with a Continue button. See [aoe4ai2/agent_wait.md](aoe4ai2/agent_wait.md) |
+| `scar/commands.scar` | Runs the Agents' command scripts each tick; imported by `recorder.scar`. See [aoe4ai2/commands.md](aoe4ai2/commands.md) |
+| `scar/agent_wait.scar` | Pauses the game at its start until the Watcher has an Agent running for every agent seat, behind a message with a Continue button. See [aoe4ai2/agent_wait.md](aoe4ai2/agent_wait.md) |
 
 New scripts go next to `recorder.scar` and are `import`ed from the stub or from `recorder.scar`, so they are packaged like it is.
 
@@ -28,7 +28,7 @@ New scripts go next to `recorder.scar` and are `import`ed from the stub or from 
 | | `option_win_condition_regicide` | boolean | false |
 | `section_agent_seats` | `option_agent_seat_1` ... `_8` ("Agent plays Player N") | boolean | false |
 
-`section_agent_seats` is the mod's own: it chooses which players get a harness Agent. [agent_wait.md](aoe4ai2/agent_wait.md) reads it through `Setup_GetWinConditionOptions`, and the Watcher reads the same keys from `DataCRCNNN.txt` ([gameshim.md](../harness/gameshim.md#game-start)), so renaming a key needs both changed.
+`section_agent_seats` is the mod's own: it chooses which players get an Agent. [agent_wait.md](aoe4ai2/agent_wait.md) reads it through `Setup_GetWinConditionOptions`, and the Watcher reads the same keys from `DataCRCNNN.txt` ([gameshim.md](../aoe4ai/watcher.md#game-start)), so renaming a key needs both changed.
 
 Only `option_speed_2x`/`_3x` and `option_fow_explore`/`_reveal` are read by name; the default items just need to be something else. A new option needs a loc string row in `aoe4ai2_en.csv` for its `m_locStringKey`, and object `Id`s that are unique in the file.
 

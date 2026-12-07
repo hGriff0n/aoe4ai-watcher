@@ -1,6 +1,6 @@
 # Agent interface
 
-The public contract between this repo and an agent script that lives in another repo: how the Watcher launches the script, what it passes and sends, and the `aoe4ai` library the script reads the game and sends commands through. How the Watcher and the library work inside is in [codemap/harness/gameshim.md](codemap/harness/gameshim.md).
+The public contract between this repo and an agent script that lives in another repo: how the Watcher launches the script, what it passes and sends, and the `aoe4ai` library the script reads the game and sends commands through. How the Watcher and the library work inside is in [codemap/harness/gameshim.md](codemap/aoe4ai/gameshim.md).
 
 ## Agent script contract
 

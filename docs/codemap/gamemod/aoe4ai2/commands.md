@@ -1,6 +1,6 @@
 # Command executor
 
-`gamemod/aoe4ai2/assets/scar/commands.scar` runs the command scripts the harness writes into the game folder, the mod side of the Command channel. The harness side, which writes them, is in [gameshim.md](../../harness/gameshim.md#command-channel). `recorder.scar` imports it and calls `AoE4AICommands_RunNext` at the start of each tick.
+`gamemod/aoe4ai2/assets/scar/commands.scar` runs the command scripts an Agent's `CommandScriptWriter` writes into the game folder, the mod side of the `CommandSender`. The Python side, which writes them, is in [gameshim.md](../../aoe4ai/gameshim.md#commandsender). `recorder.scar` imports it and calls `AoE4AICommands_RunNext` at the start of each tick.
 
 ## Scripts
 

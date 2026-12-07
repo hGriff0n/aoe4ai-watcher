@@ -4,7 +4,7 @@
 
 The tick files hold the full game state, through fog: folded together they give the whole game, with each item's `visible` saying which players see it ([Visibility](#visibility)). Narrowing it to one player's view is the reader's job. `selected`, `on_screen` and `view` are the local player's only.
 
-`docs/schemas/tick.schema.json` is the JSON Schema of both files (`$defs` `lobby` and `tick`), the contract between the recorder and the harness's game shim. The recorder's mod tests and the harness's test recorder files check every file against it, so a change to the output fails the tests until the schema and this page are updated with it.
+`schemas/tick.schema.json` is the JSON Schema of both files (`$defs` `lobby` and `tick`), the contract between the recorder and the gameshim's `TickFileReader`. The recorder's mod tests and the package's test recorder files check every file against it, so a change to the output fails the tests until the schema and this page are updated with it.
 
 Every ID the recorder writes is a string, as a JSON object key is: player, squad and entity IDs in keys, in values such as `owner` and `gather_target`, and in event payloads.
 
@@ -14,13 +14,13 @@ Every ID the recorder writes is a string, as a JSON object key is: player, squad
 
 On init (`AoE4AI_OnInit`) the recorder increments the counter `Scratch/aoe4ai/last_game.txt` and writes the game's files to `Scratch/aoe4ai/game_NNNN/` under the new number, starting with a `{}` placeholder `lobby.json`. `AoE4AI_GetGameDir()` returns that folder's `scratch:` path, for other modules such as [agent_wait.md](agent_wait.md). If writing the counter or the placeholder returns 0 bytes, the scarlog shows `[AOE4AI] no writable scratch path; recorder disabled` nothing is recorded and `AoE4AI_GetGameDir()` returns nil. On success `AoE4AI_Start` shows `[AOE4AI] recording to <dir>, <n> events subscribed, ring <ring>`, `<ring>` being the [ring size](#ring-size) in use.
 
-Deleting the counter restarts numbering at `0001` and overwrites old games. The harness's Watcher reads the counter before this init to name and create the game's folder, so the recorder's counter rule and the init's timing are a contract with it ([gameshim.md](../../harness/gameshim.md#agent-processes)). The harness skips older files in a reused folder ([gameshim.md](../../harness/gameshim.md#filestatechannel)).
+Deleting the counter restarts numbering at `0001` and overwrites old games. The Watcher reads the counter before this init to name and create the game's folder, so the recorder's counter rule and the init's timing are a contract with it ([gameshim.md](../../aoe4ai/watcher.md#agent-processes)). `TickFileReader` skips older files in a reused folder ([gameshim.md](../../aoe4ai/gameshim.md#tickfilereader)).
 
 If building `lobby.json` raises, it keeps its `{}` placeholder and the message goes to `errors_lobby.json` ([Errors](#errors)). A field that fails to read is omitted.
 
 ### Ring size
 
-`AoE4AI_Start` reads the ring size from the text datastore `aoe4ai_recorder` (`Game_LoadTextDataStore`, then `Game_RetrieveTableData`), the file `Documents/My Games/Age of Empires IV/Users/<profile>/datastore/aoe4ai_recorder.rlt`. Its `ring` field must be a whole number from 0; when the file, the field or a valid value is missing, the recorder uses `RING_DEFAULT` (256) and logs `[AOE4AI] no ring in datastore aoe4ai_recorder; using 256`. It is read at every game's start, so a change applies from the next game. The harness's Watcher writes the field on startup (`harness.py --ring-size`, [gameshim.md](../../harness/gameshim.md#recorder-settings)), and the harness's `config.RING_SIZE` default must match `RING_DEFAULT`.
+`AoE4AI_Start` reads the ring size from the text datastore `aoe4ai_recorder` (`Game_LoadTextDataStore`, then `Game_RetrieveTableData`), the file `Documents/My Games/Age of Empires IV/Users/<profile>/datastore/aoe4ai_recorder.rlt`. Its `ring` field must be a whole number from 0; when the file, the field or a valid value is missing, the recorder uses `RING_DEFAULT` (256) and logs `[AOE4AI] no ring in datastore aoe4ai_recorder; using 256`. It is read at every game's start, so a change applies from the next game. The Watcher writes the field on startup (`python -m aoe4ai --ring-size`, [gameshim.md](../../aoe4ai/watcher.md#recorder-settings)), and the `aoe4ai` package's `config.RING_SIZE` default must match `RING_DEFAULT`.
 
 ## `lobby.json`
 
@@ -35,7 +35,7 @@ The map name is not recorded: We have not found a SCAR method for getting it (`g
 
 ## `tick_NNN.json`
 
-Ticks are numbered from 1. Tick `n` goes to `tick_<n % ring>.json`, zero-padded to at least three digits, where `ring` is the [ring size](#ring-size): with the default 256 (32 s of game time), tick 256 overwrites `tick_000.json` and tick 257 `tick_001.json`. With ring 0 there is no ring: tick `n` goes to `tick_<n>.json` (`tick_257.json`) and is never overwritten. The overwrite is the only rotation; the recorder never reads or deletes tick files, so with a ring a game folder holds at most `ring` tick files, `lobby.json` and the errors files. A reader identifies a tick by its `tick` field, never by the file name, and must read each ring file before the recorder laps it. Polling starts in `AoE4AI_Start`; nothing before game start is recorded. Polling stops at `AoE4AI_OnGameOver`, the delegate `Core_OnGameOver` calls when the win condition declares a victory: that call writes one last tick (the defeat and anything else since the previous tick), and no tick follows. The game runs on for some seconds after, until its `GAME OVER` log line, which the Watcher turns into `game_over` `match_end` ([gameshim.md](../../harness/gameshim.md)); none of that is recorded. Game time is `tick` × 0.125 s.
+Ticks are numbered from 1. Tick `n` goes to `tick_<n % ring>.json`, zero-padded to at least three digits, where `ring` is the [ring size](#ring-size): with the default 256 (32 s of game time), tick 256 overwrites `tick_000.json` and tick 257 `tick_001.json`. With ring 0 there is no ring: tick `n` goes to `tick_<n>.json` (`tick_257.json`) and is never overwritten. The overwrite is the only rotation; the recorder never reads or deletes tick files, so with a ring a game folder holds at most `ring` tick files, `lobby.json` and the errors files. A reader identifies a tick by its `tick` field, never by the file name, and must read each ring file before the recorder laps it. Polling starts in `AoE4AI_Start`; nothing before game start is recorded. Polling stops at `AoE4AI_OnGameOver`, the delegate `Core_OnGameOver` calls when the win condition declares a victory: that call writes one last tick (the defeat and anything else since the previous tick), and no tick follows. The game runs on for some seconds after, until its `GAME OVER` log line, which the Watcher turns into `game_over` `match_end` ([gameshim.md](../../aoe4ai/gameshim.md)); none of that is recorded. Game time is `tick` × 0.125 s.
 
 Each file is a [JSON merge patch](https://www.rfc-editor.org/rfc/rfc7396) onto the state built from all previous tick files, starting from `{}`. Apply the ticks in `tick` order to get the current game state. Tick 1 holds every polled item and every player; trees arrive at their first sighting ([Trees](#trees)). After that, only fields that changed are sent (see [Diff rules](#diff-rules)): a unit that moves sends `{"position": {"x": ..}}` under its ID and nothing else. A tick where nothing changed is `{"tick": n}`, so every tick still writes a file.
 
@@ -46,7 +46,7 @@ Each file is a [JSON merge patch](https://www.rfc-editor.org/rfc/rfc7396) onto t
 | `entities` | object | Squad, building, resource node and tree ID → changed [entity fields](#entity-fields), or `null` once gone. Absent when none changed. See [Visibility](#visibility) and [What is polled](#what-is-polled) |
 | `view` | object | What the player is looking at; see [View](#view). Absent when unchanged |
 | `events` | object | `GE_*` name → payloads received since the last written tick. Not a merge patch: each entry is delivered once. Absent when none. See [Events](#events) |
-| `executed_script` | string array | Names of the [command scripts](commands.md) run since the last written tick, `cmd_<seq>_<seat>`, at most one per seat per tick. The harness deletes its scripts up to each name's `seq`. Not a merge patch: each name is delivered once. Absent when none |
+| `executed_script` | string array | Names of the [command scripts](commands.md) run since the last written tick, `cmd_<seq>_<seat>`, at most one per seat per tick. The Agent's `CommandScriptWriter` deletes its scripts up to each name's `seq`. Not a merge patch: each name is delivered once. Absent when none |
 
 ### Errors
 
@@ -73,7 +73,7 @@ Each tick reads every field of every player.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `name` | string | Display name; joins the players named in the game's log ([gameshim.md](../../harness/gameshim.md#facts)) |
+| `name` | string | Display name; joins the players named in the game's log ([gameshim.md](../../aoe4ai/watcher.md#facts)) |
 | `race` | string | Civilization name |
 | `team` | integer | Team number; equal values are allies, who share sight and one value in each item's `visible` |
 | `alive` | boolean | Whether the player is still in the game |
@@ -205,7 +205,7 @@ Some civs keep bars, counters and flags in a state model, on the player or on th
 | `bool` | `*_GetStateModelBool` | 1 or 0 |
 | `player`, `entity`, `squad` | `*_GetStateModelPlayerTarget`/`EntityTarget`/`SquadTarget` | The target's ID |
 
-The engine has no string getter, so a string key can't be added. A key that can't be read (the getter raises or returns nil) is omitted. Keys come from the official HUD (`hudresources.xaml`) or official SCAR; [civ_audit.py](../../scripts/civ-audit.md) lists the official ones the recorder doesn't read and checks recorded games against these tables.
+The engine has no string getter, so a string key can't be added. A key that can't be read (the getter raises or returns nil) is omitted. Keys come from the official HUD (`hudresources.xaml`) or official SCAR; `civ_audit.py` (in aoe4-ai) lists the official ones the recorder doesn't read and checks recorded games against these tables.
 
 #### Player keys
 

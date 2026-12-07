@@ -1,0 +1,16 @@
+### AoE4 Mods
+
+Code for the AoE4 mods is under `gamemod/`, one folder per mod: `aoe4ai2` records each game's lobby and ticks, runs the agents' command scripts and holds the game until every agent is ready; `aoe4dump` exports the engine's global environment for the Mod test runner's data file. See [codemap/gamemod/readme.md](codemap/gamemod/readme.md).
+
+### `aoe4ai` package
+
+The Python package under `src/aoe4ai/`, a uv project at the repo root with tests in `tests/`:
+
+- `watcher/` and `__main__.py`: the Watcher (`python -m aoe4ai`), which follows AoE4's logs and launches an agent script per Agent seat of each recorder game.
+- `gameshim/` and `client.py`: the library an agent script in another repo uses to read the game, send it commands and talk to the Watcher.
+
+The contract between the two sides is [interface.md](interface.md); internals are in [codemap/aoe4ai/readme.md](codemap/aoe4ai/readme.md).
+
+### Mod test runner
+
+The mods' tests run without the game through the Mod test runner under `modtest-framework/`: a uv project, package `modtest` under `modtest-framework/src/`, tests (including the mod tests) under `modtest-framework/tests/`. It runs mod SCAR in a Lua 5.3 host against fake SCAR API functions over a test-authored World. See [codemap/modtest-framework/readme.md](codemap/modtest-framework/readme.md) and [testing.md](testing.md#writing-mod-tests).
