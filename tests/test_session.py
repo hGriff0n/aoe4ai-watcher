@@ -205,11 +205,20 @@ def test_prime_launches_nothing_for_an_ended_or_non_recorder_game() -> None:
         assert r.messages == []
 
 
-def test_prime_logs_no_launch_for_a_game_that_ended_in_the_replay(capsys) -> None:
+def test_prime_logs_no_game_start_for_a_game_that_ended_in_the_replay(capsys) -> None:
     r = Recorder()
     r.session.prime(HEAD + LOAD + QUIT)
     assert r.launches == []
-    assert "Launching agents" not in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "Game started" not in out
+    assert "Search done: no active game" in out
+
+
+def test_prime_reports_the_active_game_it_launches(capsys) -> None:
+    r = Recorder()
+    r.session.prime(HEAD + LOAD)
+    assert len(r.launches) == 1
+    assert "Search done: active game at=07:28:18.265 layout=dry_arabia seats=[2]" in capsys.readouterr().out
 
 
 def test_game_with_no_win_condition_seen_launches_no_agent() -> None:

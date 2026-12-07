@@ -125,7 +125,7 @@ class Session:
     def prime(self, text: str) -> None:
         """Replays a log the Watcher starts in the middle of, launching and sending nothing, then
         launches the last game's Agents if it has started and hasn't ended, with every Fact read so
-        far. Its later lines arrive through `feed` as usual."""
+        far. Its later lines arrive through `feed` as usual. Logs what the search found."""
         launch, emit = self._launch, self._emit
         self._launch, self._emit = (lambda facts, at, seats: None), (lambda msg: None)
         self._priming = True
@@ -137,8 +137,9 @@ class Session:
             self._priming = False
         game = self.game
         if game is None or not game.live or game.over:
+            print("[Session] Search done: no active game")
             return
-        print(f"[Session] Launching agents for the running game at={game.at} seats={game.seats}")
+        print(f"[Session] Search done: active game at={game.at} layout={game.facts.get('map_layout')} seats={game.seats}")
         self._launch(dict(game.facts), game.at, game.seats)
 
     def feed(self, line: str) -> None:
@@ -229,7 +230,7 @@ class Session:
             return
         game.launched = True
         if not self._priming:
-            print(f"[Session] Launching agents at={game.at} layout={game.facts['map_layout']} seats={game.seats}")
+            print(f"[Session] Game started at={game.at} layout={game.facts['map_layout']} seats={game.seats}")
         self._launch(dict(game.facts), game.at, game.seats)
 
     def _on_pause(self, at: Optional[str], m: re.Match) -> None:

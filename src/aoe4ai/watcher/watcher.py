@@ -189,7 +189,7 @@ class Watcher:
             return False
         self._log = open(log, "rb")
         if self._prime:
-            print(f"[Watcher] Replaying the running session log={log}")
+            print(f"[Watcher] Searching the running session's log for an active game log={log}")
             text, _, self._partial = self._log.read().rpartition(b"\n")
             self.session.prime(text.decode("utf-8", errors="replace"))
             self._prime = False
