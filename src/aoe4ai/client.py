@@ -155,16 +155,20 @@ class WatcherIpcClient:
         self._link.stop()
 
     def send_game_over(self, reason: str) -> bool:
-        """Tells the Watcher this agent stops, waiting out a reconnect. Returns whether it was
-        sent; unsent, the Watcher sees the exit as `agent_exit` instead."""
+        """Tells the Watcher this agent stops, waiting out a reconnect, then ends the game here as
+        a Watcher `game_over` would. Returns whether it was sent; unsent, the Watcher sees the exit
+        as `agent_exit` instead."""
         msg = {'type': 'game_over', 'at': datetime.now().isoformat(), 'reason': reason}
         end = time.monotonic() + SEND_WAIT
+        sent = True
         while not self._link.send(msg):
             if time.monotonic() > end:
                 print(f"[WatcherIpcClient] Watcher unreachable; unsent type=game_over reason={reason}")
-                return False
+                sent = False
+                break
             time.sleep(0.1)
-        return True
+        self._end(msg)
+        return sent
 
     def _on_tick(self, snapshot: TickSnapshot) -> None:
         if snapshot.tick is not None and not snapshot.fast_forwarding:
@@ -176,7 +180,6 @@ class WatcherIpcClient:
                 # Covers a game that stopped writing ticks mid-game
                 print("[WatcherIpcClient] No tick within the silence timeout; ending the game")
                 self.send_game_over('silence')
-                self._end({'type': 'game_over', 'at': datetime.now().isoformat(), 'reason': 'silence'})
 
     ###
     # Watcher messages

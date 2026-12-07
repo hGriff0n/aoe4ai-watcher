@@ -55,7 +55,7 @@ While an agent is disconnected the Watcher queues its messages and sends them in
 
 ## Library
 
-The `aoe4ai` package (this repo, added to the agent's project as a git dependency) holds the library. Every class logs with a `[ClassName]` tag to stdout, so to `agent.log`.
+The `aoe4ai` package (this repo, added to the agent's project as a path dependency on a checkout of it, such as a git submodule) holds the library. Every class logs with a `[ClassName]` tag to stdout, so to `agent.log`.
 
 ### `WatcherIpcClient` (`aoe4ai.client`)
 
@@ -70,7 +70,7 @@ The script's link to the Watcher. `WatcherIpcClient.from_args(args)` builds one 
 | `watch(ticks)` | Feeds the silence timeout from a `TickProvider`'s live ticks. Without it the timeout never runs |
 | `start()` | Connects, reconnecting every second while the Watcher is unreachable, and starts the silence timer |
 | `wait(timeout=None)` | Blocks until the game is over (or `stop()`); returns whether it is |
-| `send_game_over(reason)` | Tells the Watcher this agent stops, retrying for up to 5 s through a reconnect. Returns whether it was sent; unsent, the Watcher reads the exit as a disconnect. It doesn't release `wait()` |
+| `send_game_over(reason)` | Tells the Watcher this agent stops, retrying for up to 5 s through a reconnect. Returns whether it was sent; unsent, the Watcher reads the exit as a disconnect. Either way it then fires `on_game_over` and releases `wait()`, as a Watcher `game_over` does |
 | `stop()` | Releases `wait()` and closes the connection |
 
 Callbacks run on the client's threads, not the caller's.
