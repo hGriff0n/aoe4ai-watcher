@@ -1,11 +1,15 @@
 This repo is how a program sees and drives a running AoE4 game: the recorder mod (`gamemod/aoe4ai2/`), the `aoe4ai` Python package (`src/aoe4ai/`: the gameshim library and the Watcher that launches an agent script per game), and the Mod test runner (`modtest-framework/`).
 
+### Agent interface
+
+The public contract for an agent script in another repo (launch, arguments, IPC messages and the `aoe4ai` library) is [interface.md](interface.md). Agent-side code needs nothing else from this repo.
+
 ### Code Documentation
 
 Source code documentation is in `docs/codemap/`, following the source's folder structure. Each folder has a `readme.md` with routing for the directory.
 
 - Recorder mod and engine data dump mod: [codemap/gamemod/](codemap/gamemod/readme.md)
-- Watcher, IPC, State channel, Command channel and Traces: [codemap/harness/gameshim.md](codemap/harness/gameshim.md)
+- Internals of the Watcher, Game backend, IPC, TickProvider, CommandSender, Gameshim and Traces: [codemap/harness/gameshim.md](codemap/harness/gameshim.md)
 - Mod test runner: [codemap/modtest-framework/](codemap/modtest-framework/readme.md)
 - The tick and lobby file format: `schemas/tick.schema.json`
 
