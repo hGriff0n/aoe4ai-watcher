@@ -242,21 +242,18 @@ class Watcher:
     def _launch(self, facts: Dict[str, Any], at: Optional[str], seats: List[int]) -> None:
         """Launches one Agent per seat, all watching the game's one folder."""
         self._close_agents(at)
-        if self._disable_command_send:
-            facts = facts | {'disable_command_send': True}
         started_at = started_at_from(at)
         game = started_at.isoformat()
         # uv finds the agent script's own project (or its inline PEP 723 metadata) and runs it with
         # that environment. UV is uv's path when the Watcher itself runs under `uv run`.
         script = Path(self._agent_script).resolve()
-        base = [os.environ.get("UV", "uv"), "run", "--frozen", "--project", str(script.parent), str(script),
-                "--started-at", game,
-                "--ipc", format_address(self._server.address)] + self.backend.agent_args(started_at) + factlib.to_args(facts)
+        uv = [os.environ.get("UV", "uv"), "run", "--frozen", "--project", str(script.parent), str(script)]
+        backend_args = self.backend.agent_args(started_at)
         for seat in seats:
             agent_id = f"agent_{seat}"  # names its trace folder too, so agent_N/ is seat N's
             trace_dir = self._runs_dir / f"{started_at:%Y-%m-%d}" / f"{started_at:%H-%M-%S}" / agent_id
             log_path = trace_dir / "agent.log"
-            argv = base + ["--seat", str(seat), "--agent-id", agent_id, "--trace-dir", str(trace_dir)]
+            argv = uv + self.agent_args(started_at, backend_args, facts, seat, trace_dir)
             trace_dir.mkdir(parents=True, exist_ok=True)
             with open(log_path, "wb") as out:
                 process = subprocess.Popen(argv, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
@@ -264,6 +261,15 @@ class Watcher:
             print(f"[Watcher] Launched agent game={game} agent={agent_id} seat={seat} pid={process.pid} log={log_path}")
             self._server.add(AgentHandle(game=game, id=agent_id, process=process))
         self._current = game
+
+    def agent_args(self, started_at: datetime, backend_args: List[str], facts: Dict[str, Any], seat: int,
+                   trace_dir: Path) -> List[str]:
+        """The arguments the agent script gets for one seat, after the script's path."""
+        if self._disable_command_send:
+            facts = facts | {'disable_command_send': True}
+        return (["--started-at", started_at.isoformat(), "--ipc", format_address(self._server.address)]
+                + backend_args + factlib.to_args(facts)
+                + ["--seat", str(seat), "--agent-id", f"agent_{seat}", "--trace-dir", str(trace_dir)])
 
     def _close_agents(self, at: Optional[str]) -> None:
         """Sends `game_over` `superseded` to every Agent whose game isn't over, so a new game starts

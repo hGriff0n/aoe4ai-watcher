@@ -1,6 +1,6 @@
 # Agent interface
 
-The public contract between this repo and an agent script that lives in another repo: how the Watcher launches the script, what it passes and sends, and the `aoe4ai` library the script reads the game and sends commands through. How the Watcher and the library work inside is in [codemap/harness/gameshim.md](codemap/aoe4ai/gameshim.md).
+The public contract between this repo and an agent script that lives in another repo: how the Watcher launches the script, what it passes and sends, and the `aoe4ai` library the script reads the game and sends commands through. How the Watcher and the library work inside is in [codemap/aoe4ai/](codemap/aoe4ai/readme.md).
 
 ## Agent script contract
 
@@ -39,6 +39,13 @@ uv run --frozen --project <script's folder> <script> --started-at <iso> --ipc <h
 | `--disable-command-send [true\|false]` | Fact: the agent traces its command batches without sending them, as `disable_command_send` on its `CommandSender`. Bare, it is `true`. The Watcher passes it to every agent when started with `--disable-command-send`; a `facts` message can change it mid-game, and the agent applies the new value to its sender |
 
 A Fact the logs didn't give is left out, so every Fact argument is optional.
+
+**Contract test.** `aoe4ai.client.example_launch_args(work_dir, seat=2)` returns the arguments the Watcher's own launch code builds for one agent, after the script's path, with every Fact set (`EXAMPLE_FACTS`). It creates the game and trace folders it names under `work_dir`. An agent repo runs its script's parser on them in its own tests, so a change on either side that breaks the launch fails there:
+
+```python
+def test_the_watchers_launch_args_parse(tmp_path):
+    args = build_parser().parse_args(aoe4ai.client.example_launch_args(tmp_path))
+```
 
 ### IPC messages
 
@@ -126,7 +133,7 @@ Every command is a dataclass subclassing `Aoe4Command`, whose `to_dict()` gives 
 One object for an agent's seat that is both a `TickProvider` and a `CommandSender`, plus `ready()`. `ready()` tells the game this agent decides from the next tick; the mod holds the game at its start, paused behind a "Waiting for the agent" message, until every agent seat is ready. Call it once caught up.
 
 - `CombinationGameShim(ticks, commands, ready=None)` joins any provider and sender, and calls `ready` once on the first `ready()`. `stop()` stops the provider, then flushes the command trace.
-- `FileBasedGameShim(game_dir, seat, agent_id=None, trace_dir=None, started_at=None, disable_command_send=False)` is the recorder mod's: a `TickFileReader` and a `CommandScriptWriter` on `game_dir` for `seat`. It confirms each tick's executed scripts before the tick reaches the agent's callbacks. `ready()` writes `agent_<seat>.json` to the game folder, retrying on the next call when the write fails. `agent_id` defaults to `agent_<seat>`, `trace_dir` to `<game_dir>/agent_<seat>/`.
+- `FileBasedGameShim(game_dir, seat, agent_id=None, trace_dir=None, started_at=None, disable_command_send=False)` is the recorder mod's: a `TickFileReader` and a `CommandScriptWriter` on `game_dir` for `seat`. It confirms each tick's executed scripts before the tick reaches the agent's callbacks. `ready()` writes `agent_<seat>.json` to the game folder, retrying on the next call when the write fails. `agent_id` defaults to `agent_<seat>`, `trace_dir` to `<game_dir>/agent_<seat>/`. A `game_dir` of `None` (no `--game-dir`) raises `ValueError`.
 
 #### Trace files
 
@@ -185,3 +192,23 @@ def main() -> None:
 if __name__ == "__main__":
     main()
 ```
+
+## Is it the library's bug?
+
+The Watcher, the library and the recorder mod live in this repo. These symptoms point here rather than at the agent:
+
+- **The mod reports errors.** An `errors_NNNNNN.json` or `errors_lobby.json` in the game folder, or `errors` on a tick in `gamestate.jsonl`.
+- **The game state is wrong.** `gamestate.jsonl` disagrees with what the game showed: a unit, building, resource or event that is missing, in the wrong place or with the wrong values.
+- **Ticks are missing or late.** `[TickFileReader] Gap ticks=a..b` in `agent.log`, snapshots with `late` set, or the silence timeout ending a game that was still running.
+- **The game stays held at its start.** The mod's "Waiting for the agent" message stays after Continue although `agent.log` shows `[Gameshim] Wrote ready file`, or the agent never gets past caught-up.
+- **A command does nothing.** A batch in `commands.jsonl` with a `file` that no tick's `executed_script` names, a `cmd_*` file left in the game folder, or a `skipped ...` or command error in the tick's errors.
+- **The Watcher misbehaves.** No agent launched for a game with agent seats, a missing or wrong Fact, an IPC message that never arrived, or an agent killed or sent `game_over` with the wrong reason.
+- **A library call breaks this page.** A class or function here that takes, returns or calls back with something other than what this page says.
+
+Open an investigation session in this repo with:
+
+- the run's trace folder: `agent.log`, `gamestate.jsonl` and `commands.jsonl`;
+- the game folder (`--game-dir`) with its `lobby.json`, tick files, `errors_*.json` and any `cmd_*` files left;
+- the Watcher's console output and the client session's `LogFiles/AoE4_<session>/warnings.*.txt`, for launch and IPC problems;
+- the `aoe4ai` commit the agent's project pins;
+- what the game showed against what the files say, with tick numbers.

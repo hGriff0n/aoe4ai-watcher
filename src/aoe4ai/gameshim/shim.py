@@ -88,8 +88,11 @@ class FileBasedGameShim(CombinationGameShim):
     or `<game_dir>/agent_<seat>/` without one; a command batch is traced with the highest tick
     delivered so far."""
 
-    def __init__(self, game_dir: Path, seat: int, agent_id: Optional[str] = None, trace_dir: Optional[Path] = None,
+    def __init__(self, game_dir: Optional[Path], seat: int, agent_id: Optional[str] = None, trace_dir: Optional[Path] = None,
                  started_at: Optional[datetime] = None, disable_command_send: bool = False):
+        if game_dir is None:
+            raise ValueError("FileBasedGameShim needs the game folder: the Watcher passes it as --game-dir "
+                             "when it runs the recorder mod's backend")
         self._game_dir = game_dir
         self._seat = seat
         self._agent_id = agent_id or f"agent_{seat}"

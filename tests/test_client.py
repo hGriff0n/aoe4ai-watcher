@@ -113,3 +113,11 @@ def test_the_argv_the_watcher_builds_parses_with_the_clients_parser(tmp_path: Pa
     client = WatcherIpcClient.from_args(args)
     assert client.facts == facts | {'disable_command_send': True}
     assert isinstance(args.started_at, datetime)
+
+
+def test_the_example_launch_args_parse_with_the_clients_parser(tmp_path: Path) -> None:
+    parser = argparse.ArgumentParser(exit_on_error=False)
+    clientlib.add_arguments(parser)
+    args = parser.parse_args(clientlib.example_launch_args(tmp_path))
+    assert args.game_dir.is_dir() and args.trace_dir.is_dir()
+    assert WatcherIpcClient.from_args(args).facts == clientlib.EXAMPLE_FACTS

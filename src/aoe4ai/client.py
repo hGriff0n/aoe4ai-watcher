@@ -16,6 +16,7 @@ from aoe4ai.gameshim.provider import TickProvider, TickSnapshot
 from aoe4ai.watcher import facts as factlib
 from aoe4ai.watcher.ipc import Address, Message, Registry, parse_address
 from aoe4ai.watcher.ipc_client import AgentClient
+from aoe4ai.watcher.watcher import Watcher, started_at_from
 
 # Unpaused seconds without a live tick before the client ends the game as `silence`
 SILENCE_TIMEOUT = 60.0
@@ -38,6 +39,27 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--game-dir", type=Path,
                         help="The game's folder under the recorder's Scratch/aoe4ai, which the Watcher creates")
     add_fact_arguments(parser)
+
+
+# A value for every Fact, so `example_launch_args` passes each one
+EXAMPLE_FACTS: Dict[str, Any] = {
+    'player': [factlib.Player(1, "a", "english", 1), factlib.Player(2, "b", "mongols", 2)],
+    'local_player': 2, 'map_layout': "dry_arabia", 'map_biome': "b", 'map_size': "map_size_416",
+    'game_speed': 2, 'win_conditions': ["conquest", "religious"], 'fog_of_war': 0, 'disable_command_send': True,
+}
+
+
+def example_launch_args(work_dir: Path, seat: int = 2) -> List[str]:
+    """The arguments the Watcher passes an agent script, after the script's path, for a game with
+    every Fact in `EXAMPLE_FACTS` set, built by the Watcher's own launch code. For a contract test
+    in the agent's repo: its parser must accept them. Creates the game and trace folders it names
+    under `work_dir`."""
+    assert EXAMPLE_FACTS.keys() == factlib.fact_names(), "EXAMPLE_FACTS needs a value for every Fact"
+    watcher = Watcher(work_dir, work_dir / "runs", agent_script=work_dir / "agent.py")
+    started_at = started_at_from("07:28:18.265")
+    trace_dir = work_dir / "runs" / f"agent_{seat}"
+    trace_dir.mkdir(parents=True, exist_ok=True)
+    return watcher.agent_args(started_at, watcher.backend.agent_args(started_at), EXAMPLE_FACTS, seat, trace_dir)
 
 
 class _Silence:

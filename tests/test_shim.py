@@ -2,6 +2,8 @@ import json
 import threading
 from pathlib import Path
 
+import pytest
+
 from aoe4ai.gameshim.commands import Move
 from aoe4ai.gameshim.shim import FileBasedGameShim
 from tests.recorder import LOBBY, tick, write
@@ -53,3 +55,8 @@ def test_commands_disabled_are_traced_with_no_script_written(tmp_path: Path) -> 
     assert list(tmp_path.glob("cmd_*")) == []
     line = json.loads((trace / "commands.jsonl").read_text(encoding="utf-8"))
     assert (line['file'], line['send_disabled']) == (None, True)
+
+
+def test_no_game_folder_is_a_clear_error() -> None:
+    with pytest.raises(ValueError, match="--game-dir"):
+        FileBasedGameShim(None, 1)

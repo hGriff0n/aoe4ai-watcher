@@ -79,6 +79,11 @@ def _fact_actions() -> Dict[str, argparse.Action]:
 _ACTIONS = _fact_actions()
 
 
+def fact_names() -> set:
+    """Every Fact's dest name, as `facts` messages key them."""
+    return set(_ACTIONS)
+
+
 def _force_string(value: Any) -> str:
     """A message value in its argument form: a list as the comma-separated list its argument takes."""
     if isinstance(value, str):
