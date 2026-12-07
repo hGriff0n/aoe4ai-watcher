@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from aoe4ai.watcher import datastore
-from aoe4ai.watcher.watcher import Watcher
+from aoe4ai.watcher.backend import RecorderModBackend
 
 # As the game writes a text datastore
 GAME_FILE = 'LuaDataStore = \n{\n\taoe4ai_recorder = \n\t{\n\t\tring = 256,\n\t\tother = "kept",\n\t},\n}\n'
@@ -21,17 +21,17 @@ def test_a_missing_datastore_is_empty(tmp_path: Path) -> None:
     assert datastore.load_datastore(store(tmp_path)) == {}
 
 
-def test_the_watcher_writes_a_changed_ring_and_keeps_other_keys(tmp_path: Path) -> None:
+def test_the_backend_writes_a_changed_ring_and_keeps_other_keys(tmp_path: Path) -> None:
     path = store(tmp_path)
     path.parent.mkdir(parents=True)
     path.write_text(GAME_FILE, encoding="utf-8")
-    Watcher(tmp_path, tmp_path / "runs", ring_size=0)._write_settings()
+    RecorderModBackend(tmp_path, 0).setup()
     assert datastore.load_datastore(path) == {'ring': 0, 'other': "kept"}
 
 
-def test_the_watcher_leaves_a_matching_ring_alone(tmp_path: Path) -> None:
+def test_the_backend_leaves_a_matching_ring_alone(tmp_path: Path) -> None:
     path = store(tmp_path)
     path.parent.mkdir(parents=True)
     path.write_text(GAME_FILE, encoding="utf-8")
-    Watcher(tmp_path, tmp_path / "runs", ring_size=256)._write_settings()
+    RecorderModBackend(tmp_path, 256).setup()
     assert path.read_text(encoding="utf-8") == GAME_FILE

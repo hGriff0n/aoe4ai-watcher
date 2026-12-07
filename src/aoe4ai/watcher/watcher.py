@@ -17,8 +17,8 @@ from pathlib import Path
 from typing import Any, BinaryIO, Dict, List, Optional, Set
 
 from aoe4ai import config
-from aoe4ai.watcher import datastore
 from aoe4ai.watcher import facts as factlib
+from aoe4ai.watcher.backend import GameBackend, RecorderModBackend
 from aoe4ai.watcher.ipc import Message, Registry, format_address
 from aoe4ai.watcher.ipc_server import AgentHandle, AgentServer
 from aoe4ai.watcher.session import Session
@@ -117,17 +117,16 @@ def started_at_from(at: Optional[str], now: Optional[datetime] = None) -> dateti
 
 class Watcher:
     def __init__(self, documents_root: Path, runs_dir: Path, ring_size: int = config.RING_SIZE,
-                 agent_script: Optional[Path] = None):
-        self._documents_root = documents_root
+                 agent_script: Optional[Path] = None, backend: Optional[GameBackend] = None):
         self._agent_script = agent_script
         self._logfiles = documents_root / "LogFiles"
-        self._recorder_root = documents_root / "Scratch" / "aoe4ai"
         self._runs_dir = runs_dir
-        self._ring_size = ring_size
+        self.backend = backend or RecorderModBackend(documents_root, ring_size)
         registry = Registry("Watcher")
         registry.on('game_over', self._on_agent_game_over)
         self._server = AgentServer(registry)
-        self.session = Session(launch=self._launch, emit=self._send, datacrc=self._read_datacrc)
+        self.session = Session(launch=self._launch, emit=self._send, datacrc=self._read_datacrc,
+                               seats=self.backend.seats)
         self._current: Optional[str] = None  # the newest game's id, which Session messages go to
         self._sessions: Optional[Set[Path]] = None  # LogFiles/AoE4_* folders seen
         self._session_dir: Optional[Path] = None  # the client session being tailed
@@ -140,7 +139,7 @@ class Watcher:
         print(f"[Watcher] Watching logs={self._logfiles} ipc={format_address(self._server.address)}")
         if sys.platform == "win32":
             _kill_agents_with_watcher()
-        self._write_settings()
+        self.backend.setup()
         try:
             while True:
                 for line in self._read_lines():
@@ -165,19 +164,6 @@ class Watcher:
             if agent.process is not None:
                 print(f"[Watcher] Killed agent game={agent.game} agent={agent.id} pid={agent.process.pid}")
                 _kill_tree(agent.process)
-
-    def _write_settings(self) -> None:
-        """Writes the ring size to the recorder's datastore in each profile, where it differs. The
-        recorder reads it at each game's start, so it applies from the next game."""
-        files = datastore.paths(self._documents_root)
-        if not files:
-            print(f"[Watcher] No profile for the recorder's datastore users={self._documents_root / 'Users'}")
-        for path in files:
-            data = datastore.load_datastore(path)
-            if data.get('ring') == self._ring_size:
-                continue
-            datastore.save_datastore(data | {'ring': self._ring_size}, path)
-            print(f"[Watcher] Set recorder ring_size={self._ring_size} datastore={path}")
 
     ###
     # Tailing
@@ -260,9 +246,8 @@ class Watcher:
         # that environment. UV is uv's path when the Watcher itself runs under `uv run`.
         script = Path(self._agent_script).resolve()
         base = [os.environ.get("UV", "uv"), "run", "--frozen", "--project", str(script.parent), str(script),
-                "--game-dir", str(self._claim_game_dir(started_at)),
                 "--started-at", game,
-                "--ipc", format_address(self._server.address)] + factlib.to_args(facts)
+                "--ipc", format_address(self._server.address)] + self.backend.agent_args(started_at) + factlib.to_args(facts)
         for seat in seats:
             agent_id = f"agent_{seat}"  # names its trace folder too, so agent_N/ is seat N's
             trace_dir = self._runs_dir / f"{started_at:%Y-%m-%d}" / f"{started_at:%H-%M-%S}" / agent_id
@@ -275,22 +260,6 @@ class Watcher:
             print(f"[Watcher] Launched agent game={game} agent={agent_id} seat={seat} pid={process.pid} log={log_path}")
             self._server.add(AgentHandle(game=game, id=agent_id, process=process))
         self._current = game
-
-    def _claim_game_dir(self, started_at: datetime) -> Path:
-        """The folder the recorder writes this game to, created here once per game so every Agent
-        of the game watches it from launch. The recorder takes the number after last_game.txt's in
-        its OnInit and writes it back, at about the time of the `Starting mission` line that
-        launches the Agents: a counter written since the game started already holds this game's."""
-        counter = self._recorder_root / "last_game.txt"
-        try:
-            last = int(counter.read_text(encoding="utf-8").strip())
-        except (OSError, ValueError):
-            last = 0  # as the recorder reads a missing or unreadable counter
-        if not _written_since(counter, started_at):
-            last += 1
-        game_dir = self._recorder_root / f"game_{last:04d}"
-        game_dir.mkdir(parents=True, exist_ok=True)
-        return game_dir
 
     def _close_agents(self, at: Optional[str]) -> None:
         """Sends `game_over` `superseded` to every Agent whose game isn't over, so a new game starts

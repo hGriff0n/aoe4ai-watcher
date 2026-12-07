@@ -33,8 +33,8 @@ def test_a_batch_is_written_as_the_players_next_script_and_traced(tmp_path: Path
     assert (tmp_path / "cmd_1_1.scar").exists()
     assert sorted(p.name for p in tmp_path.glob("*.tmp")) == []
     assert stop(writer) == [
-        {'tick': 7, 'file': "cmd_0_1", 'commands': [Move([5], 40, 50).to_dict()]},
-        {'tick': 7, 'file': "cmd_1_1", 'commands': [Move([6], 1, 2).to_dict()]},
+        {'tick': 7, 'file': "cmd_0_1", 'send_disabled': False, 'commands': [Move([5], 40, 50).to_dict()]},
+        {'tick': 7, 'file': "cmd_1_1", 'send_disabled': False, 'commands': [Move([6], 1, 2).to_dict()]},
     ]
 
 
@@ -76,3 +76,15 @@ def test_an_executed_script_deletes_the_players_scripts_up_to_it(tmp_path: Path)
     # cmd_0_1 is the mod's to delete; one it left behind goes too
     writer.confirm(["cmd_1_1", "cmd_0_2"])
     assert sorted(p.name for p in tmp_path.glob("cmd_*")) == ["cmd_0_2.scar", "cmd_2_1.scar"]
+
+
+def test_a_batch_while_sending_is_disabled_is_traced_and_never_written(tmp_path: Path) -> None:
+    writer = CommandScriptWriter(tmp_path, "1", tmp_path / "commands.jsonl", lambda: 7, disable_command_send=True)
+    with writer.new_batch() as cmds:
+        cmds.add(Move([5], 40, 50))
+    writer.disable_command_send = False
+    with writer.new_batch() as cmds:
+        cmds.add(Move([6], 1, 2))
+    # the first script sent is still seq 0: a disabled batch takes no seq
+    assert [p.name for p in tmp_path.glob("cmd_*")] == ["cmd_0_1.scar"]
+    assert [(line['file'], line['send_disabled']) for line in stop(writer)] == [(None, True), ("cmd_0_1", False)]

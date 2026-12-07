@@ -1,4 +1,4 @@
-"""`FileStateChannel`: the State channel over the recorder's JSON files."""
+"""`TickFileReader`: the `TickProvider` over the recorder mod's JSON files."""
 from __future__ import annotations
 
 import json
@@ -6,11 +6,11 @@ import os
 import threading
 from datetime import datetime
 from pathlib import Path
-from typing import Callable, Optional, Tuple
+from typing import Optional, Tuple
 
 from watchdog.utils.dirsnapshot import DirectorySnapshot, DirectorySnapshotDiff, EmptyDirectorySnapshot
 
-from aoe4ai.gameshim.channel import RecordData, Sink, StateChannel, Record
+from aoe4ai.gameshim.provider import SnapshotData, TickProvider, TickSnapshot
 from aoe4ai.gameshim.trace import TraceWriter
 
 
@@ -18,7 +18,7 @@ from aoe4ai.gameshim.trace import TraceWriter
 POLL_SECONDS = 0.05
 
 
-def _read_json(path: Path) -> Optional[Tuple[RecordData, str]]:
+def _read_json(path: Path) -> Optional[Tuple[SnapshotData, str]]:
     """The file's top-level object and its text, or None while it is missing, partly written or not
     an object."""
     try:
@@ -27,7 +27,7 @@ def _read_json(path: Path) -> Optional[Tuple[RecordData, str]]:
     except (OSError, ValueError):
         return None
     if not isinstance(data, dict):
-        print(f"[StateChannel] Skipped non-object file={path.name}")
+        print(f"[TickFileReader] Skipped non-object file={path.name}")
         return None
     return data, text
 
@@ -54,21 +54,20 @@ def _path(game_dir: Path, slot: int) -> Path:
     return game_dir / f"tick_{slot:03d}.json"
 
 
-class FileStateChannel(StateChannel):
-    """Watches one game's folder, which the Watcher names and creates. Files last written before
-    `started_at` are a reused folder's leftovers and are skipped. File names give the order ticks
-    are read in; ticks are identified by their `tick` field, so the recorder is free to reuse
-    files. Given `game_log`, appends each delivered Record to it as one JSON line."""
+class TickFileReader(TickProvider):
+    """Watches one game's folder, which the Watcher names and creates. Given `started_at`, files
+    last written before it are a reused folder's leftovers and are skipped. File names give the
+    order ticks are read in; ticks are identified by their `tick` field, so the recorder is free to
+    reuse files. Given `game_log`, appends each delivered snapshot to it as one JSON line."""
 
-    def __init__(self, game_dir: Path, started_at: datetime, game_log: Optional[Path] = None):
+    def __init__(self, game_dir: Path, game_log: Optional[Path] = None, started_at: Optional[datetime] = None):
+        super().__init__()
         self._game_dir = game_dir
         self._started_at = started_at
         self._game_log = game_log
         self._log_writer: Optional[TraceWriter] = None
         self._poller: Optional[threading.Thread] = None
         self._stopping = threading.Event()
-        self._sink: Optional[Sink] = None
-        self._caught_up: Optional[Callable[[], None]] = None
         self._lobby_done = False
         self._pending: set[int] = set()  # file numbers (tick_<n>.json) written but not yet read
         self._delivered: set[int] = set()
@@ -76,14 +75,17 @@ class FileStateChannel(StateChannel):
         self._slot = 0  # file of the highest delivered tick; the first tick is in tick_001.json
         self._fast_forwarding = True  # until the first poll's files are handled
 
-    def start(self, sink: Sink, caught_up: Optional[Callable[[], None]] = None) -> None:
-        self._sink = sink
-        self._caught_up = caught_up
+    @property
+    def fast_forwarding(self) -> bool:
+        """True until the files there at the first poll are delivered."""
+        return self._fast_forwarding
+
+    def start(self) -> None:
         if self._game_log is not None:
-            self._log_writer = TraceWriter(self._game_log, "[StateChannel] Game log", _game_log_line)
+            self._log_writer = TraceWriter(self._game_log, "[TickFileReader] Game log", _game_log_line)
         self._poller = threading.Thread(target=self._poll, name="state-poll", daemon=True)
         self._poller.start()
-        print(f"[StateChannel] Following game_dir={self._game_dir}")
+        print(f"[TickFileReader] Following game_dir={self._game_dir}")
 
     def stop(self) -> None:
         self._stopping.set()
@@ -111,8 +113,7 @@ class FileStateChannel(StateChannel):
                 before = now
                 if self._fast_forwarding:
                     self._fast_forwarding = False
-                    if self._caught_up:
-                        self._caught_up()
+                    self._caught_up()
             self._stopping.wait(POLL_SECONDS)
 
     ###
@@ -123,7 +124,7 @@ class FileStateChannel(StateChannel):
         """Written in this game: a reused folder still holds the last game's files until the
         recorder overwrites them."""
         try:
-            return datetime.fromtimestamp(path.stat().st_mtime) >= self._started_at
+            return self._started_at is None or datetime.fromtimestamp(path.stat().st_mtime) >= self._started_at
         except OSError:
             return False
 
@@ -164,7 +165,7 @@ class FileStateChannel(StateChannel):
         data, text = read
         self._lobby_done = True
         self._log(text, data.get('errors'))
-        self._sink(Record(data, fast_forwarding=self._fast_forwarding))
+        self._deliver(TickSnapshot(data, fast_forwarding=self._fast_forwarding))
 
     def _deliver_slot(self, slot: int) -> None:
         """Reads a tick file and delivers its tick, with its errors attached, unless it can't be
@@ -177,7 +178,7 @@ class FileStateChannel(StateChannel):
         data, text = read
         number = data.get('tick')
         if not isinstance(number, int) or isinstance(number, bool):
-            print(f"[StateChannel] Skipped tick without tick file={path.name}")
+            print(f"[TickFileReader] Skipped tick without tick file={path.name}")
             return
         if number in self._delivered:
             return
@@ -187,27 +188,27 @@ class FileStateChannel(StateChannel):
             data['errors'] = errors
         if number > self._highest + 1:
             # The recorder overwrote these ring files before they were read, or they arrive late
-            print(f"[StateChannel] Gap ticks={self._highest + 1}..{number - 1}")
-        tick = Record(data, late=number < self._highest, fast_forwarding=self._fast_forwarding)
+            print(f"[TickFileReader] Gap ticks={self._highest + 1}..{number - 1}")
+        tick = TickSnapshot(data, late=number < self._highest, fast_forwarding=self._fast_forwarding)
         self._delivered.add(number)
         if number > self._highest:
             self._highest, self._slot = number, slot
         self._log(text, errors)
-        self._sink(tick)
+        self._deliver(tick)
 
     ###
     # Game log
     ###
 
     def _log(self, text: str, errors: Optional[list] = None) -> None:
-        """Queues a delivered Record's file text for the game log. Delivery leads into the Agent's
+        """Queues a delivered snapshot's file text for the game log. Delivery leads into the Agent's
         decisions, so it pays only for the put; the writer re-serializes the text."""
         if self._log_writer:
             self._log_writer.put((text, errors))
 
 
 def _game_log_line(item: Tuple[str, Optional[list]]) -> str:
-    """A Record's game log line: its file text re-serialized, with the tick's errors attached."""
+    """A snapshot's game log line: its file text re-serialized, with the tick's errors attached."""
     text, errors = item
     data = json.loads(text)
     if errors is not None:

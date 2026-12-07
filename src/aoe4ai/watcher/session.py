@@ -26,7 +26,6 @@ _LINE = re.compile(r"^(?:\(\w\) )?\[?(?P<at>\d\d:\d\d:\d\d\.\d+)?\]?(?: \[\d+\]:
 
 _KV = re.compile(r"^\s*(\w+): \[ (.*?) \]")
 _WIN_CONDITION = "option_win_condition_"
-_AGENT_SEAT = re.compile(r"option_agent_seat_(\d+)$")  # the mod's Agent Seats lobby section
 
 
 @dataclass
@@ -34,8 +33,8 @@ class DataCrc:
     facts: Dict[str, Any]
     # Team of each lobby slot, in playersetuparray order. The log's team is this plus one.
     slot_teams: List[int]
-    # Players the lobby gives an Agent, by number, whether or not the game has that many players
-    seats: List[int] = field(default_factory=list)
+    # Every lobby option, optionkey to optionvalue
+    options: Dict[str, str] = field(default_factory=dict)
 
 
 def read_datacrc(text: str) -> DataCrc:
@@ -64,8 +63,7 @@ def read_datacrc(text: str) -> DataCrc:
     wins = [k.removeprefix(_WIN_CONDITION) for k, v in options.items() if k.startswith(_WIN_CONDITION) and v == "1"]
     if wins:
         found['win_conditions'] = wins
-    seats = sorted(int(m.group(1)) for k, v in options.items() if (m := _AGENT_SEAT.match(k)) and v == "1")
-    return DataCrc(facts=found, slot_teams=slot_teams, seats=seats)
+    return DataCrc(facts=found, slot_teams=slot_teams, options=options)
 
 
 ###
@@ -109,11 +107,14 @@ class Session:
             agent seats, to launch an Agent per seat.
         emit: called with each IPC message for the current game's Agents.
         datacrc: given that timestamp, returns the game's DataCRCNNN.txt text, or None if it isn't there.
+        seats: given the game's lobby options, returns the players given an Agent (`GameBackend.seats`).
     """
 
     def __init__(self, launch: Callable[[Dict[str, Any], Optional[str], List[int]], None],
-                 emit: Callable[[Message], None], datacrc: Callable[[Optional[str]], Optional[str]]):
+                 emit: Callable[[Message], None], datacrc: Callable[[Optional[str]], Optional[str]],
+                 seats: Callable[[Dict[str, str]], List[int]]):
         self._launch = launch
+        self._seats = seats
         self._emit = emit
         self._datacrc = datacrc
         self.steam_name: Optional[str] = None
@@ -215,10 +216,11 @@ class Session:
         crc = read_datacrc(text)
         game.slot_teams = crc.slot_teams
         game.facts |= crc.facts
-        game.seats = [n for n in crc.seats if n <= (game.player_count or 0)]
+        seats = self._seats(crc.options)
+        game.seats = [n for n in seats if n <= (game.player_count or 0)]
         if not game.seats:
             game.skipped = True
-            print(f"[Session] No agent seats among the game's players seats={crc.seats} players={game.player_count}")
+            print(f"[Session] No agent seats among the game's players seats={seats} players={game.player_count}")
             return
         game.launched = True
         print(f"[Session] Launching agents at={game.at} layout={game.facts['map_layout']} seats={game.seats}")

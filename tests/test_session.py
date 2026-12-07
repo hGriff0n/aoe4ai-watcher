@@ -1,5 +1,7 @@
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from aoe4ai.watcher.backend import RecorderModBackend
 from aoe4ai.watcher.facts import Player
 from aoe4ai.watcher.session import Session, read_datacrc
 
@@ -88,7 +90,8 @@ class Recorder:
         self.launches: List[tuple] = []
         self.messages: List[Dict[str, Any]] = []
         self.session = Session(launch=lambda f, at, seats: self.launches.append((f, at, seats)),
-                               emit=self.messages.append, datacrc=lambda at: datacrc)
+                               emit=self.messages.append, datacrc=lambda at: datacrc,
+                               seats=RecorderModBackend(Path(), 0).seats)
 
     def feed(self, text: str) -> None:
         for line in text.splitlines():
@@ -212,7 +215,7 @@ def test_read_datacrc() -> None:
     crc = read_datacrc(DATACRC)
     assert crc.facts == {'game_speed': 2, 'fog_of_war': 0, 'win_conditions': ["conquest", "religious"]}
     assert crc.slot_teams == [0, 1]
-    assert crc.seats == [2, 3]
+    assert RecorderModBackend(Path(), 0).seats(crc.options) == [2, 3]
 
 
 def test_start_time_before_midnight_keeps_its_date() -> None:
