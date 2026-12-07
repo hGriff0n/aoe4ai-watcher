@@ -104,7 +104,8 @@ def test_the_argv_the_watcher_builds_parses_with_the_clients_parser(tmp_path: Pa
              'map_layout': "dry_arabia", 'map_biome': "b", 'map_size': "map_size_416", 'game_speed': 2,
              'win_conditions': ["conquest", "religious"], 'fog_of_war': 0}
     script = tmp_path / "agent.py"
-    Watcher(tmp_path, tmp_path / "runs", agent_script=script, disable_command_send=True)._launch(facts, "07:28:18.265", [2])
+    Watcher(tmp_path, tmp_path / "runs", agent_script=script, disable_command_send=True,
+            config_file=tmp_path / "watcher.yaml")._launch(facts, "07:28:18.265", [2])
     argv = launched[0]
     parser = argparse.ArgumentParser(exit_on_error=False)
     clientlib.add_arguments(parser)
@@ -127,3 +128,10 @@ def documented_arguments() -> set:
     rows = [line.split("|")[1] for line in table.splitlines() if line.startswith("| `--")]
     return {flag for cell in rows for flag in re.findall(r"`(--[a-z-]+)", cell)}
 
+
+
+def test_agent_config_is_the_config_files_agent_section(tmp_path: Path) -> None:
+    cfg = tmp_path / "watcher.yaml"
+    cfg.write_text("ring_size: 8\nagent:\n  model: small\n  depth: 3\n", encoding="utf-8")
+    assert clientlib.agent_config(cfg) == {'model': "small", 'depth': 3}
+    assert clientlib.agent_config(None) == {}

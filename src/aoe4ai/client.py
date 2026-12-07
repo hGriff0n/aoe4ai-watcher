@@ -12,6 +12,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
+import yaml
+
 from aoe4ai.gameshim.provider import TickProvider, TickSnapshot
 from aoe4ai.watcher import facts as factlib
 from aoe4ai.watcher.ipc import Address, Message, Registry, parse_address
@@ -37,7 +39,19 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--trace-dir", type=Path, help="This agent's own trace folder")
     parser.add_argument("--game-dir", type=Path,
                         help="The game's folder under the recorder's Scratch/aoe4ai, which the Watcher creates")
+    parser.add_argument("--config-file", type=Path,
+                        help="The Watcher's config file, given when it was started with one; its `agent` section "
+                             "holds this agent script's own options (`agent_config`)")
     add_fact_arguments(parser)
+
+
+def agent_config(config_file: Optional[Path]) -> Dict[str, Any]:
+    """The `agent` section of the Watcher's config file (`--config-file`): the agent script's own
+    options, as the YAML gives them. {} without a file or a section."""
+    if config_file is None:
+        return {}
+    data = yaml.safe_load(config_file.read_text(encoding="utf-8")) or {}
+    return dict(data.get('agent') or {})
 
 
 class _Silence:

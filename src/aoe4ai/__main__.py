@@ -43,7 +43,8 @@ def _parser() -> argparse.ArgumentParser:
 
 def _load_config(parser: argparse.ArgumentParser, path: Path) -> Dict[str, Any]:
     """The config file's values as parser defaults, each parsed with its option's type. Paths are
-    resolved from the file's folder. An unknown key or a bad value is a parser error."""
+    resolved from the file's folder. An unknown key or a bad value is a parser error, except under
+    `agent`, the agent script's own section, which the Watcher leaves to the agent (`--config-file`)."""
     try:
         data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     except (OSError, yaml.YAMLError) as exc:
@@ -52,7 +53,11 @@ def _load_config(parser: argparse.ArgumentParser, path: Path) -> Dict[str, Any]:
         parser.error(f"Invalid config file {path}: expected a mapping of option names to values")
     actions = {a.dest: a for a in parser._actions if a.dest not in ('help', 'config')}
     defaults = {}
+    if not isinstance(data.get('agent', {}), dict):
+        parser.error(f"Invalid config file {path}: agent must be a mapping of the agent script's options")
     for key, value in data.items():
+        if key == 'agent':
+            continue
         dest = str(key).replace("-", "_")
         action = actions.get(dest)
         if action is None:
@@ -79,10 +84,15 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     return args
 
 
+def watcher_from_args(args: argparse.Namespace) -> Watcher:
+    """The Watcher for parsed options; every value it passes its agents comes from these."""
+    return Watcher(args.documents_root, args.data_dir / "runs", args.ring_size, args.agent_script,
+                   disable_command_send=args.disable_command_send,
+                   config_file=args.config.resolve() if args.config else None)
+
+
 def main() -> None:
-    args = parse_args()
-    Watcher(args.documents_root, args.data_dir / "runs", args.ring_size, args.agent_script,
-            disable_command_send=args.disable_command_send).run()
+    watcher_from_args(parse_args()).run()
 
 
 if __name__ == "__main__":

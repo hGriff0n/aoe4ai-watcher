@@ -32,6 +32,10 @@ runs the Watcher, which launches an Agent per agent seat for each game started w
 agent_script: ../aoe4-ai/harness/aoe4_agent.py   # relative to this file's folder
 data_dir: ../aoe4-ai/data
 ring_size: 256
+agent:                                          # the agent script's own options; the Watcher skips them
+  silence_timeout: 90
 ```
+
+The Watcher passes the file to every agent as `--config-file`, and the agent reads its `agent` section with `aoe4ai.client.agent_config`.
 
 Agent traces go to this checkout's `data/runs/` unless `--data-dir` names another `data/` folder, such as the agent repo's, so its runs land where its tools read them ([codemap/aoe4ai/](codemap/aoe4ai/readme.md#watcher-options)).

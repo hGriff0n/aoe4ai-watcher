@@ -118,8 +118,9 @@ def started_at_from(at: Optional[str], now: Optional[datetime] = None) -> dateti
 class Watcher:
     def __init__(self, documents_root: Path, runs_dir: Path, ring_size: int = config.RING_SIZE,
                  agent_script: Optional[Path] = None, backend: Optional[GameBackend] = None,
-                 disable_command_send: bool = False):
+                 disable_command_send: bool = False, config_file: Optional[Path] = None):
         self._agent_script = agent_script
+        self._config_file = config_file  # passed on as --config-file, for the agent's own section
         self._disable_command_send = disable_command_send
         self._logfiles = documents_root / "LogFiles"
         self._runs_dir = runs_dir
@@ -269,7 +270,8 @@ class Watcher:
             facts = facts | {'disable_command_send': True}
         return (["--started-at", started_at.isoformat(), "--ipc", format_address(self._server.address)]
                 + backend_args + factlib.to_args(facts)
-                + ["--seat", str(seat), "--agent-id", f"agent_{seat}", "--trace-dir", str(trace_dir)])
+                + ["--seat", str(seat), "--agent-id", f"agent_{seat}", "--trace-dir", str(trace_dir)]
+                + (["--config-file", str(self._config_file)] if self._config_file else []))
 
     def _close_agents(self, at: Optional[str]) -> None:
         """Sends `game_over` `superseded` to every Agent whose game isn't over, so a new game starts

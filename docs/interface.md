@@ -9,7 +9,7 @@ The public contract between this repo and an agent script that lives in another 
 The Watcher (`python -m aoe4ai --agent-script <path>`) launches one process per agent seat when a game started with the `aoe4ai2` mod logs `GAME -- Starting mission`. An agent seat is a player the lobby's Agent Seats options turn on; seat `n` is the log's `Player n`. Each process runs:
 
 ```
-uv run --frozen --project <script's folder> <script> --started-at <iso> --ipc <host:port> --game-dir <path> <Facts...> --seat <n> --agent-id agent_<n> --trace-dir <path>
+uv run --frozen --project <script's folder> <script> --started-at <iso> --ipc <host:port> --game-dir <path> <Facts...> --seat <n> --agent-id agent_<n> --trace-dir <path> [--config-file <path>]
 ```
 
 - **Environment.** uv looks upward from the script's folder for a `pyproject.toml` and runs the script in that project's venv; a standalone script gets the dependencies in its inline (PEP 723) metadata. `--frozen` never updates the project's `uv.lock` but syncs the venv to it, so run `uv lock` there after changing the project's dependencies. The Watcher's own `VIRTUAL_ENV` is removed and `PYTHONUNBUFFERED=1` set.
@@ -29,6 +29,7 @@ uv run --frozen --project <script's folder> <script> --started-at <iso> --ipc <h
 | `--agent-id agent_<seat>` | This agent's id within its game, sent in `hello` |
 | `--seat <n>` | The player this agent plays, numbered as the log's `Player N` |
 | `--trace-dir <path>` | This agent's own trace folder, `<runs dir>/<date>/<time>/agent_<seat>/`. Holds `agent.log`; pass it to `FileBasedGameShim` for the [trace files](#trace-files) |
+| `--config-file <path>` | The Watcher's config file (its `--config`), as an absolute path; absent when the Watcher has none. Its `agent` section holds the agent script's own options, which the Watcher doesn't read: `aoe4ai.client.agent_config(args.config_file)` returns it as a dict (`{}` without a file or section). Every value the Watcher uses itself still arrives as an argument above, whether it came from the file or a flag |
 | `--game-dir <path>` | The game's folder under the recorder's `Scratch/aoe4ai/`, where the mod writes ticks and reads command scripts and ready files |
 | `--player '{"id", "name", "civ", "team"}'` | Fact, repeated once per player. `id` is the log's player number, `team` the log's team (the tick's `team` plus one). Parsed to `aoe4ai.watcher.facts.Player`. Join to a tick's `players` by `name` |
 | `--local-player <id>` | Fact: the `--player` id of the human at this machine. Absent when the Steam name matched no player |

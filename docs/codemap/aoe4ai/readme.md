@@ -34,7 +34,7 @@ Agent ◀──IPC──▶ Watcher        (facts, paused/resumed, player_killed
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--config` | None | A YAML file of option values keyed by option name (`agent_script` or `agent-script`), parsed with each option's own type. Flags win over it, its relative paths are from the file's folder, and an unknown key or bad value stops the Watcher with an error |
+| `--config` | None | A YAML file of option values keyed by option name (`agent_script` or `agent-script`), parsed with each option's own type. Flags win over it, its relative paths are from the file's folder, and an unknown key or bad value stops the Watcher with an error. Its `agent` mapping is the agent script's own section: the Watcher skips it and passes the file's absolute path to every agent as `--config-file`. The values the Watcher passes its agents are the ones it runs with, from a flag, the file or a default |
 | `--agent-script` | Required, as a flag or in `--config` | The agent script launched per Agent seat, run with `uv run` in its own project ([interface.md](../../interface.md#agent-script-contract)) |
 | `--documents-root` | `config.DOCUMENTS_ROOT`, `~/Documents/My Games/Age of Empires IV` | The game's Documents folder. Set it when Documents is redirected. `LogFiles/` and the recorder's `Scratch/aoe4ai/` are found under it |
 | `--data-dir` | `config.DATA_DIR`, the main checkout's `data/` (gitignored), also from a git worktree (`git rev-parse --git-common-dir`; this checkout's when git can't say) | Where the Watcher writes its output. Each Agent's trace folder, `<game>/<agent id>/`, goes under its `runs/`, `<game>` being a `YYYY-MM-DD/HH-MM-SS` folder named after its start time ([watcher.md](watcher.md#agent-processes)) |
