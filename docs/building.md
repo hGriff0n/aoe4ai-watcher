@@ -26,4 +26,12 @@ Build `gamemod/aoe4ai2/aoe4ai2.aoe4mod`. The wincondition `import`s `recorder.sc
 uv run python -m aoe4ai --agent-script <path to agent script>
 ```
 
-runs the Watcher, which launches an Agent per agent seat for each game started with the `aoe4ai2` mod. Each Agent runs as `uv run --frozen --project <script's folder> <script>`, so a script in another uv project gets that project's venv (uv looks upward from the script's folder for its `pyproject.toml`), and a standalone script gets the dependencies in its inline metadata. `--frozen` never updates the agent project's `uv.lock`; uv still syncs its venv to the lock. It can start before or after the client: it replays the log of a client session already running ([watcher.md](codemap/aoe4ai/watcher.md#tailing)), so a game loading or running when it starts still gets its Agents. Agent traces go to this checkout's `data/runs/` unless `--data-dir` names another `data/` folder, such as the agent repo's, so its runs land where its tools read them ([codemap/aoe4ai/](codemap/aoe4ai/readme.md#watcher-options)).
+runs the Watcher, which launches an Agent per agent seat for each game started with the `aoe4ai2` mod. Each Agent runs as `uv run --frozen --project <script's folder> <script>`, so a script in another uv project gets that project's venv (uv looks upward from the script's folder for its `pyproject.toml`), and a standalone script gets the dependencies in its inline metadata. `--frozen` never updates the agent project's `uv.lock`; uv still syncs its venv to the lock. It can start before or after the client: it replays the log of a client session already running ([watcher.md](codemap/aoe4ai/watcher.md#tailing)), so a game loading or running when it starts still gets its Agents. The options can also come from a YAML file, `--config <file>`, with flags winning over it:
+
+```yaml
+agent_script: ../aoe4-ai/harness/aoe4_agent.py   # relative to this file's folder
+data_dir: ../aoe4-ai/data
+ring_size: 256
+```
+
+Agent traces go to this checkout's `data/runs/` unless `--data-dir` names another `data/` folder, such as the agent repo's, so its runs land where its tools read them ([codemap/aoe4ai/](codemap/aoe4ai/readme.md#watcher-options)).

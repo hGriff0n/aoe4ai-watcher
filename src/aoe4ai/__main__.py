@@ -1,6 +1,11 @@
 """The Watcher: follows AoE4's logs and launches the agent script for each game run with the recorder."""
+from __future__ import annotations
+
 import argparse
 from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+import yaml
 
 from aoe4ai import config
 from aoe4ai.watcher.watcher import Watcher
@@ -16,17 +21,63 @@ def _ring_size(text: str) -> int:
     return size
 
 
-def main() -> None:
+def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m aoe4ai", description="Follow AoE4's logs and launch an Agent per game.")
-    parser.add_argument("--agent-script", type=Path, required=True,
-                        help="The agent script to launch per agent seat, run with `uv run` in its own project")
+    parser.add_argument("--config", type=Path,
+                        help="A YAML file of option values, keyed by option name (agent_script or agent-script); "
+                             "flags win over it, and its relative paths are from the file's folder")
+    parser.add_argument("--agent-script", type=Path,
+                        help="The agent script to launch per agent seat, run with `uv run` in its own project. Required, "
+                             "here or in --config")
     parser.add_argument("--documents-root", type=Path, default=config.DOCUMENTS_ROOT,
                         help="The game's Documents folder, holding LogFiles/ and Scratch/")
     parser.add_argument("--data-dir", type=Path, default=config.DATA_DIR,
                         help="Where the Watcher writes its output: each Agent's trace folder goes under <data-dir>/runs/")
     parser.add_argument("--ring-size", type=_ring_size, default=config.RING_SIZE,
                         help="Tick files in the recorder's ring, written to its datastore for the next game; 0 is no ring")
-    args = parser.parse_args()
+    return parser
+
+
+def _load_config(parser: argparse.ArgumentParser, path: Path) -> Dict[str, Any]:
+    """The config file's values as parser defaults, each parsed with its option's type. Paths are
+    resolved from the file's folder. An unknown key or a bad value is a parser error."""
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    except (OSError, yaml.YAMLError) as exc:
+        parser.error(f"Invalid config file {path}: {exc}")
+    if not isinstance(data, dict):
+        parser.error(f"Invalid config file {path}: expected a mapping of option names to values")
+    actions = {a.dest: a for a in parser._actions if a.dest not in ('help', 'config')}
+    defaults = {}
+    for key, value in data.items():
+        dest = str(key).replace("-", "_")
+        action = actions.get(dest)
+        if action is None:
+            parser.error(f"Unknown option in config file {path}: {key}")
+        try:
+            parsed = action.type(str(value)) if action.type else value
+        except (argparse.ArgumentTypeError, ValueError) as exc:
+            parser.error(f"Invalid {key} in config file {path}: {exc}")
+        if isinstance(parsed, Path) and not parsed.is_absolute():
+            parsed = path.parent / parsed
+        defaults[dest] = parsed
+    return defaults
+
+
+def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
+    """The Watcher's options: flags, then `--config`'s values, then the defaults."""
+    parser = _parser()
+    known, _ = parser.parse_known_args(argv)
+    if known.config is not None:
+        parser.set_defaults(**_load_config(parser, known.config))
+    args = parser.parse_args(argv)
+    if args.agent_script is None:
+        parser.error("--agent-script is required, as a flag or in --config")
+    return args
+
+
+def main() -> None:
+    args = parse_args()
     Watcher(args.documents_root, args.data_dir / "runs", args.ring_size, args.agent_script).run()
 
 
