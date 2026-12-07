@@ -120,6 +120,7 @@ class Session:
         self.steam_name: Optional[str] = None
         self.win_condition: Optional[str] = None
         self.game: Optional[_Game] = None
+        self._priming = False  # replaying: launches are the replay's, not real, so they aren't logged
 
     def prime(self, text: str) -> None:
         """Replays a log the Watcher starts in the middle of, launching and sending nothing, then
@@ -127,11 +128,13 @@ class Session:
         far. Its later lines arrive through `feed` as usual."""
         launch, emit = self._launch, self._emit
         self._launch, self._emit = (lambda facts, at, seats: None), (lambda msg: None)
+        self._priming = True
         try:
             for line in text.splitlines():
                 self.feed(line)
         finally:
             self._launch, self._emit = launch, emit
+            self._priming = False
         game = self.game
         if game is None or not game.live or game.over:
             return
@@ -211,7 +214,8 @@ class Session:
         text = self._datacrc(game.at)
         if text is None:
             game.skipped = True
-            print("[Session] No DataCRC for this game, so no agent seats; launched no agents")
+            if not self._priming:
+                print("[Session] No DataCRC for this game, so no agent seats; launched no agents")
             return
         crc = read_datacrc(text)
         game.slot_teams = crc.slot_teams
@@ -220,10 +224,12 @@ class Session:
         game.seats = [n for n in seats if n <= (game.player_count or 0)]
         if not game.seats:
             game.skipped = True
-            print(f"[Session] No agent seats among the game's players seats={seats} players={game.player_count}")
+            if not self._priming:
+                print(f"[Session] No agent seats among the game's players seats={seats} players={game.player_count}")
             return
         game.launched = True
-        print(f"[Session] Launching agents at={game.at} layout={game.facts['map_layout']} seats={game.seats}")
+        if not self._priming:
+            print(f"[Session] Launching agents at={game.at} layout={game.facts['map_layout']} seats={game.seats}")
         self._launch(dict(game.facts), game.at, game.seats)
 
     def _on_pause(self, at: Optional[str], m: re.Match) -> None:

@@ -205,6 +205,13 @@ def test_prime_launches_nothing_for_an_ended_or_non_recorder_game() -> None:
         assert r.messages == []
 
 
+def test_prime_logs_no_launch_for_a_game_that_ended_in_the_replay(capsys) -> None:
+    r = Recorder()
+    r.session.prime(HEAD + LOAD + QUIT)
+    assert r.launches == []
+    assert "Launching agents" not in capsys.readouterr().out
+
+
 def test_game_with_no_win_condition_seen_launches_no_agent() -> None:
     r = Recorder()
     r.feed(HEAD + LOAD.replace("07:28:12.641   GAME -- Win Condition Name: aoe4ai2", ""))
