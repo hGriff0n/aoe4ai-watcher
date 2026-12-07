@@ -20,7 +20,7 @@ uv run --frozen --project <script's folder> <script> --started-at <iso> --ipc <h
 
 ### Arguments
 
-`aoe4ai.client.add_arguments(parser)` adds all of them; `add_fact_arguments(parser)` adds only the Facts.
+`aoe4ai.client.add_watcher_args(parser)` adds all of them; `add_fact_arguments(parser)` adds only the Facts.
 
 | Argument | Meaning |
 |---|---|
@@ -29,7 +29,7 @@ uv run --frozen --project <script's folder> <script> --started-at <iso> --ipc <h
 | `--agent-id agent_<seat>` | This agent's id within its game, sent in `hello` |
 | `--seat <n>` | The player this agent plays, numbered as the log's `Player N` |
 | `--trace-dir <path>` | This agent's own trace folder, `<runs dir>/<date>/<time>/agent_<seat>/`. Holds `agent.log`; pass it to `FileBasedGameShim` for the [trace files](#trace-files) |
-| `--config-file <path>` | The Watcher's config file (its `--config`), as an absolute path; absent when the Watcher has none. Its `agent` section holds the agent script's own options, which the Watcher doesn't read: `aoe4ai.client.agent_config(args.config_file)` returns it as a dict (`{}` without a file or section). Every value the Watcher uses itself still arrives as an argument above, whether it came from the file or a flag |
+| `--config-file <path>` | The Watcher's config file (its `--config`), as an absolute path; absent when the Watcher has none. Its `agent` section holds the agent script's own options, which the Watcher doesn't read: `aoe4ai.client.get_agent_config(args.config_file)` returns it as a dict (`{}` without a file or section). Every value the Watcher uses itself still arrives as an argument above, whether it came from the file or a flag |
 | `--game-dir <path>` | The game's folder under the recorder's `Scratch/aoe4ai/`, where the mod writes ticks and reads command scripts and ready files |
 | `--player '{"id", "name", "civ", "team"}'` | Fact, repeated once per player. `id` is the log's player number, `team` the log's team (the tick's `team` plus one). Parsed to `aoe4ai.watcher.facts.Player`. Join to a tick's `players` by `name` |
 | `--local-player <id>` | Fact: the `--player` id of the human at this machine. Absent when the Steam name matched no player |
@@ -63,7 +63,7 @@ The `aoe4ai` package (this repo, added to the agent's project as a path dependen
 
 ### `WatcherIpcClient` (`aoe4ai.client`)
 
-The script's link to the Watcher. `WatcherIpcClient.from_args(args)` builds one from arguments parsed with `add_arguments`; `WatcherIpcClient(address, game, agent_id, facts=None, silence_timeout=SILENCE_TIMEOUT)` is the same without argparse.
+The script's link to the Watcher. `WatcherIpcClient.from_args(args)` builds one from arguments parsed with `add_watcher_args`; `WatcherIpcClient(address, game, agent_id, facts=None, silence_timeout=SILENCE_TIMEOUT)` is the same without argparse.
 
 | Member | Meaning |
 |---|---|
@@ -154,14 +154,14 @@ A batch that failed to write its script is left out.
 ```python
 import argparse
 
-from aoe4ai.client import WatcherIpcClient, add_arguments
+from aoe4ai.client import WatcherIpcClient, add_watcher_args
 from aoe4ai.gameshim.commands import Move
 from aoe4ai.gameshim.shim import FileBasedGameShim
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    add_arguments(parser)
+    add_watcher_args(parser)
     args = parser.parse_args()
 
     client = WatcherIpcClient.from_args(args)

@@ -108,7 +108,7 @@ def test_the_argv_the_watcher_builds_parses_with_the_clients_parser(tmp_path: Pa
             config_file=tmp_path / "watcher.yaml")._launch(facts, "07:28:18.265", [2])
     argv = launched[0]
     parser = argparse.ArgumentParser(exit_on_error=False)
-    clientlib.add_arguments(parser)
+    clientlib.add_watcher_args(parser)
     args = parser.parse_args(argv[argv.index(str(script.resolve())) + 1:])
     assert (args.seat, args.agent_id) == (2, "agent_2")
     assert args.game_dir == tmp_path / "Scratch" / "aoe4ai" / "game_0001"
@@ -133,5 +133,5 @@ def documented_arguments() -> set:
 def test_agent_config_is_the_config_files_agent_section(tmp_path: Path) -> None:
     cfg = tmp_path / "watcher.yaml"
     cfg.write_text("ring_size: 8\nagent:\n  model: small\n  depth: 3\n", encoding="utf-8")
-    assert clientlib.agent_config(cfg) == {'model': "small", 'depth': 3}
-    assert clientlib.agent_config(None) == {}
+    assert clientlib.get_agent_config(cfg) == {'model': "small", 'depth': 3}
+    assert clientlib.get_agent_config(None) == {}

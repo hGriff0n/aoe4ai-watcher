@@ -28,7 +28,7 @@ add_fact_arguments = factlib.add_fact_arguments
 MessageCallback = Callable[[Message], None]
 
 
-def add_arguments(parser: argparse.ArgumentParser) -> None:
+def add_watcher_args(parser: argparse.ArgumentParser) -> None:
     """Adds every argument the Watcher passes an agent script: the contract's, the recorder mod
     backend's `--game-dir` and the Facts."""
     parser.add_argument("--ipc", type=parse_address, required=True, help="The Watcher's host:port")
@@ -41,11 +41,11 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
                         help="The game's folder under the recorder's Scratch/aoe4ai, which the Watcher creates")
     parser.add_argument("--config-file", type=Path,
                         help="The Watcher's config file, given when it was started with one; its `agent` section "
-                             "holds this agent script's own options (`agent_config`)")
+                             "holds this agent script's own options (`get_agent_config`)")
     add_fact_arguments(parser)
 
 
-def agent_config(config_file: Optional[Path]) -> Dict[str, Any]:
+def get_agent_config(config_file: Optional[Path]) -> Dict[str, Any]:
     """The `agent` section of the Watcher's config file (`--config-file`): the agent script's own
     options, as the YAML gives them. {} without a file or a section."""
     if config_file is None:
@@ -114,7 +114,7 @@ class WatcherIpcClient:
 
     @staticmethod
     def from_args(args: argparse.Namespace, silence_timeout: float = SILENCE_TIMEOUT) -> WatcherIpcClient:
-        """The client for arguments parsed with `add_arguments`."""
+        """The client for arguments parsed with `add_watcher_args`."""
         return WatcherIpcClient(args.ipc, args.started_at.isoformat(), args.agent_id, factlib.facts_from_args(args),
                                 silence_timeout)
 
