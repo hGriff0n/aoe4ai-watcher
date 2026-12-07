@@ -32,6 +32,10 @@ For definitions of project terms, read `docs/glossary.md`.
 - Running and writing tests: `docs/testing.md`
 - Tool and shell quirks: `docs/tooling.md`
 
+### Plans
+
+`docs/plans/` holds plans for work not done yet: [todo.md](plans/todo.md) is the backlog, [repo-split-execution.md](plans/repo-split-execution.md) the split's remaining phases. Plans are scratchpads, not descriptions of the code.
+
 ### Research
 
 `docs/research/` holds research notes and data the code relies on; `docs/research/readme.md` routes them. They are not authoritative: read them when a codemap page links them or when planning how to close a gap.

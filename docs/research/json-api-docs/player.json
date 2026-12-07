@@ -1,0 +1,753 @@
+{
+    "family": "Player_*",
+    "functions": {
+        "Player_FromId": {
+            "args": [
+                {
+                    "name": "id",
+                    "types": [
+                        "integer"
+                    ],
+                    "description": "A player ID",
+                    "usage": "From Player_GetID, a payload's player field or the lobby"
+                }
+            ],
+            "return": [
+                {
+                    "name": "player",
+                    "types": [
+                        "ST_PLAYER"
+                    ],
+                    "description": "The player with that ID",
+                    "usage": "Pass to any Player_* function"
+                }
+            ],
+            "errors": [
+                {
+                    "when": "No player has that ID",
+                    "error": "Player_FromId: no player with id <id>"
+                }
+            ],
+            "invariants": [
+                "Player_GetID(Player_FromId(id)) == id"
+            ],
+            "behavior": "Looks a player up by ID",
+            "provenance": "assumed"
+        },
+        "Player_GetID": {
+            "args": [
+                {
+                    "name": "player",
+                    "types": [
+                        "ST_PLAYER"
+                    ],
+                    "description": "The player"
+                }
+            ],
+            "return": [
+                {
+                    "name": "id",
+                    "types": [
+                        "integer"
+                    ],
+                    "description": "The player's ID",
+                    "usage": "Stable for the game; use it as a key"
+                }
+            ],
+            "behavior": "The player's ID",
+            "provenance": "assumed"
+        },
+        "Player_GetDisplayName": {
+            "args": [
+                {
+                    "name": "player",
+                    "types": [
+                        "ST_PLAYER"
+                    ],
+                    "description": "The player"
+                }
+            ],
+            "return": [
+                {
+                    "name": "name",
+                    "types": [
+                        "ST_LOCSTRING"
+                    ],
+                    "description": "The player's display name",
+                    "usage": "Read its text from its LocString field; tostring() does not give the text"
+                }
+            ],
+            "behavior": "The player's display name",
+            "provenance": "assumed"
+        },
+        "Player_GetRaceName": {
+            "args": [
+                {
+                    "name": "player",
+                    "types": [
+                        "ST_PLAYER"
+                    ],
+                    "description": "The player"
+                }
+            ],
+            "return": [
+                {
+                    "name": "race",
+                    "types": [
+                        "string"
+                    ],
+                    "description": "The civilization name, such as english"
+                }
+            ],
+            "behavior": "The player's civilization",
+            "provenance": "assumed"
+        },
+        "Player_GetTeam": {
+            "args": [
+                {
+                    "name": "player",
+                    "types": [
+                        "ST_PLAYER"
+                    ],
+                    "description": "The player"
+                }
+            ],
+            "return": [
+                {
+                    "name": "team",
+                    "types": [
+                        "integer"
+                    ],
+                    "description": "The team number",
+                    "usage": "Compare two players' values to tell allies from enemies"
+                }
+            ],
+            "invariants": [
+                "Players with equal values are allies"
+            ],
+            "behavior": "The player's team",
+            "provenance": "assumed"
+        },
+        "Player_IsAlive": {
+            "args": [
+                {
+                    "name": "player",
+                    "types": [
+                        "ST_PLAYER"
+                    ],
+                    "description": "The player"
+                }
+            ],
+            "return": [
+                {
+                    "name": "alive",
+                    "types": [
+                        "boolean"
+                    ],
+                    "description": "False once the player is defeated"
+                }
+            ],
+            "behavior": "Whether the player is still in the game",
+            "provenance": "assumed"
+        },
+        "Player_GetCurrentAge": {
+            "args": [
+                {
+                    "name": "player",
+                    "types": [
+                        "ST_PLAYER"
+                    ],
+                    "description": "The player"
+                }
+            ],
+            "return": [
+                {
+                    "name": "age",
+                    "types": [
+                        "integer"
+                    ],
+                    "description": "The age, 1 (Dark) to 4 (Imperial)"
+                }
+            ],
+            "behavior": "The player's current age",
+            "provenance": "assumed"
+        },
+        "Player_GetStartingPosition": {
+            "args": [
+                {
+                    "name": "player",
+                    "types": [
+                        "ST_PLAYER"
+                    ],
+                    "description": "The player"
+                }
+            ],
+            "return": [
+                {
+                    "name": "start",
+                    "types": [
+                        "ST_SCARPOS"
+                    ],
+                    "description": "Where the player started"
+                }
+            ],
+            "behavior": "The player's start position",
+            "provenance": "assumed"
+        },
+        "Player_GetResource": {
+            "args": [
+                {
+                    "name": "player",
+                    "types": [
+                        "ST_PLAYER"
+                    ],
+                    "description": "The player"
+                },
+                {
+                    "name": "type",
+                    "types": [
+                        "integer"
+                    ],
+                    "description": "The resource",
+                    "usage": "An RT_* constant"
+                }
+            ],
+            "return": [
+                {
+                    "name": "amount",
+                    "types": [
+                        "number"
+                    ],
+                    "description": "The stockpile; 0 when never set"
+                }
+            ],
+            "errors": [
+                {
+                    "when": "type is not an RT_* value",
+                    "error": "Player_GetResource: argument 2 is not an RT_* resource type: <value>"
+                }
+            ],
+            "behavior": "One resource's stockpile",
+            "provenance": "assumed"
+        },
+        "Player_GetResources": {
+            "args": [
+                {
+                    "name": "player",
+                    "types": [
+                        "ST_PLAYER"
+                    ],
+                    "description": "The player"
+                }
+            ],
+            "return": [
+                {
+                    "name": "resources",
+                    "types": [
+                        "table"
+                    ],
+                    "description": "Resource key to amount, popcap and civ currencies included",
+                    "usage": "Keys are lower-case names such as food, not RT_* values"
+                }
+            ],
+            "behavior": "Every stockpile at once",
+            "provenance": "assumed"
+        },
+        "Player_SetResource": {
+            "args": [
+                {
+                    "name": "player",
+                    "types": [
+                        "ST_PLAYER"
+                    ],
+                    "description": "The player"
+                },
+                {
+                    "name": "type",
+                    "types": [
+                        "integer"
+                    ],
+                    "description": "The resource",
+                    "usage": "An RT_* constant"
+                },
+                {
+                    "name": "amount",
+                    "types": [
+                        "number"
+                    ],
+                    "description": "The new stockpile"
+                }
+            ],
+            "errors": [
+                {
+                    "when": "type is not an RT_* value",
+                    "error": "Player_SetResource: argument 2 is not an RT_* resource type: <value>"
+                }
+            ],
+            "invariants": [
+                "Player_GetResource(player, type) == amount; negative and over-cap values are kept as given"
+            ],
+            "side-effects": [
+                "Sets the stockpile",
+                "Fires no event"
+            ],
+            "behavior": "Overwrites one stockpile",
+            "provenance": "assumed"
+        },
+        "Player_GetCurrentPopulation": {
+            "args": [
+                {
+                    "name": "player",
+                    "types": [
+                        "ST_PLAYER"
+                    ],
+                    "description": "The player"
+                },
+                {
+                    "name": "capType",
+                    "types": [
+                        "any?"
+                    ],
+                    "description": "Which population kind",
+                    "usage": "Has no effect"
+                }
+            ],
+            "return": [
+                {
+                    "name": "population",
+                    "types": [
+                        "number"
+                    ],
+                    "description": "Population in use"
+                }
+            ],
+            "behavior": "Population in use",
+            "provenance": "assumed"
+        },
+        "Player_GetCurrentPopulationCap": {
+            "args": [
+                {
+                    "name": "player",
+                    "types": [
+                        "ST_PLAYER"
+                    ],
+                    "description": "The player"
+                },
+                {
+                    "name": "capType",
+                    "types": [
+                        "any?"
+                    ],
+                    "description": "Which population kind",
+                    "usage": "Has no effect"
+                }
+            ],
+            "return": [
+                {
+                    "name": "cap",
+                    "types": [
+                        "number"
+                    ],
+                    "description": "The current population cap; 0 when unset"
+                }
+            ],
+            "behavior": "The current population cap, the popcap resource",
+            "provenance": "assumed"
+        },
+        "Player_GetMaxPopulationCap": {
+            "args": [
+                {
+                    "name": "player",
+                    "types": [
+                        "ST_PLAYER"
+                    ],
+                    "description": "The player"
+                },
+                {
+                    "name": "capType",
+                    "types": [
+                        "any?"
+                    ],
+                    "description": "Which population kind",
+                    "usage": "Has no effect"
+                }
+            ],
+            "return": [
+                {
+                    "name": "max",
+                    "types": [
+                        "number"
+                    ],
+                    "description": "The highest the cap can go"
+                }
+            ],
+            "behavior": "The population cap's ceiling",
+            "provenance": "assumed"
+        },
+        "Player_GetSquadBPCost": {
+            "args": [
+                {
+                    "name": "player",
+                    "types": [
+                        "ST_PLAYER"
+                    ],
+                    "description": "The player whose upgrades apply"
+                },
+                {
+                    "name": "blueprint",
+                    "types": [
+                        "ST_PBG"
+                    ],
+                    "description": "The squad to price",
+                    "usage": "A squad blueprint, from BP_GetSquadBlueprint"
+                }
+            ],
+            "return": [
+                {
+                    "name": "cost",
+                    "types": [
+                        "table"
+                    ],
+                    "description": "{food, wood, gold, stone}; 0 for a resource it doesn't cost"
+                }
+            ],
+            "errors": [
+                {
+                    "when": "The blueprint has no costs",
+                    "error": "MissingAttribute"
+                }
+            ],
+            "behavior": "What the player pays to train the squad, after their upgrades",
+            "provenance": "assumed"
+        },
+        "Player_HasUpgrade": {
+            "args": [
+                {
+                    "name": "player",
+                    "types": [
+                        "ST_PLAYER"
+                    ],
+                    "description": "The player"
+                },
+                {
+                    "name": "blueprint",
+                    "types": [
+                        "ST_PBG"
+                    ],
+                    "description": "The upgrade",
+                    "usage": "An upgrade blueprint, from BP_GetUpgradeBlueprint"
+                }
+            ],
+            "return": [
+                {
+                    "name": "has",
+                    "types": [
+                        "boolean"
+                    ],
+                    "description": "Whether the player has researched it"
+                }
+            ],
+            "behavior": "Whether the player owns an upgrade",
+            "provenance": "assumed"
+        },
+        "Player_GetStateModelFloat": {
+            "args": [
+                {
+                    "name": "player",
+                    "types": [
+                        "ST_PLAYER"
+                    ],
+                    "description": "The player"
+                },
+                {
+                    "name": "key",
+                    "types": [
+                        "string"
+                    ],
+                    "description": "A player state-model key",
+                    "usage": "Civ keys such as imperial_council_exp_ott"
+                }
+            ],
+            "return": [
+                {
+                    "name": "value",
+                    "types": [
+                        "number"
+                    ],
+                    "description": "The key's value; 0 when unset"
+                }
+            ],
+            "behavior": "A player state-model value",
+            "provenance": "assumed"
+        },
+        "Player_GetStateModelInt": {
+            "args": [
+                {
+                    "name": "player",
+                    "types": [
+                        "ST_PLAYER"
+                    ],
+                    "description": "The player"
+                },
+                {
+                    "name": "key",
+                    "types": [
+                        "string"
+                    ],
+                    "description": "A player state-model key"
+                }
+            ],
+            "return": [
+                {
+                    "name": "value",
+                    "types": [
+                        "integer"
+                    ],
+                    "description": "The key's value, truncated; 0 when unset"
+                }
+            ],
+            "behavior": "A player state-model value as an integer",
+            "provenance": "assumed"
+        },
+        "Player_GetStateModelBool": {
+            "args": [
+                {
+                    "name": "player",
+                    "types": [
+                        "ST_PLAYER"
+                    ],
+                    "description": "The player"
+                },
+                {
+                    "name": "key",
+                    "types": [
+                        "string"
+                    ],
+                    "description": "A player state-model key"
+                }
+            ],
+            "return": [
+                {
+                    "name": "value",
+                    "types": [
+                        "boolean"
+                    ],
+                    "description": "True for any non-zero value; false when unset"
+                }
+            ],
+            "behavior": "A player state-model value as a boolean",
+            "provenance": "assumed"
+        },
+        "Player_GetStateModelEntityTarget": {
+            "args": [
+                {
+                    "name": "player",
+                    "types": [
+                        "ST_PLAYER"
+                    ],
+                    "description": "The player"
+                },
+                {
+                    "name": "key",
+                    "types": [
+                        "string"
+                    ],
+                    "description": "A player state-model key holding an entity"
+                }
+            ],
+            "return": [
+                {
+                    "name": "entity",
+                    "types": [
+                        "ST_ENTITY",
+                        "nil"
+                    ],
+                    "description": "The entity the key names; nil when unset or the entity is gone"
+                }
+            ],
+            "behavior": "A player state-model value as an entity",
+            "provenance": "assumed"
+        },
+        "Player_GetSquads": {
+            "args": [
+                {
+                    "name": "player",
+                    "types": [
+                        "ST_PLAYER"
+                    ],
+                    "description": "The player"
+                }
+            ],
+            "return": [
+                {
+                    "name": "group",
+                    "types": [
+                        "ST_SGROUP"
+                    ],
+                    "description": "Every squad the player owns, spawned or not",
+                    "usage": "Read it before calling again: the next call refills the same group"
+                }
+            ],
+            "invariants": [
+                "Every call returns the same group, named __Player_GetSquads_<id>"
+            ],
+            "side-effects": [
+                "Creates the group on the first call",
+                "Replaces its members on every call, so an earlier result changes too"
+            ],
+            "behavior": "The player's squads",
+            "provenance": "assumed"
+        },
+        "Player_GetEntities": {
+            "args": [
+                {
+                    "name": "player",
+                    "types": [
+                        "ST_PLAYER"
+                    ],
+                    "description": "The player"
+                }
+            ],
+            "return": [
+                {
+                    "name": "group",
+                    "types": [
+                        "ST_EGROUP"
+                    ],
+                    "description": "The player's entities that are not squad members, such as buildings",
+                    "usage": "Read it before calling again: the next call refills the same group"
+                }
+            ],
+            "invariants": [
+                "Every call returns the same group, named __Player_GetEntities_<id>"
+            ],
+            "side-effects": [
+                "Creates the group on the first call",
+                "Replaces its members on every call"
+            ],
+            "behavior": "The player's buildings and other squadless entities",
+            "provenance": "assumed"
+        },
+        "Player_GetEntitiesEGroup": {
+            "args": [
+                {
+                    "name": "player",
+                    "types": [
+                        "ST_PLAYER"
+                    ],
+                    "description": "The player"
+                },
+                {
+                    "name": "egroup",
+                    "types": [
+                        "ST_EGROUP"
+                    ],
+                    "description": "The group to fill"
+                }
+            ],
+            "invariants": [
+                "egroup holds exactly the player's entities that are not squad members"
+            ],
+            "side-effects": [
+                "Replaces egroup's members"
+            ],
+            "behavior": "As Player_GetEntities, into a group the caller owns",
+            "provenance": "assumed"
+        },
+        "Player_CanSeeSquad": {
+            "args": [
+                {
+                    "name": "player",
+                    "types": [
+                        "ST_PLAYER"
+                    ],
+                    "description": "The viewer"
+                },
+                {
+                    "name": "squad",
+                    "types": [
+                        "ST_SQUAD"
+                    ],
+                    "description": "The squad"
+                },
+                {
+                    "name": "all",
+                    "types": [
+                        "any?"
+                    ],
+                    "description": "Whether every member must be seen",
+                    "usage": "Has no effect"
+                }
+            ],
+            "return": [
+                {
+                    "name": "visible",
+                    "types": [
+                        "boolean"
+                    ],
+                    "description": "Whether the player sees the squad; always true for their own"
+                }
+            ],
+            "behavior": "Whether the player can see the squad",
+            "provenance": "assumed"
+        },
+        "Player_CanSeeEntity": {
+            "args": [
+                {
+                    "name": "player",
+                    "types": [
+                        "ST_PLAYER"
+                    ],
+                    "description": "The viewer"
+                },
+                {
+                    "name": "entity",
+                    "types": [
+                        "ST_ENTITY"
+                    ],
+                    "description": "The entity"
+                }
+            ],
+            "return": [
+                {
+                    "name": "visible",
+                    "types": [
+                        "boolean"
+                    ],
+                    "description": "Whether the player sees the entity; always true for their own"
+                }
+            ],
+            "behavior": "Whether the player can see the entity",
+            "provenance": "assumed"
+        },
+        "Player_CanSeePosition": {
+            "args": [
+                {
+                    "name": "player",
+                    "types": [
+                        "ST_PLAYER"
+                    ],
+                    "description": "The viewer"
+                },
+                {
+                    "name": "pos",
+                    "types": [
+                        "ST_SCARPOS"
+                    ],
+                    "description": "The position"
+                }
+            ],
+            "return": [
+                {
+                    "name": "visible",
+                    "types": [
+                        "boolean"
+                    ],
+                    "description": "Always true"
+                }
+            ],
+            "behavior": "Whether the player can see a position",
+            "provenance": "assumed"
+        }
+    }
+}

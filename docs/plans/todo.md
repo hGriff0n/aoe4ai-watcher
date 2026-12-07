@@ -1,0 +1,47 @@
+Backlog for this repo, carried over from aoe4-ai's `docs/plans/PLAN.md`, `todo.md` and `open_questions.md` at the split: the items about the recorder mod, the Watcher, the gameshim library and the Mod test runner.
+
+### Repo split
+
+- Phases 3-5 of [repo-split-execution.md](repo-split-execution.md)
+- Document the interface more clearly: improve the doc writer for interface docs, and try progressive disclosure for specific situations ([interface.md](../interface.md))
+- Release to the [headless game API thread](https://forums.ageofempires.com/t/request-for-a-headless-game-api-for-age-of-empires-iv-following-the-starcraft-ii-precedent/290482)
+
+### Recorder mod
+
+- Commands: finish the [command probe](command-probe.md); cancelling units and building walls are still open
+- Report the whole state, not just what the local player sees: the mod exports a seen-by field per team and the library filters each agent's view ([gameshim.md](gameshim.md#multi-agent-isolation)). Needs a performance test run
+- Civ plugins: all civ-specific code in one file per civ, registered only for the civs in the game (`Player_GetRaceName` at start)
+    - Today it is spread through `recorder.scar`: `PROGRESS` (progress bars), the Jeanne d'Arc blueprint re-read in `mark_reread`, civ currencies such as `merc_byz`
+    - Slots a plugin might fill: state-model reads for the local player, landmark completions (spawned nodes, new bars), extra events, blueprint re-read triggers, currency names
+    - Per player, not just local: an opponent's landmark can spawn nodes we see, so plugins register for every player's race, with local-only reads kept local
+    - Follows the plugin-style modules in `docs/styleguide/scar.md` (`<Civ>_Register()`); a civ without a plugin gets no special handling
+    - Open: what else in the mod can become a civ plugin
+- Narrow the remaining blueprint re-reads to the items they change
+    - Veterancy re-reads every item of its owner; find which unit line each upgrade changes (the name doesn't say: `upgrade_unit_hospitaller_3_tem` changes `unit_knight_hospitaller_*`, `upgrade_unit_knight_4_sul_ha_tug` knights and lancers), maybe from base data
+    - `GE_ConstructionComplete` re-reads every item for every construction by any player; confirm what gates and Mongol packing fire and re-read only that item
+    - Confirm in a Jeanne d'Arc game that her level abilities still re-read her blueprint
+    - Confirm upgrades outside the `upgrade_unit_<unit>_<tier>` names never change a blueprint (only a Templar vs Sultanate game checked so far)
+- Confirm in an Ottoman game that Cifte Minareli orchards appear under `entities` with `res` once a villager gathers them (`adopt_targets` in `recorder.scar`)
+- Confirm in a game that a sheep carcass's `gather_target` is its squad ID (`item_id` relies on `Entity_GetSquad` working on the carcass)
+- Test whether snapshotting stays fast in late-game battles
+
+### Watcher and library
+
+- Provide meta-knowledge as a common API the Watcher serves to agents (a queried API is enough; it has no latency need)
+- Idea: a `game.py` the Watcher launches per game, which launches the agent scripts. It holds the gameshim and a GameState API that serves each agent its visibility-filtered state, so the mod annotates visibility instead of filtering
+- Port mod, game and test attributes to [aoe4world/data](https://github.com/aoe4world/data); look at updating the aoe4-mcp database from it too
+
+### Mod test runner
+
+- Complete stage 3 of the [Simulator](specs/simulator.md); add terrain and more accurate pathfinding; identify known and suspected fidelity mismatches
+- Write tests for the aoe4ai2 mod on the runner: rewrite the framework validation tests to use a fake, and move the mod's tests next to its SCAR, with install and run instructions
+- A runner CLI so tests can be written in pure Lua (busted/luaunit): the Lua environment setup plus a testing API for mocks
+- Split it into its own repo and talk to the modding community about it
+- Source the dump from aoe4world data; the dump mod is more useful for documenting the modding API and the simulation, and goes with the runner if it splits
+
+### Research
+
+- Ways of hooking into the game engine (aoe4-ai PR #24), or reverse engineering game code as AoE2 Control does
+- Whether a better-than-file channel exists inside SCAR, and whether DataStore is usable as a structured communication path
+- Whether computer-use input (clicks, hotkeys) is a viable `CommandSender`, against writing to the mod
+- Whether a mod can run a "TAS" by issuing commands directly
