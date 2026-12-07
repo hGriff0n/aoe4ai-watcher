@@ -74,6 +74,7 @@ Facts are what the native logs say about a game that the Agent uses. Each is an 
 | `--game-speed <n>` | `DataCRCNNN.txt` `option_gamespeed`; the Simrate |
 | `--win-conditions <name,...>` | `DataCRCNNN.txt` `option_win_condition_*` options set to 1 (`conquest`, `regicide`, `religious`, `wonder`) |
 | `--fog-of-war <n>` | `DataCRCNNN.txt` `option_fow` |
+| `--disable-command-send true` | The Watcher's own `--disable-command-send`, not the logs; added to every agent's Facts in `_launch` |
 
 To join these players to the recorder's tick `players`, match by `name`: the log numbers players in `World_GetPlayerAt` order from 1, while `players` is keyed by player ID (`"1003"`), and the log's team is the recorder's `team` plus one.
 

@@ -117,8 +117,10 @@ def started_at_from(at: Optional[str], now: Optional[datetime] = None) -> dateti
 
 class Watcher:
     def __init__(self, documents_root: Path, runs_dir: Path, ring_size: int = config.RING_SIZE,
-                 agent_script: Optional[Path] = None, backend: Optional[GameBackend] = None):
+                 agent_script: Optional[Path] = None, backend: Optional[GameBackend] = None,
+                 disable_command_send: bool = False):
         self._agent_script = agent_script
+        self._disable_command_send = disable_command_send
         self._logfiles = documents_root / "LogFiles"
         self._runs_dir = runs_dir
         self.backend = backend or RecorderModBackend(documents_root, ring_size)
@@ -240,6 +242,8 @@ class Watcher:
     def _launch(self, facts: Dict[str, Any], at: Optional[str], seats: List[int]) -> None:
         """Launches one Agent per seat, all watching the game's one folder."""
         self._close_agents(at)
+        if self._disable_command_send:
+            facts = facts | {'disable_command_send': True}
         started_at = started_at_from(at)
         game = started_at.isoformat()
         # uv finds the agent script's own project (or its inline PEP 723 metadata) and runs it with

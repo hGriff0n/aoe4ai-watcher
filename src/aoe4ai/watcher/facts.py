@@ -46,6 +46,14 @@ def _names(raw: str) -> List[str]:
     return names
 
 
+def _flag(raw: str) -> bool:
+    if raw.lower() in ("true", "1"):
+        return True
+    if raw.lower() in ("false", "0"):
+        return False
+    raise argparse.ArgumentTypeError(f"Expected true or false: {raw!r}")
+
+
 def add_fact_arguments(parser: argparse.ArgumentParser) -> None:
     """Adds one argument per Fact. A Fact is added here when the Agent first uses it."""
     parser.add_argument("--player", type=Player.parse_arg, action="append",
@@ -57,6 +65,9 @@ def add_fact_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--game-speed", type=int, help="DataCRC option_gamespeed (the Simrate)")
     parser.add_argument("--win-conditions", type=_names, help="Enabled win conditions, comma-separated")
     parser.add_argument("--fog-of-war", type=int, help="DataCRC option_fow")
+    parser.add_argument("--disable-command-send", type=_flag, nargs="?", const=True,
+                        help="Trace command batches without sending them, for a seat a human plays; "
+                             "true when given without a value")
 
 
 def _fact_actions() -> Dict[str, argparse.Action]:

@@ -103,7 +103,7 @@ def test_the_argv_the_watcher_builds_parses_with_the_clients_parser(tmp_path: Pa
              'map_layout': "dry_arabia", 'map_biome': "b", 'map_size': "map_size_416", 'game_speed': 2,
              'win_conditions': ["conquest", "religious"], 'fog_of_war': 0}
     script = tmp_path / "agent.py"
-    Watcher(tmp_path, tmp_path / "runs", agent_script=script)._launch(facts, "07:28:18.265", [2])
+    Watcher(tmp_path, tmp_path / "runs", agent_script=script, disable_command_send=True)._launch(facts, "07:28:18.265", [2])
     argv = launched[0]
     parser = argparse.ArgumentParser(exit_on_error=False)
     clientlib.add_arguments(parser)
@@ -111,5 +111,5 @@ def test_the_argv_the_watcher_builds_parses_with_the_clients_parser(tmp_path: Pa
     assert (args.seat, args.agent_id) == (2, "agent_2")
     assert args.game_dir == tmp_path / "Scratch" / "aoe4ai" / "game_0001"
     client = WatcherIpcClient.from_args(args)
-    assert client.facts == facts
+    assert client.facts == facts | {'disable_command_send': True}
     assert isinstance(args.started_at, datetime)

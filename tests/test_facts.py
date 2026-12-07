@@ -15,6 +15,7 @@ FACTS = {
     'game_speed': 2,
     'win_conditions': ["conquest", "religious", "wonder"],
     'fog_of_war': 0,
+    'disable_command_send': True,
 }
 
 
@@ -38,6 +39,12 @@ def test_player_checks_its_fields() -> None:
         Player.parse_arg('{"id": 1, "name": "x", "team": 1}')
     with pytest.raises(argparse.ArgumentTypeError):
         factlib.parse_facts_message({'player': [{'id': True, 'name': "x", 'civ': "y", 'team': 1}]})
+
+
+def test_disable_command_send_is_a_bare_flag_or_a_value() -> None:
+    assert parse_args(["--disable-command-send"]) == {'disable_command_send': True}
+    assert parse_args(["--disable-command-send", "false"]) == {'disable_command_send': False}
+    assert factlib.parse_facts_message({'disable_command_send': False}) == {'disable_command_send': False}
 
 
 def test_unknown_fact_is_skipped() -> None:

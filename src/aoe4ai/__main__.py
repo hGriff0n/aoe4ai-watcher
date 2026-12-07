@@ -35,6 +35,9 @@ def _parser() -> argparse.ArgumentParser:
                         help="Where the Watcher writes its output: each Agent's trace folder goes under <data-dir>/runs/")
     parser.add_argument("--ring-size", type=_ring_size, default=config.RING_SIZE,
                         help="Tick files in the recorder's ring, written to its datastore for the next game; 0 is no ring")
+    parser.add_argument("--disable-command-send", action="store_true",
+                        help="Launch every agent with the disable_command_send Fact: it traces its commands "
+                             "without sending them, for games a human plays")
     return parser
 
 
@@ -78,7 +81,8 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
-    Watcher(args.documents_root, args.data_dir / "runs", args.ring_size, args.agent_script).run()
+    Watcher(args.documents_root, args.data_dir / "runs", args.ring_size, args.agent_script,
+            disable_command_send=args.disable_command_send).run()
 
 
 if __name__ == "__main__":

@@ -36,6 +36,7 @@ uv run --frozen --project <script's folder> <script> --started-at <iso> --ipc <h
 | `--game-speed <n>` | Fact: the lobby's game speed (Simrate) |
 | `--win-conditions <a,b>` | Fact: the enabled win conditions (`conquest`, `regicide`, `religious`, `wonder`), parsed to a list |
 | `--fog-of-war <n>` | Fact: the lobby's fog-of-war option |
+| `--disable-command-send [true\|false]` | Fact: the agent traces its command batches without sending them, as `disable_command_send` on its `CommandSender`. Bare, it is `true`. The Watcher passes it to every agent when started with `--disable-command-send`; a `facts` message can change it mid-game, and the agent applies the new value to its sender |
 
 A Fact the logs didn't give is left out, so every Fact argument is optional.
 
