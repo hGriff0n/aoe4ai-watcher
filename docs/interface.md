@@ -188,23 +188,3 @@ def main() -> None:
 if __name__ == "__main__":
     main()
 ```
-
-## Is it the library's bug?
-
-The Watcher, the library and the recorder mod live in this repo. These symptoms point here rather than at the agent:
-
-- **The mod reports errors.** An `errors_NNNNNN.json` or `errors_lobby.json` in the game folder, or `errors` on a tick in `gamestate.jsonl`.
-- **The game state is wrong.** `gamestate.jsonl` disagrees with what the game showed: a unit, building, resource or event that is missing, in the wrong place or with the wrong values.
-- **Ticks are missing or late.** `[TickFileReader] Gap ticks=a..b` in `agent.log`, snapshots with `late` set, or the silence timeout ending a game that was still running.
-- **The game stays held at its start.** The mod's "Waiting for the agent" message stays after Continue although `agent.log` shows `[Gameshim] Wrote ready file`, or the agent never gets past caught-up.
-- **A command does nothing.** A batch in `commands.jsonl` with a `file` that no tick's `executed_script` names, a `cmd_*` file left in the game folder, or a `skipped ...` or command error in the tick's errors.
-- **The Watcher misbehaves.** No agent launched for a game with agent seats, a missing or wrong Fact, an IPC message that never arrived, or an agent killed or sent `game_over` with the wrong reason.
-- **A library call breaks this page.** A class or function here that takes, returns or calls back with something other than what this page says.
-
-Open an investigation session in this repo with:
-
-- the run's trace folder: `agent.log`, `gamestate.jsonl` and `commands.jsonl`;
-- the game folder (`--game-dir`) with its `lobby.json`, tick files, `errors_*.json` and any `cmd_*` files left;
-- the Watcher's console output and the client session's `LogFiles/AoE4_<session>/warnings.*.txt`, for launch and IPC problems;
-- the `aoe4ai` commit the agent's project pins;
-- what the game showed against what the files say, with tick numbers.
