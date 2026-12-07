@@ -1,4 +1,5 @@
 import argparse
+import re
 import subprocess
 from datetime import datetime
 from pathlib import Path
@@ -113,11 +114,16 @@ def test_the_argv_the_watcher_builds_parses_with_the_clients_parser(tmp_path: Pa
     client = WatcherIpcClient.from_args(args)
     assert client.facts == facts | {'disable_command_send': True}
     assert isinstance(args.started_at, datetime)
+    # interface.md's Arguments table lists exactly what the Watcher passes and the client parses
+    passed = {arg for arg in argv[argv.index(str(script.resolve())) + 1:] if arg.startswith("--")}
+    parsed = {opt for action in parser._actions for opt in action.option_strings} - {"-h", "--help"}
+    assert documented_arguments() == passed == parsed
 
 
-def test_the_example_launch_args_parse_with_the_clients_parser(tmp_path: Path) -> None:
-    parser = argparse.ArgumentParser(exit_on_error=False)
-    clientlib.add_arguments(parser)
-    args = parser.parse_args(clientlib.example_launch_args(tmp_path))
-    assert args.game_dir.is_dir() and args.trace_dir.is_dir()
-    assert WatcherIpcClient.from_args(args).facts == clientlib.EXAMPLE_FACTS
+def documented_arguments() -> set:
+    """The arguments in docs/interface.md's Arguments table, one or more per row's first cell."""
+    text = (Path(__file__).resolve().parents[1] / "docs" / "interface.md").read_text(encoding="utf-8")
+    table = text[text.index("### Arguments"):text.index("### IPC messages")]
+    rows = [line.split("|")[1] for line in table.splitlines() if line.startswith("| `--")]
+    return {flag for cell in rows for flag in re.findall(r"`(--[a-z-]+)", cell)}
+

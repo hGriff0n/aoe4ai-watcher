@@ -40,12 +40,7 @@ uv run --frozen --project <script's folder> <script> --started-at <iso> --ipc <h
 
 A Fact the logs didn't give is left out, so every Fact argument is optional.
 
-**Contract test.** `aoe4ai.client.example_launch_args(work_dir, seat=2)` returns the arguments the Watcher's own launch code builds for one agent, after the script's path, with every Fact set (`EXAMPLE_FACTS`). It creates the game and trace folders it names under `work_dir`. An agent repo runs its script's parser on them in its own tests, so a change on either side that breaks the launch fails there:
-
-```python
-def test_the_watchers_launch_args_parse(tmp_path):
-    args = build_parser().parse_args(aoe4ai.client.example_launch_args(tmp_path))
-```
+**This table is the whole launch contract.** The Watcher passes exactly the arguments above and no others, and this repo's tests fail when its launch and this table disagree. An agent script's parser must accept every one of them (unknown arguments are an error in argparse), so an agent repo checks its parser against this table: each row's argument, with the value shape the row gives.
 
 ### IPC messages
 
