@@ -22,11 +22,12 @@ def main() -> None:
                         help="The agent script to launch per agent seat, run with `uv run` in its own project")
     parser.add_argument("--documents-root", type=Path, default=config.DOCUMENTS_ROOT,
                         help="The game's Documents folder, holding LogFiles/ and Scratch/")
-    parser.add_argument("--runs-dir", type=Path, default=config.RUNS_DIR, help="Where per-game Agent logs go")
+    parser.add_argument("--data-dir", type=Path, default=config.DATA_DIR,
+                        help="Where the Watcher writes its output: each Agent's trace folder goes under <data-dir>/runs/")
     parser.add_argument("--ring-size", type=_ring_size, default=config.RING_SIZE,
                         help="Tick files in the recorder's ring, written to its datastore for the next game; 0 is no ring")
     args = parser.parse_args()
-    Watcher(args.documents_root, args.runs_dir, args.ring_size, args.agent_script).run()
+    Watcher(args.documents_root, args.data_dir / "runs", args.ring_size, args.agent_script).run()
 
 
 if __name__ == "__main__":

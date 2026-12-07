@@ -19,8 +19,9 @@ def _main_checkout() -> Path:
     return Path(common).parent
 
 
-# Per-game Agent logs, in the main checkout's data/, which is gitignored
-RUNS_DIR = _main_checkout() / "data" / "runs"
+# The Watcher's output, in the main checkout's data/, which is gitignored. Per-game Agent traces go
+# to its runs/. `--data-dir` overrides it, so another repo's launcher can keep them in its own data/.
+DATA_DIR = _main_checkout() / "data"
 
 # Tick files in the recorder's ring, which the Watcher writes to its datastore: recorder.scar's
 # RING_DEFAULT. 0 is no ring: every tick keeps its own file.
