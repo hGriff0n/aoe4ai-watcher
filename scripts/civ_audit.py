@@ -39,7 +39,7 @@ emit = out.append
 
 def load_plugins():
     """name -> plugin as plain Python: races (None for every race), player_keys, currencies, traits
-    [(pattern, keys)], veterancy, on_built, on_upgrade, none_needed. Runs civs/civ.scar as the mod
+    [(pattern, keys)], veterancy, on_built, on_upgrade, none_needed, audited. Runs civs/civ.scar as the mod
     does, with import reading from the mod folder and Civ_Register capturing each plugin."""
     lua = lua53.LuaRuntime()
     loaded = set()
@@ -99,7 +99,7 @@ AMOUNT = r"food available|resource value|additional food|amount of|regrow|replen
 SPAWN = r"spawns?|\bgrows? \d+|grants? \d+|produces? \d+ (?!food|wood|gold|stone|olive|silver)|tribute"
 BLUEPRINT = r"upgrades to|(?<!be )upgraded to|transforms?|becomes? an? "
 # need -> the hook kinds that meet it
-MEETS = {"changes deposits": ("recheck", "booster", "refills"), "spawns nodes": ("spawner",),
+MEETS = {"changes deposits": ("recheck", "booster"), "spawns nodes": ("spawner",),
          "changes blueprints": ("veterancy", "custom")}
 
 
