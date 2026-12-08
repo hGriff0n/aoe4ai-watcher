@@ -15,17 +15,9 @@ Written by the [civ audit](../../../scripts/civ-audit.md) from [`jin_dynasty.sca
 | `total_horse_count_jin` | int |
 | `total_mengan_mouke_emplacement_count_jin` | int |
 
-## Nothing to record (`none_needed`)
-
-| Blueprint | Why |
-|---|---|
-| `upgrade_unit_religious_herbal_medicine_4` | Herbal Medicine: a technology, not a unit upgrade |
-| `upgrade_unit_religious_piety_4` | Piety: a technology, not a unit upgrade |
-| `upgrade_unit_religious_tithe_barn_4` | Tithe Barns: a technology, not a unit upgrade |
-
 ## Audit
 
-Blueprints base data gives this race and fewer than half the races, by verdict: REVIEW 10, auto 115, ok 3. The verdicts are in [civ-audit.md](../../../scripts/civ-audit.md); those not ok or auto are listed.
+Blueprints base data gives this race and fewer than half the races, by verdict: REVIEW 10, auto 115. The verdicts are in [civ-audit.md](../../../scripts/civ-audit.md); those not ok or auto are listed.
 
 ## Flagged
 

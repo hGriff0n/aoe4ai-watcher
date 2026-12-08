@@ -12,8 +12,6 @@ Written by the [civ audit](../../../scripts/civ-audit.md) from [`sengoku.scar`](
 
 | Blueprint | Why |
 |---|---|
-| `upgrade_unit_religious_piety_4` | Piety: a technology, not a unit upgrade |
-| `upgrade_unit_religious_tithe_barn_4` | Tithe Barns: a technology, not a unit upgrade |
 | `upgrade_unit_town_center_wheelbarrow_2_jpn` | Takezaiku: a technology, not a unit upgrade |
 | `upgrade_unit_town_center_wheelbarrow_3_jpn` | Fudasashi: a technology, not a unit upgrade |
 
@@ -23,7 +21,7 @@ Written by the [civ audit](../../../scripts/civ-audit.md) from [`sengoku.scar`](
 
 ## Audit
 
-Blueprints base data gives this race and fewer than half the races, by verdict: REVIEW 4, auto 164, ok 4. The verdicts are in [civ-audit.md](../../../scripts/civ-audit.md); those not ok or auto are listed.
+Blueprints base data gives this race and fewer than half the races, by verdict: REVIEW 4, auto 164, ok 2. The verdicts are in [civ-audit.md](../../../scripts/civ-audit.md); those not ok or auto are listed.
 
 ## Flagged
 

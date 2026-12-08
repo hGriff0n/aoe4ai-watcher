@@ -46,7 +46,6 @@ function Mongol_Register()
 		},
 		-- from base data: technologies shaped like veterancy that change no blueprint
 		none_needed = {
-			upgrade_unit_religious_herbal_medicine_4 = "Herbal Medicine: a technology, not a unit upgrade",
 			upgrade_unit_religious_herbal_medicine_4_improved_mon = "Herbal Medicine (Improved): a technology, not a unit upgrade",
 			upgrade_unit_religious_piety_4_improved_mon = "Piety (Improved): a technology, not a unit upgrade",
 			upgrade_unit_religious_piety_4_mon = "Piety: a technology, not a unit upgrade",

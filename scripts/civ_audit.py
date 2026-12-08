@@ -145,6 +145,7 @@ def base_data(db):
             continue
         d = json.loads(dj)
         races = {CODES[c] for c in d.get("civs", []) if c in CODES}
+        known[SHARED][attr] = cat  # the common plugin may name any blueprint
         for race in races:
             known[race][attr] = cat
         if VETERANCY.search(attr) and (cat == "upgrades" or (cat == "technologies" and VETERANCY_TECH.search(d.get("name") or ""))):

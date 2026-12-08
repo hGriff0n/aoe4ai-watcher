@@ -13,8 +13,6 @@ Written by the [civ audit](../../../scripts/civ-audit.md) from [`malian.scar`](.
 
 | Blueprint | Why |
 |---|---|
-| `upgrade_unit_religious_herbal_medicine_4` | Herbal Medicine: a technology, not a unit upgrade |
-| `upgrade_unit_religious_piety_4` | Piety: a technology, not a unit upgrade |
 | `upgrade_unit_religious_tithe_barn_4_mal` | Tithe Barns: a technology, not a unit upgrade |
 
 ## Veterancy
@@ -23,7 +21,7 @@ Written by the [civ audit](../../../scripts/civ-audit.md) from [`malian.scar`](.
 
 ## Audit
 
-Blueprints base data gives this race and fewer than half the races, by verdict: REVIEW 2, auto 102, ok 3. The verdicts are in [civ-audit.md](../../../scripts/civ-audit.md); those not ok or auto are listed.
+Blueprints base data gives this race and fewer than half the races, by verdict: REVIEW 2, auto 102, ok 1. The verdicts are in [civ-audit.md](../../../scripts/civ-audit.md); those not ok or auto are listed.
 
 ## Flagged
 

@@ -17,7 +17,6 @@ Written by the [civ audit](../../../scripts/civ-audit.md) from [`mongol.scar`](.
 
 | Blueprint | Why |
 |---|---|
-| `upgrade_unit_religious_herbal_medicine_4` | Herbal Medicine: a technology, not a unit upgrade |
 | `upgrade_unit_religious_herbal_medicine_4_improved_mon` | Herbal Medicine (Improved): a technology, not a unit upgrade |
 | `upgrade_unit_religious_piety_4_improved_mon` | Piety (Improved): a technology, not a unit upgrade |
 | `upgrade_unit_religious_piety_4_mon` | Piety: a technology, not a unit upgrade |
@@ -30,7 +29,7 @@ Written by the [civ audit](../../../scripts/civ-audit.md) from [`mongol.scar`](.
 
 ## Audit
 
-Blueprints base data gives this race and fewer than half the races, by verdict: REVIEW 18, auto 172, ok 6. The verdicts are in [civ-audit.md](../../../scripts/civ-audit.md); those not ok or auto are listed.
+Blueprints base data gives this race and fewer than half the races, by verdict: REVIEW 18, auto 172, ok 5. The verdicts are in [civ-audit.md](../../../scripts/civ-audit.md); those not ok or auto are listed.
 
 ## Flagged
 

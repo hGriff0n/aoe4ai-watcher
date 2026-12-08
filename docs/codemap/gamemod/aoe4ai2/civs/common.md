@@ -20,9 +20,17 @@ Written by the [civ audit](../../../scripts/civ-audit.md) from [`common.scar`](.
 |---|---|---|
 | `^building_` | - | `Relic_Count`, `UI_Progress`, `entity_state_gather_stone`, `healing_count`, `show_self_repairing_ui` |
 
+## Nothing to record (`none_needed`)
+
+| Blueprint | Why |
+|---|---|
+| `upgrade_unit_religious_herbal_medicine_4` | Herbal Medicine: a technology, not a unit upgrade |
+| `upgrade_unit_religious_piety_4` | Piety: a technology, not a unit upgrade |
+| `upgrade_unit_religious_tithe_barn_4` | Tithe Barns: a technology, not a unit upgrade |
+
 ## Audit
 
-Blueprints at least half the races share, by verdict: REVIEW 10, auto 85. The verdicts are in [civ-audit.md](../../../scripts/civ-audit.md); those not ok or auto are listed.
+Blueprints at least half the races share, by verdict: REVIEW 9, auto 83, ok 3. The verdicts are in [civ-audit.md](../../../scripts/civ-audit.md); those not ok or auto are listed.
 
 ## Flagged
 
@@ -37,4 +45,3 @@ Blueprints at least half the races share, by verdict: REVIEW 10, auto 85. The ve
 | REVIEW | technologies | `upgrade_outpost_arrowslits` | unknown effect |
 | REVIEW | technologies | `upgrade_siege_engineers` | unknown effect |
 | REVIEW | technologies | `upgrade_tech_university_murder_holes_4` | unknown effect |
-| REVIEW | technologies | `upgrade_unit_religious_tithe_barn_4` | unknown effect |
