@@ -10,6 +10,8 @@ The repo uses [Prek](https://prek.j178.dev/quickstart/) to run and manage precom
 
 The formatter hooks (`trailing-whitespace`, `end-of-file-fixer`, `pretty-format-json`) set prek's `stage_fixed`: on `git commit` their fixes are staged into the commit instead of failing it. A manual `prek run` leaves the fixes unstaged. `stage_fixed` is prek-only, so under pre-commit those hooks still fail the commit when they fix something, and pre-commit may warn about the unknown key.
 
+Three `pygrep` hooks fail a commit whose `.scar` files break the [SCAR style guide](styleguide/scar.md#naming)'s names: a `local function` not `_PascalCase`, a top-level `local` constant without its leading `_`, or a global function without a `<Namespace>_` prefix. The generated command script fixture (`tests/fixtures/`) and the copied `dynimport.scar` are skipped.
+
 Files the AoE4 editor writes (`.aoe4mod`, `.burnproj`, `.locdb`, `.rdo`) are excluded from all hooks, because the editor owns their formatting.
 
 CI (`.github/workflows/precommit.yml`) re-runs the hooks (except `no-commit-to-branch`) on every pull request and push to `main`, so commits made with `--no-verify` are still checked.

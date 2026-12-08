@@ -8,11 +8,12 @@ Backlog for this repo, carried over from aoe4-ai's `docs/plans/PLAN.md`, `todo.m
 
 ### Recorder mod
 
+- Lint SCAR with a Lua formatter/linter instead of the regex naming hooks in `.pre-commit-config.yaml` (preferred): check whether EmmyLuaCodeStyle's `name-style-check` handles `_PascalCase`/`_UPPER_SNAKE`; selene or luacheck for undefined globals and unused locals; StyLua formatting as its own PR
 - Commands: finish the [command probe](command-probe.md); cancelling units and building walls are still open
     - Whether we can use `LocalCommand_*` for non-seat 1 players. And if not, how can we send commands for other players?
     - Whether we can get meaningful agent fidelity and control using `AI_*` commands
 - Civ plugins: all civ-specific code in one file per civ, registered only for the civs in the game (`Player_GetRaceName` at start)
-    - Today it is spread through `recorder.scar`: `PROGRESS` (progress bars), the Jeanne d'Arc blueprint re-read in `mark_reread`, civ currencies such as `merc_byz`
+    - Today it is spread through `recorder.scar`: `_PROGRESS` (progress bars), the Jeanne d'Arc blueprint re-read in `_MarkReread`, civ currencies such as `merc_byz`
     - Slots a plugin might fill: state-model reads for the local player, landmark completions (spawned nodes, new bars), extra events, blueprint re-read triggers, currency names
     - Per player, not just local: an opponent's landmark can spawn nodes we see, so plugins register for every player's race, with local-only reads kept local
     - Follows the plugin-style modules in `docs/styleguide/scar.md` (`<Civ>_Register()`); a civ without a plugin gets no special handling

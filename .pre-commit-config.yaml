@@ -18,3 +18,30 @@ repos:
       - id: no-commit-to-branch
       - id: check-added-large-files
         args: [--maxkb=1024]
+
+  # SCAR naming, from docs/styleguide/scar.md. No Lua linter checks names, so each rule is a regex
+  # that fails on the lines that break it. Skipped: the command script fixture, which is the
+  # harness's generated output, and dynimport.scar, copied from aoe4-macro-trainer.
+  # TODO: Replace these with a Lua formatter/linter, preferred over regexes once one covers the
+  # names (EmmyLuaCodeStyle's name-style-check may); selene or luacheck would also catch
+  # undefined globals.
+  - repo: local
+    hooks:
+      - id: scar-local-function-names
+        name: SCAR local functions are _PascalCase
+        language: pygrep
+        entry: '^\s*local function (?!_[A-Z])'
+        files: \.scar$
+        exclude: ^(tests/fixtures/|gamemod/aoe4dump/assets/scar/utils/dynimport\.scar$)
+      - id: scar-constant-names
+        name: SCAR constants are local _UPPER_SNAKE
+        language: pygrep
+        entry: '^local [A-Z][A-Z0-9_]*\b'
+        files: \.scar$
+        exclude: ^(tests/fixtures/|gamemod/aoe4dump/assets/scar/utils/dynimport\.scar$)
+      - id: scar-global-function-names
+        name: SCAR global functions are <Namespace>_<Verb>
+        language: pygrep
+        entry: '^function (?![A-Za-z0-9]+_[A-Z])'
+        files: \.scar$
+        exclude: ^(tests/fixtures/|gamemod/aoe4dump/assets/scar/utils/dynimport\.scar$)
