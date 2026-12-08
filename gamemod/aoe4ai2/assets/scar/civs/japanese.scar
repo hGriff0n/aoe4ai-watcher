@@ -37,6 +37,11 @@ function Japanese_Register()
 			"upgrade_unit_spearman_3",
 			"upgrade_unit_spearman_4",
 		},
+		-- from base data: technologies shaped like veterancy that change no blueprint
+		none_needed = {
+			upgrade_unit_town_center_wheelbarrow_2_jpn = "Takezaiku: a technology, not a unit upgrade",
+			upgrade_unit_town_center_wheelbarrow_3_jpn = "Fudasashi: a technology, not a unit upgrade",
+		},
 	})
 end
 

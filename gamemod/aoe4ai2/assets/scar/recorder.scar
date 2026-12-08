@@ -974,7 +974,7 @@ local function due_reads()
 			if trees[id] then check_tree(id) end
 		elseif animals[id] or carcasses[id] then
 			due[id] = true
-		elseif nodes[id] or sent.entities[tostring(id)] then
+		elseif nodes[id] or bp_traits((sent.entities[tostring(id)] or NONE).blueprint or "").farm then
 			local e = entity_of(id)
 			if e then fresh_res[id] = try("deposit", deposit, e) end
 		end

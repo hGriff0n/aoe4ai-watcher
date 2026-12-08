@@ -39,6 +39,12 @@ function Abbasid_Register()
 			"upgrade_unit_spearman_3",
 			"upgrade_unit_spearman_4",
 		},
+		-- from base data: technologies shaped like veterancy that change no blueprint
+		none_needed = {
+			upgrade_unit_religious_herbal_medicine_4 = "Herbal Medicine: a technology, not a unit upgrade",
+			upgrade_unit_religious_piety_4 = "Piety: a technology, not a unit upgrade",
+			upgrade_unit_religious_tithe_barn_4_abb = "Tithe Barns: a technology, not a unit upgrade",
+		},
 	})
 end
 

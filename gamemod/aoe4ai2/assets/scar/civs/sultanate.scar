@@ -41,6 +41,14 @@ function Sultanate_Register()
 			"upgrade_unit_spearman_3_sul",
 			"upgrade_unit_spearman_4_sul",
 		},
+		-- from base data: technologies shaped like veterancy that change no blueprint
+		none_needed = {
+			upgrade_unit_religious_herbal_medicine_4_sul = "Herbal Medicine: a technology, not a unit upgrade",
+			upgrade_unit_religious_piety_4_sul = "Piety: a technology, not a unit upgrade",
+			upgrade_unit_religious_sanctity_4_sul = "Sanctity: a technology, not a unit upgrade",
+			upgrade_unit_religious_tithe_barn_4_sul = "Tithe Barns: a technology, not a unit upgrade",
+			upgrade_unit_religious_zealous_4_sul = "Zeal: a technology, not a unit upgrade",
+		},
 	})
 end
 

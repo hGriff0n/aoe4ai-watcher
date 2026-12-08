@@ -32,6 +32,13 @@ function Tughlaq_Register()
 			"upgrade_unit_war_elephant_raider_3_sul_ha_tug",
 			"upgrade_unit_war_elephant_raider_4_sul_ha_tug",
 		},
+		-- from base data: technologies shaped like veterancy that change no blueprint
+		none_needed = {
+			upgrade_unit_religious_herbal_medicine_4_sul_ha_tug = "Herbal Medicine: a technology, not a unit upgrade",
+			upgrade_unit_religious_piety_4_sul_ha_tug = "Piety: a technology, not a unit upgrade",
+			upgrade_unit_religious_tithe_barn_4_sul_ha_tug = "Tithe Barns: a technology, not a unit upgrade",
+			upgrade_unit_war_elephant_ballista_4_sul_ha_tug = "Reinforced Arm Ballista: a technology, not a unit upgrade",
+		},
 	})
 end
 
