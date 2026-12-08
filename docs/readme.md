@@ -4,6 +4,10 @@ This repo is how a program sees and drives a running AoE4 game: the recorder mod
 
 The public contract for an agent script in another repo (launch, arguments, IPC messages and the `aoe4ai` library) is [interface.md](interface.md). Agent-side code needs nothing else from this repo.
 
+#### Architecture
+
+[architecture.md](./architecture.md) is the top-level guide to how the code is organized and how the parts are used together.
+
 ### Code Documentation
 
 Source code documentation is in `docs/codemap/`, following the source's folder structure. Each folder has a `readme.md` with routing for the directory.
@@ -11,11 +15,7 @@ Source code documentation is in `docs/codemap/`, following the source's folder s
 - Recorder mod and engine data dump mod: [codemap/gamemod/](codemap/gamemod/readme.md)
 - The `aoe4ai` package (Watcher, Game backend, IPC, TickProvider, CommandSender, Gameshim, Traces): [codemap/aoe4ai/](codemap/aoe4ai/readme.md)
 - Mod test runner: [codemap/modtest-framework/](codemap/modtest-framework/readme.md)
-- The tick and lobby file format: `schemas/tick.schema.json`
-
-#### Architecture
-
-`docs/architecture.md` is the top-level guide to how the code is organized and how the parts are used together.
+- The tick and lobby file format: [schemas/tick.schema.json](../schemas/tick.schema.json)
 
 ### Style Guides
 
@@ -23,18 +23,18 @@ Source code documentation is in `docs/codemap/`, following the source's folder s
 
 ### Glossary
 
-For definitions of project terms, read `docs/glossary.md`.
+For definitions of project terms, read [glossary.md](./glossary.md).
 
 ### Build, run and test
 
-- One-time setup after cloning: `docs/setup.md`
+- One-time setup after cloning: [setup.md](./setup.md)
 - Building the mods, the package and the Mod test runner, and running the Watcher: `docs/building.md`
-- Running and writing tests: `docs/testing.md`
-- Tool and shell quirks: `docs/tooling.md`
+- Running and writing tests: [testing.md](./testing.md)
+- Tool and shell quirks: [tooling.md](./tooling.md)
 
 ### Plans
 
-`docs/plans/` holds plans for work not done yet: [todo.md](plans/todo.md) is the backlog, [repo-split-execution.md](plans/repo-split-execution.md) the split's remaining phases. Plans are scratchpads and go stale as work lands: don't read them to learn how the system works or what it does today. For that, read the codemap, `docs/interface.md` and the code; read a plan only when working on that plan.
+`docs/plans/` holds plans for work not done yet: [todo.md](plans/todo.md) is the backlog. Plans are scratchpads and go stale as work lands: don't read them to learn how the system works or what it does today. For that, read the codemap, `docs/interface.md` and the code; read a plan only when working on that plan.
 
 ### Research
 

@@ -2,13 +2,15 @@ Backlog for this repo, carried over from aoe4-ai's `docs/plans/PLAN.md`, `todo.m
 
 ### Repo split
 
-- Phases 4-5 of [repo-split-execution.md](repo-split-execution.md)
+- Create a `contributing.md` file for contributions
 - Document the interface more clearly: improve the doc writer for interface docs, and try progressive disclosure for specific situations ([interface.md](../interface.md))
 - Release to the [headless game API thread](https://forums.ageofempires.com/t/request-for-a-headless-game-api-for-age-of-empires-iv-following-the-starcraft-ii-precedent/290482)
 
 ### Recorder mod
 
 - Commands: finish the [command probe](command-probe.md); cancelling units and building walls are still open
+    - Whether we can use `LocalCommand_*` for non-seat 1 players. And if not, how can we send commands for other players?
+    - Whether we can get meaningful agent fidelity and control using `AI_*` commands
 - Civ plugins: all civ-specific code in one file per civ, registered only for the civs in the game (`Player_GetRaceName` at start)
     - Today it is spread through `recorder.scar`: `PROGRESS` (progress bars), the Jeanne d'Arc blueprint re-read in `mark_reread`, civ currencies such as `merc_byz`
     - Slots a plugin might fill: state-model reads for the local player, landmark completions (spawned nodes, new bars), extra events, blueprint re-read triggers, currency names
@@ -20,9 +22,6 @@ Backlog for this repo, carried over from aoe4-ai's `docs/plans/PLAN.md`, `todo.m
     - `GE_ConstructionComplete` re-reads every item for every construction by any player; confirm what gates and Mongol packing fire and re-read only that item
     - Confirm in a Jeanne d'Arc game that her level abilities still re-read her blueprint
     - Confirm upgrades outside the `upgrade_unit_<unit>_<tier>` names never change a blueprint (only a Templar vs Sultanate game checked so far)
-- Confirm in an Ottoman game that Cifte Minareli orchards appear under `entities` with `res` once a villager gathers them (`adopt_targets` in `recorder.scar`)
-- Confirm in a game that a sheep carcass's `gather_target` is its squad ID (`item_id` relies on `Entity_GetSquad` working on the carcass)
-- Test whether snapshotting stays fast in late-game battles
 
 ### Watcher and library
 
@@ -49,3 +48,7 @@ Backlog for this repo, carried over from aoe4-ai's `docs/plans/PLAN.md`, `todo.m
 - Whether a better-than-file channel exists inside SCAR, and whether DataStore is usable as a structured communication path
 - Whether computer-use input (clicks, hotkeys) is a viable `CommandSender`, against writing to the mod
 - Whether a mod can run a "TAS" by issuing commands directly
+
+### Documentation Improvements
+
+- Remove civ-specific references from gamemod code documentation except where documenting civ-specific functionality
