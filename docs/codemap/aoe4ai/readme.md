@@ -7,7 +7,7 @@
 | `__main__.py` | This page | The Watcher's entry point, `python -m aoe4ai` |
 | `config.py` | This page | Defaults the Watcher's options fall back to |
 | `client.py` | [watcher.md](watcher.md#ipc) | `WatcherIpcClient`: the agent script's link to the Watcher, its arguments and the silence timeout |
-| `watcher/` | [watcher.md](watcher.md) | The Watcher, the Game backend, `Session`, Facts, the recorder's datastore and IPC |
+| `watcher/` | [watcher.md](watcher.md) | The Watcher, the Game backend, `Session`, SessionState, the recorder's datastore and IPC |
 | `gameshim/` | [gameshim.md](gameshim.md) | `TickProvider`, `CommandSender`, `Gameshim` and their recorder mod implementations, and the trace writer |
 
 ## Two programs
@@ -22,9 +22,9 @@ AoE4 ──writes──▶ LogFiles/AoE4_<session>/warnings.*.txt, DataCRCNNN.tx
      ──writes──▶ Scratch/aoe4ai/game_NNNN/*.json          (recorder)
 
 Watcher ◀── tails native logs
-   │  launch (uv run <agent script>, one arg per Fact)
+   │  launch (uv run <agent script>, one arg per SessionState key)
    ▼
-Agent ◀──IPC──▶ Watcher        (facts, paused/resumed, player_killed, game_over)
+Agent ◀──IPC──▶ Watcher        (session_state, paused/resumed, player_killed, game_over)
    │
    ├── TickFileReader watches the game folder ──▶ TickSnapshots ──▶ the agent's callbacks
    └── CommandScriptWriter writes cmd_<seq>_<seat>.scar ──▶ mod runs it next tick
@@ -38,5 +38,5 @@ Agent ◀──IPC──▶ Watcher        (facts, paused/resumed, player_killed
 | `--agent-script` | Required, as a flag or in `--config` | The agent script launched per Agent seat, run with `uv run` in its own project ([interface.md](../../interface.md#agent-script-contract)) |
 | `--documents-root` | `config.DOCUMENTS_ROOT`, `~/Documents/My Games/Age of Empires IV` | The game's Documents folder. Set it when Documents is redirected. `LogFiles/` and the recorder's `Scratch/aoe4ai/` are found under it |
 | `--data-dir` | `config.DATA_DIR`, the main checkout's `data/` (gitignored), also from a git worktree (`git rev-parse --git-common-dir`; this checkout's when git can't say) | Where the Watcher writes its output. Each Agent's trace folder, `<game>/<agent id>/`, goes under its `runs/`, `<game>` being a `YYYY-MM-DD/HH-MM-SS` folder named after its start time ([watcher.md](watcher.md#agent-processes)) |
-| `--disable-command-send` | Off | Launches every agent with the `disable_command_send` Fact, so it traces the commands it would send without sending them: for games a human plays ([interface.md](../../interface.md#arguments)) |
+| `--disable-command-send` | Off | Launches every agent with `disable_command_send` set in its SessionState, so it traces the commands it would send without sending them: for games a human plays ([interface.md](../../interface.md#arguments)) |
 | `--ring-size` | `config.RING_SIZE`, 256 | Tick files in the recorder's ring, written to its datastore on startup and so used from the next game ([watcher.md](watcher.md#recorder-settings)). 0 is no ring: every tick keeps its own file. Below 0 is refused |

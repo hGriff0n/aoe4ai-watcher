@@ -9,7 +9,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional
 
-from aoe4ai.watcher.facts import Player
+from aoe4ai.watcher.session_state import Player
 from aoe4ai.watcher.ipc import Message
 
 # The recorder mod's win condition. A game run under another one has no recorder, so no Agent.
@@ -30,7 +30,7 @@ _WIN_CONDITION = "option_win_condition_"
 
 @dataclass
 class DataCrc:
-    facts: Dict[str, Any]
+    state: Dict[str, Any]
     # Team of each lobby slot, in playersetuparray order. The log's team is this plus one.
     slot_teams: List[int]
     # Every lobby option, optionkey to optionvalue
@@ -38,7 +38,7 @@ class DataCrc:
 
 
 def read_datacrc(text: str) -> DataCrc:
-    """Reads the Facts and slot teams from a DataCRCNNN.txt dump."""
+    """Reads the SessionState and slot teams from a DataCRCNNN.txt dump."""
     options: Dict[str, str] = {}
     slot_teams = []
     key = None
@@ -63,7 +63,7 @@ def read_datacrc(text: str) -> DataCrc:
     wins = [k.removeprefix(_WIN_CONDITION) for k, v in options.items() if k.startswith(_WIN_CONDITION) and v == "1"]
     if wins:
         found['win_conditions'] = wins
-    return DataCrc(facts=found, slot_teams=slot_teams, options=options)
+    return DataCrc(state=found, slot_teams=slot_teams, options=options)
 
 
 ###
@@ -76,7 +76,7 @@ _MAPGEN_KEYS = {'biome': 'map_biome', 'layout': 'map_layout', 'size': 'map_size'
 @dataclass
 class _Game:
     at: Optional[str]
-    facts: Dict[str, Any] = field(default_factory=dict)
+    state: Dict[str, Any] = field(default_factory=dict)
     player_count: Optional[int] = None
     generated: bool = False  # the MapGen block is complete; the next MapGen line is a new game
     launched: bool = False  # its Agents are launched
@@ -91,7 +91,7 @@ class _Game:
 
     @property
     def players(self) -> List[Player]:
-        return self.facts.setdefault('player', [])
+        return self.state.setdefault('player', [])
 
     @property
     def live(self) -> bool:
@@ -103,7 +103,7 @@ class Session:
     """One client session's log, fed a line at a time.
 
     Args:
-        launch: called with a game's Facts, the log timestamp of its first `MapGen` line and its
+        launch: called with a game's SessionState, the log timestamp of its first `MapGen` line and its
             agent seats, to launch an Agent per seat.
         emit: called with each IPC message for the current game's Agents.
         datacrc: given that timestamp, returns the game's DataCRCNNN.txt text, or None if it isn't there.
@@ -124,10 +124,10 @@ class Session:
 
     def prime(self, text: str) -> None:
         """Replays a log the Watcher starts in the middle of, launching and sending nothing, then
-        launches the last game's Agents if it has started and hasn't ended, with every Fact read so
+        launches the last game's Agents if it has started and hasn't ended, with all the SessionState read so
         far. Its later lines arrive through `feed` as usual. Logs what the search found."""
         launch, emit = self._launch, self._emit
-        self._launch, self._emit = (lambda facts, at, seats: None), (lambda msg: None)
+        self._launch, self._emit = (lambda state, at, seats: None), (lambda msg: None)
         self._priming = True
         try:
             for line in text.splitlines():
@@ -139,8 +139,8 @@ class Session:
         if game is None or not game.live or game.over:
             print("[Session] Search done: no active game")
             return
-        print(f"[Session] Search done: active game at={game.at} layout={game.facts.get('map_layout')} seats={game.seats}")
-        self._launch(dict(game.facts), game.at, game.seats)
+        print(f"[Session] Search done: active game at={game.at} layout={game.state.get('map_layout')} seats={game.seats}")
+        self._launch(dict(game.state), game.at, game.seats)
 
     def feed(self, line: str) -> None:
         m = _LINE.match(line)
@@ -176,8 +176,8 @@ class Session:
         if key == 'player count':
             game.player_count = int(value)
         else:
-            game.facts[_MAPGEN_KEYS[key]] = value
-        if game.player_count is not None and all(k in game.facts for k in _MAPGEN_KEYS.values()):
+            game.state[_MAPGEN_KEYS[key]] = value
+        if game.player_count is not None and all(k in game.state for k in _MAPGEN_KEYS.values()):
             self._generated(game)
 
     def _generated(self, game: _Game) -> None:
@@ -201,7 +201,7 @@ class Session:
             found['local_player'] = local[0]
         else:
             print(f"[Session] No player matches steam_name={self.steam_name}")
-        game.facts |= found  # sent in the launch
+        game.state |= found  # sent in the launch
 
     def _on_starting_mission(self, at: Optional[str], m: re.Match) -> None:
         """Launches an Agent for each agent seat the lobby turned on, up to the game's player
@@ -220,7 +220,7 @@ class Session:
             return
         crc = read_datacrc(text)
         game.slot_teams = crc.slot_teams
-        game.facts |= crc.facts
+        game.state |= crc.state
         seats = self._seats(crc.options)
         game.seats = [n for n in seats if n <= (game.player_count or 0)]
         if not game.seats:
@@ -230,8 +230,8 @@ class Session:
             return
         game.launched = True
         if not self._priming:
-            print(f"[Session] Game started at={game.at} layout={game.facts['map_layout']} seats={game.seats}")
-        self._launch(dict(game.facts), game.at, game.seats)
+            print(f"[Session] Game started at={game.at} layout={game.state['map_layout']} seats={game.seats}")
+        self._launch(dict(game.state), game.at, game.seats)
 
     def _on_pause(self, at: Optional[str], m: re.Match) -> None:
         if self._in_game():

@@ -3,7 +3,7 @@
 | Agent | | One process of the agent script, launched by the Watcher to play one Agent seat of one game, with id `agent_<seat>`. | [gameshim.md](codemap/aoe4ai/watcher.md#agent-processes) | Bot, AI player |
 | Agent script | | The Python script the Watcher runs for each Agent (`--agent-script`); it lives in another repo and only has to accept the agent command line and speak the IPC messages. | [interface.md](interface.md#agent-script-contract) | Watcher |
 | Watcher | | The long-running process (`python -m aoe4ai`) that tails AoE4's logs, launches an Agent per Agent seat of each recorder game and relays game signals to it over IPC. | [gameshim.md](codemap/aoe4ai/watcher.md#watcher) | Agent |
-| Fact | | Something AoE4's own logs say about a game that an Agent uses (players, map, speed), passed as an agent argument or a `facts` IPC message. | [gameshim.md](codemap/aoe4ai/watcher.md#facts) | Snapshot |
+| SessionState | | What AoE4's own logs say about a game that an Agent uses (players, map, speed), keyed by name; each key is passed as an agent argument or in a `session_state` IPC message. | [gameshim.md](codemap/aoe4ai/watcher.md#sessionstate) | Snapshot |
 | Agent seat | Seat | A player the lobby's Agent Seats options give an Agent, numbered as the log's `Player N`. | [agent_wait.md](codemap/gamemod/aoe4ai2/agent_wait.md#agent-seats) | Lobby slot (`playersetuparray` order) |
 | Command vocabulary | | The closed set of game-level commands an Agent can issue (e.g. train, build, attack-move), independent of how they reach the game. | | Action space, API |
 | Snapshot | | The game state as the controlled player is entitled to see it, with fog of war applied. | | Full state, game dump |

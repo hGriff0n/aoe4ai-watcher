@@ -9,7 +9,7 @@ The public contract between this repo and an agent script that lives in another 
 The Watcher (`python -m aoe4ai --agent-script <path>`) launches one process per agent seat when a game started with the `aoe4ai2` mod logs `GAME -- Starting mission`. An agent seat is a player the lobby's Agent Seats options turn on; seat `n` is the log's `Player n`. Each process runs:
 
 ```
-uv run --frozen --project <script's folder> <script> --started-at <iso> --ipc <host:port> --game-dir <path> <Facts...> --seat <n> --agent-id agent_<n> --trace-dir <path> [--config-file <path>]
+uv run --frozen --project <script's folder> <script> --started-at <iso> --ipc <host:port> --game-dir <path> <SessionState...> --seat <n> --agent-id agent_<n> --trace-dir <path> [--config-file <path>]
 ```
 
 - **Environment.** uv looks upward from the script's folder for a `pyproject.toml` and runs the script in that project's venv; a standalone script gets the dependencies in its inline (PEP 723) metadata. `--frozen` never updates the project's `uv.lock` but syncs the venv to it, so run `uv lock` there after changing the project's dependencies. The Watcher's own `VIRTUAL_ENV` is removed and `PYTHONUNBUFFERED=1` set.
@@ -20,7 +20,7 @@ uv run --frozen --project <script's folder> <script> --started-at <iso> --ipc <h
 
 ### Arguments
 
-`aoe4ai.client.add_watcher_args(parser)` adds all of them; `add_fact_arguments(parser)` adds only the Facts.
+`aoe4ai.client.add_watcher_args(parser)` adds all of them; `add_session_state_args(parser)` adds only the SessionState ones.
 
 | Argument | Meaning |
 |---|---|
@@ -31,15 +31,15 @@ uv run --frozen --project <script's folder> <script> --started-at <iso> --ipc <h
 | `--trace-dir <path>` | This agent's own trace folder, `<runs dir>/<date>/<time>/agent_<seat>/`. Holds `agent.log`; pass it to `FileBasedGameShim` for the [trace files](#trace-files) |
 | `--config-file <path>` | The Watcher's config file (its `--config`), as an absolute path; absent when the Watcher has none. Its `agent` section holds the agent script's own options, which the Watcher doesn't read: `aoe4ai.client.get_agent_config(args.config_file)` returns it as a dict (`{}` without a file or section). Every value the Watcher uses itself still arrives as an argument above, whether it came from the file or a flag |
 | `--game-dir <path>` | The game's folder under the recorder's `Scratch/aoe4ai/`, where the mod writes ticks and reads command scripts and ready files |
-| `--player '{"id", "name", "civ", "team"}'` | Fact, repeated once per player. `id` is the log's player number, `team` the log's team (the tick's `team` plus one). Parsed to `aoe4ai.watcher.facts.Player`. Join to a tick's `players` by `name` |
-| `--local-player <id>` | Fact: the `--player` id of the human at this machine. Absent when the Steam name matched no player |
-| `--map-layout`, `--map-biome`, `--map-size` | Facts: the map generator's layout (`dry_arabia`), biome and size (`map_size_416`) |
-| `--game-speed <n>` | Fact: the lobby's game speed (Simrate) |
-| `--win-conditions <a,b>` | Fact: the enabled win conditions (`conquest`, `regicide`, `religious`, `wonder`), parsed to a list |
-| `--fog-of-war <n>` | Fact: the lobby's fog-of-war option |
-| `--disable-command-send [true\|false]` | Fact: the agent traces its command batches without sending them, as `disable_command_send` on its `CommandSender`. Bare, it is `true`. The Watcher passes it to every agent when started with `--disable-command-send`; a `facts` message can change it mid-game, and the agent applies the new value to its sender |
+| `--player '{"id", "name", "civ", "team"}'` | SessionState, repeated once per player. `id` is the log's player number, `team` the log's team (the tick's `team` plus one). Parsed to `aoe4ai.watcher.session_state.Player`. Join to a tick's `players` by `name` |
+| `--local-player <id>` | SessionState: the `--player` id of the human at this machine. Absent when the Steam name matched no player |
+| `--map-layout`, `--map-biome`, `--map-size` | SessionState: the map generator's layout (`dry_arabia`), biome and size (`map_size_416`) |
+| `--game-speed <n>` | SessionState: the lobby's game speed (Simrate) |
+| `--win-conditions <a,b>` | SessionState: the enabled win conditions (`conquest`, `regicide`, `religious`, `wonder`), parsed to a list |
+| `--fog-of-war <n>` | SessionState: the lobby's fog-of-war option |
+| `--disable-command-send [true\|false]` | SessionState: the agent traces its command batches without sending them, as `disable_command_send` on its `CommandSender`. Bare, it is `true`. The Watcher passes it to every agent when started with `--disable-command-send`; a `session_state` message can change it mid-game, and the agent applies the new value to its sender |
 
-A Fact the logs didn't give is left out, so every Fact argument is optional.
+A SessionState key the logs didn't give is left out, so every SessionState argument is optional.
 
 **This table is the whole launch contract.** The Watcher passes exactly the arguments above and no others, and this repo's tests fail when its launch and this table disagree. An agent script's parser must accept every one of them (unknown arguments are an error in argparse), so an agent repo checks its parser against this table: each row's argument, with the value shape the row gives.
 
@@ -50,7 +50,7 @@ Messages are JSON objects with a `type`. `WatcherIpcClient` speaks this protocol
 | Message | Direction | Fields |
 |---|---|---|
 | `hello` | Agent → Watcher | `game`: `--started-at` as given; `agent`: `--agent-id`. Sent on every connect. The Watcher closes a connection whose `hello` names an agent it didn't launch |
-| `facts` | Watcher → Agent | New Facts keyed by dest name (`map_layout`), `player` as a list of objects. The Watcher passes every Fact as an argument, so it sends none today |
+| `session_state` | Watcher → Agent | New SessionState values keyed by dest name (`map_layout`), `player` as a list of objects. The Watcher passes all its SessionState as arguments, so it sends none today |
 | `paused`, `resumed` | Watcher → Agent | `at`: log time of day. The mod's own start-of-game wait sends neither |
 | `player_killed` | Watcher → Agent | `at`; `player`: a `--player` id; `game_tick`; `reason` (`loss`, `network abort` for a quit, ...) |
 | `game_over` | both | `at`; `reason`. From the Watcher: `match_end` (with `winners` and `losers`, lists of `--player` ids), `shutdown` (the game or the Watcher closed) or `superseded` (a newer game started). From the agent: any reason, `silence` from the silence timeout |
@@ -63,12 +63,12 @@ The `aoe4ai` package (this repo, added to the agent's project as a path dependen
 
 ### `WatcherIpcClient` (`aoe4ai.client`)
 
-The script's link to the Watcher. `WatcherIpcClient.from_args(args)` builds one from arguments parsed with `add_watcher_args`; `WatcherIpcClient(address, game, agent_id, facts=None, silence_timeout=SILENCE_TIMEOUT)` is the same without argparse.
+The script's link to the Watcher. `WatcherIpcClient.from_args(args)` builds one from arguments parsed with `add_watcher_args`; `WatcherIpcClient(address, game, agent_id, session_state=None, silence_timeout=SILENCE_TIMEOUT)` is the same without argparse.
 
 | Member | Meaning |
 |---|---|
-| `facts` | The game's Facts by dest name (`player`, `local_player`, `map_layout`, ...), from the arguments and merged with each `facts` message |
-| `on_facts(cb)` | `cb(found)` with the Facts a `facts` message brought, after they're merged into `facts` |
+| `session_state` | The game's SessionState by dest name (`player`, `local_player`, `map_layout`, ...), from the arguments and merged with each `session_state` message |
+| `on_session_state(cb)` | `cb(found)` with the keys a `session_state` message brought, after they're merged into `session_state` |
 | `on_paused(cb)`, `on_resumed(cb)`, `on_player_killed(cb)` | `cb(msg)` with the message |
 | `on_game_over(cb)` | `cb(msg)` once per game, for the Watcher's `game_over` or the silence timeout's `{'type': 'game_over', 'reason': 'silence', ...}` |
 | `watch(ticks)` | Feeds the silence timeout from a `TickProvider`'s live ticks. Without it the timeout never runs |

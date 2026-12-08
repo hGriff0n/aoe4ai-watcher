@@ -36,7 +36,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--ring-size", type=_ring_size, default=config.RING_SIZE,
                         help="Tick files in the recorder's ring, written to its datastore for the next game; 0 is no ring")
     parser.add_argument("--disable-command-send", action="store_true",
-                        help="Launch every agent with the disable_command_send Fact: it traces its commands "
+                        help="Launch every agent with disable_command_send set in its SessionState: it traces its commands "
                              "without sending them, for games a human plays")
     return parser
 

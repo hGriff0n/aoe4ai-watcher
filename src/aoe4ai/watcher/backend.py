@@ -1,7 +1,7 @@
 """`GameBackend`: what the Watcher needs from the game's mod. `RecorderModBackend` is the recorder
 mod's (`gamemod/aoe4ai2/`).
 
-Everything else the Watcher does (log tailing, `Session`, Facts, IPC, the agent processes) works
+Everything else the Watcher does (log tailing, `Session`, SessionState, IPC, the agent processes) works
 from AoE4's own logs and doesn't change with the backend.
 """
 from __future__ import annotations

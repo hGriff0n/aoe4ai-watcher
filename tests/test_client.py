@@ -11,7 +11,7 @@ from aoe4ai import client as clientlib
 from aoe4ai.client import WatcherIpcClient
 from aoe4ai.gameshim.provider import TickProvider, TickSnapshot
 from aoe4ai.watcher import ipc_client
-from aoe4ai.watcher.facts import Player
+from aoe4ai.watcher.session_state import Player
 from aoe4ai.watcher.ipc import Registry
 from aoe4ai.watcher.ipc_server import AgentHandle, AgentServer
 from aoe4ai.watcher.watcher import Watcher
@@ -50,24 +50,24 @@ def server():
     return server
 
 
-def test_watcher_messages_reach_their_callbacks_and_facts_merge(server: AgentServer) -> None:
+def test_watcher_messages_reach_their_callbacks_and_session_state_merges(server: AgentServer) -> None:
     client = WatcherIpcClient(server.address, GAME, "agent_1", {'map_size': "map_size_416"})
     seen: List[tuple] = []
-    client.on_facts(lambda found: seen.append(('facts', found)))
+    client.on_session_state(lambda found: seen.append(('session_state', found)))
     client.on_paused(lambda msg: seen.append(('paused', msg['at'])))
     client.on_resumed(lambda msg: seen.append(('resumed', msg['at'])))
     client.on_player_killed(lambda msg: seen.append(('player_killed', msg['player'])))
     client.on_game_over(lambda msg: seen.append(('game_over', msg['reason'])))
-    for msg in ({'type': 'facts', 'game_speed': "2"}, {'type': 'paused', 'at': "1"}, {'type': 'resumed', 'at': "2"},
+    for msg in ({'type': 'session_state', 'game_speed': "2"}, {'type': 'paused', 'at': "1"}, {'type': 'resumed', 'at': "2"},
                 {'type': 'player_killed', 'at': "3", 'player': 2, 'game_tick': 9, 'reason': "conquered"},
                 {'type': 'game_over', 'at': "4", 'reason': 'match_end', 'winners': [1], 'losers': [2]}):
         server.send(GAME, msg)
     client.start()
     try:
         assert client.wait(5)
-        assert seen == [('facts', {'game_speed': 2}), ('paused', "1"), ('resumed', "2"), ('player_killed', 2),
+        assert seen == [('session_state', {'game_speed': 2}), ('paused', "1"), ('resumed', "2"), ('player_killed', 2),
                         ('game_over', 'match_end')]
-        assert client.facts == {'map_size': "map_size_416", 'game_speed': 2}
+        assert client.session_state == {'map_size': "map_size_416", 'game_speed': 2}
     finally:
         client.stop()
 
@@ -100,12 +100,12 @@ def test_the_argv_the_watcher_builds_parses_with_the_clients_parser(tmp_path: Pa
             launched.append(argv)
 
     monkeypatch.setattr(subprocess, 'Popen', Popen)
-    facts = {'player': [Player(1, "a", "english", 1), Player(2, "b", "mongols", 2)], 'local_player': 2,
+    state = {'player': [Player(1, "a", "english", 1), Player(2, "b", "mongols", 2)], 'local_player': 2,
              'map_layout': "dry_arabia", 'map_biome': "b", 'map_size': "map_size_416", 'game_speed': 2,
              'win_conditions': ["conquest", "religious"], 'fog_of_war': 0}
     script = tmp_path / "agent.py"
     Watcher(tmp_path, tmp_path / "runs", agent_script=script, disable_command_send=True,
-            config_file=tmp_path / "watcher.yaml")._launch(facts, "07:28:18.265", [2])
+            config_file=tmp_path / "watcher.yaml")._launch(state, "07:28:18.265", [2])
     argv = launched[0]
     parser = argparse.ArgumentParser(exit_on_error=False)
     clientlib.add_watcher_args(parser)
@@ -113,7 +113,7 @@ def test_the_argv_the_watcher_builds_parses_with_the_clients_parser(tmp_path: Pa
     assert (args.seat, args.agent_id) == (2, "agent_2")
     assert args.game_dir == tmp_path / "Scratch" / "aoe4ai" / "game_0001"
     client = WatcherIpcClient.from_args(args)
-    assert client.facts == facts | {'disable_command_send': True}
+    assert client.session_state == state | {'disable_command_send': True}
     assert isinstance(args.started_at, datetime)
     # interface.md's Arguments table lists exactly what the Watcher passes and the client parses
     passed = {arg for arg in argv[argv.index(str(script.resolve())) + 1:] if arg.startswith("--")}

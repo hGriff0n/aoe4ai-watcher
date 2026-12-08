@@ -2,7 +2,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from aoe4ai.watcher.backend import RecorderModBackend
-from aoe4ai.watcher.facts import Player
+from aoe4ai.watcher.session_state import Player
 from aoe4ai.watcher.session import Session, read_datacrc
 
 DATACRC = """\
@@ -102,16 +102,16 @@ PLAYERS = [Player(id=1, name="2 A.I. Intermediate", civ="japanese_ha_sen", team=
            Player(id=2, name="hGriff0n", civ="english", team=1)]
 
 
-def test_launches_the_agent_seats_on_starting_mission_with_every_fact() -> None:
+def test_launches_the_agent_seats_on_starting_mission_with_its_session_state() -> None:
     # Seat 3 is on in the lobby, but a 1v1 has no player 3
     r = Recorder()
     r.feed(HEAD + LOAD.split("GAME -- Starting mission")[0])
     assert r.launches == []
     r.feed("07:28:27.656   GAME -- Starting mission: ")
-    facts, at, seats = r.launches[0]
+    state, at, seats = r.launches[0]
     assert at == "07:28:18.265"
     assert seats == [2]
-    assert facts == {'map_biome': "subtropical_eastern", 'map_layout': "dry_arabia", 'map_size': "map_size_416",
+    assert state == {'map_biome': "subtropical_eastern", 'map_layout': "dry_arabia", 'map_size': "map_size_416",
                      'player': PLAYERS, 'local_player': 2,
                      'game_speed': 2, 'fog_of_war': 0, 'win_conditions': ["conquest", "religious"]}
     assert len(r.launches) == 1
@@ -182,16 +182,16 @@ def test_prime_reads_the_steam_name_from_a_running_log() -> None:
     assert r.launches[0][0]['local_player'] == 2
 
 
-def test_prime_launches_the_running_game_with_its_facts() -> None:
+def test_prime_launches_the_running_game_with_its_session_state() -> None:
     r = Recorder()
     r.session.prime(HEAD + LOAD)
     assert len(r.launches) == 1
-    facts, at, seats = r.launches[0]
+    state, at, seats = r.launches[0]
     assert at == "07:28:18.265"
     assert seats == [2]
-    assert facts['local_player'] == 2
-    assert facts['map_layout'] == "dry_arabia"
-    assert facts['game_speed'] == 2
+    assert state['local_player'] == 2
+    assert state['map_layout'] == "dry_arabia"
+    assert state['game_speed'] == 2
     assert r.messages == []
     r.feed(LOSS)
     assert r.messages[-1]['type'] == 'game_over'
@@ -229,7 +229,7 @@ def test_game_with_no_win_condition_seen_launches_no_agent() -> None:
 
 def test_read_datacrc() -> None:
     crc = read_datacrc(DATACRC)
-    assert crc.facts == {'game_speed': 2, 'fog_of_war': 0, 'win_conditions': ["conquest", "religious"]}
+    assert crc.state == {'game_speed': 2, 'fog_of_war': 0, 'win_conditions': ["conquest", "religious"]}
     assert crc.slot_teams == [0, 1]
     assert RecorderModBackend(Path(), 0).seats(crc.options) == [2, 3]
 

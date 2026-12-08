@@ -73,7 +73,7 @@ Each tick reads every field of every player.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `name` | string | Display name; joins the players named in the game's log ([gameshim.md](../../aoe4ai/watcher.md#facts)) |
+| `name` | string | Display name; joins the players named in the game's log ([gameshim.md](../../aoe4ai/watcher.md#sessionstate)) |
 | `race` | string | Civilization name |
 | `team` | integer | Team number; equal values are allies, who share sight and one value in each item's `visible` |
 | `alive` | boolean | Whether the player is still in the game |

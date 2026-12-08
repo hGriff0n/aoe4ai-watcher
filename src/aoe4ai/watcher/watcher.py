@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any, BinaryIO, Dict, List, Optional, Set
 
 from aoe4ai import config
-from aoe4ai.watcher import facts as factlib
+from aoe4ai.watcher import session_state as statelib
 from aoe4ai.watcher.backend import GameBackend, RecorderModBackend
 from aoe4ai.watcher.ipc import Message, Registry, format_address
 from aoe4ai.watcher.ipc_server import AgentHandle, AgentServer
@@ -240,7 +240,7 @@ class Watcher:
     # Agents
     ###
 
-    def _launch(self, facts: Dict[str, Any], at: Optional[str], seats: List[int]) -> None:
+    def _launch(self, state: Dict[str, Any], at: Optional[str], seats: List[int]) -> None:
         """Launches one Agent per seat, all watching the game's one folder."""
         self._close_agents(at)
         started_at = started_at_from(at)
@@ -254,7 +254,7 @@ class Watcher:
             agent_id = f"agent_{seat}"  # names its trace folder too, so agent_N/ is seat N's
             trace_dir = self._runs_dir / f"{started_at:%Y-%m-%d}" / f"{started_at:%H-%M-%S}" / agent_id
             log_path = trace_dir / "agent.log"
-            argv = uv + self._agent_args(started_at, backend_args, facts, seat, trace_dir)
+            argv = uv + self._agent_args(started_at, backend_args, state, seat, trace_dir)
             trace_dir.mkdir(parents=True, exist_ok=True)
             with open(log_path, "wb") as out:
                 process = subprocess.Popen(argv, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
@@ -263,13 +263,13 @@ class Watcher:
             self._server.add(AgentHandle(game=game, id=agent_id, process=process))
         self._current = game
 
-    def _agent_args(self, started_at: datetime, backend_args: List[str], facts: Dict[str, Any], seat: int,
+    def _agent_args(self, started_at: datetime, backend_args: List[str], state: Dict[str, Any], seat: int,
                    trace_dir: Path) -> List[str]:
         """The arguments the agent script gets for one seat, after the script's path."""
         if self._disable_command_send:
-            facts = facts | {'disable_command_send': True}
+            state = state | {'disable_command_send': True}
         return (["--started-at", started_at.isoformat(), "--ipc", format_address(self._server.address)]
-                + backend_args + factlib.to_args(facts)
+                + backend_args + statelib.to_args(state)
                 + ["--seat", str(seat), "--agent-id", f"agent_{seat}", "--trace-dir", str(trace_dir)]
                 + (["--config-file", str(self._config_file)] if self._config_file else []))
 

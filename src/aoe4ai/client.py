@@ -1,6 +1,6 @@
 """`WatcherIpcClient`: an agent script's link to the Watcher that launched it.
 
-It parses the agent script contract's arguments, keeps the game's Facts, relays the Watcher's
+It parses the agent script contract's arguments, keeps the game's SessionState, relays the Watcher's
 messages to registered callbacks and owns the silence timeout.
 """
 from __future__ import annotations
@@ -15,7 +15,7 @@ from typing import Any, Callable, Dict, List, Optional
 import yaml
 
 from aoe4ai.gameshim.provider import TickProvider, TickSnapshot
-from aoe4ai.watcher import facts as factlib
+from aoe4ai.watcher import session_state as statelib
 from aoe4ai.watcher.ipc import Address, Message, Registry, parse_address
 from aoe4ai.watcher.ipc_client import AgentClient
 
@@ -24,13 +24,13 @@ SILENCE_TIMEOUT = 60.0
 SEND_WAIT = 5.0  # longer than ipc_client.RECONNECT_DELAY, so one reconnect fits
 POLL_SECONDS = 0.5
 
-add_fact_arguments = factlib.add_fact_arguments
+add_session_state_args = statelib.add_session_state_args
 MessageCallback = Callable[[Message], None]
 
 
 def add_watcher_args(parser: argparse.ArgumentParser) -> None:
     """Adds every argument the Watcher passes an agent script: the contract's, the recorder mod
-    backend's `--game-dir` and the Facts."""
+    backend's `--game-dir` and the SessionState."""
     parser.add_argument("--ipc", type=parse_address, required=True, help="The Watcher's host:port")
     parser.add_argument("--started-at", type=datetime.fromisoformat, required=True,
                         help="ISO time of the game's first MapGen line; the game's id in IPC")
@@ -42,7 +42,7 @@ def add_watcher_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--config-file", type=Path,
                         help="The Watcher's config file, given when it was started with one; its `agent` section "
                              "holds this agent script's own options (`get_agent_config`)")
-    add_fact_arguments(parser)
+    add_session_state_args(parser)
 
 
 def get_agent_config(config_file: Optional[Path]) -> Dict[str, Any]:
@@ -96,16 +96,16 @@ class WatcherIpcClient:
     The game is over, once, when the Watcher sends `game_over` or the silence timeout runs out;
     either way every `on_game_over` callback gets the message, and `wait()` returns."""
 
-    def __init__(self, address: Address, game: str, agent_id: str, facts: Optional[Dict[str, Any]] = None,
+    def __init__(self, address: Address, game: str, agent_id: str, session_state: Optional[Dict[str, Any]] = None,
                  silence_timeout: float = SILENCE_TIMEOUT):
-        self.facts: Dict[str, Any] = dict(facts or {})
+        self.session_state: Dict[str, Any] = dict(session_state or {})
         self._callbacks: Dict[str, List[Callable]] = {}
         self._lock = threading.Lock()
         self._silence = _Silence(silence_timeout)
         self._over = threading.Event()
         self._ended = False
         registry = Registry("WatcherIpcClient")
-        registry.on('facts', self._on_facts)
+        registry.on('session_state', self._on_session_state)
         registry.on('paused', lambda m: self._on_pause(m, True))
         registry.on('resumed', lambda m: self._on_pause(m, False))
         registry.on('player_killed', lambda m: self._fire('player_killed', m))
@@ -115,16 +115,16 @@ class WatcherIpcClient:
     @staticmethod
     def from_args(args: argparse.Namespace, silence_timeout: float = SILENCE_TIMEOUT) -> WatcherIpcClient:
         """The client for arguments parsed with `add_watcher_args`."""
-        return WatcherIpcClient(args.ipc, args.started_at.isoformat(), args.agent_id, factlib.facts_from_args(args),
+        return WatcherIpcClient(args.ipc, args.started_at.isoformat(), args.agent_id, statelib.session_state_from_args(args),
                                 silence_timeout)
 
     ###
     # Callbacks
     ###
 
-    def on_facts(self, callback: Callable[[Dict[str, Any]], None]) -> None:
-        """Called with the Facts a `facts` message brought, after they're merged into `facts`."""
-        self._register('facts', callback)
+    def on_session_state(self, callback: Callable[[Dict[str, Any]], None]) -> None:
+        """Called with the keys a `session_state` message brought, after they're merged into `session_state`."""
+        self._register('session_state', callback)
 
     def on_paused(self, callback: MessageCallback) -> None:
         self._register('paused', callback)
@@ -199,14 +199,14 @@ class WatcherIpcClient:
     # Watcher messages
     ###
 
-    def _on_facts(self, msg: Message) -> None:
+    def _on_session_state(self, msg: Message) -> None:
         try:
-            found = factlib.parse_facts_message(msg)
+            found = statelib.parse_session_state_message(msg)
         except Exception as exc:
-            print(f"[WatcherIpcClient] Skipped bad facts message error={exc}")
+            print(f"[WatcherIpcClient] Skipped bad session_state message error={exc}")
             return
-        self.facts |= found
-        self._fire('facts', found)
+        self.session_state |= found
+        self._fire('session_state', found)
 
     def _on_pause(self, msg: Message, paused: bool) -> None:
         self._silence.pause(paused)
