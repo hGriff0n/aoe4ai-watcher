@@ -2,9 +2,9 @@
 
 Written by the [civ audit](../../../scripts/civ-audit.md) from [`abbasid.scar`](../../../../../gamemod/aoe4ai2/assets/scar/civs/abbasid.scar) and base data; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).
 
-Every blueprint base data gives this race and fewer than half the races, and every state-model key of it, mapped to what handles it in the mod: UNACCOUNTED 11, core 94, none_needed 1, on_built 1, player_keys 1, veterancy 13. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
+Every blueprint base data gives this race and fewer than half the races, mapped to what handles it in the mod: UNACCOUNTED 11, core 94, none_needed 1, on_built 1, veterancy 13. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
 
-| Blueprint or key | Category | Name | Handled by | How | Code |
+| Blueprint | Category | Name | Handled by | How | Code |
 |---|---|---|---|---|---|
 | `ghulam_attack_abb` | abilities | Quick Strike | UNACCOUNTED | base data effects: unknown | - |
 | `golden_age_tier_1` | abilities | Golden Age Tier 1 | UNACCOUNTED | base data effects: foodGatherRate, goldGatherRate, huntGatherRate, stoneGatherRate, unknown, woodGatherRate | - |
@@ -46,7 +46,6 @@ Every blueprint base data gives this race and fewer than half the races, and eve
 | `building_unit_ranged_control_abb` | buildings | Archery Range | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
 | `building_unit_religious_control_abb` | buildings | Mosque | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
 | `building_unit_siege_control_abb` | buildings | Siege Workshop | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
-| `golden_age_level_abb` | state-model key | LocalPlayer.Float | player_keys | read every tick | [abbasid.scar:21](../../../../../gamemod/aoe4ai2/assets/scar/civs/abbasid.scar#L21) |
 | `upgrade_add_culture_wing` | technologies | Culture Wing | core | stats only; hp read every tick | [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629) |
 | `upgrade_add_economy_wing` | technologies | Economic Wing | core | stats only; hp read every tick | [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629) |
 | `upgrade_add_military_wing` | technologies | Military Wing | core | stats only; hp read every tick | [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629) |

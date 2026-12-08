@@ -2,9 +2,9 @@
 
 Written by the [civ audit](../../../scripts/civ-audit.md) from [`hre.scar`](../../../../../gamemod/aoe4ai2/assets/scar/civs/hre.scar) and base data; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).
 
-Every blueprint base data gives this race and fewer than half the races, and every state-model key of it, mapped to what handles it in the mod: UNACCOUNTED 8, core 93, none_needed 3, player_keys 1, veterancy 12. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
+Every blueprint base data gives this race and fewer than half the races, mapped to what handles it in the mod: UNACCOUNTED 8, core 93, none_needed 3, veterancy 12. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
 
-| Blueprint or key | Category | Name | Handled by | How | Code |
+| Blueprint | Category | Name | Handled by | How | Code |
 |---|---|---|---|---|---|
 | `building_landmark_age1_imperial_palace_of_paderborn_hre` | buildings | Meinwerk Palace | UNACCOUNTED | base data effects: none | - |
 | `building_landmark_age1_palantine_chapel_hre` | buildings | Aachen Chapel | UNACCOUNTED | base data effects: none | - |
@@ -52,7 +52,6 @@ Every blueprint base data gives this race and fewer than half the races, and eve
 | `building_unit_ranged_control_hre` | buildings | Archery Range | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
 | `building_unit_religious_control_hre` | buildings | Monastery | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
 | `building_unit_siege_control_hre` | buildings | Siege Workshop | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
-| `black_rider_count` | state-model key | LocalPlayer.Int | player_keys | read every tick | [hre.scar:21](../../../../../gamemod/aoe4ai2/assets/scar/civs/hre.scar#L21) |
 | `upgrade_building_fire_armor_hre` | technologies | Slate and Stone Construction | core | stats only, none recorded | - |
 | `upgrade_devoutness_hre` | technologies | Devoutness | core | stats only, none recorded | - |
 | `upgrade_inspired_infantry_hre` | technologies | Inspired Warriors | core | stats only, none recorded | - |

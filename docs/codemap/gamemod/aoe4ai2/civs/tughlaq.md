@@ -2,9 +2,9 @@
 
 Written by the [civ audit](../../../scripts/civ-audit.md) from [`tughlaq.scar`](../../../../../gamemod/aoe4ai2/assets/scar/civs/tughlaq.scar) and base data; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).
 
-Every blueprint base data gives this race and fewer than half the races, and every state-model key of it, mapped to what handles it in the mod: UNACCOUNTED 22, core 125, none_needed 4, veterancy 11. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
+Every blueprint base data gives this race and fewer than half the races, mapped to what handles it in the mod: UNACCOUNTED 18, core 125, none_needed 4, veterancy 11. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
 
-| Blueprint or key | Category | Name | Handled by | How | Code |
+| Blueprint | Category | Name | Handled by | How | Code |
 |---|---|---|---|---|---|
 | `building_landmark_age1_qutub_minar_control_sul_ha_tug` | buildings | Tower of Victory | UNACCOUNTED | base data effects: none | - |
 | `building_landmark_age1_quwwat_ul_islam_control_sul_ha_tug` | buildings | Dome of the Faith | UNACCOUNTED | base data effects: none | - |
@@ -13,10 +13,6 @@ Every blueprint base data gives this race and fewer than half the races, and eve
 | `building_landmark_age3_bijay_mandal_palace_control_sul_ha_tug` | buildings | Palace of the Sultan | UNACCOUNTED | base data effects: none | - |
 | `building_landmark_age3_madrasa_e_firoz_sul_ha_tug` | buildings | Hisar Academy | UNACCOUNTED | base data effects: none | - |
 | `building_wonder_age4_agra_fort_control_sul_ha_tug` | buildings | Great Palace of Agra | UNACCOUNTED | base data effects: none | - |
-| `buildings_researching_sul` | state-model key | LocalPlayer.Int | UNACCOUNTED | - | - |
-| `khilji_mosque_tier_2_sul` | state-model key | Bool training/sultanatetrainingconditions.scar:182 | UNACCOUNTED | - | - |
-| `scholar_availability_level_sul` | state-model key | LocalPlayer.Int | UNACCOUNTED | - | - |
-| `scholar_count_sul` | state-model key | LocalPlayer.Int | UNACCOUNTED | - | - |
 | `upgrade_elephant_building_damage_sul_ha_tug` | technologies | Collateral Damage | UNACCOUNTED | base data effects: none | - |
 | `upgrade_elephant_caretakers_sul_ha_tug` | technologies | Elephant Caretakers | UNACCOUNTED | base data effects: none | - |
 | `upgrade_fort_support_sul_ha_tug` | technologies | Tughlaqabad Fort Overwatch | UNACCOUNTED | base data effects: none | - |

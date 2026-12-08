@@ -2,18 +2,12 @@
 
 Written by the [civ audit](../../../scripts/civ-audit.md) from [`golden_horde.scar`](../../../../../gamemod/aoe4ai2/assets/scar/civs/golden_horde.scar) and base data; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).
 
-Every blueprint base data gives this race and fewer than half the races, and every state-model key of it, mapped to what handles it in the mod: UNACCOUNTED 35, core 132, veterancy 13. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
+Every blueprint base data gives this race and fewer than half the races, mapped to what handles it in the mod: UNACCOUNTED 29, core 132, veterancy 13. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
 
-| Blueprint or key | Category | Name | Handled by | How | Code |
+| Blueprint | Category | Name | Handled by | How | Code |
 |---|---|---|---|---|---|
 | `building_landmark_golden_tent_mon_ha_gol` | buildings | Golden Tent | UNACCOUNTED | base data effects: none | - |
 | `building_wonder_age4_final_wonder_mon_ha_gol` | buildings | Monument of the Great Khan | UNACCOUNTED | base data effects: none | - |
-| `khan_active_spawner_mon` | state-model key | EntityTarget training/mongoltrainingconditions.scar:187 | UNACCOUNTED | - | - |
-| `khan_mon` | state-model key | PlayerTarget training/mongoltrainingconditions.scar:187 | UNACCOUNTED | - | - |
-| `silk_road_requirement_tier_1_mon` | state-model key | Owner.Int | UNACCOUNTED | - | - |
-| `silk_road_requirement_tier_2_mon` | state-model key | Owner.Int | UNACCOUNTED | - | - |
-| `silk_road_requirement_tier_3_mon` | state-model key | Owner.Int | UNACCOUNTED | - | - |
-| `silk_road_tier_1_food_bonus_mon` | state-model key | Owner.Float | UNACCOUNTED | - | - |
 | `upgrade_econ_ovoo_stone_rate_3_mon_ha_gol` | technologies | Ovoo Offering | UNACCOUNTED | base data effects: none | - |
 | `upgrade_econ_ovoo_stone_rate_4_mon_ha_gol` | technologies | Ovoo Ceremony | UNACCOUNTED | base data effects: none | - |
 | `upgrade_econ_pasture_harvest_rate_2_mon_ha_gol` | technologies | Rotation Grazing | UNACCOUNTED | base data effects: none | - |

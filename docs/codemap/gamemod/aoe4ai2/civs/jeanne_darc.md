@@ -2,9 +2,9 @@
 
 Written by the [civ audit](../../../scripts/civ-audit.md) from [`jeanne_darc.scar`](../../../../../gamemod/aoe4ai2/assets/scar/civs/jeanne_darc.scar) and base data; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).
 
-Every blueprint base data gives this race and fewer than half the races, and every state-model key of it, mapped to what handles it in the mod: UNACCOUNTED 32, core 105, player_keys 1, trait 2, veterancy 11. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
+Every blueprint base data gives this race and fewer than half the races, mapped to what handles it in the mod: UNACCOUNTED 32, core 105, veterancy 11. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
 
-| Blueprint or key | Category | Name | Handled by | How | Code |
+| Blueprint | Category | Name | Handled by | How | Code |
 |---|---|---|---|---|---|
 | `jeanne_companion_keep_dummy_keep` | abilities | Jeanne's Companions | UNACCOUNTED | base data effects: unknown | - |
 | `jeanne_d_arc_aoe_damage_ability_fre_ha_01` | abilities | Holy Wrath | UNACCOUNTED | base data effects: unknown | - |
@@ -74,9 +74,6 @@ Every blueprint base data gives this race and fewer than half the races, and eve
 | `building_unit_ranged_control_fre_ha_01` | buildings | Archery Range | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
 | `building_unit_religious_control_fre_ha_01` | buildings | Monastery | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
 | `building_unit_siege_control_fre_ha_01` | buildings | Siege Workshop | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
-| `guild_hall_resource_bank_fre` | state-model key | FrenchGuildHallEntity.Float | trait `guild_hall` | read every tick | [jeanne_darc.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/jeanne_darc.scar#L25) |
-| `guild_hall_resource_type_fre` | state-model key | FrenchGuildHallEntity.Float | trait `guild_hall` | read every tick | [jeanne_darc.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/jeanne_darc.scar#L25) |
-| `jeanne_d_arc_total_experience` | state-model key | plugin only | player_keys | read every tick | [jeanne_darc.scar:23](../../../../../gamemod/aoe4ai2/assets/scar/civs/jeanne_darc.scar#L23) |
 | `upgrade_blacksmith_keep_companion_upgrade_fre_ha_01` | technologies | Companion Equipment | core | stats only; hp read every tick | [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629) |
 | `upgrade_cavalry_bloodline_fre` | technologies | Royal Bloodlines | core | stats only; hp read every tick | [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629) |
 | `upgrade_cavalry_cantled_saddle_fre` | technologies | Cantled Saddles | core | stats only, none recorded | - |

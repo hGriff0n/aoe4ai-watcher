@@ -2,9 +2,9 @@
 
 Written by the [civ audit](../../../scripts/civ-audit.md) from [`order_of_the_dragon.scar`](../../../../../gamemod/aoe4ai2/assets/scar/civs/order_of_the_dragon.scar) and base data; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).
 
-Every blueprint base data gives this race and fewer than half the races, and every state-model key of it, mapped to what handles it in the mod: UNACCOUNTED 12, core 81, none_needed 2, veterancy 12. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
+Every blueprint base data gives this race and fewer than half the races, mapped to what handles it in the mod: UNACCOUNTED 12, core 81, none_needed 2, veterancy 12. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
 
-| Blueprint or key | Category | Name | Handled by | How | Code |
+| Blueprint | Category | Name | Handled by | How | Code |
 |---|---|---|---|---|---|
 | `building_landmark_age1_imperial_palace_of_paderborn_hre_ha_01` | buildings | Meinwerk Palace | UNACCOUNTED | base data effects: none | - |
 | `building_landmark_age1_palantine_chapel_hre_ha_01` | buildings | Aachen Chapel | UNACCOUNTED | base data effects: none | - |

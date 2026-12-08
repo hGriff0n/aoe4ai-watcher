@@ -2,9 +2,9 @@
 
 Written by the [civ audit](../../../scripts/civ-audit.md) from [`chinese.scar`](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar) and base data; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).
 
-Every blueprint base data gives this race and fewer than half the races, and every state-model key of it, mapped to what handles it in the mod: UNACCOUNTED 11, core 99, player_keys 6, trait 1, veterancy 13. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
+Every blueprint base data gives this race and fewer than half the races, mapped to what handles it in the mod: UNACCOUNTED 11, core 99, veterancy 13. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
 
-| Blueprint or key | Category | Name | Handled by | How | Code |
+| Blueprint | Category | Name | Handled by | How | Code |
 |---|---|---|---|---|---|
 | `imperial_spies` | abilities | Imperial Spies | UNACCOUNTED | base data effects: unknown | - |
 | `official_supervise_building_target_chi` | abilities | Supervise | UNACCOUNTED | base data effects: unknown | - |
@@ -51,13 +51,6 @@ Every blueprint base data gives this race and fewer than half the races, and eve
 | `building_unit_ranged_control_chi` | buildings | Archery Range | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
 | `building_unit_religious_control_chi` | buildings | Monastery | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
 | `building_unit_siege_control_chi` | buildings | Siege Workshop | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
-| `additional_carry_gold_amount` | state-model key | Leader.Float | trait `^unit_official`, trait `^building_.*_chi` | read every tick | [chinese.scar:31](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L31), [chinese.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L32) |
-| `age1_wonders_built_chi` | state-model key | Float training/chinesetrainingconditions.scar:214 | player_keys | read every tick | [chinese.scar:23](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L23) |
-| `current_dynasty_chi` | state-model key | Float gameplay/chi/current_dynasty_ui.scar:601 | player_keys | read every tick | [chinese.scar:22](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L22) |
-| `district_spec_permanent_dynasty_bonuses_chi` | state-model key | Bool gameplay/chi/current_dynasty_ui.scar:587 | player_keys | read every tick | [chinese.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L24) |
-| `dynasty_1_was_completed_chi` | state-model key | Bool gameplay/chi/current_dynasty_ui.scar:595 | player_keys | read every tick | [chinese.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L25) |
-| `dynasty_2_was_completed_chi` | state-model key | Bool gameplay/chi/current_dynasty_ui.scar:592 | player_keys | read every tick | [chinese.scar:26](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L26) |
-| `dynasty_3_was_completed_chi` | state-model key | Bool gameplay/chi/current_dynasty_ui.scar:589 | player_keys | read every tick | [chinese.scar:27](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L27) |
 | `upgrade_dynasty_econ_bonus_chi` | technologies | Ancient Techniques | core | stats only, none recorded | - |
 | `upgrade_gunpowder_cost_chi` | technologies | Additional Barrels | core | stats only, none recorded | - |
 | `upgrade_gunpowder_damage_chi` | technologies | Pyrotechnics | core | stats only, none recorded | - |

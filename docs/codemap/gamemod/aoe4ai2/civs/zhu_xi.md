@@ -2,9 +2,9 @@
 
 Written by the [civ audit](../../../scripts/civ-audit.md) from [`zhu_xi.scar`](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar) and base data; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).
 
-Every blueprint base data gives this race and fewer than half the races, and every state-model key of it, mapped to what handles it in the mod: UNACCOUNTED 29, core 101, mechanic 1, on_built 1, trait 2, veterancy 12. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
+Every blueprint base data gives this race and fewer than half the races, mapped to what handles it in the mod: UNACCOUNTED 23, core 101, mechanic 1, on_built 1, veterancy 12. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
 
-| Blueprint or key | Category | Name | Handled by | How | Code |
+| Blueprint | Category | Name | Handled by | How | Code |
 |---|---|---|---|---|---|
 | `official_supervise_building_target_chi` | abilities | Supervise | UNACCOUNTED | base data effects: unknown | - |
 | `shaolin_monk_passive_heal_self` | abilities | Ascetic Recovery | UNACCOUNTED | base data effects: unknown | - |
@@ -18,12 +18,6 @@ Every blueprint base data gives this race and fewer than half the races, and eve
 | `building_landmark_age3_library_chi_ha_01` | buildings | Zhu Xi's Library | UNACCOUNTED | base data effects: none | - |
 | `building_landmark_age3_temple_of_the_sun_control_chi_ha_01` | buildings | Temple of the Sun | UNACCOUNTED | base data effects: none | - |
 | `building_wonder_age4_forbidden_control_chi_ha_01` | buildings | Enclave of the Emperor | UNACCOUNTED | base data effects: none | - |
-| `age1_wonders_built_chi` | state-model key | Float training/chinesetrainingconditions.scar:214 | UNACCOUNTED | - | - |
-| `current_dynasty_chi` | state-model key | Float gameplay/chi/current_dynasty_ui.scar:601 | UNACCOUNTED | - | - |
-| `district_spec_permanent_dynasty_bonuses_chi` | state-model key | Bool gameplay/chi/current_dynasty_ui.scar:587 | UNACCOUNTED | - | - |
-| `dynasty_1_was_completed_chi` | state-model key | Bool gameplay/chi/current_dynasty_ui.scar:595 | UNACCOUNTED | - | - |
-| `dynasty_2_was_completed_chi` | state-model key | Bool gameplay/chi/current_dynasty_ui.scar:592 | UNACCOUNTED | - | - |
-| `dynasty_3_was_completed_chi` | state-model key | Bool gameplay/chi/current_dynasty_ui.scar:589 | UNACCOUNTED | - | - |
 | `upgrade_dali_horses_chi_ha_01` | technologies | Dali Horses | UNACCOUNTED | base data effects: none | - |
 | `upgrade_gunpowder_damage_chi_ha_01` | technologies | Hard Cased Bombs | UNACCOUNTED | base data effects: none | - |
 | `upgrade_library_flaming_charge` | technologies | Roar of the Dragon | UNACCOUNTED | base data effects: unknown | - |
@@ -78,8 +72,6 @@ Every blueprint base data gives this race and fewer than half the races, and eve
 | `building_unit_ranged_control_chi_ha_01` | buildings | Archery Range | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
 | `building_unit_religious_control_chi_ha_01` | buildings | Monastery | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
 | `building_unit_siege_control_chi_ha_01` | buildings | Siege Workshop | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
-| `additional_carry_gold_amount` | state-model key | Leader.Float | trait `^unit_official`, trait `^building_.*_chi` | read every tick | [zhu_xi.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L24), [zhu_xi.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L25) |
-| `jiangnan_tower_unit_index` | state-model key | Entity.Int | trait `prefecture_chi_ha_01` | read every tick | [zhu_xi.scar:22](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L22) |
 | `upgrade_gunpowder_cost_chi` | technologies | Additional Barrels | core | stats only, none recorded | - |
 | `upgrade_library_crossbow_upgrade` | technologies | 10000 Bolts | core | stats only, none recorded | - |
 | `upgrade_library_improved_officials` | technologies | Advanced Administration | core | stats only; hp read every tick | [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629) |

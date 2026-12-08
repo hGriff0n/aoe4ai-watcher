@@ -2,9 +2,9 @@
 
 Written by the [civ audit](../../../scripts/civ-audit.md) from [`jin_dynasty.scar`](../../../../../gamemod/aoe4ai2/assets/scar/civs/jin_dynasty.scar) and base data; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).
 
-Every blueprint base data gives this race and fewer than half the races, and every state-model key of it, mapped to what handles it in the mod: UNACCOUNTED 23, core 102, player_keys 8. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
+Every blueprint base data gives this race and fewer than half the races, mapped to what handles it in the mod: UNACCOUNTED 23, core 102. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
 
-| Blueprint or key | Category | Name | Handled by | How | Code |
+| Blueprint | Category | Name | Handled by | How | Code |
 |---|---|---|---|---|---|
 | `building_landmark_age1_flower_pagoda_jin` | buildings | Flower Pagoda | UNACCOUNTED | base data effects: none | - |
 | `building_landmark_age1_great_pasture_jin` | buildings | Great Pasture | UNACCOUNTED | base data effects: none | - |
@@ -77,14 +77,6 @@ Every blueprint base data gives this race and fewer than half the races, and eve
 | `building_town_center_2_jin` | buildings | Town Center | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
 | `building_town_center_capital_jin` | buildings | Capital Town Center | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
 | `building_university_4_jin` | buildings | University | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
-| `emissary_count_jin` | state-model key | LocalPlayer.Int | player_keys | read every tick | [jin_dynasty.scar:22](../../../../../gamemod/aoe4ai2/assets/scar/civs/jin_dynasty.scar#L22) |
-| `mengan_mouke_active_count_jin` | state-model key | LocalPlayer.Int | player_keys | read every tick | [jin_dynasty.scar:23](../../../../../gamemod/aoe4ai2/assets/scar/civs/jin_dynasty.scar#L23) |
-| `mountain_gate_constructed_jin` | state-model key | LocalPlayer.Bool | player_keys | read every tick | [jin_dynasty.scar:26](../../../../../gamemod/aoe4ai2/assets/scar/civs/jin_dynasty.scar#L26) |
-| `mountain_gate_karma_activation` | state-model key | LocalPlayer.Bool | player_keys | read every tick | [jin_dynasty.scar:27](../../../../../gamemod/aoe4ai2/assets/scar/civs/jin_dynasty.scar#L27) |
-| `mountain_gate_karma_cap` | state-model key | LocalPlayer.Float | player_keys | read every tick | [jin_dynasty.scar:29](../../../../../gamemod/aoe4ai2/assets/scar/civs/jin_dynasty.scar#L29) |
-| `mountain_gate_karma_count` | state-model key | LocalPlayer.Float | player_keys | read every tick | [jin_dynasty.scar:28](../../../../../gamemod/aoe4ai2/assets/scar/civs/jin_dynasty.scar#L28) |
-| `total_horse_count_jin` | state-model key | LocalPlayer.Int | player_keys | read every tick | [jin_dynasty.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/jin_dynasty.scar#L25) |
-| `total_mengan_mouke_emplacement_count_jin` | state-model key | LocalPlayer.Int | player_keys | read every tick | [jin_dynasty.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/jin_dynasty.scar#L24) |
 | `upgrade_lamellar_armor_jin` | technologies | Padded Lamellar | core | stats only; hp read every tick | [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629) |
 | `upgrade_nestofbees_porcupine_defense` | technologies | Porcupine Defense | core | stats only, none recorded | - |
 | `upgrade_ram_scaling_jin` | technologies | Lightweight Beams | core | stats only, none recorded | - |

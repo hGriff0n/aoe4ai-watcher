@@ -2,9 +2,9 @@
 
 Written by the [civ audit](../../../scripts/civ-audit.md) from [`byzantine.scar`](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar) and base data; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).
 
-Every blueprint base data gives this race and fewer than half the races, and every state-model key of it, mapped to what handles it in the mod: UNACCOUNTED 29, core 148, trait 1, veterancy 12. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
+Every blueprint base data gives this race and fewer than half the races, mapped to what handles it in the mod: UNACCOUNTED 29, core 148, veterancy 12. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
 
-| Blueprint or key | Category | Name | Handled by | How | Code |
+| Blueprint | Category | Name | Handled by | How | Code |
 |---|---|---|---|---|---|
 | `activate_stealth_mal` | abilities | Activate Stealth | UNACCOUNTED | base data effects: unknown | - |
 | `cistern_influence_gathering_bonus_1_byz` | abilities | Irrigated | UNACCOUNTED | base data effects: unknown | - |
@@ -87,7 +87,6 @@ Every blueprint base data gives this race and fewer than half the races, and eve
 | `building_unit_ranged_control_byz` | buildings | Archery Range | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
 | `building_unit_religious_control_byz` | buildings | Monastery | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
 | `building_unit_siege_control_byz` | buildings | Siege Workshop | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
-| `cistern_network_level_byz` | state-model key | Entity.Int | trait `cistern` | read every tick | [byzantine.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L24) |
 | `upgrade_econ_resource_food_harvest_rate_2_byz` | technologies | Horticulture | core | stats only, none recorded | - |
 | `upgrade_econ_resource_food_harvest_rate_3_byz` | technologies | Fertilization | core | stats only, none recorded | - |
 | `upgrade_econ_resource_food_harvest_rate_4_byz` | technologies | Precision Cross-Breeding | core | stats only, none recorded | - |

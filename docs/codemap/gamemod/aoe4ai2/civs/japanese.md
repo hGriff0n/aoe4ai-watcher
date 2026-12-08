@@ -2,9 +2,9 @@
 
 Written by the [civ audit](../../../scripts/civ-audit.md) from [`japanese.scar`](../../../../../gamemod/aoe4ai2/assets/scar/civs/japanese.scar) and base data; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).
 
-Every blueprint base data gives this race and fewer than half the races, and every state-model key of it, mapped to what handles it in the mod: UNACCOUNTED 20, core 110, none_needed 2, veterancy 16. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
+Every blueprint base data gives this race and fewer than half the races, mapped to what handles it in the mod: UNACCOUNTED 20, core 110, none_needed 2, veterancy 16. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
 
-| Blueprint or key | Category | Name | Handled by | How | Code |
+| Blueprint | Category | Name | Handled by | How | Code |
 |---|---|---|---|---|---|
 | `monk_debuff_target_jpn` | abilities | Sohei's Sutra | UNACCOUNTED | base data effects: unknown | - |
 | `monk_shinto_deposit_sacred_object_jpn` | abilities | Place Yorishiro | UNACCOUNTED | base data effects: unknown | - |

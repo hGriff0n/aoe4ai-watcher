@@ -2,9 +2,9 @@
 
 Written by the [civ audit](../../../scripts/civ-audit.md) from [`common.scar`](../../../../../gamemod/aoe4ai2/assets/scar/civs/common.scar) and base data; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).
 
-Every blueprint at least half the races share, and every state-model key of it, mapped to what handles it in the mod: UNACCOUNTED 13, core 79, none_needed 3, player_keys 1, trait 5. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
+Every blueprint at least half the races share, mapped to what handles it in the mod: UNACCOUNTED 13, core 79, none_needed 3. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
 
-| Blueprint or key | Category | Name | Handled by | How | Code |
+| Blueprint | Category | Name | Handled by | How | Code |
 |---|---|---|---|---|---|
 | `fireship_self_detonate` | abilities | Detonate | UNACCOUNTED | base data effects: unknown | - |
 | `monk_conversion` | abilities | Conversion | UNACCOUNTED | base data effects: unknown | - |
@@ -50,12 +50,6 @@ Every blueprint at least half the races share, and every state-model key of it, 
 | `spearman_spearwall` | abilities | spearman_spearwall | core | re-reads its executer | [recorder.scar:1313](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1313) |
 | `villager_repair` | abilities | Repair | core | re-reads its executer | [recorder.scar:1313](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1313) |
 | `villager_town_bell` | abilities | Seek Shelter | core | re-reads its executer | [recorder.scar:1313](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1313) |
-| `Relic_Count` | state-model key | Entity.Float | trait `^building_` | read every tick | [common.scar:26](../../../../../gamemod/aoe4ai2/assets/scar/civs/common.scar#L26) |
-| `UI_Progress` | state-model key | Entity.Float | trait `^building_` | read every tick | [common.scar:26](../../../../../gamemod/aoe4ai2/assets/scar/civs/common.scar#L26) |
-| `entity_state_gather_stone` | state-model key | Entity.Bool | trait `^building_` | read every tick | [common.scar:26](../../../../../gamemod/aoe4ai2/assets/scar/civs/common.scar#L26) |
-| `healing_count` | state-model key | Entity.Int, Leader.Int | trait `^building_` | read every tick | [common.scar:26](../../../../../gamemod/aoe4ai2/assets/scar/civs/common.scar#L26) |
-| `show_self_repairing_ui` | state-model key | Entity.Float | trait `^building_` | read every tick | [common.scar:26](../../../../../gamemod/aoe4ai2/assets/scar/civs/common.scar#L26) |
-| `total_keep_count` | state-model key | LocalPlayer.Int | player_keys | read every tick | [common.scar:21](../../../../../gamemod/aoe4ai2/assets/scar/civs/common.scar#L21) |
 | `upgrade_econ_drift_nets` | technologies | Drift Nets | core | stats only, none recorded | - |
 | `upgrade_econ_extended_lines` | technologies | Extended Lines | core | stats only, none recorded | - |
 | `upgrade_econ_resource_food_harvest_rate_2` | technologies | Horticulture | core | stats only, none recorded | - |

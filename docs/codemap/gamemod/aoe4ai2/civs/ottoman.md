@@ -2,9 +2,9 @@
 
 Written by the [civ audit](../../../scripts/civ-audit.md) from [`ottoman.scar`](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar) and base data; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).
 
-Every blueprint base data gives this race and fewer than half the races, and every state-model key of it, mapped to what handles it in the mod: UNACCOUNTED 13, core 103, none_needed 1, on_built 1, player_keys 2, veterancy 13. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
+Every blueprint base data gives this race and fewer than half the races, mapped to what handles it in the mod: UNACCOUNTED 13, core 103, none_needed 1, on_built 1, veterancy 13. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
 
-| Blueprint or key | Category | Name | Handled by | How | Code |
+| Blueprint | Category | Name | Handled by | How | Code |
 |---|---|---|---|---|---|
 | `sipahi_stamina_ott` | abilities | Fortitude | UNACCOUNTED | base data effects: attackSpeed, unknown | - |
 | `building_landmark_age1_han_caravanserai_ott` | buildings | Sultanhani Trade Network | UNACCOUNTED | base data effects: none | - |
@@ -71,8 +71,6 @@ Every blueprint base data gives this race and fewer than half the races, and eve
 | `building_unit_ranged_ott` | buildings | Archery Range | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
 | `building_unit_religious_ott` | buildings | Mosque | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
 | `building_unit_siege_ott` | buildings | Siege Workshop | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
-| `imperial_council_exp_ott` | state-model key | LocalPlayer.Float | player_keys | read every tick | [ottoman.scar:21](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L21) |
-| `imperial_council_level_ott` | state-model key | LocalPlayer.Float | player_keys | read every tick | [ottoman.scar:21](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L21) |
 | `upgrade_anatolian_hills_ott` | technologies | Anatolian Hills | core | stats only, none recorded | - |
 | `upgrade_imperial_mehter_drums_ott` | technologies | Mehter Drums | core | stats only, none recorded | - |
 | `upgrade_imperial_monk_formation_ott` | technologies | Field Work | core | stats only, none recorded | - |

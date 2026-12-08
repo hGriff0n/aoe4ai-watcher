@@ -2,9 +2,9 @@
 
 Written by the [civ audit](../../../scripts/civ-audit.md) from [`macedonian.scar`](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar) and base data; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).
 
-Every blueprint base data gives this race and fewer than half the races, and every state-model key of it, mapped to what handles it in the mod: UNACCOUNTED 41, core 101, trait 4, veterancy 11. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
+Every blueprint base data gives this race and fewer than half the races, mapped to what handles it in the mod: UNACCOUNTED 41, core 101, veterancy 11. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
 
-| Blueprint or key | Category | Name | Handled by | How | Code |
+| Blueprint | Category | Name | Handled by | How | Code |
 |---|---|---|---|---|---|
 | `building_landmark_age1_hippodrome_byz_ha_mac` | buildings | Imperial Hippodrome | UNACCOUNTED | base data effects: none | - |
 | `building_landmark_age1_winery_byz_ha_mac` | buildings | Grand Winery | UNACCOUNTED | base data effects: none | - |
@@ -94,10 +94,6 @@ Every blueprint base data gives this race and fewer than half the races, and eve
 | `building_unit_siege_control_byz_ha_mac` | buildings | Siege Workshop | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
 | `building_unit_varangian_warcamp_byz_ha_mac` | buildings | (translation not found) (11270303) | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
 | `building_varangian_runestone_byz_ha_mac` | buildings | (translation not found) (11269820) | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
-| `cistern_network_level_byz` | state-model key | Entity.Int | trait `cistern` | read every tick | [macedonian.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L24) |
-| `varangian_warcamp_spawning` | state-model key | Entity.Bool | trait `varangian_warcamp` | read every tick | [macedonian.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L25) |
-| `varangian_warcamp_spawning_timer` | state-model key | Entity.Float | trait `varangian_warcamp` | read every tick | [macedonian.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L25) |
-| `varangian_warcamp_unit_index` | state-model key | Entity.Int | trait `varangian_warcamp` | read every tick | [macedonian.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L25) |
 | `upgrade_econ_resource_food_harvest_rate_2_byz` | technologies | Horticulture | core | stats only, none recorded | - |
 | `upgrade_econ_resource_food_harvest_rate_3_byz` | technologies | Fertilization | core | stats only, none recorded | - |
 | `upgrade_econ_resource_food_harvest_rate_4_byz` | technologies | Precision Cross-Breeding | core | stats only, none recorded | - |

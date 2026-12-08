@@ -4,9 +4,9 @@ Every blueprint base data gives a race is accounted for by a claim with the code
 a plugin slot, a mechanic, or a core rule of the recorder. One with none is UNACCOUNTED.
 
 Sources: the civ plugin files (gamemod/aoe4ai2/assets/scar/civs/), loaded through lupa; the aoe4
-MCP index (scripts/fetch-aoe4-db.sh) for base data, official HUD bindings and official SCAR reads;
+MCP index (scripts/fetch-aoe4-db.sh) for base data;
 and the game logs (gamestate.jsonl) under the runs dir. Writes data/civ_audit.txt and prints it,
-and writes one page per plugin to docs/codemap/gamemod/aoe4ai2/civs/: what the plugin does and its
+and writes one page per plugin to docs/codemap/gamemod/aoe4ai2/civs/: each race's
 ledger, from the plugin and base data alone, so a page changes only when one of those does.
 
     uv run --project modtest-framework python -I scripts/civ_audit.py [runs dir]
@@ -35,7 +35,6 @@ CODES = {"ab": "abbasid", "ay": "abbasid_ha_01", "by": "byzantine", "macedonian"
 # that are veterancy: base data files most under upgrades, a few under technologies
 VETERANCY = re.compile(r"^upgrade_unit_.+_[2-5](_|$)")
 VETERANCY_TECH = re.compile(r"Upgrade to|Shinobi|Contract")
-CIV_SUFFIX = r"_(chi|ott|rus|abb|byz|fre|eng|lan|mon|sul|jin|jpn|mal|hre|tem)(_ha_\w+)?$"
 # resources the recorder sends for every civ; anything else seen in a game is a civ resource or key
 BASE_FIELDS = {"food", "wood", "gold", "stone"}
 
@@ -131,19 +130,6 @@ def base_data(db):
         for race in races if len(races) < len(set(CODES.values())) / 2 else [SHARED]:
             specific[race][attr] = (cat, effects, name)
     return specific, veterancy, known
-
-
-def official_keys(db):
-    hud = collections.defaultdict(set)
-    for (sn,) in db.execute("select snippet from code_records where source_set='official_ui' and snippet like '%StateModel.%'"):
-        for owner, kind, key in re.findall(r"(\w+)\.StateModel\.(\w+)\[(\w+)\]", sn):
-            hud[key].add(f"{owner}.{kind}")
-    scar = {}
-    for fp, ln, sn in db.execute("select file_path, line_no, snippet from code_records where source_set='official_scar' and snippet like '%Player_GetStateModel%'"):
-        for fn, key in re.findall(r"Player_GetStateModel(\w+)\s*\([^,]+,\s*\"(\w+)\"", sn):
-            if re.search(CIV_SUFFIX, key):
-                scar.setdefault(key, f"{fn} {fp.split('/', 1)[1]}:{ln}")
-    return hud, scar
 
 
 def read_log(path):
@@ -273,23 +259,6 @@ def claims(bp, plugins):
     return out
 
 
-# a state-model key's civ suffix -> the races that have it; a key whose suffix carries _ha_ is the
-# variants' alone
-KEY_RACES = {"abb": ["abbasid", "abbasid_ha_01"], "byz": ["byzantine", "byzantine_ha_mac"],
-             "chi": ["chinese", "chinese_ha_01"], "eng": ["english"], "fre": ["french", "french_ha_01"],
-             "hre": ["hre", "hre_ha_01"], "jpn": ["japanese", "japanese_ha_sen"], "jin": ["jin_dynasty"],
-             "lan": ["lancaster"], "mal": ["malian"], "mon": ["mongol", "mongol_ha_gol"], "ott": ["ottoman"],
-             "rus": ["rus"], "sul": ["sultanate", "sultanate_ha_tug"], "tem": ["templar"]}
-
-
-def key_races(key):
-    """The races a state-model key's civ suffix names, or None when it has none."""
-    m = re.search(CIV_SUFFIX, key)
-    if not m:
-        return None
-    return [r for r in KEY_RACES[m.group(1)] if "_ha" in r] if m.group(2) else KEY_RACES[m.group(1)]
-
-
 def readers(key, plugins):
     """What reads a state-model key in plugins: a list of (by, (path, line)), a player_keys entry or a
     traits rule's keys."""
@@ -300,28 +269,6 @@ def readers(key, plugins):
             out.append(("player_keys", (src, line_of(src, key))))
         out.extend((f"trait `{pat}`", (src, line_of(src, f'"{pat}"'))) for pat, keys in p["traits"] if key in keys)
     return out
-
-
-def key_ledger(race, own, mine, plugins, official):
-    """Rows (verdict, key, bound by, read by, where) for the state-model keys of race: those whose
-    civ suffix names it, and those its own plugins read. Shared (SHARED) also takes every official
-    key with no suffix that no plugin reads, so no key is left off every page. official: key -> where
-    the official HUD or SCAR binds it."""
-    keys = {k for k in official if race in (key_races(k) or ())}
-    keys |= {k for p in own for k in p["player_keys"]} | {k for p in own for _, ks in p["traits"] for k in ks}
-    if race == SHARED:
-        keys |= {k for k in official if key_races(k) is None and not readers(k, plugins.values())}
-    rows = []
-    for k in sorted(keys):
-        found = readers(k, mine)
-        bound = official.get(k, "plugin only")
-        if not found:
-            rows.append(("UNACCOUNTED", k, bound, "-", []))
-        else:
-            rows.append(("ok" if all(line for _, (_, line) in found) else "BROKEN", k, bound,
-                         ", ".join(by for by, _ in found), [w for _, w in found]))
-    rows.sort(key=lambda r: (r[0] == "ok", r[1]))
-    return rows
 
 
 def ledger_row(bp, cat, effects, plugins, in_base):
@@ -388,9 +335,9 @@ def write_pages(plugins, ledgers):
         if name in ledgers:
             summary, rows = ledgers[name]
             lines += [("Every blueprint at least half the races share" if p["races"] is None else "Every blueprint base data gives this race and fewer than half the races")
-                      + f", and every state-model key of it, mapped to what handles it in the mod: {summary}. `core` is the"
+                      + f", mapped to what handles it in the mod: {summary}. `core` is the"
                       " recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).", "",
-                      "| Blueprint or key | Category | Name | Handled by | How | Code |", "|---|---|---|---|---|---|"]
+                      "| Blueprint | Category | Name | Handled by | How | Code |", "|---|---|---|---|---|---|"]
             lines.extend("| " + " | ".join(str(c).replace("|", "\\|").replace("\n", " ") for c in (
                 f"`{bp}`" if bp != "-" else "-", cat, n, by if v == "ok" else v, how if v == "ok" or by == "-" else f"{by}: {how}",
                 ", ".join(link(w) for w in where) or "-")) + " |" for v, cat, bp, n, by, how, where in rows)
@@ -403,9 +350,6 @@ def main():
     plugins = load_plugins()
     specific, veterancy, known = base_data(db)
     races = sorted(set(CODES.values()))
-
-    hud, scar = official_keys(db)
-    official = {k: ", ".join(sorted(v)) for k, v in hud.items()} | {k: v for k, v in scar.items() if k not in hud}
 
     emit("## Plugin keys per race against the newest game log played as that race")
     emit("(a key a game lacks may only mean the game predates it; items: state-model keys seen on the local player's items)")
@@ -428,7 +372,7 @@ def main():
         extra = ", ".join(sorted(player - expected - BASE_FIELDS)) or "-"
         emit(f"  {race:18} {game:20} missing: {missing}; extra: {extra}; items: {', '.join(sorted(items)) or '-'}")
 
-    emit("\n## Coverage ledger: every blueprint and state-model key of each race, and what handles it")
+    emit("\n## Coverage ledger: every blueprint of each race, and what handles it")
     emit("(UNACCOUNTED: nothing claims it; BROKEN: a claim whose code doesn't resolve, a plugin naming a")
     emit(" blueprint base data doesn't give the race, or a mechanic claiming none; ok rows are on the civ pages)")
     ledgers = {}  # plugin name -> (claim counts, rows, veterancy mismatches, key rows)
@@ -451,9 +395,6 @@ def main():
                 if not any(matches(e, bp) for e in m["blueprints"] for bp in bps):
                     counts["BROKEN"] += 1
                     rows.append(("BROKEN", "-", "-", "", f"mechanic: {m['name']}", "claims no blueprint of this race", []))
-        for v, k, bound, by, where in key_ledger(race, own, mine, plugins, official):
-            counts[(by.split()[0] if v == "ok" else v)] += 1
-            rows.append((v, "state-model key", k, bound, by, "read every tick" if v == "ok" else "-", where))
         rows.sort(key=lambda r: (r[0] == "ok", r[1], r[2]))
         summary = ", ".join(f"{k} {v}" for k, v in sorted(counts.items()))
         emit(f"  {race}: {summary}")

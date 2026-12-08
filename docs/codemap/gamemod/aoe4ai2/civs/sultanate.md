@@ -2,9 +2,9 @@
 
 Written by the [civ audit](../../../scripts/civ-audit.md) from [`sultanate.scar`](../../../../../gamemod/aoe4ai2/assets/scar/civs/sultanate.scar) and base data; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).
 
-Every blueprint base data gives this race and fewer than half the races, and every state-model key of it, mapped to what handles it in the mod: UNACCOUNTED 17, core 135, none_needed 5, on_built 1, player_keys 4, veterancy 10. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
+Every blueprint base data gives this race and fewer than half the races, mapped to what handles it in the mod: UNACCOUNTED 17, core 135, none_needed 5, on_built 1, veterancy 10. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
 
-| Blueprint or key | Category | Name | Handled by | How | Code |
+| Blueprint | Category | Name | Handled by | How | Code |
 |---|---|---|---|---|---|
 | `building_landmark_age1_qutub_minar_control_sul` | buildings | Tower of Victory | UNACCOUNTED | base data effects: none | - |
 | `building_landmark_age1_quwwat_ul_islam_control_sul` | buildings | Dome of the Faith | UNACCOUNTED | base data effects: none | - |
@@ -56,10 +56,6 @@ Every blueprint base data gives this race and fewer than half the races, and eve
 | `building_unit_ranged_control_sul` | buildings | Archery Range | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
 | `building_unit_religious_control_sul` | buildings | Mosque | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
 | `building_unit_siege_control_sul` | buildings | Siege Workshop | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
-| `buildings_researching_sul` | state-model key | LocalPlayer.Int | player_keys | read every tick | [sultanate.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/sultanate.scar#L24) |
-| `khilji_mosque_tier_2_sul` | state-model key | Bool training/sultanatetrainingconditions.scar:182 | player_keys | read every tick | [sultanate.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/sultanate.scar#L25) |
-| `scholar_availability_level_sul` | state-model key | LocalPlayer.Int | player_keys | read every tick | [sultanate.scar:23](../../../../../gamemod/aoe4ai2/assets/scar/civs/sultanate.scar#L23) |
-| `scholar_count_sul` | state-model key | LocalPlayer.Int | player_keys | read every tick | [sultanate.scar:22](../../../../../gamemod/aoe4ai2/assets/scar/civs/sultanate.scar#L22) |
 | `upgrade_age2_scholar_military_production_sul` | technologies | Efficient Production | core | stats only, none recorded | - |
 | `upgrade_age3_war_elephant_elite_sul` | technologies | Armored Beasts | core | stats only; hp read every tick | [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629) |
 | `upgrade_econ_drift_nets_sul` | technologies | Drift Nets | core | stats only, none recorded | - |

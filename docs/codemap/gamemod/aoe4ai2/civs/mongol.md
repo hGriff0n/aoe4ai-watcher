@@ -2,9 +2,9 @@
 
 Written by the [civ audit](../../../scripts/civ-audit.md) from [`mongol.scar`](../../../../../gamemod/aoe4ai2/assets/scar/civs/mongol.scar) and base data; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).
 
-Every blueprint base data gives this race and fewer than half the races, and every state-model key of it, mapped to what handles it in the mod: UNACCOUNTED 30, core 161, none_needed 5, player_keys 6, veterancy 14. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
+Every blueprint base data gives this race and fewer than half the races, mapped to what handles it in the mod: UNACCOUNTED 30, core 161, none_needed 5, veterancy 14. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
 
-| Blueprint or key | Category | Name | Handled by | How | Code |
+| Blueprint | Category | Name | Handled by | How | Code |
 |---|---|---|---|---|---|
 | `building_wonder_age1_deer_stones_mon` | buildings | Deer Stones | UNACCOUNTED | base data effects: none | - |
 | `building_wonder_age1_kurultai_mon` | buildings | Kurultai | UNACCOUNTED | base data effects: none | - |
@@ -83,12 +83,6 @@ Every blueprint base data gives this race and fewer than half the races, and eve
 | `building_unit_ranged_mon` | buildings | Archery Range | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
 | `building_unit_religious_mon` | buildings | Prayer Tent | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
 | `building_unit_siege_mon` | buildings | Siege Workshop | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
-| `khan_active_spawner_mon` | state-model key | EntityTarget training/mongoltrainingconditions.scar:187 | player_keys | read every tick | [mongol.scar:28](../../../../../gamemod/aoe4ai2/assets/scar/civs/mongol.scar#L28) |
-| `khan_mon` | state-model key | PlayerTarget training/mongoltrainingconditions.scar:187 | player_keys | read every tick | [mongol.scar:27](../../../../../gamemod/aoe4ai2/assets/scar/civs/mongol.scar#L27) |
-| `silk_road_requirement_tier_1_mon` | state-model key | Owner.Int | player_keys | read every tick | [mongol.scar:23](../../../../../gamemod/aoe4ai2/assets/scar/civs/mongol.scar#L23) |
-| `silk_road_requirement_tier_2_mon` | state-model key | Owner.Int | player_keys | read every tick | [mongol.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/mongol.scar#L24) |
-| `silk_road_requirement_tier_3_mon` | state-model key | Owner.Int | player_keys | read every tick | [mongol.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/mongol.scar#L25) |
-| `silk_road_tier_1_food_bonus_mon` | state-model key | Owner.Float | player_keys | read every tick | [mongol.scar:22](../../../../../gamemod/aoe4ai2/assets/scar/civs/mongol.scar#L22) |
 | `upgrade_econ_resource_food_harvest_rate_2_improved_mon` | technologies | Horticulture (Improved) | core | stats only, none recorded | - |
 | `upgrade_econ_resource_food_harvest_rate_3_improved_mon` | technologies | Fertilization (Improved) | core | stats only, none recorded | - |
 | `upgrade_econ_resource_food_harvest_rate_4_improved_mon` | technologies | Precision Cross-Breeding (Improved) | core | stats only, none recorded | - |

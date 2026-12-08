@@ -2,9 +2,9 @@
 
 Written by the [civ audit](../../../scripts/civ-audit.md) from [`sengoku.scar`](../../../../../gamemod/aoe4ai2/assets/scar/civs/sengoku.scar) and base data; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).
 
-Every blueprint base data gives this race and fewer than half the races, and every state-model key of it, mapped to what handles it in the mod: UNACCOUNTED 19, core 149, none_needed 2, trait 7, veterancy 14. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
+Every blueprint base data gives this race and fewer than half the races, mapped to what handles it in the mod: UNACCOUNTED 19, core 149, none_needed 2, veterancy 14. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
 
-| Blueprint or key | Category | Name | Handled by | How | Code |
+| Blueprint | Category | Name | Handled by | How | Code |
 |---|---|---|---|---|---|
 | `samurai_shield_jpn_ha_sen` | abilities | Deflective Armor | UNACCOUNTED | base data effects: unknown | - |
 | `building_landmark_age1_ryokan_jpn_ha_sen` | buildings | Ryokan | UNACCOUNTED | base data effects: none | - |
@@ -101,13 +101,6 @@ Every blueprint base data gives this race and fewer than half the races, and eve
 | `building_unit_ranged_jpn_ha_sen` | buildings | Archery Range | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
 | `building_unit_religious_buddhist_jpn_ha_sen` | buildings | Buddhist Temple | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
 | `building_unit_siege_jpn_ha_sen` | buildings | Siege Workshop | core | polled as its owner's building; its construction re-reads the owner | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300) |
-| `yatai_berry_count` | state-model key | Leader.Int | trait `^unit_yatai` | read every tick | [sengoku.scar:22](../../../../../gamemod/aoe4ai2/assets/scar/civs/sengoku.scar#L22) |
-| `yatai_boar_count` | state-model key | Leader.Int | trait `^unit_yatai` | read every tick | [sengoku.scar:22](../../../../../gamemod/aoe4ai2/assets/scar/civs/sengoku.scar#L22) |
-| `yatai_current_generation_rate` | state-model key | Leader.Float | trait `^unit_yatai` | read every tick | [sengoku.scar:22](../../../../../gamemod/aoe4ai2/assets/scar/civs/sengoku.scar#L22) |
-| `yatai_deer_count` | state-model key | Leader.Int | trait `^unit_yatai` | read every tick | [sengoku.scar:22](../../../../../gamemod/aoe4ai2/assets/scar/civs/sengoku.scar#L22) |
-| `yatai_farm_count` | state-model key | Leader.Int | trait `^unit_yatai` | read every tick | [sengoku.scar:22](../../../../../gamemod/aoe4ai2/assets/scar/civs/sengoku.scar#L22) |
-| `yatai_fish_count` | state-model key | Leader.Int | trait `^unit_yatai` | read every tick | [sengoku.scar:22](../../../../../gamemod/aoe4ai2/assets/scar/civs/sengoku.scar#L22) |
-| `yatai_sheep_count` | state-model key | Leader.Int | trait `^unit_yatai` | read every tick | [sengoku.scar:22](../../../../../gamemod/aoe4ai2/assets/scar/civs/sengoku.scar#L22) |
 | `upgrade_copper_plating_jpn` | technologies | Copper Plating | core | stats only, none recorded | - |
 | `upgrade_econ_resource_gold_harvest_rate_2_jpn` | technologies | Specialized Pick | core | stats only, none recorded | - |
 | `upgrade_econ_resource_gold_harvest_rate_4_jpn` | technologies | Cupellation | core | stats only, none recorded | - |

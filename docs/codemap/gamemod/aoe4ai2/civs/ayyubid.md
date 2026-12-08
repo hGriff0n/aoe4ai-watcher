@@ -2,9 +2,9 @@
 
 Written by the [civ audit](../../../scripts/civ-audit.md) from [`ayyubid.scar`](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar) and base data; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).
 
-Every blueprint base data gives this race and fewer than half the races, and every state-model key of it, mapped to what handles it in the mod: UNACCOUNTED 42, core 105, none_needed 1, on_built 1, on_upgrade 8, veterancy 12. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
+Every blueprint base data gives this race and fewer than half the races, mapped to what handles it in the mod: UNACCOUNTED 41, core 105, none_needed 1, on_built 1, on_upgrade 8, veterancy 12. `core` is the recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).
 
-| Blueprint or key | Category | Name | Handled by | How | Code |
+| Blueprint | Category | Name | Handled by | How | Code |
 |---|---|---|---|---|---|
 | `camel_knight_charge_damage` | abilities | Tactical Charge | UNACCOUNTED | base data effects: unknown | - |
 | `camel_trader_buff_abb` | abilities | Atabeg Supervision | UNACCOUNTED | base data effects: unknown | - |
@@ -21,7 +21,6 @@ Every blueprint base data gives this race and fewer than half the races, and eve
 | `mangonel_swap_to_kinetic_weapon` | abilities | Swap Weapon (Kinetic) | UNACCOUNTED | base data effects: unknown | - |
 | `monk_aoe_heal` | abilities | Mass Heal | UNACCOUNTED | base data effects: unknown | - |
 | `building_wonder_age4_great_mosque_control_abb_ha_01` | buildings | Prayer Hall of Uqba | UNACCOUNTED | base data effects: none | - |
-| `golden_age_level_abb` | state-model key | LocalPlayer.Float | UNACCOUNTED | - | - |
 | `upgrade_add_culture_wing_castle_a_abb_ha_01` | technologies | Advancement (Imperial Culture Wing) | UNACCOUNTED | base data effects: none | - |
 | `upgrade_add_culture_wing_castle_b_abb_ha_01` | technologies | Logistics (Imperial Culture Wing) | UNACCOUNTED | base data effects: none | - |
 | `upgrade_add_culture_wing_dark_a_abb_ha_01` | technologies | Advancement (Feudal Culture Wing) | UNACCOUNTED | base data effects: none | - |
