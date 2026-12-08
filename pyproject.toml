@@ -5,6 +5,7 @@ description = "The AoE4 game interface: recorder mod, gameshim library and the W
 requires-python = ">=3.12"
 dependencies = [
     "luadata>=1.0.5",
+    "pyyaml>=6.0.4",
     "watchdog>=6.0",
 ]
 

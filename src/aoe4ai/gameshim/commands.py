@@ -1,4 +1,4 @@
-"""Command channel: sends the Agent's commands to the game.
+"""`CommandSender`: sends the agent's commands to the game.
 
 `Aoe4Command` is the base of every command and `CommandSender` the interface that sends them in
 batches and traces each batch. `command_scripts.CommandScriptWriter` sends them as the mod's
@@ -56,12 +56,27 @@ class CommandBatch:
 
 
 class CommandSender(ABC):
-    """Sends the Agent's commands in batches. Given a trace path, appends each sent batch to it as
-    `{"tick", "file", "commands"}`, `tick` being `tick()` when the batch closes."""
+    """Sends the agent's commands in batches. Given a trace path, appends each closed batch to it as
+    `{"tick", "file", "send_disabled", "commands"}`, `tick` being `tick()` when the batch closes and
+    `file` the name it was sent under.
 
-    def __init__(self, trace: Optional[Path], tick: Callable[[], Optional[int]]):
+    While `disable_command_send` is set, a closed batch is traced with `"send_disabled": true` and
+    `"file": null` and never reaches the game: for a game where a human plays the seat and the agent
+    only writes down what it would do."""
+
+    def __init__(self, trace: Optional[Path], tick: Callable[[], Optional[int]],
+                 disable_command_send: bool = False):
         self._tick = tick
         self._trace = TraceWriter(trace, "[CommandSender] Command trace") if trace else None
+        self._disabled = disable_command_send
+
+    @property
+    def disable_command_send(self) -> bool:
+        return self._disabled
+
+    @disable_command_send.setter
+    def disable_command_send(self, disabled: bool) -> None:
+        self._disabled = disabled
 
     @contextmanager
     def new_batch(self) -> Iterator[CommandBatch]:
@@ -71,9 +86,10 @@ class CommandSender(ABC):
         yield batch
         if not batch.commands:
             return
-        name = self._send(batch.commands)
-        if name is not None and self._trace:
-            self._trace.put({'tick': self._tick(), 'file': name,
+        disabled = self._disabled
+        name = None if disabled else self._send(batch.commands)
+        if (name is not None or disabled) and self._trace:
+            self._trace.put({'tick': self._tick(), 'file': name, 'send_disabled': disabled,
                              'commands': [c.to_dict() for c in batch.commands]})
 
     def stop(self) -> None:

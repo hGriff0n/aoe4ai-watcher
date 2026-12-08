@@ -20,6 +20,7 @@ class AgentHandle:
     conn: Optional[Connection] = None
     queue: List[Message] = field(default_factory=list)
     over: bool = False
+    over_at: Optional[float] = None  # time.monotonic() when the Watcher first saw it over
 
 
 class AgentServer:

@@ -1,11 +1,12 @@
 import subprocess
 import sys
+import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
 from aoe4ai.watcher.ipc_server import AgentHandle
 from aoe4ai.watcher.session import Session
-from aoe4ai.watcher.watcher import Watcher
+from aoe4ai.watcher.watcher import AGENT_EXIT_GRACE, Watcher, _detached
 
 
 GAME_START = ["07:28:12.641   GAME -- Win Condition Name: aoe4ai2"] + [
@@ -58,7 +59,8 @@ def test_new_session_folder_ends_the_game_and_is_tailed_from_its_start(tmp_path:
     old.mkdir(parents=True)
     (old / "warnings.2026-11-09.06-13-40.txt").write_text("\n".join(GAME_START) + "\n", encoding="utf-8")
     watcher = Watcher(tmp_path, tmp_path / "runs")
-    watcher.session = Session(launch=lambda facts, at, seats: None, emit=watcher._send, datacrc=lambda at: SEAT_1)
+    watcher.session = Session(launch=lambda state, at, seats: None, emit=watcher._send, datacrc=lambda at: SEAT_1,
+                              seats=watcher.backend.seats)
     assert watcher._read_lines() == []  # the first read tails from the end
     for line in GAME_START:
         watcher.session.feed(line)
@@ -76,10 +78,10 @@ def test_the_game_folder_is_the_one_after_the_recorders_counter(tmp_path: Path) 
     watcher = Watcher(tmp_path, tmp_path / "runs")
     root = tmp_path / "Scratch" / "aoe4ai"
     later = datetime.now() + timedelta(minutes=1)  # a counter from before this game started
-    assert watcher._claim_game_dir(later) == root / "game_0001"  # no counter yet
+    assert watcher.backend.claim_game_dir(later) == root / "game_0001"  # no counter yet
     root.mkdir(parents=True, exist_ok=True)
     (root / "last_game.txt").write_text("45", encoding="utf-8")
-    assert watcher._claim_game_dir(later) == root / "game_0046"
+    assert watcher.backend.claim_game_dir(later) == root / "game_0046"
     assert (root / "game_0046").is_dir()
 
 
@@ -88,5 +90,28 @@ def test_a_running_game_keeps_the_folder_its_recorder_already_took(tmp_path: Pat
     root = tmp_path / "Scratch" / "aoe4ai"
     root.mkdir(parents=True)
     (root / "last_game.txt").write_text("45", encoding="utf-8")
-    assert watcher._claim_game_dir(datetime.now() - timedelta(minutes=1)) == root / "game_0045"
-    assert watcher._claim_game_dir(datetime.now() + timedelta(minutes=1)) == root / "game_0046"
+    assert watcher.backend.claim_game_dir(datetime.now() - timedelta(minutes=1)) == root / "game_0045"
+    assert watcher.backend.claim_game_dir(datetime.now() + timedelta(minutes=1)) == root / "game_0046"
+
+
+def test_agent_still_running_after_its_grace_is_killed_with_its_children(tmp_path: Path) -> None:
+    child = "import subprocess, sys, time; subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)']); time.sleep(60)"
+    process = subprocess.Popen([sys.executable, "-c", child], **_detached())
+    watcher = Watcher(tmp_path, tmp_path / "runs")
+    agent = AgentHandle(game="a", process=process, over=True, over_at=time.monotonic() - AGENT_EXIT_GRACE - 1)
+    watcher._server.add(agent)
+    watcher._drop_finished_agents()
+    process.wait(timeout=10)
+    watcher._drop_finished_agents()
+    assert watcher._server.agents() == []
+
+
+def test_stopping_sends_shutdown_then_kills_agents_that_stay(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr("aoe4ai.watcher.watcher.AGENT_EXIT_GRACE", 0.5)
+    process = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"], **_detached())
+    watcher = Watcher(tmp_path, tmp_path / "runs")
+    agent = AgentHandle(game="a", process=process)
+    watcher._server.add(agent)
+    watcher._stop_agents()
+    assert agent.queue == [{'type': 'game_over', 'at': None, 'reason': 'shutdown'}]
+    assert process.wait(timeout=10) is not None

@@ -1,8 +1,8 @@
-"""Facts: what the native logs say about a game that the Agent uses.
+"""SessionState: what the native logs say about a game that the Agent uses, as a dict keyed by dest name.
 
-Every Fact is a named `aoe4_agent.py` argument, and can also arrive later in an IPC `facts` message keyed
+Every SessionState key is a named `aoe4_agent.py` argument, and can also arrive later in an IPC `session_state` message keyed
 by the argument's dest name (`map_layout`). Both go through the same argparse `type=` parsers, so
-the Agent treats a Fact the same whichever way it arrived.
+the Agent treats a key the same whichever way it arrived.
 """
 from __future__ import annotations
 
@@ -46,8 +46,16 @@ def _names(raw: str) -> List[str]:
     return names
 
 
-def add_fact_arguments(parser: argparse.ArgumentParser) -> None:
-    """Adds one argument per Fact. A Fact is added here when the Agent first uses it."""
+def _flag(raw: str) -> bool:
+    if raw.lower() in ("true", "1"):
+        return True
+    if raw.lower() in ("false", "0"):
+        return False
+    raise argparse.ArgumentTypeError(f"Expected true or false: {raw!r}")
+
+
+def add_session_state_args(parser: argparse.ArgumentParser) -> None:
+    """Adds one argument per SessionState key. A key is added here when the Agent first uses it."""
     parser.add_argument("--player", type=Player.parse_arg, action="append",
                         help='One per player: {"id": 2, "name": "...", "civ": "english", "team": 1}')
     parser.add_argument("--local-player", type=int, help="The --player id of the human at this machine")
@@ -57,15 +65,18 @@ def add_fact_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--game-speed", type=int, help="DataCRC option_gamespeed (the Simrate)")
     parser.add_argument("--win-conditions", type=_names, help="Enabled win conditions, comma-separated")
     parser.add_argument("--fog-of-war", type=int, help="DataCRC option_fow")
+    parser.add_argument("--disable-command-send", type=_flag, nargs="?", const=True,
+                        help="Trace command batches without sending them, for a seat a human plays; "
+                             "true when given without a value")
 
 
-def _fact_actions() -> Dict[str, argparse.Action]:
+def _state_actions() -> Dict[str, argparse.Action]:
     parser = argparse.ArgumentParser(add_help=False)
-    add_fact_arguments(parser)
+    add_session_state_args(parser)
     return {a.dest: a for a in parser._actions}
 
 
-_ACTIONS = _fact_actions()
+_ACTIONS = _state_actions()
 
 
 def _force_string(value: Any) -> str:
@@ -77,42 +88,42 @@ def _force_string(value: Any) -> str:
     return json.dumps(value)
 
 
-def parse_facts_message(msg: Dict[str, Any]) -> Dict[str, Any]:
-    """Parses a `facts` message's Facts with the argument parsers; unknown keys are logged and skipped.
+def parse_session_state_message(msg: Dict[str, Any]) -> Dict[str, Any]:
+    """Parses a `session_state` message's SessionState with the argument parsers; unknown keys are logged and skipped.
 
     Raises:
-        argparse.ArgumentTypeError: a Fact fails its parser.
+        argparse.ArgumentTypeError: a value fails its parser.
     """
-    facts = {}
+    state = {}
     for name, value in msg.items():
         if name == 'type':
             continue
         action = _ACTIONS.get(name)
         if action is None:
-            print(f"[Facts] Skipped unknown fact={name}")
+            print(f"[SessionState] Skipped unknown key={name}")
             continue
         parse = action.type or str
         if isinstance(action, argparse._AppendAction):
-            facts[name] = [parse(_force_string(v)) for v in value]
+            state[name] = [parse(_force_string(v)) for v in value]
         else:
-            facts[name] = parse(_force_string(value))
-    return facts
+            state[name] = parse(_force_string(value))
+    return state
 
 
-def facts_from_args(args: argparse.Namespace) -> Dict[str, Any]:
-    """The Facts given on the command line, without the unset ones."""
+def session_state_from_args(args: argparse.Namespace) -> Dict[str, Any]:
+    """The SessionState given on the command line, without the unset ones."""
     return {name: getattr(args, name) for name in _ACTIONS if getattr(args, name, None) is not None}
 
 
-def to_message(facts: Dict[str, Any]) -> Dict[str, Any]:
-    """Inverse of `parse_facts_message`: JSON-ready Facts for a `facts` message."""
-    return {name: [asdict(p) for p in value] if name == 'player' else value for name, value in facts.items()}
+def to_message(state: Dict[str, Any]) -> Dict[str, Any]:
+    """Inverse of `parse_session_state_message`: JSON-ready SessionState for a `session_state` message."""
+    return {name: [asdict(p) for p in value] if name == 'player' else value for name, value in state.items()}
 
 
-def to_args(facts: Dict[str, Any]) -> List[str]:
-    """Inverse of `facts_from_args`: the `aoe4_agent.py` arguments for these Facts."""
+def to_args(state: Dict[str, Any]) -> List[str]:
+    """Inverse of `session_state_from_args`: the `aoe4_agent.py` arguments for this SessionState."""
     argv = []
-    for name, value in facts.items():
+    for name, value in state.items():
         flag = "--" + name.replace("_", "-")
         if name == 'player':
             argv += [x for p in value for x in (flag, p.to_arg())]

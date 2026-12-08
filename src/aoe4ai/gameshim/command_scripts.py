@@ -1,4 +1,4 @@
-"""`CommandScriptWriter`: the Command channel over the mod's command scripts.
+"""`CommandScriptWriter`: the `CommandSender` over the mod's command scripts.
 
 Each batch becomes one SCAR script, `cmd_<seq>_<seat>.scar` in the game folder, which the mod
 (`gamemod/aoe4ai2/assets/scar/commands.scar`) runs on its next tick with `P` set to the seat's player.
@@ -120,8 +120,8 @@ class CommandScriptWriter(CommandSender):
     script is written, so the mod, which looks only for the next seq, never waits on a gap."""
 
     def __init__(self, game_dir: Path, seat: str, trace: Optional[Path] = None,
-                 tick: Callable[[], Optional[int]] = lambda: None):
-        super().__init__(trace, tick)
+                 tick: Callable[[], Optional[int]] = lambda: None, disable_command_send: bool = False):
+        super().__init__(trace, tick, disable_command_send)
         self._game_dir = game_dir
         self._seat = seat
         self._seq = 0

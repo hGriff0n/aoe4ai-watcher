@@ -7,22 +7,22 @@ from typing import List
 
 import pytest
 
-from aoe4ai.gameshim.channel import Record
-from aoe4ai.gameshim.file_channel import FileStateChannel
+from aoe4ai.gameshim.provider import TickSnapshot
+from aoe4ai.gameshim.tick_file_reader import TickFileReader
 from tests.recorder import LOBBY, tick, write
 
 
 class Sink:
     def __init__(self):
-        self.records: List[Record] = []
+        self.records: List[TickSnapshot] = []
         self._changed = threading.Condition()
 
-    def __call__(self, record: Record) -> None:
+    def __call__(self, record: TickSnapshot) -> None:
         with self._changed:
             self.records.append(record)
             self._changed.notify_all()
 
-    def wait_for(self, count: int) -> List[Record]:
+    def wait_for(self, count: int) -> List[TickSnapshot]:
         with self._changed:
             assert self._changed.wait_for(lambda: len(self.records) >= count, timeout=5), self.records
         time.sleep(0.3)  # let any extra (wrong) deliveries land
@@ -32,18 +32,19 @@ class Sink:
 @pytest.fixture
 def channel(tmp_path: Path):
     (tmp_path / "game_0001").mkdir()  # the Watcher creates the game's folder before launch
-    started = FileStateChannel(tmp_path / "game_0001", datetime.now() - timedelta(seconds=1))
+    started = TickFileReader(tmp_path / "game_0001", started_at=datetime.now() - timedelta(seconds=1))
     yield started
     started.stop()
 
 
-def ticks(records: List[Record]) -> List[tuple]:
-    return [(r.number, r.late) for r in records if r.number is not None]
+def ticks(records: List[TickSnapshot]) -> List[tuple]:
+    return [(r.tick, r.late) for r in records if r.tick is not None]
 
 
-def test_lobby_then_ticks_in_order(tmp_path: Path, channel: FileStateChannel) -> None:
+def test_lobby_then_ticks_in_order(tmp_path: Path, channel: TickFileReader) -> None:
     sink = Sink()
-    channel.start(sink)
+    channel.on_new_tick(sink)
+    channel.start()
     game = tmp_path / "game_0001"
     write(game / "lobby.json", LOBBY)
     for n in (1, 2, 3):
@@ -53,9 +54,10 @@ def test_lobby_then_ticks_in_order(tmp_path: Path, channel: FileStateChannel) ->
     assert ticks(records) == [(1, False), (2, False), (3, False)]
 
 
-def test_ticks_wait_on_the_lobby_and_arrive_in_order(tmp_path: Path, channel: FileStateChannel) -> None:
+def test_ticks_wait_on_the_lobby_and_arrive_in_order(tmp_path: Path, channel: TickFileReader) -> None:
     sink = Sink()
-    channel.start(sink)
+    channel.on_new_tick(sink)
+    channel.start()
     game = tmp_path / "game_0001"
     for n in (2, 1, 3):
         write(game / f"tick_{n:03d}.json", tick(n))
@@ -63,22 +65,24 @@ def test_ticks_wait_on_the_lobby_and_arrive_in_order(tmp_path: Path, channel: Fi
     assert sink.records == []
     write(game / "lobby.json", LOBBY)
     records = sink.wait_for(4)
-    assert records[0].number is None
+    assert records[0].tick is None
     assert ticks(records) == [(1, False), (2, False), (3, False)]
 
 
-def test_files_already_there_are_scanned(tmp_path: Path, channel: FileStateChannel) -> None:
+def test_files_already_there_are_scanned(tmp_path: Path, channel: TickFileReader) -> None:
     game = tmp_path / "game_0001"
     write(game / "tick_001.json", tick(1))
     write(game / "lobby.json", LOBBY)
     sink = Sink()
-    channel.start(sink)
-    assert [r.number for r in sink.wait_for(2)] == [None, 1]
+    channel.on_new_tick(sink)
+    channel.start()
+    assert [r.tick for r in sink.wait_for(2)] == [None, 1]
 
 
-def test_late_tick_is_marked(tmp_path: Path, channel: FileStateChannel) -> None:
+def test_late_tick_is_marked(tmp_path: Path, channel: TickFileReader) -> None:
     sink = Sink()
-    channel.start(sink)
+    channel.on_new_tick(sink)
+    channel.start()
     game = tmp_path / "game_0001"
     write(game / "lobby.json", LOBBY)
     sink.wait_for(1)
@@ -88,9 +92,10 @@ def test_late_tick_is_marked(tmp_path: Path, channel: FileStateChannel) -> None:
     assert ticks(sink.wait_for(4)) == [(1, False), (3, False), (2, True)]
 
 
-def test_tick_identity_is_its_number_not_its_file(tmp_path: Path, channel: FileStateChannel) -> None:
+def test_tick_identity_is_its_number_not_its_file(tmp_path: Path, channel: TickFileReader) -> None:
     sink = Sink()
-    channel.start(sink)
+    channel.on_new_tick(sink)
+    channel.start()
     game = tmp_path / "game_0001"
     write(game / "lobby.json", LOBBY)
     for n in (1, 2, 3, 4):
@@ -102,9 +107,10 @@ def test_tick_identity_is_its_number_not_its_file(tmp_path: Path, channel: FileS
     assert ticks(sink.wait_for(6)) == [(1, False), (2, False), (3, False), (4, False), (5, False)]
 
 
-def test_partial_write_is_retried(tmp_path: Path, channel: FileStateChannel) -> None:
+def test_partial_write_is_retried(tmp_path: Path, channel: TickFileReader) -> None:
     sink = Sink()
-    channel.start(sink)
+    channel.on_new_tick(sink)
+    channel.start()
     game = tmp_path / "game_0001"
     write(game / "lobby.json", LOBBY)
     sink.wait_for(1)
@@ -114,9 +120,10 @@ def test_partial_write_is_retried(tmp_path: Path, channel: FileStateChannel) -> 
     assert ticks(sink.wait_for(2)) == [(1, False)]
 
 
-def test_lobby_placeholder_waits_for_the_real_lobby(tmp_path: Path, channel: FileStateChannel) -> None:
+def test_lobby_placeholder_waits_for_the_real_lobby(tmp_path: Path, channel: TickFileReader) -> None:
     sink = Sink()
-    channel.start(sink)
+    channel.on_new_tick(sink)
+    channel.start()
     game = tmp_path / "game_0001"
     (game / "lobby.json").write_text("{}", encoding="utf-8")
     write(game / "tick_001.json", tick(1))
@@ -124,13 +131,14 @@ def test_lobby_placeholder_waits_for_the_real_lobby(tmp_path: Path, channel: Fil
     assert sink.records == []
     write(game / "errors_lobby.json", ["boom"])
     records = sink.wait_for(2)
-    assert [r.number for r in records] == [None, 1]
+    assert [r.tick for r in records] == [None, 1]
     assert records[0].data == {'errors': ["boom"]}
 
 
-def test_a_ticks_errors_file_is_attached_to_it(tmp_path: Path, channel: FileStateChannel) -> None:
+def test_a_ticks_errors_file_is_attached_to_it(tmp_path: Path, channel: TickFileReader) -> None:
     sink = Sink()
-    channel.start(sink)
+    channel.on_new_tick(sink)
+    channel.start()
     game = tmp_path / "game_0001"
     write(game / "lobby.json", LOBBY)
     write(game / "errors_000001.json", ["unknown currency silver"])
@@ -138,9 +146,10 @@ def test_a_ticks_errors_file_is_attached_to_it(tmp_path: Path, channel: FileStat
     assert sink.wait_for(2)[1].data['errors'] == ["unknown currency silver"]
 
 
-def test_tick_without_tick_number_is_skipped(tmp_path: Path, channel: FileStateChannel) -> None:
+def test_tick_without_tick_number_is_skipped(tmp_path: Path, channel: TickFileReader) -> None:
     sink = Sink()
-    channel.start(sink)
+    channel.on_new_tick(sink)
+    channel.start()
     game = tmp_path / "game_0001"
     write(game / "lobby.json", LOBBY)
     (game / "tick_001.json").write_text('{"tick": "1"}', encoding="utf-8")
@@ -155,9 +164,10 @@ def test_a_reused_folders_leftover_files_are_skipped(tmp_path: Path) -> None:
     game.mkdir()
     write(game / "tick_009.json", tick(9))
     time.sleep(0.05)
-    channel = FileStateChannel(game, datetime.now())
+    channel = TickFileReader(game, started_at=datetime.now())
     sink = Sink()
-    channel.start(sink)
+    channel.on_new_tick(sink)
+    channel.start()
     try:
         write(game / "lobby.json", LOBBY)
         write(game / "tick_001.json", tick(1))
@@ -171,9 +181,10 @@ def test_a_reused_folders_leftover_files_are_skipped(tmp_path: Path) -> None:
 ###
 
 
-def test_a_ring_file_overwritten_delivers_both_ticks(tmp_path: Path, channel: FileStateChannel) -> None:
+def test_a_ring_file_overwritten_delivers_both_ticks(tmp_path: Path, channel: TickFileReader) -> None:
     sink = Sink()
-    channel.start(sink)
+    channel.on_new_tick(sink)
+    channel.start()
     game = tmp_path / "game_0001"
     write(game / "lobby.json", LOBBY)
     write(game / "tick_001.json", tick(1))
@@ -187,9 +198,10 @@ def test_with_no_ring_one_polls_ticks_arrive_in_order(tmp_path: Path) -> None:
     game.mkdir()
     write(game / "lobby.json", LOBBY)
     write(game / "tick_299.json", tick(299))
-    channel = FileStateChannel(game, datetime.now() - timedelta(seconds=1))
+    channel = TickFileReader(game, started_at=datetime.now() - timedelta(seconds=1))
     sink = Sink()
-    channel.start(sink)
+    channel.on_new_tick(sink)
+    channel.start()
     sink.wait_for(2)
     # one poll sees both; tick_300.json is lowest, so 300 is read first
     write(game / "tick_300.json", tick(300))
@@ -200,12 +212,13 @@ def test_with_no_ring_one_polls_ticks_arrive_in_order(tmp_path: Path) -> None:
         channel.stop()
 
 
-def test_a_wrapped_rings_ticks_from_one_poll_arrive_in_order(tmp_path: Path, channel: FileStateChannel) -> None:
+def test_a_wrapped_rings_ticks_from_one_poll_arrive_in_order(tmp_path: Path, channel: TickFileReader) -> None:
     game = tmp_path / "game_0001"
     write(game / "lobby.json", LOBBY)
     write(game / "tick_255.json", tick(255))
     sink = Sink()
-    channel.start(sink)
+    channel.on_new_tick(sink)
+    channel.start()
     sink.wait_for(2)
     # one poll sees both; none is past tick_255.json, so the ring wrapped and tick_000.json is first
     write(game / "tick_000.json", tick(256))
@@ -213,16 +226,17 @@ def test_a_wrapped_rings_ticks_from_one_poll_arrive_in_order(tmp_path: Path, cha
     assert ticks(sink.wait_for(4)) == [(255, False), (256, False), (257, False)]
 
 
-def test_a_gap_is_logged(tmp_path: Path, channel: FileStateChannel, capsys: pytest.CaptureFixture) -> None:
+def test_a_gap_is_logged(tmp_path: Path, channel: TickFileReader, capsys: pytest.CaptureFixture) -> None:
     sink = Sink()
-    channel.start(sink)
+    channel.on_new_tick(sink)
+    channel.start()
     game = tmp_path / "game_0001"
     write(game / "lobby.json", LOBBY)
     write(game / "tick_001.json", tick(1))
     sink.wait_for(2)
     write(game / "tick_004.json", tick(4))
     sink.wait_for(3)
-    assert "[StateChannel] Gap ticks=2..3" in capsys.readouterr().out
+    assert "[TickFileReader] Gap ticks=2..3" in capsys.readouterr().out
 
 
 def test_the_game_log_holds_the_lobby_then_ticks_in_delivery_order(tmp_path: Path) -> None:
@@ -230,9 +244,10 @@ def test_the_game_log_holds_the_lobby_then_ticks_in_delivery_order(tmp_path: Pat
     log.parent.mkdir()
     game = tmp_path / "game_0001"
     game.mkdir()
-    channel = FileStateChannel(game, datetime.now() - timedelta(seconds=1), log)
+    channel = TickFileReader(game, log, started_at=datetime.now() - timedelta(seconds=1))
     sink = Sink()
-    channel.start(sink)
+    channel.on_new_tick(sink)
+    channel.start()
     write(game / "lobby.json", LOBBY)
     sink.wait_for(1)
     write(game / "errors_000001.json", ["boom"])
@@ -250,9 +265,10 @@ def test_an_unwritable_game_log_still_delivers_every_record(tmp_path: Path) -> N
     log.mkdir()  # a directory can't be opened for append
     game = tmp_path / "game_0001"
     game.mkdir()
-    channel = FileStateChannel(game, datetime.now() - timedelta(seconds=1), log)
+    channel = TickFileReader(game, log, started_at=datetime.now() - timedelta(seconds=1))
     sink = Sink()
-    channel.start(sink)
+    channel.on_new_tick(sink)
+    channel.start()
     try:
         write(game / "lobby.json", LOBBY)
         for n in (1, 2, 3):
@@ -262,9 +278,10 @@ def test_an_unwritable_game_log_still_delivers_every_record(tmp_path: Path) -> N
         channel.stop()
 
 
-def test_ticks_arrive_while_the_recorder_keeps_writing(tmp_path: Path, channel: FileStateChannel) -> None:
+def test_ticks_arrive_while_the_recorder_keeps_writing(tmp_path: Path, channel: TickFileReader) -> None:
     sink = Sink()
-    channel.start(sink)
+    channel.on_new_tick(sink)
+    channel.start()
     game = tmp_path / "game_0001"
     write(game / "lobby.json", LOBBY)
     # the recorder never pauses: 8 ticks a second, all game
@@ -276,20 +293,24 @@ def test_ticks_arrive_while_the_recorder_keeps_writing(tmp_path: Path, channel: 
 
 
 def test_only_files_there_at_the_start_are_fast_forwarding_then_it_is_caught_up(
-        tmp_path: Path, channel: FileStateChannel) -> None:
+        tmp_path: Path, channel: TickFileReader) -> None:
     game = tmp_path / "game_0001"
     write(game / "lobby.json", LOBBY)
     write(game / "tick_001.json", tick(1))
     sink = Sink()
     delivered_when_caught_up = []
-    channel.start(sink, caught_up=lambda: delivered_when_caught_up.append(len(sink.records)))
+    channel.on_new_tick(sink)
+    channel.on_caught_up(lambda: delivered_when_caught_up.append(len(sink.records)))
+    channel.start()
     sink.wait_for(2)
     write(game / "tick_002.json", tick(2))
-    assert [(r.number, r.fast_forwarding) for r in sink.wait_for(3)] == [(None, True), (1, True), (2, False)]
+    assert [(r.tick, r.fast_forwarding) for r in sink.wait_for(3)] == [(None, True), (1, True), (2, False)]
     assert delivered_when_caught_up == [2]
 
 
-def test_an_empty_folder_is_caught_up_at_once(channel: FileStateChannel) -> None:
+def test_an_empty_folder_is_caught_up_at_once(channel: TickFileReader) -> None:
     caught_up = threading.Event()
-    channel.start(Sink(), caught_up=caught_up.set)
+    channel.on_new_tick(Sink())
+    channel.on_caught_up(caught_up.set)
+    channel.start()
     assert caught_up.wait(5)

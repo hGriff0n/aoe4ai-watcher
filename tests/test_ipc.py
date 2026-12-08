@@ -39,16 +39,16 @@ def test_messages_sent_while_disconnected_arrive_in_order_after_hello() -> None:
     agent = AgentHandle(game="2026-11-11T07:28:18.265000")
     server.add(agent)
     server.send(agent.game, {'type': 'paused', 'at': "1"})   # before the Agent ever connects
-    got, registry = collector('paused', 'resumed', 'facts')
+    got, registry = collector('paused', 'resumed', 'session_state')
     client = AgentClient(server.address, agent.game, "agent_1", registry)
     client.start()
     try:
         wait(lambda: len(got) == 1)
         agent.conn.close()                                          # the connection drops
         server.send(agent.game, {'type': 'resumed', 'at': "2"})
-        server.send(agent.game, {'type': 'facts', 'game_speed': 2})
+        server.send(agent.game, {'type': 'session_state', 'game_speed': 2})
         wait(lambda: len(got) == 3)
-        assert [m['type'] for m in got] == ['paused', 'resumed', 'facts']
+        assert [m['type'] for m in got] == ['paused', 'resumed', 'session_state']
     finally:
         client.stop()
 
@@ -57,18 +57,18 @@ def test_each_agent_gets_only_its_own_messages() -> None:
     server = AgentServer(Registry("Watcher"))
     server.add(AgentHandle(game="a"))
     server.add(AgentHandle(game="b"))
-    got_a, reg_a = collector('facts')
-    got_b, reg_b = collector('facts')
+    got_a, reg_a = collector('session_state')
+    got_b, reg_b = collector('session_state')
     clients = [AgentClient(server.address, "a", "agent_1", reg_a), AgentClient(server.address, "b", "agent_1", reg_b)]
     for client in clients:
         client.start()
     try:
-        server.send("a", {'type': 'facts', 'game_speed': 1})
-        server.send("b", {'type': 'facts', 'game_speed': 2})
+        server.send("a", {'type': 'session_state', 'game_speed': 1})
+        server.send("b", {'type': 'session_state', 'game_speed': 2})
         wait(lambda: got_a and got_b)
         time.sleep(0.1)
-        assert got_a == [{'type': 'facts', 'game_speed': 1}]
-        assert got_b == [{'type': 'facts', 'game_speed': 2}]
+        assert got_a == [{'type': 'session_state', 'game_speed': 1}]
+        assert got_b == [{'type': 'session_state', 'game_speed': 2}]
     finally:
         for client in clients:
             client.stop()

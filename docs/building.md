@@ -1,7 +1,7 @@
 
 ### Mod
 
-The mod can be built by following the CLI workflow described in [.agents/skills/aoe4mod-build/SKILL.md](.agents/skills/aoe4mod-build/SKILL.md). Alternatively, the essence launcher GUI can be started from steam to load the requested mod.
+The mod can be built by following the CLI workflow described in [.agents/skills/aoe4mod-build/SKILL.md](../.agents/skills/aoe4mod-build/SKILL.md). Alternatively, the essence launcher GUI can be started from steam to load the requested mod.
 
 #### `aoe4ai2`
 
@@ -20,10 +20,22 @@ Build `gamemod/aoe4ai2/aoe4ai2.aoe4mod`. The wincondition `import`s `recorder.sc
 
 ### `aoe4ai` package
 
-`uv sync` at the repo root builds it, the same way as the Mod test runner; `uv` is the only requirement. Code layout is in [codemap/harness/gameshim.md](codemap/harness/gameshim.md), running the tests in [testing.md](testing.md#package-tests).
+`uv sync` at the repo root builds it, the same way as the Mod test runner; `uv` is the only requirement. Code layout is in [codemap/aoe4ai/](codemap/aoe4ai/readme.md), running the tests in [testing.md](testing.md#package-tests).
 
 ```powershell
-uv run python -m aoe4ai --agent-script <path to agent script> --agent-python <that script's project>\.venv\Scripts\python.exe
+uv run python -m aoe4ai --agent-script <path to agent script>
 ```
 
-runs the Watcher, which launches an Agent per agent seat for each game started with the `aoe4ai2` mod. `--agent-python` is the Python the agent script runs with, so a script from another uv project gets that project's venv. It can start before or after the client: it replays the log of a client session already running ([gameshim.md](codemap/harness/gameshim.md#tailing)), so a game loading or running when it starts still gets its Agents.
+runs the Watcher, which launches an Agent per agent seat for each game started with the `aoe4ai2` mod. Each Agent runs as `uv run --frozen --project <script's folder> <script>`, so a script in another uv project gets that project's venv (uv looks upward from the script's folder for its `pyproject.toml`), and a standalone script gets the dependencies in its inline metadata. `--frozen` never updates the agent project's `uv.lock`; uv still syncs its venv to the lock. It can start before or after the client: it replays the log of a client session already running ([watcher.md](codemap/aoe4ai/watcher.md#tailing)), so a game loading or running when it starts still gets its Agents. The options can also come from a YAML file, `--config <file>`, with flags winning over it:
+
+```yaml
+agent_script: ../aoe4-ai/harness/aoe4_agent.py   # relative to this file's folder
+data_dir: ../aoe4-ai/data
+ring_size: 256
+agent:                                          # the agent script's own options; the Watcher skips them
+  silence_timeout: 90
+```
+
+The Watcher passes the file to every agent as `--config-file`, and the agent reads its `agent` section with `aoe4ai.client.get_agent_config`.
+
+Agent traces go to this checkout's `data/runs/` unless `--data-dir` names another `data/` folder, such as the agent repo's, so its runs land where its tools read them ([codemap/aoe4ai/](codemap/aoe4ai/readme.md#watcher-options)).

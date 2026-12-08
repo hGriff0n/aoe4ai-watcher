@@ -7,6 +7,8 @@ rather than lost. Only one game runs at a time: `Session` messages go to the new
 """
 from __future__ import annotations
 
+import os
+import signal
 import subprocess
 import sys
 import time
@@ -15,13 +17,16 @@ from pathlib import Path
 from typing import Any, BinaryIO, Dict, List, Optional, Set
 
 from aoe4ai import config
-from aoe4ai.watcher import datastore
-from aoe4ai.watcher import facts as factlib
+from aoe4ai.watcher import session_state as statelib
+from aoe4ai.watcher.backend import GameBackend, RecorderModBackend
 from aoe4ai.watcher.ipc import Message, Registry, format_address
 from aoe4ai.watcher.ipc_server import AgentHandle, AgentServer
 from aoe4ai.watcher.session import Session
 
 POLL_SECONDS = 0.25
+# Seconds an Agent gets to exit once its game is over, or once the Watcher stops, before the
+# Watcher kills it and its children.
+AGENT_EXIT_GRACE = 30.0
 
 
 def _detached() -> Dict[str, Any]:
@@ -30,6 +35,60 @@ def _detached() -> Dict[str, Any]:
         # console window of its own when its parent has none. CREATE_NO_WINDOW gives both a hidden one.
         return {'creationflags': subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP}
     return {'start_new_session': True}
+
+
+def _kill_tree(process: subprocess.Popen) -> None:
+    """Kills the Agent's process and its children: under `uv run`, the venv launcher and the
+    Python it starts, which killing uv alone leaves running."""
+    if sys.platform == "win32":
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(process.pid)], capture_output=True)
+    else:
+        os.killpg(process.pid, signal.SIGKILL)  # its own session from _detached, so its own group
+
+
+def _kill_agents_with_watcher() -> None:
+    """Puts the Watcher in a Windows job that kills every process in it when its last handle
+    closes. Agents are launched into it, so a Watcher that is killed, crashes or has its console
+    closed takes its Agents with it."""
+    import ctypes
+    from ctypes import wintypes
+
+    class IoCounters(ctypes.Structure):
+        _fields_ = [(name, ctypes.c_ulonglong) for name in (
+            "ReadOperationCount", "WriteOperationCount", "OtherOperationCount",
+            "ReadTransferCount", "WriteTransferCount", "OtherTransferCount")]
+
+    class BasicLimits(ctypes.Structure):
+        _fields_ = [("PerProcessUserTimeLimit", ctypes.c_int64), ("PerJobUserTimeLimit", ctypes.c_int64),
+                    ("LimitFlags", wintypes.DWORD), ("MinimumWorkingSetSize", ctypes.c_size_t),
+                    ("MaximumWorkingSetSize", ctypes.c_size_t), ("ActiveProcessLimit", wintypes.DWORD),
+                    ("Affinity", ctypes.c_size_t), ("PriorityClass", wintypes.DWORD),
+                    ("SchedulingClass", wintypes.DWORD)]
+
+    class ExtendedLimits(ctypes.Structure):
+        _fields_ = [("BasicLimitInformation", BasicLimits), ("IoInfo", IoCounters),
+                    ("ProcessMemoryLimit", ctypes.c_size_t), ("JobMemoryLimit", ctypes.c_size_t),
+                    ("PeakProcessMemoryUsed", ctypes.c_size_t), ("PeakJobMemoryUsed", ctypes.c_size_t)]
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateJobObjectW.restype = wintypes.HANDLE
+    kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+    kernel32.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+    kernel32.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+    job = kernel32.CreateJobObjectW(None, None)  # never closed: the Watcher's exit closes it
+    limits = ExtendedLimits()
+    limits.BasicLimitInformation.LimitFlags = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+    if not (job and kernel32.SetInformationJobObject(job, 9, ctypes.byref(limits), ctypes.sizeof(limits))
+            and kernel32.AssignProcessToJobObject(job, kernel32.GetCurrentProcess())):
+        print(f"[Watcher] Agents can outlive the Watcher: no kill-on-close job error={ctypes.get_last_error()}")
+
+
+def _agent_env() -> Dict[str, str]:
+    """The Watcher's environment minus its own venv, which uv would otherwise warn doesn't match
+    the agent's project; unbuffered so agent.log is written as the Agent prints."""
+    env = {k: v for k, v in os.environ.items() if k != "VIRTUAL_ENV"}
+    env["PYTHONUNBUFFERED"] = "1"
+    return env
 
 
 def _created(path: Path) -> float:
@@ -58,18 +117,19 @@ def started_at_from(at: Optional[str], now: Optional[datetime] = None) -> dateti
 
 class Watcher:
     def __init__(self, documents_root: Path, runs_dir: Path, ring_size: int = config.RING_SIZE,
-                 agent_script: Optional[Path] = None, agent_python: Optional[Path] = None):
-        self._documents_root = documents_root
+                 agent_script: Optional[Path] = None, backend: Optional[GameBackend] = None,
+                 disable_command_send: bool = False, config_file: Optional[Path] = None):
         self._agent_script = agent_script
-        self._agent_python = agent_python or Path(sys.executable)
+        self._config_file = config_file  # passed on as --config-file, for the agent's own section
+        self._disable_command_send = disable_command_send
         self._logfiles = documents_root / "LogFiles"
-        self._recorder_root = documents_root / "Scratch" / "aoe4ai"
         self._runs_dir = runs_dir
-        self._ring_size = ring_size
+        self.backend = backend or RecorderModBackend(documents_root, ring_size)
         registry = Registry("Watcher")
         registry.on('game_over', self._on_agent_game_over)
         self._server = AgentServer(registry)
-        self.session = Session(launch=self._launch, emit=self._send, datacrc=self._read_datacrc)
+        self.session = Session(launch=self._launch, emit=self._send, datacrc=self._read_datacrc,
+                               seats=self.backend.seats)
         self._current: Optional[str] = None  # the newest game's id, which Session messages go to
         self._sessions: Optional[Set[Path]] = None  # LogFiles/AoE4_* folders seen
         self._session_dir: Optional[Path] = None  # the client session being tailed
@@ -80,25 +140,33 @@ class Watcher:
 
     def run(self) -> None:
         print(f"[Watcher] Watching logs={self._logfiles} ipc={format_address(self._server.address)}")
-        self._write_settings()
-        while True:
-            for line in self._read_lines():
-                self.session.feed(line)
+        if sys.platform == "win32":
+            _kill_agents_with_watcher()
+        self.backend.setup()
+        try:
+            while True:
+                for line in self._read_lines():
+                    self.session.feed(line)
+                self._drop_finished_agents()
+                time.sleep(POLL_SECONDS)
+        except KeyboardInterrupt:
+            self._stop_agents()
+
+    def _stop_agents(self) -> None:
+        """Sends `game_over` `shutdown` to every Agent still playing and waits for them all to
+        exit; an Agent still running after AGENT_EXIT_GRACE is killed."""
+        print("[Watcher] Stopping; ending every Agent")
+        for agent in self._server.agents():
+            if not agent.over:
+                self._send_over(agent, {'type': 'game_over', 'at': None, 'reason': 'shutdown'})
+        deadline = time.monotonic() + AGENT_EXIT_GRACE
+        while self._server.agents() and time.monotonic() < deadline:
             self._drop_finished_agents()
             time.sleep(POLL_SECONDS)
-
-    def _write_settings(self) -> None:
-        """Writes the ring size to the recorder's datastore in each profile, where it differs. The
-        recorder reads it at each game's start, so it applies from the next game."""
-        files = datastore.paths(self._documents_root)
-        if not files:
-            print(f"[Watcher] No profile for the recorder's datastore users={self._documents_root / 'Users'}")
-        for path in files:
-            data = datastore.load_datastore(path)
-            if data.get('ring') == self._ring_size:
-                continue
-            datastore.save_datastore(data | {'ring': self._ring_size}, path)
-            print(f"[Watcher] Set recorder ring_size={self._ring_size} datastore={path}")
+        for agent in self._server.agents():
+            if agent.process is not None:
+                print(f"[Watcher] Killed agent game={agent.game} agent={agent.id} pid={agent.process.pid}")
+                _kill_tree(agent.process)
 
     ###
     # Tailing
@@ -122,7 +190,7 @@ class Watcher:
             return False
         self._log = open(log, "rb")
         if self._prime:
-            print(f"[Watcher] Replaying the running session log={log}")
+            print(f"[Watcher] Searching the running session's log for an active game log={log}")
             text, _, self._partial = self._log.read().rpartition(b"\n")
             self.session.prime(text.decode("utf-8", errors="replace"))
             self._prime = False
@@ -172,43 +240,38 @@ class Watcher:
     # Agents
     ###
 
-    def _launch(self, facts: Dict[str, Any], at: Optional[str], seats: List[int]) -> None:
+    def _launch(self, state: Dict[str, Any], at: Optional[str], seats: List[int]) -> None:
         """Launches one Agent per seat, all watching the game's one folder."""
         self._close_agents(at)
         started_at = started_at_from(at)
         game = started_at.isoformat()
-        base = [str(self._agent_python), "-u", str(self._agent_script),
-                "--game-dir", str(self._claim_game_dir(started_at)),
-                "--started-at", game,
-                "--ipc", format_address(self._server.address)] + factlib.to_args(facts)
+        # uv finds the agent script's own project (or its inline PEP 723 metadata) and runs it with
+        # that environment. UV is uv's path when the Watcher itself runs under `uv run`.
+        script = Path(self._agent_script).resolve()
+        uv = [os.environ.get("UV", "uv"), "run", "--frozen", "--project", str(script.parent), str(script)]
+        backend_args = self.backend.agent_args(started_at)
         for seat in seats:
             agent_id = f"agent_{seat}"  # names its trace folder too, so agent_N/ is seat N's
             trace_dir = self._runs_dir / f"{started_at:%Y-%m-%d}" / f"{started_at:%H-%M-%S}" / agent_id
             log_path = trace_dir / "agent.log"
-            argv = base + ["--seat", str(seat), "--agent-id", agent_id, "--trace-dir", str(trace_dir)]
+            argv = uv + self._agent_args(started_at, backend_args, state, seat, trace_dir)
             trace_dir.mkdir(parents=True, exist_ok=True)
             with open(log_path, "wb") as out:
                 process = subprocess.Popen(argv, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                                           close_fds=True, **_detached())
+                                           close_fds=True, env=_agent_env(), **_detached())
             print(f"[Watcher] Launched agent game={game} agent={agent_id} seat={seat} pid={process.pid} log={log_path}")
             self._server.add(AgentHandle(game=game, id=agent_id, process=process))
         self._current = game
 
-    def _claim_game_dir(self, started_at: datetime) -> Path:
-        """The folder the recorder writes this game to, created here once per game so every Agent
-        of the game watches it from launch. The recorder takes the number after last_game.txt's in
-        its OnInit and writes it back, at about the time of the `Starting mission` line that
-        launches the Agents: a counter written since the game started already holds this game's."""
-        counter = self._recorder_root / "last_game.txt"
-        try:
-            last = int(counter.read_text(encoding="utf-8").strip())
-        except (OSError, ValueError):
-            last = 0  # as the recorder reads a missing or unreadable counter
-        if not _written_since(counter, started_at):
-            last += 1
-        game_dir = self._recorder_root / f"game_{last:04d}"
-        game_dir.mkdir(parents=True, exist_ok=True)
-        return game_dir
+    def _agent_args(self, started_at: datetime, backend_args: List[str], state: Dict[str, Any], seat: int,
+                   trace_dir: Path) -> List[str]:
+        """The arguments the agent script gets for one seat, after the script's path."""
+        if self._disable_command_send:
+            state = state | {'disable_command_send': True}
+        return (["--started-at", started_at.isoformat(), "--ipc", format_address(self._server.address)]
+                + backend_args + statelib.to_args(state)
+                + ["--seat", str(seat), "--agent-id", f"agent_{seat}", "--trace-dir", str(trace_dir)]
+                + (["--config-file", str(self._config_file)] if self._config_file else []))
 
     def _close_agents(self, at: Optional[str]) -> None:
         """Sends `game_over` `superseded` to every Agent whose game isn't over, so a new game starts
@@ -238,9 +301,19 @@ class Watcher:
         print(f"[Watcher] Agent sent game_over reason={msg.get('reason')} game={agent.game} agent={agent.id}")
 
     def _drop_finished_agents(self) -> None:
-        """Drops every Agent whose process has exited."""
+        """Drops every Agent whose process has exited, and kills one still running
+        AGENT_EXIT_GRACE after its game was over (it got `game_over`, or sent its own)."""
         for agent in self._server.agents():
-            if agent.process is None or agent.process.poll() is None:
+            if agent.process is None:
+                continue
+            if agent.process.poll() is None:
+                if agent.over and agent.over_at is None:
+                    agent.over_at = time.monotonic()
+                if agent.over_at is not None and time.monotonic() - agent.over_at > AGENT_EXIT_GRACE:
+                    print(f"[Watcher] Killed agent still running after game_over game={agent.game} "
+                          f"agent={agent.id} pid={agent.process.pid}")
+                    _kill_tree(agent.process)
+                    agent.over_at = None  # dropped on a later poll, once it has exited
                 continue
             if not agent.over:
                 # An Agent that exits mid-game is its player disconnecting, which ends the game.

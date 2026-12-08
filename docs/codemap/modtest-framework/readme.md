@@ -1,6 +1,6 @@
 # Mod test runner
 
-`modtest-framework/` is the Mod test runner: a uv project whose package `modtest` (under `src/modtest/`) runs a mod's SCAR in a Lua 5.3 host (lupa's `lua53`) against fake SCAR API functions over a test-authored World, without the game. Its own tests are in `modtest-framework/tests/`; `tests/test_example_mod.py` runs `gamemod/aoe4ai2` end to end and is the model for mod tests; `tests/test_command_scripts.py` runs the harness's command scripts through it. How to write and run a mod test is in [testing.md](../../testing.md#writing-mod-tests).
+`modtest-framework/` is the Mod test runner: a uv project whose package `modtest` (under `src/modtest/`) runs a mod's SCAR in a Lua 5.3 host (lupa's `lua53`) against fake SCAR API functions over a test-authored World, without the game. Its own tests are in `modtest-framework/tests/`; `tests/test_example_mod.py` runs `gamemod/aoe4ai2` end to end and is the model for mod tests; `tests/test_command_scripts.py` runs the `aoe4ai` package's command scripts through it. How to write and run a mod test is in [testing.md](../../testing.md#writing-mod-tests).
 
 Run everything with `cd modtest-framework && uv run pytest`.
 
