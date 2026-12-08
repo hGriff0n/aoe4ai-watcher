@@ -1,18 +1,18 @@
 {
-  "enabledMcpjsonServers": [
-    "aoe4-modding-mcp"
-  ],
-  "hooks": {
-    "SessionStart": [
-      {
-        "matcher": "startup|resume",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR\"/scripts/fetch-aoe4-db.sh"
-          }
+    "enabledMcpjsonServers": [
+        "aoe4-modding-mcp"
+    ],
+    "hooks": {
+        "SessionStart": [
+            {
+                "matcher": "startup|resume",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/scripts/fetch-aoe4-db.sh"
+                    }
+                ]
+            }
         ]
-      }
-    ]
-  }
+    }
 }

@@ -1,0 +1,19 @@
+name: Precommit hooks
+
+# Re-runs the hooks so commits made with `--no-verify` are still checked.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  prek:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: j178/prek-action@v3.1.2
+        with:
+          prek-version: 0.6.x
+        env:
+          # The merged commit lands on main; that is the point, not a direct commit.
+          SKIP: no-commit-to-branch

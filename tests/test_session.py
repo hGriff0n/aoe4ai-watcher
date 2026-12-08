@@ -6,13 +6,13 @@ from aoe4ai.watcher.session_state import Player
 from aoe4ai.watcher.session import Session, read_datacrc
 
 DATACRC = """\
-moddllsetup: 
+moddllsetup:
 {
   option_gamespeed: [ 2 ]
-  option_winconditionoptions: 
+  option_winconditionoptions:
   {
     sectionkey: [ section_inner_win_conditions ]
-    section: 
+    section:
     {
       optionkey: [ option_win_condition_conquest ]
       optionvalue: [ 1 ]
@@ -22,7 +22,7 @@ moddllsetup:
       optionvalue: [ 1 ]
     }
     sectionkey: [ section_agent_seats ]
-    section: 
+    section:
     {
       optionkey: [ option_agent_seat_1 ]
       optionvalue: [ 0 ]
@@ -32,13 +32,13 @@ moddllsetup:
       optionvalue: [ 1 ]
     }
     sectionkey: [ section_starting_conditions ]
-    section: 
+    section:
     {
       optionkey: [ option_fow ]
       optionvalue: [ 0 ]
     }
   }
-  playersetuparray: 
+  playersetuparray:
   {
     index: [ 0 ]
     human: [ true <1> ]
@@ -65,7 +65,7 @@ LOAD = """\
 07:28:21.433   Player [] killed on game tick [0] due to [unused player]
 07:28:22.647   Player 1 (team 2): 2 A.I. Intermediate, japanese_ha_sen
 07:28:22.647   Player 2 (team 1): hGriff0n, english
-07:28:27.656   GAME -- Starting mission: 
+07:28:27.656   GAME -- Starting mission:
 """
 
 LOSS = """\

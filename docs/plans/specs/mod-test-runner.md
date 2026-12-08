@@ -166,4 +166,3 @@ Every milestone has its `M<n> done:` commit, `uv run pytest` (from `modtest-fram
 ## Out of scope
 
 Full aoe4 Simulator/Arena, replay files, loading recorded tick state or full-state dumps as a World, effects that play out over ticks (a move command moving a squad, a build command producing a unit), and anything that needs the game to verify.
-

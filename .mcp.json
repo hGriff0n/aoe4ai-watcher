@@ -1,7 +1,7 @@
 {
-  "mcpServers": {
-    "aoe4-modding-mcp": {
-      "command": "aoe4-mcp"
+    "mcpServers": {
+        "aoe4-modding-mcp": {
+            "command": "aoe4-mcp"
+        }
     }
-  }
 }
