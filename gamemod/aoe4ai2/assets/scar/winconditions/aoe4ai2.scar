@@ -9,6 +9,7 @@ import("gamemodes/standard_mode.scar")
 
 import("recorder.scar")
 import("agent_wait.scar")
+import("cmdprobe.scar")					-- Console command probe: CmdProbe_Exec, CmdProbe_List
 
 
 -----------------------------------------------------------------------
