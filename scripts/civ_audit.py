@@ -12,6 +12,7 @@ ledger, from the plugin and base data alone, so a page changes only when one of 
     uv run --project modtest-framework python -I scripts/civ_audit.py [runs dir]
 """
 import collections
+import functools
 import json
 import os
 import re
@@ -83,7 +84,6 @@ def load_plugins():
         "player_keys": table(p["player_keys"]),
         "currencies": set(table(p["currencies"])),
         "traits": [(rule[1], set(table(rule[2]["keys"]))) for rule in items(p["traits"])],
-        "trait_flags": [(rule[1], sorted(k for k in table(rule[2]) if k != "keys")) for rule in items(p["traits"])],
         "veterancy": set(items(p["veterancy"])),
         "on_built": {bp: kind_of(f) for bp, f in table(p["on_built"]).items()},
         "on_upgrade": {bp: kind_of(f) for bp, f in table(p["on_upgrade"]).items()},
@@ -230,7 +230,7 @@ def core(cat, bp, effects):
 def line_of(path, text, definition=False):
     """The first line of path (from the repo) naming text, or None: its definition (a function, local
     or table key) when definition is set, else any whole-word mention."""
-    pat = re.compile(rf"function {re.escape(text)}\b|\b{re.escape(text)}\s*=" if definition else rf"\b{re.escape(text)}\b")
+    pat = re.compile(rf"function {re.escape(text)}\b|\b{re.escape(text)}\s*=" if definition else rf"(?<!\w){re.escape(text)}(?!\w)")
     with open(os.path.join(REPO, path), encoding="utf-8") as f:
         for n, line in enumerate(f, 1):
             if pat.search(line):
@@ -259,7 +259,8 @@ def claims(bp, plugins):
         src = f"{SCAR}civs/{p['name']}.scar"
         for slot in ("on_built", "on_upgrade"):
             if bp in p[slot]:
-                out.append((slot, f"hook: {p[slot][bp]}", [(src, line_of(src, bp))]))
+                why = comments(os.path.join(REPO, src)).get(bp)
+                out.append((slot, p[slot][bp] + (f": {why}" if why else ""), [(src, line_of(src, bp))]))
         if bp in p["veterancy"]:
             out.append(("veterancy", "re-reads its owner's blueprints", [(src, line_of(src, bp))]))
         if bp in p["none_needed"]:
@@ -297,7 +298,7 @@ def readers(key, plugins):
         src = f"{SCAR}civs/{p['name']}.scar"
         if key in p["player_keys"]:
             out.append(("player_keys", (src, line_of(src, key))))
-        out.extend((f"trait `{pat}`", (src, line_of(src, key))) for pat, keys in p["traits"] if key in keys)
+        out.extend((f"trait `{pat}`", (src, line_of(src, f'"{pat}"'))) for pat, keys in p["traits"] if key in keys)
     return out
 
 
@@ -345,6 +346,7 @@ PAGES = os.path.join(REPO, "docs", "codemap", "gamemod", "aoe4ai2", "civs")
 TITLES = {"hre": "HRE", "jeanne_darc": "Jeanne d'Arc", "order_of_the_dragon": "Order of the Dragon"}
 
 
+@functools.cache
 def comments(path):
     """blueprint -> the comment above its entry in a plugin file; an entry with none takes the one
     above the entries before it in the same table, or above the table, as a comment over a group reads."""
@@ -378,47 +380,20 @@ def write_pages(plugins, ledgers):
     os.makedirs(PAGES, exist_ok=True)
     for name, p in sorted(plugins.items()):
         src = f"gamemod/aoe4ai2/assets/scar/civs/{name}.scar"
-        why = comments(os.path.join(REPO, src))
         races = ", ".join(f"`{r}`" for r in p["races"]) if p["races"] else "every race"
         lines = [f"# {TITLES.get(name, name.replace('_', ' ').title())} ({races})", "",
                  f"Written by the [civ audit](../../../scripts/civ-audit.md) from [`{name}.scar`](../../../../../{src})"
                  " and base data; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).", ""]
 
-        def table(title, head, rows):
-            if rows:
-                lines.extend([f"## {title}", "", "| " + " | ".join(head) + " |", "|" + "---|" * len(head)])
-                lines.extend("| " + " | ".join(str(c).replace("|", "\\|") for c in r) + " |" for r in rows)
-                lines.append("")
-
-        table("Player keys", ["Key", "Kind"], [(f"`{k}`", v) for k, v in sorted(p["player_keys"].items())])
-        table("Currencies", ["Key"], [(f"`{k}`",) for k in sorted(p["currencies"])])
-        table("Traits", ["Blueprint pattern", "Traits", "Item keys"],
-              [(f"`{pat}`", ", ".join(flags) or "-", ", ".join(f"`{k}`" for k in sorted(keys)) or "-")
-               for (pat, keys), (_, flags) in zip(p["traits"], p["trait_flags"])])
-        hooks, last = [], None
-        for slot in ("on_built", "on_upgrade"):
-            for bp, kind in sorted(p[slot].items()):
-                note = why.get(bp, "")
-                hooks.append((slot, f"`{bp}`", kind, "as above" if note and note == last else note))
-                last = note
-        table("Hooks", ["Event", "Blueprint", "Hook", "Why"], hooks)
-        table("Mechanics", ["Mechanic", "How", "Blueprints", "Code"],
-              [(m["name"], m["how"], ", ".join(f"`{e}`" for e in m["blueprints"]), ", ".join(m["by"]) or "-") for m in p["mechanics"]])
-        table("Nothing to record (`none_needed`)", ["Blueprint", "Why"], [(f"`{bp}`", n) for bp, n in sorted(p["none_needed"].items())])
-        if p["veterancy"]:
-            lines += ["## Veterancy", "", f"{len(p['veterancy'])} upgrades re-read their owner's blueprints: "
-                      + ", ".join(f"`{u}`" for u in sorted(p["veterancy"])) + ".", ""]
         if name in ledgers:
-            summary, rows, vet, keys = ledgers[name]
-            lines += ["## Ledger", "", ("Every blueprint at least half the races share" if p["races"] is None else "Every blueprint base data gives this race and fewer than half the races")
-                      + f", and what handles it: {summary}. `core` is the recorder's own rule for the category;"
-                      " the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).", ""]
-            table("Blueprints", ["Verdict", "Category", "Blueprint", "Name", "Handled by", "How", "Code"],
-                  [(v, c, f"`{bp}`" if bp != "-" else "-", n, by, how, ", ".join(link(w) for w in where) or "-")
-                   for v, c, bp, n, by, how, where in rows])
-            table("State-model keys", ["Verdict", "Key", "Bound by", "Read by", "Code"],
-                  [(v, f"`{k}`", bound, by, ", ".join(link(w) for w in where) or "-") for v, k, bound, by, where in keys])
-            table("Veterancy mismatches", ["What", "Upgrade"], [(w, f"`{u}`") for w, u in vet])
+            summary, rows = ledgers[name]
+            lines += [("Every blueprint at least half the races share" if p["races"] is None else "Every blueprint base data gives this race and fewer than half the races")
+                      + f", and every state-model key of it, mapped to what handles it in the mod: {summary}. `core` is the"
+                      " recorder's own rule for the category; the rules are in [civ-audit.md](../../../scripts/civ-audit.md).", "",
+                      "| Blueprint or key | Category | Name | Handled by | How | Code |", "|---|---|---|---|---|---|"]
+            lines.extend("| " + " | ".join(str(c).replace("|", "\\|").replace("\n", " ") for c in (
+                f"`{bp}`" if bp != "-" else "-", cat, n, by if v == "ok" else v, how if v == "ok" or by == "-" else f"{by}: {how}",
+                ", ".join(link(w) for w in where) or "-")) + " |" for v, cat, bp, n, by, how, where in rows)
         with open(os.path.join(PAGES, f"{name}.md"), "w", encoding="utf-8", newline="\n") as f:
             f.write("\n".join(lines).rstrip() + "\n")
 
@@ -460,11 +435,11 @@ def main():
     for race in races + [SHARED]:
         mine = for_race(plugins, race)
         own = [p for p in mine if (p["races"] is None) == (race == SHARED)]
-        listed = {u for p in mine for u in p["veterancy"]}
         bps = dict(specific.get(race, {}))
         named = {bp for p in own for slot in ("on_built", "on_upgrade", "none_needed") for bp in p[slot]}
+        named |= {u for p in own for u in p["veterancy"]} | veterancy.get(race, set())
         named |= {e for p in own for m in p["mechanics"] for e in m["blueprints"] if not e.startswith("^")}
-        for bp in named - set(bps) - veterancy.get(race, set()):
+        for bp in named - set(bps):
             bps[bp] = (known.get(race, {}).get(bp, "-"), set(), "")
         counts, rows = collections.Counter(), []
         for bp, (cat, effects, name) in sorted(bps.items()):
@@ -476,19 +451,15 @@ def main():
                 if not any(matches(e, bp) for e in m["blueprints"] for bp in bps):
                     counts["BROKEN"] += 1
                     rows.append(("BROKEN", "-", "-", "", f"mechanic: {m['name']}", "claims no blueprint of this race", []))
+        for v, k, bound, by, where in key_ledger(race, own, mine, plugins, official):
+            counts[(by.split()[0] if v == "ok" else v)] += 1
+            rows.append((v, "state-model key", k, bound, by, "read every tick" if v == "ok" else "-", where))
         rows.sort(key=lambda r: (r[0] == "ok", r[1], r[2]))
-        vet = [("veterancy missing from the plugin", u) for u in sorted(veterancy.get(race, set()) - listed)]
-        vet += [("veterancy not in base data", u) for u in sorted(listed - veterancy.get(race, set()))]
-        keys = key_ledger(race, own, mine, plugins, official)
-        for v, *_ in keys:
-            counts["key " + v] += 1
         summary = ", ".join(f"{k} {v}" for k, v in sorted(counts.items()))
         emit(f"  {race}: {summary}")
-        out.extend(f"    {v:12} {'key':13} {k}  [{bound}]" for v, k, bound, _, _ in keys if v != "ok")
-        out.extend(f"    {v:12} {cat:13} {bp}  [{how if by == '-' else by + ': ' + how}]" for v, cat, bp, _, by, how, _ in rows if v != "ok")
-        out.extend(f"    {what:34} {u}" for what, u in vet)
+        out.extend(f"    {v:12} {cat:15} {bp}  [{how if by == '-' else by + ': ' + how}]" for v, cat, bp, _, by, how, _ in rows if v != "ok")
         for p in own:
-            ledgers[p["name"]] = (summary, rows, vet, keys)
+            ledgers[p["name"]] = (summary, rows)
 
     emit("\n## Unknown blueprints and currencies the recorder reported in game logs")
     reported = collections.defaultdict(list)
