@@ -81,20 +81,24 @@ def for_race(plugins, race):
 
 def base_data(db):
     """race -> civ-specific blueprints (landmarks, wonders, and units, buildings and technologies
-    base data marks unique) as bp -> category, and race -> veterancy upgrades."""
+    base data marks unique) as bp -> category, race -> veterancy upgrades, and race -> every
+    blueprint base data gives it, as bp -> category."""
     specific, veterancy = collections.defaultdict(dict), collections.defaultdict(set)
+    known = collections.defaultdict(dict)
     for cat, attr, dj in db.execute("select category, attrib_name, details_json from base_data_entries"):
         if not attr:
             continue
         d = json.loads(dj)
         races = {CODES[c] for c in d.get("civs", []) if c in CODES}
+        for race in races:
+            known[race][attr] = cat
         if VETERANCY.search(attr) and (cat == "upgrades" or (cat == "technologies" and VETERANCY_TECH.search(d.get("name") or ""))):
             for race in races:
                 veterancy[race].add(attr)
         elif cat != "abilities" and (d.get("unique") or "landmark" in attr or "wonder" in attr):
             for race in races:
                 specific[race][attr] = cat
-    return specific, veterancy
+    return specific, veterancy, known
 
 
 def official_keys(db):
@@ -174,7 +178,7 @@ def status(bp, plugins):
 def main():
     db = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
     plugins = load_plugins()
-    specific, veterancy = base_data(db)
+    specific, veterancy, known = base_data(db)
     races = sorted(set(CODES.values()))
     all_keys = {k for p in plugins.values() for k in p["player_keys"]} | {k for p in plugins.values() for _, keys in p["traits"] for k in keys}
 
@@ -215,7 +219,15 @@ def main():
         listed = {u for p in mine for u in p["veterancy"]}
         counts = collections.Counter()
         lines = []
-        for bp, cat in sorted(specific.get(race, {}).items()):
+        # the blueprints the race's own plugin names, which base data may not mark unique (mills,
+        # wings); one base data doesn't give the race is a typo, a blueprint a patch removed, or
+        # another race's
+        own = [p for p in mine if p["races"] is not None]
+        named = {bp for p in own for slot in ("on_built", "on_upgrade", "none_needed") for bp in p[slot]}
+        ledger = dict(specific.get(race, {}))
+        for bp in named:
+            ledger[bp] = known.get(race, {}).get(bp, "NOT IN BASE DATA FOR THIS RACE")
+        for bp, cat in sorted(ledger.items()):
             st = status(bp, mine)
             counts[st.split(":")[0]] += 1
             lines.append(f"    {st:30} {cat:13} {bp}")

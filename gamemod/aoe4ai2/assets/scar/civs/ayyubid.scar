@@ -23,7 +23,10 @@ function Ayyubid_Register()
 			building_econ_food_control_abb_ha_01 = Civ_BerryMill,
 		},
 		-- Growth economic wings: orchards, the berry bushes under a mill's influence not yet gathered
-		-- out, gain 50 (Feudal) or 100 (Castle) food. Every bush is re-read, a superset.
+		-- out, gain 50 food from the Feudal wing and 100 from the Castle one. Every bush is re-read, a
+		-- superset. Any wing can be any age-up; each has one blueprint per age it is taken in, named for
+		-- the age it advances from (dark: the Feudal wing, feudal: Castle, castle: Imperial, imperial:
+		-- the bonus wing). Base data gives the Imperial and bonus Growth wings no orchard food.
 		on_upgrade = {
 			upgrade_add_economy_wing_dark_a_abb_ha_01 = Civ_RecheckTrait("berry"),
 			upgrade_add_economy_wing_feudal_a_abb_ha_01 = Civ_RecheckTrait("berry"),
