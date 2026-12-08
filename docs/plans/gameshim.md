@@ -7,11 +7,11 @@ The shim is also where the harness splits into two programs. A long-running Watc
 ### Design
 
 - **Watcher**: One per machine. Tails `warnings.log` (plus `DataCRCNNN.txt`) to detect each new game and launches a detached Agent for it during loading, so the Agent is set up before the first tick
-    - Relays game-level signals the recorder can't see or that are cheaper to read from the logs: lobby Facts, pause and resume, player kills, game over
+    - Relays game-level signals the recorder can't see or that are cheaper to read from the logs: lobby SessionState, pause and resume, player kills, game over
     - Owns the Agents' lifetimes: an Agent that exits mid-game is a player disconnecting
     - Long term this is the natural home for cross-game services, such as the meta-knowledge database, served to Agents over IPC or a local API
-- **Agent**: One per game, isolated from other games. Starts from the launch Facts and reads game state through a State channel
-- **Facts**: What the native logs say about a game that the Agent uses (players, map, game speed, win conditions). Each Fact is a named argument and can also arrive later over IPC, since some are only logged after the Agent has started
+- **Agent**: One per game, isolated from other games. Starts from the launch SessionState and reads game state through a State channel
+- **SessionState**: What the native logs say about a game that the Agent uses (players, map, game speed, win conditions). Each key is a named argument and can also arrive later over IPC, since some are only logged after the Agent has started
 - **State channel**: An interface delivering the recorder's lobby, initial state and ticks in order. The first implementation watches the recorder's files; shared memory or an API can replace it without touching the driver
     - Ticks are identified by the number inside them, never by file name, so the recorder is free to reuse files (a ring) to save disk space
     - A tick that lands late is reconciled into the Snapshot instead of holding back newer ticks
@@ -23,7 +23,7 @@ The shim is also where the harness splits into two programs. A long-running Watc
 - **Game memory**: Reading game memory directly is the fallback if file export becomes the bottleneck. It would sit behind the same State channel interface
 - **Replay files**: `.rec` files are a command stream. A shim that reads them could feed recorded games through the same Agent for reviews and evals
 - **Simulator Backend**: The Simulator implements the same State and Command channels, so an Agent can play there unchanged and much faster than real time
-- **Log signals**: `warnings.log` carries more than the shim uses today (age-up start and finish, AI types). Each is a candidate Fact or signal once an Agent has a use for it
+- **Log signals**: `warnings.log` carries more than the shim uses today (age-up start and finish, AI types). Each is a candidate SessionState key or signal once an Agent has a use for it
 
 ### Multi-agent isolation
 

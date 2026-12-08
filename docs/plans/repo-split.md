@@ -1,5 +1,7 @@
 # Repo split: game interface repo
 
+> **Status: implemented through Phase 3; superseded as a spec.** [interface.md](../interface.md) is the contract as built. Since this plan was written, Facts were renamed SessionState (`facts` message → `session_state`, `add_fact_arguments` → `add_session_state_args`, `on_facts` → `on_session_state`), `--runs-dir` became `--data-dir`, and `--agent-python` gave way to `uv run`. Phases 4–5 are tracked in [repo-split-execution.md](repo-split-execution.md).
+
 Split the in-game mod and the Watcher out of `aoe4-ai` into a new repo (working name `aoe4ai-watcher`). The new repo is how a program sees and drives a running AoE4 game: the recorder mod, a library for agent scripts to read the files it writes and send it commands, and the Watcher that follows the game's logs and manages launching agent processes per game. This repo keeps the agent script and pulls the new repo in as a git submodule under `submodules/aoe4ai-watcher/`, which `harness/` depends on.
 
 Motivation: the interface is useful to any AoE4 agent, not just this one (see the headless game API thread linked from aoe4-ai's `docs/plans/PLAN.md`).

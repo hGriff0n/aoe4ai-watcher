@@ -62,6 +62,8 @@ This is gate A. It runs again at the end of Phases 3 and 4.
 
 ## Phase 3: reshape into the library
 
+> **Done** (aoe4ai-watcher PRs #2–#3). The library shipped with Facts renamed SessionState; see [interface.md](../interface.md).
+
 Goal: the [library](repo-split.md#aoe4ai-library) and [watcher](repo-split.md#watcher-launch-script) as the plan describes them, in the new repo only. The wire interface doesn't change.
 
 1. `TickProvider`, `TickSnapshot`, `TickFileReader` with `on_new_tick` / `on_caught_up` (from `StateChannel`, `Record`, `FileStateChannel`).
@@ -70,7 +72,7 @@ Goal: the [library](repo-split.md#aoe4ai-library) and [watcher](repo-split.md#wa
 4. `WatcherIpcClient` (from `AgentClient`, `facts.py`'s parsing and the silence timer in `aoe4-ai`'s `agent.py`, rewritten here; `aoe4-ai`'s copy stays as is).
 5. `GameBackend` and `RecorderModBackend` in the watcher.
 6. `docs/interface.md`: the public interface, written for an agent in another repo. Internals go in `docs/codemap/`.
-7. A contract test: the argv the watcher builds for an agent parses with the client's argument parser, with every Fact.
+7. A contract test: the argv the watcher builds for an agent parses with the client's argument parser, with every SessionState key.
 
 Verify: `uv run pytest` in both projects; unit tests for each new piece against the `tests/recorder.py` fake game folder, including `disable_command_send` (traced, no `cmd_*` file written) and `ready()` (ready file written once). Then gate A again: today's agent on the reshaped watcher.
 
