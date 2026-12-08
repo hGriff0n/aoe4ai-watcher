@@ -12,6 +12,7 @@ At `AoE4AI_Start` the recorder takes the plugins of the races of every player in
 | `veterancy` | Any player's `GE_UpgradeComplete` of a listed upgrade: re-reads that player's blueprints ([Blueprint re-reads](recorder.md#blueprint-re-reads)) |
 | `on_built`, `on_upgrade` | Any player's `GE_ConstructionComplete` or `GE_UpgradeComplete` of the exact blueprint |
 | `none_needed` | Keeps a blueprint out of the recorder's [unknown civ content errors](recorder.md#errors); the audit counts it as covered |
+| `audited` | Blueprint -> how the recorder covers what it does other than through this plugin's hooks, such as a trait, as a person found it: the answer to an audit `MISSING` or `CHECK` that is wrong. Treated like `none_needed` |
 
 A hook is called as `hook(ctx, api)`. `api` is all a hook can do to the recorder's state; its functions are documented at `local api` in `recorder.scar`. A hook is keyed by its function value, so one function that several plugins in the game list for the same blueprint runs once per event. Use the hook makers below, which return a shared value where that matters, rather than a new closure per plugin.
 
@@ -42,7 +43,7 @@ The mechanics the plugins hook today:
 
 ## Adding a civ mechanic
 
-1. Find the blueprint: an `unknown landmark` or `unknown upgrade` error, or an `unknown` row in the audit's coverage ledger.
+1. Find the blueprint: an `unknown landmark` or `unknown upgrade` error, or a `MISSING`, `CHECK` or `REVIEW` row in the audit's coverage ledger.
 2. In that race's file, add it to a slot: a hook from a maker; a new hook built on `api`, with a maker in `civ.scar` when more than one plugin needs it; or a `none_needed` entry saying why and naming the game that showed it. A race variant has its own file and shares nothing with its base civ's, so a mechanic both have goes in both.
 3. Test it in `modtest-framework/tests/test_example_mod.py` with a player of that race in the World (`world.add_player(..., race=...)`): only the races in the game load their plugins.
 4. Rebuild the mod ([building.md](../../../building.md#aoe4ai2)).

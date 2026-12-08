@@ -54,6 +54,16 @@ def load_plugins():
     load("civs/civ.scar")
     plugins = {}
     lua.globals()["Civ_Register"] = lambda name, plugin: plugins.__setitem__(name, plugin)
+    # tag every hook the makers return with its kind, so the ledger can check it fits the blueprint
+    kind_of = lua.execute("""
+        local kinds = {}
+        local spawner, booster, recheck = Civ_Spawner, Civ_Booster, Civ_RecheckTrait
+        Civ_Spawner = function(k) local f = spawner(k); kinds[f] = "spawner"; return f end
+        Civ_Booster = function(k) local f = booster(k); kinds[f] = "booster"; return f end
+        Civ_RecheckTrait = function(t) local f = recheck(t); kinds[f] = "recheck " .. t; return f end
+        kinds[Civ_BerryMill] = "recheck berry"
+        return function(f) return kinds[f] or "custom" end
+    """)
     lua.globals()["Civ_RegisterAll"]()
 
     def table(t):
@@ -68,9 +78,10 @@ def load_plugins():
         "currencies": set(table(p["currencies"])),
         "traits": [(rule[1], set(table(rule[2]["keys"]))) for rule in items(p["traits"])],
         "veterancy": set(items(p["veterancy"])),
-        "on_built": set(table(p["on_built"])),
-        "on_upgrade": set(table(p["on_upgrade"])),
+        "on_built": {bp: kind_of(f) for bp, f in table(p["on_built"]).items()},
+        "on_upgrade": {bp: kind_of(f) for bp, f in table(p["on_upgrade"]).items()},
         "none_needed": table(p["none_needed"]),
+        "audited": table(p["audited"]),
     } for name, p in plugins.items()}
 
 
@@ -79,12 +90,44 @@ def for_race(plugins, race):
     return [p for p in plugins.values() if p["races"] is None or race in p["races"]]
 
 
+# What a blueprint does that the recorder records, read from base data's description, one
+# sentence at a time, and its effects. A guess from text: it flags, a person decides.
+NODE = r"berr|orchard|gold vein|stone outcrop|\btrees?\b|deposit|olive|shrub|\bfish|(?<!rein)deer|boar|huntable|sheep|reindeer"
+# herded animals a player owns arrive as that player's squads, which every tick polls
+HERD = r"sheep|reindeer|herd"
+AMOUNT = r"food available|resource value|additional food|amount of|regrow|replenish|gains? \+?\d+|increases? the (amount|value)"
+SPAWN = r"spawns?|\bgrows? \d+|grants? \d+|produces? \d+ (?!food|wood|gold|stone|olive|silver)|tribute"
+BLUEPRINT = r"upgrades to|(?<!be )upgraded to|transforms?|becomes? an? "
+# need -> the hook kinds that meet it
+MEETS = {"changes deposits": ("recheck", "booster", "refills"), "spawns nodes": ("spawner",),
+         "changes blueprints": ("veterancy", "custom")}
+
+
+def does(d):
+    """What the blueprint does that the recorder records: a set of needs (MEETS), "spawns units"
+    (polled as squads), "hp" (read every tick), "unknown effect" (base data can't say), "stats"
+    (armor, attack, rates: not recorded)."""
+    out = set()
+    for sentence in re.split(r"(?<=\.)\s+|\n", d.get("description") or ""):
+        node, spawn = re.search(NODE, sentence, re.I), re.search(SPAWN, sentence, re.I)
+        if node and re.search(AMOUNT, sentence, re.I):
+            out.add("changes deposits")
+        if spawn:
+            out.add("spawns nodes" if node and not re.search(HERD, sentence, re.I) else "spawns units")
+        if re.search(BLUEPRINT, sentence, re.I):
+            out.add("changes blueprints")
+    for e in d.get("effects") or []:
+        prop = e.get("property")
+        out.add("hp" if prop == "hitpoints" else "unknown effect" if prop in (None, "unknown") else "stats")
+    return out
+
+
 def base_data(db):
-    """race -> civ-specific blueprints (landmarks, wonders, and units, buildings and technologies
-    base data marks unique) as bp -> category, race -> veterancy upgrades, and race -> every
-    blueprint base data gives it, as bp -> category."""
+    """race -> its blueprints not every race has, as bp -> (category, does), race -> veterancy
+    upgrades, and race -> every blueprint base data gives it, as bp -> category."""
     specific, veterancy = collections.defaultdict(dict), collections.defaultdict(set)
     known = collections.defaultdict(dict)
+    every = set(CODES.values())
     for cat, attr, dj in db.execute("select category, attrib_name, details_json from base_data_entries"):
         if not attr:
             continue
@@ -95,9 +138,10 @@ def base_data(db):
         if VETERANCY.search(attr) and (cat == "upgrades" or (cat == "technologies" and VETERANCY_TECH.search(d.get("name") or ""))):
             for race in races:
                 veterancy[race].add(attr)
-        elif cat != "abilities" and (d.get("unique") or "landmark" in attr or "wonder" in attr):
+        elif cat != "upgrades" and races != every:
             for race in races:
-                specific[race][attr] = cat
+                old = specific[race].get(attr, (cat, set()))
+                specific[race][attr] = (cat, old[1] | does(d))
     return specific, veterancy, known
 
 
@@ -159,20 +203,47 @@ def game_logs():
     return games
 
 
-def status(bp, plugins):
+def handling(bp, plugins):
+    """How the plugins handle bp: a list of (slot, kind)."""
+    out = []
     for p in plugins:
-        for slot in ("on_built", "on_upgrade", "veterancy"):
+        for slot in ("on_built", "on_upgrade"):
             if bp in p[slot]:
-                return slot
+                out.append((slot, p[slot][bp]))
+        if bp in p["veterancy"]:
+            out.append(("veterancy", "veterancy"))
         if bp in p["none_needed"]:
-            return f"none-needed: {p['none_needed'][bp]}"
-    for p in plugins:
-        if p["races"] is None:
-            continue  # every civ's keys, such as those of any building, say nothing of this civ
-        for pattern, keys in p["traits"]:
-            if keys and re.search(pattern, bp):
-                return "traits (item keys)"
-    return "unknown"
+            out.append(("none_needed", p["none_needed"][bp]))
+        if bp in p["audited"]:
+            out.append(("audited", p["audited"][bp]))
+    return out
+
+
+# what the recorder does for every civ, by category: every ability re-reads its executer's
+# blueprint (ability_executed), and every construction its owner's (construction_complete), which
+# covers packing and unpacking
+CORE = {"abilities": "every ability re-reads its executer"}
+
+
+def verdict(cat, needs, handled):
+    """MISSING: it does something the recorder must act on and no hook does; CHECK: a hook whose
+    kind meets none of what it does, so either the hook or the text is wrong; REVIEW: base data
+    can't say what it does, or it spawns units; ok: every need met; auto: nothing to act on."""
+    kinds = [k for slot, k in handled if slot in ("on_built", "on_upgrade", "veterancy")]
+    if any(slot in ("none_needed", "audited") for slot, _ in handled):
+        return "ok (" + "; ".join(note for slot, note in handled if slot in ("none_needed", "audited")) + ")"
+    unmet = [n for n in needs if n in MEETS and not any(k.split()[0] in MEETS[n] for k in kinds)
+             and not (n == "changes blueprints" and cat in CORE)]
+    if unmet:
+        return "MISSING " + ", ".join(unmet)
+    useless = [k for k in kinds if not any(k.split()[0] in MEETS[n] for n in needs if n in MEETS)]
+    if useless:
+        return "CHECK hook " + ", ".join(useless)
+    if kinds:
+        return "ok"
+    if needs & {"unknown effect", "spawns units"}:
+        return "REVIEW"
+    return "auto"
 
 
 def main():
@@ -212,25 +283,25 @@ def main():
         extra = ", ".join(sorted(player - expected - BASE_FIELDS)) or "-"
         emit(f"  {race:18} {game:20} missing: {missing}; extra: {extra}; items: {', '.join(sorted(items)) or '-'}")
 
-    emit("\n## Coverage ledger: civ-specific blueprints per race")
-    emit("(handled: the plugin slot; none-needed: the plugin's note; unknown: not audited yet, or new in a patch)")
+    emit("\n## Coverage ledger: what each race's own blueprints do, against its plugin")
+    emit("(does: read from base data descriptions and effects, a guess to check; MISSING: no hook for")
+    emit(" something the recorder records; CHECK: a hook that fits nothing the blueprint does;")
+    emit(" REVIEW: unknown effects or spawned units; auto: only stats, hp or nothing recorded)")
     for race in races:
         mine = for_race(plugins, race)
-        listed = {u for p in mine for u in p["veterancy"]}
-        counts = collections.Counter()
-        lines = []
-        # the blueprints the race's own plugin names, which base data may not mark unique (mills,
-        # wings); one base data doesn't give the race is a typo, a blueprint a patch removed, or
-        # another race's
         own = [p for p in mine if p["races"] is not None]
-        named = {bp for p in own for slot in ("on_built", "on_upgrade", "none_needed") for bp in p[slot]}
+        listed = {u for p in mine for u in p["veterancy"]}
         ledger = dict(specific.get(race, {}))
-        for bp in named:
-            ledger[bp] = known.get(race, {}).get(bp, "NOT IN BASE DATA FOR THIS RACE")
-        for bp, cat in sorted(ledger.items()):
-            st = status(bp, mine)
-            counts[st.split(":")[0]] += 1
-            lines.append(f"    {st:30} {cat:13} {bp}")
+        for bp in {bp for p in own for slot in ("on_built", "on_upgrade", "none_needed", "audited") for bp in p[slot]}:
+            if bp not in ledger:
+                ledger[bp] = (known.get(race, {}).get(bp, "NOT IN BASE DATA FOR THIS RACE"), set())
+        counts, lines = collections.Counter(), []
+        for bp, (cat, needs) in sorted(ledger.items()):
+            v = verdict(cat, needs, handling(bp, mine))
+            counts[v.split()[0]] += 1
+            if not v.startswith(("ok", "auto")) or cat.startswith("NOT"):
+                does_text = ", ".join(sorted(needs - {"stats"})) or "-"
+                lines.append(f"    {v:32} {cat:13} {bp}  [does: {does_text}]")
         emit(f"  {race}: " + ", ".join(f"{k} {v}" for k, v in sorted(counts.items())))
         lines += [f"    veterancy missing from the plugin  {u}" for u in sorted(veterancy.get(race, set()) - listed)]
         lines += [f"    veterancy not in base data        {u}" for u in sorted(listed - veterancy.get(race, set()))]

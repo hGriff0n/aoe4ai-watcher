@@ -22,14 +22,28 @@ function Ayyubid_Register()
 			-- adds 100 food to the berry bushes near it when built
 			building_econ_food_control_abb_ha_01 = Civ_BerryMill,
 		},
-		-- Growth economic wings: orchards, the berry bushes under a mill's influence not yet gathered
-		-- out, gain 50 food from the Feudal wing and 100 from the Castle one. Every bush is re-read, a
-		-- superset. Any wing can be any age-up; each has one blueprint per age it is taken in, named for
-		-- the age it advances from (dark: the Feudal wing, feudal: Castle, castle: Imperial, imperial:
-		-- the bonus wing). Base data gives the Imperial and bonus Growth wings no orchard food.
+		-- Economic wings: the wing taken at any age-up offers a choice between options, one of which
+		-- adds food to orchards, the berry bushes under a mill's influence not yet gathered out. Each
+		-- wing has one blueprint per age it is taken in (dark: the Feudal age-up, feudal: Castle,
+		-- castle: Imperial, imperial: the bonus wing) and per option (a, b). Every economic wing re-reads
+		-- every bush, a superset that can't miss the orchard option, whichever blueprint it is.
 		on_upgrade = {
 			upgrade_add_economy_wing_dark_a_abb_ha_01 = Civ_RecheckTrait("berry"),
+			upgrade_add_economy_wing_dark_b_abb_ha_01 = Civ_RecheckTrait("berry"),
 			upgrade_add_economy_wing_feudal_a_abb_ha_01 = Civ_RecheckTrait("berry"),
+			upgrade_add_economy_wing_feudal_b_abb_ha_01 = Civ_RecheckTrait("berry"),
+			upgrade_add_economy_wing_castle_a_abb_ha_01 = Civ_RecheckTrait("berry"),
+			upgrade_add_economy_wing_castle_b_abb_ha_01 = Civ_RecheckTrait("berry"),
+			upgrade_add_economy_wing_imperial_a_abb_ha_01 = Civ_RecheckTrait("berry"),
+			upgrade_add_economy_wing_imperial_b_abb_ha_01 = Civ_RecheckTrait("berry"),
+		},
+		audited = {
+			upgrade_add_economy_wing_dark_b_abb_ha_01 = "the orchard option can be taken at any age-up; base data's text puts it only on dark_a and feudal_a",
+			upgrade_add_economy_wing_feudal_b_abb_ha_01 = "the orchard option can be taken at any age-up; base data's text puts it only on dark_a and feudal_a",
+			upgrade_add_economy_wing_castle_a_abb_ha_01 = "the orchard option can be taken at any age-up; base data's text puts it only on dark_a and feudal_a",
+			upgrade_add_economy_wing_castle_b_abb_ha_01 = "the orchard option can be taken at any age-up; base data's text puts it only on dark_a and feudal_a",
+			upgrade_add_economy_wing_imperial_a_abb_ha_01 = "the orchard option can be taken at any age-up; base data's text puts it only on dark_a and feudal_a",
+			upgrade_add_economy_wing_imperial_b_abb_ha_01 = "the orchard option can be taken at any age-up; base data's text puts it only on dark_a and feudal_a",
 		},
 		-- from base data: the civ's upgrades named upgrade_unit_<unit>_<tier 2-5>[_<civ>...]
 		veterancy = {

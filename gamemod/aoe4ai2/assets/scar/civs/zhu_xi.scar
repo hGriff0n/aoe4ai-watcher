@@ -29,6 +29,9 @@ function ZhuXi_Register()
 			-- radius: 8 tiles of 4 units plus the landmark's half-width; too wide is pruned
 			building_landmark_age1_meditation_gardens_control_chi_ha_01 = Civ_Booster{radius = 40, every = 30, count = 12},
 		},
+		audited = {
+			meditation_gardens_resource_generation = "the Meditation Gardens' own aura: its on_built booster reads what it changes",
+		},
 		-- from base data: the civ's upgrades named upgrade_unit_<unit>_<tier 2-5>[_<civ>...]
 		veterancy = {
 			"upgrade_unit_crossbowman_4",

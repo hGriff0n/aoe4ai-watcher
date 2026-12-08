@@ -73,6 +73,9 @@ end
 --   none_needed: blueprint -> why it needs nothing from the recorder, with the game that showed it.
 --     The audit (scripts/civ_audit.py) counts these as covered, and the recorder doesn't report
 --     them as unknown in errors
+--   audited: blueprint -> how the recorder covers what it does some other way than this plugin's
+--     hooks, as a person found it, such as a trait. scripts/civ_audit.py reads what a blueprint does
+--     from base data and flags one with no fitting hook; this records the answer
 -- api is what a hook can do to the recorder's state; recorder.scar documents it.
 function Civ_Register(name, plugin)
 	_plugins[name] = plugin

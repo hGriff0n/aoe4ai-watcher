@@ -1272,6 +1272,7 @@ local function load_plugins()
 		for bp, f in pairs(plugin.on_built or NONE) do add_hook("on_built", bp, f) end
 		for bp, f in pairs(plugin.on_upgrade or NONE) do add_hook("on_upgrade", bp, f) end
 		for bp in pairs(plugin.none_needed or NONE) do none_needed[bp] = true end
+		for bp in pairs(plugin.audited or NONE) do none_needed[bp] = true end
 	end
 end
 
