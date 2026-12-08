@@ -36,7 +36,7 @@ The mechanics the plugins hook today:
 | Race | Blueprint | Hook | Mechanic |
 |---|---|---|---|
 | `abbasid`, `abbasid_ha_01`, `sultanate` | Their mill (`building_econ_food_control_*`) | `Civ_BerryMill` | Adds 100 food to the berry bushes near it when built |
-| `abbasid_ha_01` | Growth economic wing upgrades | `Civ_RecheckTrait("berry")` | Orchards, the berry bushes under a mill's influence not gathered out, gain 50 (Feudal) or 100 (Castle) food |
+| `abbasid_ha_01` | Every economic wing upgrade (`upgrade_add_economy_wing_<age>_<a or b>_abb_ha_01`) | `Civ_RecheckTrait("berry")` | The orchard option, which any wing can offer, adds food to orchards, the berry bushes under a mill's influence not gathered out |
 | `ottoman` | Twin Minaret Medrese | `Civ_Spawner{match = "cifte_orchard", every = 10, radius = 20, want = 4}` | Grows 4 orchards one by one, about 40 s apart; they regrow on a 120 s cycle (`refills`) |
 | `rus` | High Trade House | `Civ_Spawner{match = "deer", every = 60, radius = 30}` | Spawns a huntable deer every 60 s |
 | `chinese_ha_01` | Meditation Gardens | `Civ_Booster{radius = 40, every = 30, count = 12}` | Adds 6% of each gold, stone and berry node's amount at completion, and 2.5% of each tree's, within its 8-tile aura (4 units a tile, plus the landmark's half-width), every 30 s, 12 times |
@@ -44,7 +44,7 @@ The mechanics the plugins hook today:
 ## Adding a civ mechanic
 
 1. Find the blueprint: an `unknown landmark` or `unknown upgrade` error, or a `MISSING`, `CHECK` or `REVIEW` row in the audit's coverage ledger.
-2. In that race's file, add it to a slot: a hook from a maker; a new hook built on `api`, with a maker in `civ.scar` when more than one plugin needs it; or a `none_needed` entry saying why and naming the game that showed it. A race variant has its own file and shares nothing with its base civ's, so a mechanic both have goes in both.
+2. In that race's file, add it to a slot: a hook from a maker; a new hook built on `api`, with a maker in `civ.scar` when more than one plugin needs it; or a `none_needed` entry saying why and naming the game that showed it. When the audit's flag is wrong because something else covers the blueprint, such as a trait, add an `audited` entry saying what. A race variant has its own file and shares nothing with its base civ's, so a mechanic both have goes in both.
 3. Test it in `modtest-framework/tests/test_example_mod.py` with a player of that race in the World (`world.add_player(..., race=...)`): only the races in the game load their plugins.
 4. Rebuild the mod ([building.md](../../../building.md#aoe4ai2)).
 
