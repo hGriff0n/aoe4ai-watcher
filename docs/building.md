@@ -5,7 +5,7 @@ The mod can be built by following the CLI workflow described in [.agents/skills/
 
 #### `aoe4ai2`
 
-Build `gamemod/aoe4ai2/aoe4ai2.aoe4mod`. The wincondition `import`s `recorder.scar`, which `import`s `commands.scar`, and `agent_wait.scar`, so all three are packaged with the mod and come from whichever checkout built it. Any script edit needs a rebuild.
+Build `gamemod/aoe4ai2/aoe4ai2.aoe4mod`. The wincondition `import`s `recorder.scar`, which `import`s `commands.scar`, `agent_wait.scar` and `cmdprobe.scar`, so all four are packaged with the mod and come from whichever checkout built it. Any script edit needs a rebuild.
 
 #### `aoe4dump` setup (once per checkout)
 

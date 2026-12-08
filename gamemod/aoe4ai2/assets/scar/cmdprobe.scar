@@ -1,0 +1,1303 @@
+-- Command probe: console entry points that send real player commands by name and log whether
+-- each one changed anything, to find which LocalCommand_* functions work and with what arguments.
+--
+--   CmdProbe_Exec("attack", "town_center", "spearman")
+--   CmdProbe_List()  CmdProbe_Find("spear")  CmdProbe_Inspect()
+--
+-- Every argument after the command name is a key. One resolver turns a key into a typed ref
+-- (unit_bp, building_bp, tech, ability, resource, squads, entities, position), trying
+-- the kinds a slot accepts in order. The command then picks its functions from the ref kinds; when one errors or changes nothing in its check window, the next one is tried.
+
+-----------------------------------------------------------------------
+-- Imports
+-----------------------------------------------------------------------
+
+import("cardinal.scar")
+
+-----------------------------------------------------------------------
+-- Data
+-----------------------------------------------------------------------
+
+local _TAG = "[CMDPROBE] "
+local _SLOT_GROUP = "cmdprobe_"
+
+local _RESOURCES = {food = RT_Food, wood = RT_Wood, gold = RT_Gold, stone = RT_Stone}
+
+-- Command events the monitor prints: what a clicked button actually issued
+local _MONITOR_EVENTS = {
+	"GE_PlayerCommandIssued",
+	"GE_SquadCommandIssued",
+	"GE_EntityCommandIssued",
+	"GE_DefaultCommandIssued",
+	"GE_SquadBuildCommandIssued",
+	"GE_FormationSquadGroupCommandIssued",
+	"GE_AbilityExecuted",
+}
+local _MONITOR_DEPTH = 3
+
+-- TODO: provisional; fill in from CmdProbe_Inspect on each node type in the first session.
+local _RESOURCE_NODES = {
+	food = {"berry", "farm", "sheep", "deer"},
+	wood = {"tree"},
+	gold = {"gold"},
+	stone = {"stone"},
+}
+
+local _RELATIONS = {
+	own = {own = true},
+	ally = {ally = true},
+	enemy = {enemy = true},
+	neutral = {neutral = true},
+	friendly = {own = true, ally = true},
+	any = {own = true, ally = true, enemy = true, neutral = true},
+}
+
+local _BP_GETTERS = {
+	squad = "BP_GetSquadBlueprint",
+	entity = "BP_GetEntityBlueprint",
+	upgrade = "BP_GetUpgradeBlueprint",
+	ability = "BP_GetAbilityBlueprint",
+}
+
+local _TECH_PREFIXES = {"upgrade_", "upgrade_unit_", "upgrade_unit_town_center_"}
+
+-- Blueprint suffixes that aren't the race name's first three letters
+local _SUFFIX_EXCEPTIONS = {japanese = "jpn"}
+
+local _WALL_WORDS = {"wall", "palisade", "fence"}
+
+-- What change each check looks for, and how long to wait for it (seconds)
+local _WINDOWS = {
+	queue = 2,
+	cancel = 2,
+	position = 3,
+	active = 3,
+	spawned = 10,
+	foundation = 5,
+	resources = 1,
+	gone = 1,
+	rally = 0.5,
+}
+
+-- Arguments after `player` for each LocalCommand_<name>. `c` is the probe context, `enum` the
+-- cell's command enum. queued, skipCostAndPrereq, instant and payOnApply are always false.
+-- _ARGS keys that call a function other than LocalCommand_<key>. CancelQueueItem is a script
+-- call on the simulation, not a player command, so it takes no player.
+local _FUNCTIONS = {SquadMark = "LocalCommand_SquadPos", CancelQueueItem = "Entity_CancelProductionQueueItem"}
+local _NO_PLAYER = {CancelQueueItem = true}
+
+local _ARGS = {
+	Entity = function(c, enum) return c.eg, enum end,
+	CancelQueueItem = function(c) return c.who.handles[1], 0 end,
+	-- c.param: the cell's #n, e.g. the queue index to cancel
+	EntityExt = function(c, enum) return c.eg, enum, c.param, false end,
+	EntityPos = function(c, enum) return c.eg, enum, c.pos end,
+	EntityEntity = function(c, enum) return c.eg, enum, c.teg end,
+	EntitySquad = function(c, enum) return c.eg, enum, c.tsg end,
+	EntityBuildSquad = function(c) return c.eg, c.bp end,
+	EntityUpgrade = function(c) return c.eg, c.bp, false, false end,
+	EntityAbility = function(c) return c.eg, c.bp, false, false end,
+	EntityPosAbility = function(c) return c.eg, c.pos, c.bp, false, false end,
+	EntityTargetEntityAbility = function(c) return c.eg, c.target, c.bp, false, false end,
+	EntityTargetSquadAbility = function(c) return c.eg, c.target, c.bp, false, false end,
+	Squad = function(c, enum) return c.sg, enum, false end,
+	SquadPos = function(c, enum) return c.sg, enum, c.pos, false end,
+	-- LocalCommand_SquadPos at the mark (_FUNCTIONS)
+	SquadMark = function(c, enum) return c.sg, enum, c.mark, false end,
+	SquadEntity = function(c, enum) return c.sg, enum, c.teg, false end,
+	SquadSquad = function(c, enum) return c.sg, enum, c.tsg, false end,
+	SquadEntityLoad = function(c, enum) return c.sg, enum, c.teg, false, false end,
+	SquadSquadLoad = function(c, enum) return c.sg, enum, c.tsg, false, false end,
+	SquadMovePos = function(c) return c.sg, c.pos, false, false, false, 0 end,
+	SquadAttackMovePos = function(c, enum) return c.sg, enum, c.pos, "", false, false end,
+	SquadPositionAttack = function(c) return c.sg, c.pos, false, false, "", false end,
+	SquadEntityAttack = function(c) return c.sg, c.teg, false, false, "", false end,
+	SquadSquadAttack = function(c) return c.sg, c.tsg, false, false, "", false end,
+	SquadAbility = function(c) return c.sg, c.bp, false, false end,
+	SquadPosAbility = function(c) return c.sg, c.pos, c.bp, false, false end,
+	SquadEntityAbility = function(c) return c.sg, c.teg, c.bp, false, false end,
+	SquadSquadAbility = function(c) return c.sg, c.tsg, c.bp, false, false end,
+	Player = function(c, enum) return c.p, enum end,
+	PlayerUpgrade = function(c) return c.bp, false, false end,
+	PlayerAbility = function(c) return c.p, c.bp, false end,
+	PlayerPosAbility = function(c) return c.p, c.pos, c.bp, false end,
+	PlayerSquadConstructBuilding = function(c) return c.sg, c.bp, c.pos, c.facing, false end,
+	PlayerPlaceAndConstructEntitiesPlanned = function(c) return c.bp, c.pos, c.facing, false, false end,
+	PlayerSquadConstructFence = function(c) return c.sg, c.bp, c.mark, c.pos, false end,
+	PlayerSquadConstructSlottedSpline = function(c) return c.sg, c.bp, c.mark, c.pos, false end,
+}
+
+-- Each command: its slots in key order ({name, kinds, owner = relation, default = key used
+-- when omitted, fallback = who key used when nothing is selected}), the check it waits for,
+-- `by` (the dispatch key from the resolved refs), and `fns` (dispatch key -> cells tried in
+-- order). A cell is "Fn", "Fn/ENUM", "Fn@ability_key" or "Fn/ENUM#n" (n is the call's cmdparam).
+local _WHERE = "where"
+local _COMMANDS = {
+	queue = {
+		slots = {{"what", {"unit_bp", "tech", "ability"}}, {"who", {"entities"}, owner = "own"}},
+		check = "queue", by = "what", producers = true,
+		fns = {unit_bp = {"EntityBuildSquad"}, tech = {"EntityUpgrade", "PlayerUpgrade"}, ability = {"EntityAbility"}},
+	},
+	build = {
+		slots = {{"what", {"building_bp"}}, {_WHERE, {"position"}, default = "mouse"},
+			{"who", {"squads"}, owner = "own", fallback = "villager:1"}},
+		check = "foundation",
+		by = function(c) return c.wall and "wall" or "building" end,
+		fns = {
+			building = {"PlayerSquadConstructBuilding", "PlayerPlaceAndConstructEntitiesPlanned"},
+			wall = {"PlayerSquadConstructFence", "PlayerSquadConstructSlottedSpline"},
+		},
+	},
+	gather = {
+		slots = {{_WHERE, {"resource", "squads", "entities"}, owner = "any", default = "mouse"},
+			{"who", {"squads"}, owner = "own", fallback = "idle:villager"}},
+		check = "active", by = _WHERE,
+		-- herdables (sheep) are squads: the UI sends SCMD_Gather at the squad
+		fns = {entities = {"SquadEntity/SCMD_Gather"}, squads = {"SquadSquad/SCMD_Gather"}},
+	},
+	repair = {
+		slots = {{_WHERE, {"entities", "squads"}, owner = "own", default = "mouse"},
+			{"who", {"squads"}, owner = "own", fallback = "villager:1"}},
+		check = "active", by = _WHERE,
+		fns = {
+			entities = {"SquadEntityAbility@villager_repair", "SquadEntity/SCMD_DefaultAction"},
+			squads = {"SquadSquadAbility@villager_repair"},
+		},
+	},
+	move = {
+		slots = {{_WHERE, {"squads", "position"}, owner = "own", default = "mouse"}, {"who", {"squads"}, owner = "own"}},
+		check = "position", by = _WHERE,
+		fns = {position = {"SquadMovePos", "SquadPos/SCMD_Move"}, squads = {"SquadSquad/SCMD_Move"}},
+	},
+	attackmove = {
+		slots = {{_WHERE, {"position"}, default = "mouse"}, {"who", {"squads"}, owner = "own"}},
+		check = "position", by = _WHERE,
+		fns = {position = {"SquadAttackMovePos/SCMD_AttackMove", "SquadPos/SCMD_AttackMove"}},
+	},
+	attack = {
+		slots = {{_WHERE, {"squads", "entities", "position"}, owner = "enemy", default = "mouse"},
+			{"who", {"squads", "entities"}, owner = "own"}},
+		check = "active",
+		by = function(c) return c.who.kind .. "/" .. c.where.kind end,
+		fns = {
+			["squads/squads"] = {"SquadSquadAttack", "SquadSquad/SCMD_Attack"},
+			["squads/entities"] = {"SquadEntityAttack", "SquadEntity/SCMD_Attack"},
+			["squads/position"] = {"SquadPositionAttack"},
+			["entities/entities"] = {"EntityEntity/CMD_Attack"},
+			["entities/squads"] = {"EntitySquad/CMD_Attack"},
+		},
+	},
+	rally = {
+		slots = {{_WHERE, {"entities", "squads", "position"}, owner = "any", default = "mouse"},
+			{"who", {"entities"}, owner = "own"}},
+		check = "rally", by = _WHERE,
+		fns = {
+			position = {"EntityPos/CMD_RallyPoint"},
+			entities = {"EntityEntity/CMD_RallyPoint"},
+			squads = {"EntitySquad/CMD_RallyPoint"},
+		},
+	},
+	garrison = {
+		slots = {{_WHERE, {"entities", "squads"}, owner = "own", default = "mouse"}, {"who", {"squads"}, owner = "own"}},
+		check = "spawned", by = _WHERE,
+		fns = {
+			entities = {"SquadEntity/SCMD_Load", "SquadEntityLoad/SCMD_Load"},
+			squads = {"SquadSquad/SCMD_Load", "SquadSquadLoad/SCMD_Load"},
+		},
+	},
+	ungarrison = {
+		slots = {{"who", {"entities", "squads"}, owner = "own"}, {_WHERE, {"position"}, default = "home"}},
+		check = "spawned", by = "who",
+		fns = {
+			entities = {"Entity/CMD_Unload", "EntityPos/CMD_UnloadSquads"},
+			squads = {"SquadPos/SCMD_UnloadSquads"},
+		},
+	},
+	trade = {
+		slots = {{_WHERE, {"entities"}, owner = "any", default = "trade_post"},
+			{"who", {"squads"}, owner = "own", fallback = "trade_cart"}},
+		check = "active", by = _WHERE,
+		fns = {entities = {"SquadEntity/SCMD_Trade"}},
+	},
+	relic = {
+		slots = {{_WHERE, {"entities"}, owner = "any", default = "relic"}, {"who", {"squads"}, owner = "own", fallback = "monk"}},
+		check = "active",
+		by = function(c) return c.where.relation == "own" and "deposit" or "relic" end,
+		fns = {
+			relic = {"SquadEntityAbility@pickup_relic"},
+			deposit = {"SquadEntityAbility@monk_statetree_deposit_relic"},
+		},
+	},
+	patrol = {
+		slots = {{_WHERE, {"position"}, default = "mouse"}, {"who", {"squads"}, owner = "own"}},
+		check = "position", by = _WHERE,
+		-- the UI sends one SCMD_AddPatrolPoint per click; the second cell patrols between the mark
+		-- and the position
+		fns = {position = {"SquadPos/SCMD_AddPatrolPoint", "SquadMark/SCMD_AddPatrolPoint+SquadPos/SCMD_AddPatrolPoint"}},
+	},
+	stop = {
+		slots = {{"who", {"squads", "entities"}, owner = "own"}},
+		check = "active", by = "who",
+		fns = {squads = {"Squad/SCMD_Stop"}, entities = {"Entity/CMD_Stop"}},
+	},
+	hold = {
+		slots = {{"who", {"squads"}, owner = "own"}},
+		check = "active", by = "who",
+		fns = {squads = {"Squad/SCMD_HoldPosition"}},
+	},
+	ability = {
+		slots = {{"what", {"ability"}}, {_WHERE, {"position", "entities", "squads"}, owner = "any"},
+			{"who", {"squads", "entities"}, owner = "own", fallback = "player"}},
+		check = "active",
+		by = function(c) return c.who.kind .. "/" .. (c.where and c.where.kind or "none") end,
+		fns = {
+			["squads/none"] = {"SquadAbility"},
+			["squads/position"] = {"SquadPosAbility"},
+			["squads/entities"] = {"SquadEntityAbility"},
+			["squads/squads"] = {"SquadSquadAbility"},
+			["entities/none"] = {"EntityAbility"},
+			["entities/position"] = {"EntityPosAbility"},
+			["entities/entities"] = {"EntityTargetEntityAbility"},
+			["entities/squads"] = {"EntityTargetSquadAbility"},
+			["player/none"] = {"PlayerAbility"},
+			["player/position"] = {"PlayerPosAbility"},
+		},
+	},
+	-- the market owns the buy and sell abilities, not the player
+	buy = {
+		slots = {{"what", {"resource"}}, {"who", {"entities"}, owner = "own", fallback = "market"}},
+		check = "resources", by = "what",
+		fns = {resource = {"EntityAbility@core_market_buy_%s"}},
+	},
+	sell = {
+		slots = {{"what", {"resource"}}, {"who", {"entities"}, owner = "own", fallback = "market"}},
+		check = "resources", by = "what",
+		fns = {resource = {"EntityAbility@core_market_sell_%s"}},
+	},
+	cancel = {
+		slots = {{"who", {"entities"}, owner = "own"}},
+		check = "cancel", queued_only = true,
+		by = function(c) return c.foundation and "foundation" or "producer" end,
+		fns = {
+			-- run 1 sent these to two town centers at once; queued_only now sends to the one producing
+			-- every command form did nothing in runs 1 and 3; CancelQueueItem cancels the item being
+			-- produced through the simulation instead
+			producer = {"Entity/CMD_CancelProduction", "EntityExt/CMD_CancelProduction#0",
+				"EntityExt/CMD_CancelProduction#1", "Player/PCMD_CancelProduction", "CancelQueueItem"},
+			foundation = {"EntityEntity/CMD_CancelConstruction", "Entity/CMD_CancelConstruction"},
+		},
+	},
+	delete = {
+		slots = {{"who", {"squads", "entities"}, owner = "own"}},
+		check = "gone", by = "who",
+		fns = {squads = {"Squad/SCMD_Destroy"}, entities = {"Entity/CMD_Destroy"}},
+	},
+	mark = {
+		slots = {{_WHERE, {"position"}, default = "mouse"}},
+		check = "none", by = _WHERE,
+		fns = {position = {}},
+	},
+}
+
+-- The control groups the sequence expects, logged by CmdProbe_StartSeq
+-- What the later steps need built or trained, logged by CmdProbe_StartSeq
+local _SEQ_NEEDS = {
+	"a barracks and a mill (steps 2-3)",
+	"Feudal: a market and a trade cart, with a neutral trade post on the map (steps 6-7)",
+	"Castle: a monastery, and a monk holding a relic (step 8)",
+	"an AI opponent (steps 9-11)",
+}
+
+local _SEQ_GROUPS = {
+	"cg2 = one villager (builder)",
+	"cg5 = some military",
+}
+
+-- CmdProbe_Next() runs one step: {setup, command, keys...}. Setup is what to do before typing
+-- it; a step with only a setup is done by hand. Mouse reads don't work while the console is
+-- open, so positions are `home:d,s` offsets. Only steps that haven't worked yet are here; the
+-- rest are in docs/research/command-probe/data/run_report.md. Feudal and Castle steps come
+-- next to last, the ones that need an AI opponent last.
+local _SEQUENCE = {
+	{"queue a villager at the town center by hand", "cancel", "town_center"},
+	{"a barracks built", "queue", "spearman"},
+	{"a mill built", "queue", "econ_resource_food_harvest_rate_2"},
+	{"nothing", "mark", "home:40,-10"},
+	{"open ground for a palisade 40 m out", "build", "palisade", "home:40,10", "cg2"},
+	{"Feudal: a market built, 100 food", "buy", "food"},
+	{"Feudal: a trade cart, a neutral trade post on the map", "trade", "trade_post"},
+	{"Castle: a monk selected holding a relic, a monastery built", "relic", "own:religious"},
+	{"an AI opponent: enemy infantry in sight", "attack", "infantry", "cg5"},
+	{"an AI opponent: an enemy town center in sight", "attack", "town_center", "cg5"},
+	{"enemy infantry in range of your town center", "attack", "infantry", "town_center"},
+}
+
+-----------------------------------------------------------------------
+-- Private Implementation
+-----------------------------------------------------------------------
+
+local _unpack = table.unpack or unpack
+local _state = {next_id = 0, mark = nil, probe = nil, step = nil}
+
+local function _Log(s)
+	print(_TAG .. s)
+end
+
+local function _Try(f, ...)
+	local ok, result = pcall(f, ...)
+	if ok then
+		return result
+	end
+	return nil
+end
+
+local function _Player()
+	return Game_GetLocalPlayer()
+end
+
+-- Keys --------------------------------------------------------------
+
+-- "own:villager:3" -> "villager", "own", 3
+local function _ParseKey(key)
+	local relation, rest = key:match("^(%a+):(.+)$")
+	if relation == nil or _RELATIONS[relation] == nil or relation == "any" or relation == "friendly" then
+		rest = key
+		relation = nil
+	end
+	local idle = false
+	if rest:sub(1, 5) == "idle:" then
+		idle = true
+		rest = rest:sub(6)
+	end
+	local name, n = rest:match("^(.-):(%d+)$")
+	return name or rest, relation, n and tonumber(n), idle
+end
+
+local function _NameMatches(bp_name, key)
+	return bp_name == key or ("_" .. bp_name .. "_"):find("_" .. key .. "_", 1, true) ~= nil
+end
+
+local function _CivSuffix(player)
+	local race = Player_GetRaceName(player)
+	local base, variant = race:match("^(.-)(_ha_.+)$")
+	base = base or race
+	return (_SUFFIX_EXCEPTIONS[base] or base:sub(1, 3)) .. (variant or "")
+end
+
+-- Positions ---------------------------------------------------------
+
+local function _PosText(pos)
+	return string.format("%.1f,%.1f", pos.x, pos.z)
+end
+
+local function _Distance2(a, b)
+	return (a.x - b.x) ^ 2 + (a.z - b.z) ^ 2
+end
+
+local function _Centre(positions)
+	if #positions == 0 then
+		return nil
+	end
+	local x, y, z = 0, 0, 0
+	for _, pos in ipairs(positions) do
+		x = x + pos.x
+		y = y + pos.y
+		z = z + pos.z
+	end
+	return World_Pos(x / #positions, y / #positions, z / #positions)
+end
+
+local function _Home(player)
+	return Player_GetStartingPosition(player)
+end
+
+-- "home:d,s": d metres from the starting position toward the map centre (the origin), s to the
+-- side of that line
+local function _HomeOffset(key, player)
+	local d, s = key:match("^home:(%-?[%d.]+),(%-?[%d.]+)$")
+	if d == nil then
+		return nil
+	end
+	local home = _Home(player)
+	local len = math.sqrt(home.x ^ 2 + home.z ^ 2)
+	local dx, dz = -home.x / len, -home.z / len
+	return World_Pos(home.x + d * dx - s * dz, home.y, home.z + d * dz + s * dx)
+end
+
+local function _Mouse()
+	return _Try(Misc_GetMouseOnTerrain) or _Home(_Player())
+end
+
+-- Blueprints --------------------------------------------------------
+
+local function _BlueprintNames(kind, key, suffix)
+	local names = {key .. "_" .. suffix, key}
+	if kind == "upgrade" then
+		for _, prefix in ipairs(_TECH_PREFIXES) do
+			names[#names + 1] = prefix .. key .. "_" .. suffix
+			names[#names + 1] = prefix .. key
+		end
+	end
+	return names
+end
+
+-- Type conversion (civ variants, age tiers), then the name with the civ suffix, then the exact
+-- name (a generic blueprint such as building_defense_palisade can't be built), then the short
+-- tech names.
+local function _Blueprint(kind, key, player)
+	local convert = kind == "squad" and Cardinal_ConvertTypeToSquadBlueprint
+		or kind == "entity" and Cardinal_ConvertTypeToEntityBlueprint
+	local bp = convert and _Try(convert, key, player)
+	if bp then
+		return bp
+	end
+	local get = _G[_BP_GETTERS[kind]]
+	for _, name in ipairs(_BlueprintNames(kind, key, _CivSuffix(player))) do
+		bp = _Try(get, name)
+		if bp then
+			return bp
+		end
+	end
+end
+
+local function _BlueprintRef(kind, bp_kind)
+	return function(key, slot, player)
+		local bp = _Blueprint(bp_kind, key, player)
+		return bp and {kind = kind, bp = bp, name = BP_GetName(bp)}
+	end
+end
+
+-- Instances ---------------------------------------------------------
+
+local function _Relation(owner, player)
+	if owner == nil then
+		return "neutral"
+	end
+	if Player_GetID(owner) == Player_GetID(player) then
+		return "own"
+	end
+	return Player_GetTeam(owner) == Player_GetTeam(player) and "ally" or "enemy"
+end
+
+local _INSTANCE = {
+	squads = {
+		group = "SGroup",
+		bp = Squad_GetBlueprint,
+		pos = Squad_GetPosition,
+		id = Squad_GetID,
+		of_type = Squad_IsOfType,
+		owner = function(s) return not World_OwnsSquad(s) and Squad_GetPlayerOwner(s) or nil end,
+		under_mouse = function() return _Try(Misc_GetMouseOverSquad) end,
+		selected = function(g) _Try(Misc_GetSelectedSquads, g, false) end,
+		-- TODO: neutral squads (unclaimed sheep) are not searched. World_GetAllNeutralSquads would.
+		each = function(f)
+			for i = 1, World_GetPlayerCount() do
+				SGroup_ForEach(Player_GetSquads(World_GetPlayerAt(i)), function(_, _, s) f(s) end)
+			end
+		end,
+	},
+	entities = {
+		group = "EGroup",
+		bp = Entity_GetBlueprint,
+		pos = Entity_GetPosition,
+		id = Entity_GetID,
+		of_type = Entity_IsOfType,
+		owner = function(e) return not World_OwnsEntity(e) and Entity_GetPlayerOwner(e) or nil end,
+		under_mouse = function() return _Try(Misc_GetMouseOverEntity) end,
+		selected = function(g) _Try(Misc_GetSelectedEntities, g, false) end,
+		each = function(f)
+			local g = EGroup_CreateIfNotFound(_SLOT_GROUP .. "all")
+			World_GetAllEntities(g)
+			EGroup_ForEach(g, function(_, _, e) f(e) end)
+		end,
+	},
+}
+
+local function _GroupOf(kind, slot, handles)
+	local family = _INSTANCE[kind].group
+	local g = _G[family .. "_CreateIfNotFound"](_SLOT_GROUP .. slot)
+	_G[family .. "_Clear"](g)
+	for _, h in ipairs(handles) do
+		_G[family .. "_Add"](g, h)
+	end
+	return g
+end
+
+local function _InstanceRef(kind, key, slot, handles, relation)
+	local api = _INSTANCE[kind]
+	local positions = {}
+	local ids = {}
+	for i, h in ipairs(handles) do
+		positions[i] = api.pos(h)
+		ids[i] = api.id(h)
+	end
+	return {
+		kind = kind,
+		key = key,
+		handles = handles,
+		ids = ids,
+		relation = relation,
+		group = _GroupOf(kind, slot, handles),
+		pos = _Centre(positions),
+		name = BP_GetName(api.bp(handles[1])),
+	}
+end
+
+local function _Matching(kind, name, relations, player)
+	local api = _INSTANCE[kind]
+	local found = {}
+	api.each(function(h)
+		local relation = _Relation(api.owner(h), player)
+		if (relations[relation]
+			and (_NameMatches(BP_GetName(api.bp(h)), name) or _Try(api.of_type, h, name)))
+		then
+			found[#found + 1] = {h = h, relation = relation}
+		end
+	end)
+	return found
+end
+
+-- The squads or entities in control group `index` (0-9, the hotkey number)
+local function _ControlGroup(kind, index)
+	local sg = SGroup_CreateIfNotFound(_SLOT_GROUP .. "cg_squads")
+	local eg = EGroup_CreateIfNotFound(_SLOT_GROUP .. "cg_entities")
+	SGroup_Clear(sg)
+	EGroup_Clear(eg)
+	Misc_GetControlGroupContents(index, sg, eg)
+	local handles = {}
+	local g = kind == "squads" and sg or eg
+	_G[_INSTANCE[kind].group .. "_ForEach"](g, function(_, _, h) handles[#handles + 1] = h end)
+	return handles
+end
+
+-- Finds instances for a slot: in `who` all matches (or the n nearest, idle first), elsewhere the
+-- nearest one. `mouse` takes what is under the mouse, `cg<n>` all of control group n.
+local function _FindInstances(kind, key, slot, ctx)
+	local api = _INSTANCE[kind]
+	local player = ctx.p
+	local index = key:match("^cg(%d)$")
+	if index then
+		local handles = _ControlGroup(kind, tonumber(index))
+		return #handles > 0 and _InstanceRef(kind, key, slot[1], handles, _Relation(api.owner(handles[1]), player)) or nil
+	end
+	if key == "mouse" then
+		local h = api.under_mouse()
+		if h == nil then
+			return nil
+		end
+		local relation = _Relation(api.owner(h), player)
+		if not _RELATIONS[slot.owner or "any"][relation] then
+			return nil
+		end
+		return _InstanceRef(kind, key, slot[1], {h}, relation)
+	end
+	local name, relation, n, idle = _ParseKey(key)
+	local found = _Matching(kind, name, _RELATIONS[relation or slot.owner or "any"], player)
+	if #found == 0 then
+		return nil
+	end
+	local origin = ctx.origin or _Mouse()
+	local who = slot[1] == "who"
+	for _, item in ipairs(found) do
+		item.d = _Distance2(api.pos(item.h), origin)
+		item.idle = (who and _Try(Squad_IsIdle, item.h)) and 0 or 1
+	end
+	if idle then
+		local idle_only = {}
+		for _, item in ipairs(found) do
+			if item.idle == 0 then
+				idle_only[#idle_only + 1] = item
+			end
+		end
+		found = #idle_only > 0 and idle_only or found
+	end
+	table.sort(found, function(a, b)
+		return a.idle < b.idle or (a.idle == b.idle and a.d < b.d)
+	end)
+	local count = who and (n or #found) or 1
+	local handles = {}
+	for i = 1, math.min(count, #found) do
+		handles[i] = found[i].h
+	end
+	return _InstanceRef(kind, key, slot[1], handles, found[1].relation)
+end
+
+-- Ref kinds ---------------------------------------------------------
+
+local function _ParseXZ(key)
+	local x, z = key:match("^(%-?[%d.]+),(%-?[%d.]+)$")
+	return x and World_Pos(tonumber(x), 0, tonumber(z))
+end
+
+local _KINDS = {
+	unit_bp = _BlueprintRef("unit_bp", "squad"),
+	building_bp = _BlueprintRef("building_bp", "entity"),
+	tech = _BlueprintRef("tech", "upgrade"),
+	ability = _BlueprintRef("ability", "ability"),
+	resource = function(key)
+		return _RESOURCES[key] and {kind = "resource", value = _RESOURCES[key], name = key}
+	end,
+	squads = function(key, slot, _, ctx) return _FindInstances("squads", key, slot, ctx) end,
+	entities = function(key, slot, _, ctx) return _FindInstances("entities", key, slot, ctx) end,
+	position = function(key, slot, player, ctx)
+		local pos = (key == "mouse" and _Mouse())
+			or (key == "mark" and _state.mark)
+			or (key == "home" and _Home(player))
+		or _HomeOffset(key, player)
+			or _ParseXZ(key)
+		if pos then
+			return {kind = "position", pos = pos, name = key}
+		end
+		-- an instance key gives its position, unless the slot takes that instance kind itself
+		for _, kind in ipairs({"squads", "entities"}) do
+			local listed = false
+			for _, k in ipairs(slot[2]) do
+				listed = listed or k == kind
+			end
+			local found = not listed and _FindInstances(kind, key, {slot[1], owner = "any"}, ctx)
+			if found then
+				return {kind = "position", pos = found.pos, name = key}
+			end
+		end
+	end,
+}
+
+local function _Resolve(key, slot, ctx)
+	for _, kind in ipairs(slot[2]) do
+		local ref = _KINDS[kind](key, slot, ctx.p, ctx)
+		if ref then
+			ref.key = key
+			return ref
+		end
+	end
+end
+
+-- `resource` in a where slot becomes the nearest node that gives it
+local function _ResourceNode(ref, slot, ctx)
+	for _, word in ipairs(_RESOURCE_NODES[ref.name]) do
+		local node = _FindInstances("entities", word, {slot[1], owner = "any"}, ctx)
+		if node then
+			node.key = ref.key
+			return node
+		end
+	end
+end
+
+local function _Selected(kind, slot)
+	local api = _INSTANCE[kind]
+	local g = _GroupOf(kind, slot .. "_sel", {})
+	api.selected(g)
+	local handles = {}
+	_G[api.group .. "_ForEach"](g, function(_, _, h) handles[#handles + 1] = h end)
+	return #handles > 0 and handles or nil
+end
+
+-- The selection, else the slot's fallback key, else nothing
+local function _DefaultWho(slot, ctx)
+	-- `queue` searches producers instead: a selected town center took the spearman twice
+	for _, kind in ipairs(ctx.cmd.producers and {} or slot[2]) do
+		local handles = _Selected(kind, slot[1])
+		if handles then
+			local relation = _Relation(_INSTANCE[kind].owner(handles[1]), ctx.p)
+			return _InstanceRef(kind, "selection", slot[1], handles, relation)
+		end
+	end
+	if slot.fallback == "player" then
+		return {kind = "player", key = "player", name = "player", player = ctx.p}
+	end
+	return slot.fallback and _Resolve(slot.fallback, slot, ctx)
+end
+
+-- Context -----------------------------------------------------------
+
+local function _RefText(ref)
+	if ref == nil then
+		return "-"
+	end
+	local detail = ref.name or ""
+	if ref.ids then
+		detail = (ref.relation or "") .. ",n=" .. tostring(#ref.ids) .. ",id=" .. tostring(ref.ids[1])
+	elseif ref.pos then
+		detail = _PosText(ref.pos)
+	end
+	return tostring(ref.key) .. ":" .. ref.kind .. "(" .. detail .. ")"
+end
+
+local function _IsWall(name)
+	for _, word in ipairs(_WALL_WORDS) do
+		if _NameMatches(name, word) then
+			return true
+		end
+	end
+	return false
+end
+
+local function _FirstOf(ref)
+	return ref and ref.handles and ref.handles[1]
+end
+
+-- The entities in `ref` with something in their production queue, or nil when none has
+local function _Queued(ref)
+	local queued = {}
+	for _, e in ipairs(ref.handles) do
+		if (_Try(Entity_GetProductionQueueSize, e) or 0) > 0 then
+			queued[#queued + 1] = e
+		end
+	end
+	return #queued > 0 and _InstanceRef("entities", ref.key, "who", queued, ref.relation) or nil
+end
+
+-- Resolves the keys in slot order. `who` goes first so `where` is searched near the actors.
+local function _BuildContext(command, keys)
+	local ctx = {p = _Player(), cmd = command, mark = _state.mark}
+	local by_slot = {}
+	for i, slot in ipairs(command.slots) do
+		-- "-" leaves a slot empty, to give a later slot a key
+		by_slot[slot[1]] = {slot = slot, key = keys[i] ~= "-" and keys[i] or nil}
+	end
+	local order = {"who", "what", _WHERE}
+	for _, name in ipairs(order) do
+		local entry = by_slot[name]
+		if entry then
+			local slot = entry.slot
+			local ref
+			if entry.key ~= nil then
+				ref = _Resolve(entry.key, slot, ctx)
+			elseif name == "who" then
+				ref = _DefaultWho(slot, ctx)
+			elseif slot.default then
+				ref = _Resolve(slot.default, slot, ctx)
+			end
+			if ref and ref.kind == "resource" and name == _WHERE then
+				ref = _ResourceNode(ref, slot, ctx)
+			end
+			local required = entry.key ~= nil or name ~= _WHERE or slot.default ~= nil
+			if ref == nil and required and not (name == "who" and command.producers and entry.key == nil) then
+				return nil, name, entry.key or slot.fallback or slot.default
+			end
+			if name == "who" and command.queued_only and ref and ref.kind == "entities" then
+					ref = _Queued(ref) or ref
+			end
+			ctx[name] = ref
+			if name == "who" and ref and ref.pos then
+				ctx.origin = ref.pos
+			end
+		end
+	end
+	return ctx
+end
+
+-- Fills the fields the _ARGS builders read
+local function _Bind(ctx)
+	local who, where, what = ctx.who, ctx.where, ctx.what
+	ctx.sg = who and who.kind == "squads" and who.group or nil
+	ctx.eg = who and who.kind == "entities" and who.group or nil
+	ctx.tsg = where and where.kind == "squads" and where.group or nil
+	ctx.teg = where and where.kind == "entities" and where.group or nil
+	ctx.target = _FirstOf(where)
+	ctx.pos = where and where.pos or nil
+	ctx.bp = what and what.bp or nil
+	ctx.wall = what and what.name and _IsWall(what.name) or false
+	ctx.foundation = who and who.kind == "entities" and _Try(Entity_IsUnderConstruction, _FirstOf(who)) or false
+	local from = who and who.pos or _Home(ctx.p)
+	if ctx.pos then
+		ctx.facing = World_Pos(2 * ctx.pos.x - from.x, ctx.pos.y, 2 * ctx.pos.z - from.z)
+	end
+end
+
+-- Checks ------------------------------------------------------------
+
+local function _Resources(player)
+	return string.format("f%.0f/w%.0f/g%.0f/s%.0f",
+		Player_GetResource(player, RT_Food),
+		Player_GetResource(player, RT_Wood),
+		Player_GetResource(player, RT_Gold),
+		Player_GetResource(player, RT_Stone))
+end
+
+local function _Members(ctx)
+	local who = ctx.who
+	return who and who.handles or {}
+end
+
+local function _Concat(ctx, f)
+	local parts = {}
+	for i, h in ipairs(_Members(ctx)) do
+		parts[i] = tostring(_Try(f, h))
+	end
+	return table.concat(parts, ",")
+end
+
+local function _QueueSize(ctx)
+	local total = 0
+	for _, e in ipairs(_Members(ctx)) do
+		total = total + (_Try(Entity_GetProductionQueueSize, e) or 0)
+	end
+	return total
+end
+
+-- Each returns a value that differs from the one before the command when the change happened
+local _SNAPSHOTS = {
+	queue = _QueueSize,
+	cancel = function(ctx)
+		local valid = {}
+		for i, id in ipairs(ctx.who.ids) do
+			valid[i] = tostring(_Try(Entity_IsValid, id))
+		end
+		return tostring(_QueueSize(ctx)) .. "/" .. table.concat(valid, ",")
+	end,
+	position = function(ctx)
+		local positions = {}
+		for i, s in ipairs(_Members(ctx)) do
+			positions[i] = Squad_GetPosition(s)
+		end
+		local centre = _Centre(positions)
+		return centre and _PosText(centre) or "-"
+	end,
+	active = function(ctx)
+		if ctx.who == nil or ctx.who.kind == "player" then
+			return _Resources(ctx.p)
+		end
+		if ctx.who.kind == "entities" then
+			return _Concat(ctx, Entity_GetActiveCommand)
+		end
+		return _Concat(ctx, Squad_IsIdle) .. "/" .. _Concat(ctx, Squad_HasActiveCommand)
+	end,
+	spawned = function(ctx)
+		return SGroup_CountSpawned(Player_GetSquads(ctx.p))
+	end,
+	foundation = function(ctx)
+		local count = 0
+		EGroup_ForEach(Player_GetEntities(ctx.p), function(_, _, e)
+			if BP_GetName(Entity_GetBlueprint(e)) == ctx.what.name then
+				count = count + 1
+			end
+		end)
+		return count
+	end,
+	resources = function(ctx)
+		return _Resources(ctx.p)
+	end,
+	gone = function(ctx)
+		local valid = ctx.who.kind == "squads" and Squad_IsValid or Entity_IsValid
+		local alive = 0
+		for _, id in ipairs(ctx.who.ids) do
+			alive = alive + (valid(id) and 1 or 0)
+		end
+		return alive
+	end,
+	rally = function(ctx)
+		local points = _Try(Entity_GetRallyPointPositions, _FirstOf(ctx.who))
+		local first = points and points.position1
+		return first and _PosText(first) or "-"
+	end,
+}
+
+-- Describing values ------------------------------------------------
+
+local _HANDLE_TEXT = {
+	SQUAD = function(v) return "squad:" .. tostring(Squad_GetID(v)) .. "(" .. BP_GetName(Squad_GetBlueprint(v)) .. ")" end,
+	ENTITY = function(v) return "entity:" .. tostring(Entity_GetID(v)) .. "(" .. BP_GetName(Entity_GetBlueprint(v)) .. ")" end,
+	PLAYER = function(v) return "p" .. tostring(Player_GetID(v)) end,
+}
+
+-- One payload value as text: handles by ID and blueprint, positions as x,z, blueprints by name,
+-- tables field by field. Enums print as the engine names them, e.g. SquadCommandType(23).
+local function _Describe(v, depth)
+	local handle = _HANDLE_TEXT[_Try(scartype_tostring, v)]
+	local text = handle and _Try(handle, v)
+	if text then
+		return text
+	end
+	if type(v) ~= "table" then
+		local pos = _Try(function() return v.x and v.z and _PosText(v) end)
+		return pos or tostring(v)
+	end
+	if type(v.x) == "number" and type(v.z) == "number" then
+		return _PosText(v)
+	end
+	if v.PropertyBagGroupID then
+		return "bp:" .. tostring(_Try(BP_GetName, v))
+	end
+	if depth >= _MONITOR_DEPTH then
+		return "{...}"
+	end
+	local parts = {}
+	for k, item in pairs(v) do
+		parts[#parts + 1] = tostring(k) .. "=" .. _Describe(item, depth + 1)
+	end
+	table.sort(parts)
+	return "{" .. table.concat(parts, " ") .. "}"
+end
+
+-- A LocalCommand call as text: groups by the IDs in them, everything else as _Describe gives it
+local function _CallText(fn, args, ctx, player)
+	local parts = {player and "player" or nil}
+	for i = 1, args.n do
+		local v = args[i]
+		local text = nil
+		for _, ref in ipairs({ctx.who, ctx.where}) do
+			if ref and ref.group ~= nil and v == ref.group then
+				local shown = table.concat(ref.ids, ",", 1, math.min(#ref.ids, 5))
+				text = ref.kind .. "[" .. shown .. (#ref.ids > 5 and ",..." or "") .. "]"
+			end
+		end
+		parts[#parts + 1] = text or _Describe(v, _MONITOR_DEPTH - 1)
+	end
+	return fn .. "(" .. table.concat(parts, ", ") .. ")"
+end
+
+-- Cells -------------------------------------------------------------
+
+-- "SquadEntity/SCMD_Gather+SquadPos/SCMD_AddPatrolPoint" -> {{fn=, enum=}, ...}; "Fn@ability" sets
+-- the ability for that call, with %s filled from the `what` key.
+local function _ParseCell(cell, ctx)
+	local calls = {}
+	for part in cell:gmatch("[^+]+") do
+		local fn, rest = part:match("^(%w+)(.*)$")
+		local enum_name = rest:match("^/([%w_]+)")
+		local ability = rest:match("@([%w_%%]+)$")
+		local param = rest:match("#(%d+)$")
+		calls[#calls + 1] = {
+			fn = fn,
+			param = param and tonumber(param),
+			enum = enum_name and _G[enum_name],
+			ability = ability and ability:format(ctx.what and ctx.what.name or ""),
+		}
+	end
+	return calls
+end
+
+local function _Pack(...)
+	return {n = select("#", ...), ...}
+end
+
+-- _Bind runs again before each attempt, so the ability a cell sets doesn't leak into the next one
+local function _Send(call, ctx)
+	if call.ability then
+		ctx.bp = _Blueprint("ability", call.ability, ctx.p)
+		if ctx.bp == nil then
+			error("no ability blueprint " .. call.ability, 0)
+		end
+	end
+	ctx.param = call.param
+	local args = _Pack(_ARGS[call.fn](ctx, call.enum))
+	local name = _FUNCTIONS[call.fn] or "LocalCommand_" .. call.fn
+	local player = not _NO_PLAYER[call.fn]
+	ctx.sent[#ctx.sent + 1] = _CallText(name:gsub("^LocalCommand_", ""), args, ctx, player)
+	if player then
+		_G[name](ctx.p, _unpack(args, 1, args.n))
+	else
+		_G[name](_unpack(args, 1, args.n))
+	end
+end
+
+-- Attempts ----------------------------------------------------------
+
+local function _Producers(ctx)
+	local found = {}
+	EGroup_ForEach(Player_GetEntities(ctx.p), function(_, _, e)
+		if (Entity_HasProductionQueue(e)
+			and not _Try(Entity_IsUnderConstruction, e))
+		then
+			found[#found + 1] = e
+		end
+	end)
+	return found
+end
+
+-- One attempt per cell. A `queue` without actors tries each producer in turn instead, and
+-- PlayerUpgrade, which needs no producer, once after them.
+local function _Attempts(command, ctx, cells)
+	local attempts = {}
+	if not (command.producers and ctx.who == nil) then
+		for _, cell in ipairs(cells) do
+			attempts[#attempts + 1] = {cell = cell, who = ctx.who}
+		end
+		return attempts
+	end
+	local producers = _Producers(ctx)
+	for _, cell in ipairs(cells) do
+		if cell:sub(1, 6) == "Player" then
+			attempts[#attempts + 1] = {cell = cell, who = _InstanceRef("entities", "producers", "who", producers, "own")}
+		else
+			for _, e in ipairs(producers) do
+				attempts[#attempts + 1] = {cell = cell, who = _InstanceRef("entities", "producer", "who", {e}, "own")}
+			end
+		end
+	end
+	return attempts
+end
+
+local function _LogResult(probe, attempt, result, detail)
+	local ctx = probe.ctx
+	_Log(string.format("id=%d cmd=%s what=%s where=%s who=%s fn=%s result=%s detail=%q args=%q res=%s age=%s",
+		probe.id,
+		probe.name,
+		_RefText(ctx.what),
+		_RefText(ctx.where),
+		_RefText(attempt and attempt.who or ctx.who),
+		attempt and attempt.cell or "-",
+		result,
+		tostring(detail),
+		attempt and attempt.args or "-",
+		_Resources(ctx.p),
+		tostring(_Try(Player_GetCurrentAge, ctx.p))))
+end
+
+local function _Next(probe)
+	while true do
+		probe.i = probe.i + 1
+		local attempt = probe.attempts[probe.i]
+		if attempt == nil then
+			_state.probe = nil
+			return
+		end
+		local ctx = probe.ctx
+		ctx.who = attempt.who
+		_Bind(ctx)
+		attempt.before = _SNAPSHOTS[probe.command.check](ctx)
+		ctx.sent = {}
+		local ok, err = pcall(function()
+			for _, call in ipairs(_ParseCell(attempt.cell, ctx)) do
+				_Send(call, ctx)
+			end
+		end)
+		attempt.args = table.concat(ctx.sent, " + ")
+		if ok then
+			Rule_AddOneShot(CmdProbe_OnCheck, _WINDOWS[probe.command.check])
+			return
+		end
+		_LogResult(probe, attempt, "error", err)
+	end
+end
+
+local function _Names(t)
+	local names = {}
+	for name in pairs(t) do
+		names[#names + 1] = name
+	end
+	table.sort(names)
+	return names
+end
+
+-- Sequence --------------------------------------------------------
+
+local function _StepText(i)
+	local step = _SEQUENCE[i]
+	local keys = {}
+	for k = 2, #step do
+		keys[#keys + 1] = string.format("%q", step[k])
+	end
+	local run = #keys > 0 and "CmdProbe_Exec(" .. table.concat(keys, ", ") .. ")" or "by hand"
+	return string.format("step=%d/%d setup=%q run=%s", i, #_SEQUENCE, step[1], run)
+end
+
+-- Monitor ---------------------------------------------------------
+
+local function _MonitorListener(event)
+	return "CmdProbe_On" .. event
+end
+
+-----------------------------------------------------------------------
+-- Public Interface
+-----------------------------------------------------------------------
+
+-- Runs a named command; every argument after the name is a key for its slots, in slot order.
+function CmdProbe_Exec(name, ...)
+	local command = _COMMANDS[name]
+	_state.next_id = _state.next_id + 1
+	local probe = {id = _state.next_id, name = tostring(name), command = command, i = 0}
+	if command == nil then
+		probe.ctx = {p = _Player()}
+		_LogResult(probe, nil, "bad_arg", "unknown command; try " .. table.concat(_Names(_COMMANDS), ","))
+		return
+	end
+	if _state.probe ~= nil then
+		_Log("busy id=" .. tostring(_state.probe.id) .. " skipped=" .. tostring(probe.id))
+		return
+	end
+	local ctx, bad_slot, bad_key = _BuildContext(command, {...})
+	if ctx == nil then
+		probe.ctx = {p = _Player()}
+		local slot = nil
+		for _, s in ipairs(command.slots) do
+			slot = s[1] == bad_slot and s or slot
+		end
+		_LogResult(probe, nil, "bad_arg", string.format("%s=%s tried %s",
+			bad_slot, tostring(bad_key), table.concat(slot[2], ",")))
+		return
+	end
+	probe.ctx = ctx
+	if name == "mark" then
+		_state.mark = ctx.where.pos
+		_LogResult(probe, nil, "ok", "mark=" .. _PosText(_state.mark))
+		return
+	end
+	_Bind(ctx)
+	local by = command.by
+	local key = type(by) == "function" and by(ctx) or (ctx[by] and ctx[by].kind)
+	local cells = command.fns[key]
+	if cells == nil then
+		_LogResult(probe, nil, "bad_arg", "no function for " .. tostring(key))
+		return
+	end
+	probe.attempts = _Attempts(command, ctx, cells)
+	_state.probe = probe
+	_Next(probe)
+end
+
+-- Prints every command, its slots with the kinds each accepts, and the functions each kind picks
+function CmdProbe_List()
+	for _, name in ipairs(_Names(_COMMANDS)) do
+		local command = _COMMANDS[name]
+		local slots = {}
+		for i, slot in ipairs(command.slots) do
+			slots[i] = slot[1] .. "(" .. table.concat(slot[2], "|") .. (slot.owner and "," .. slot.owner or "") .. ")"
+		end
+		_Log("command=" .. name .. " slots=" .. table.concat(slots, " ") .. " check=" .. command.check)
+		for _, key in ipairs(_Names(command.fns)) do
+			_Log("  " .. key .. " -> " .. table.concat(command.fns[key], " -> "))
+		end
+	end
+end
+
+-- Prints the blueprint names that contain `text`.
+-- TODO: type tags can't be listed through the API; CmdProbe_Inspect only tests the ones it knows.
+function CmdProbe_Find(text)
+	local count = 0
+	local seen = {}
+	local function scan(t)
+		for _, v in pairs(t) do
+			if type(v) == "table" and v.PropertyBagGroupID == nil then
+				scan(v)
+			else
+				local bp_name = _Try(BP_GetName, v)
+				-- a blueprint can sit under more than one civ table
+				if bp_name and not seen[bp_name] and bp_name:find(text, 1, true) then
+					seen[bp_name] = true
+					count = count + 1
+					_Log("find " .. bp_name)
+				end
+			end
+		end
+	end
+	for _, name in ipairs({"SBP", "EBP", "UPG", "ABILITY"}) do
+		if _G[name] then
+			scan(_G[name])
+		end
+	end
+	_Log("find text=" .. tostring(text) .. " matches=" .. tostring(count))
+end
+
+-- Prints the blueprint, owner and position of the squad or entity under the mouse
+function CmdProbe_Inspect()
+	local player = _Player()
+	for _, kind in ipairs({"squads", "entities"}) do
+		local api = _INSTANCE[kind]
+		local h = api.under_mouse()
+		if h ~= nil then
+			_Log(string.format("inspect kind=%s id=%s bp=%s owner=%s pos=%s",
+				kind,
+				tostring(api.id(h)),
+				BP_GetName(api.bp(h)),
+				_Relation(api.owner(h), player),
+				_PosText(api.pos(h))))
+			return
+		end
+	end
+	_Log("inspect nothing under the mouse pos=" .. _PosText(_Mouse()))
+end
+
+-- Prints every command event while on, so clicking a button shows the command, its enum and
+-- parameters. CmdProbe_Monitor(false) stops it.
+function CmdProbe_Monitor(on)
+	on = on ~= false
+	for _, event in ipairs(_MONITOR_EVENTS) do
+		local listener = _G[_MonitorListener(event)]
+		-- removing a listener that isn't registered may raise in the game
+		pcall(Rule_RemoveGlobalEvent, listener)
+		if on and _G[event] then
+			Rule_AddGlobalEvent(listener, _G[event])
+		end
+	end
+	_Log("monitor on=" .. tostring(on))
+end
+
+-- Starts the probe sequence over: logs the control groups it expects and the first step's setup
+function CmdProbe_StartSeq()
+	_state.step = 0
+	for _, line in ipairs(_SEQ_GROUPS) do
+		_Log("seq group " .. line)
+	end
+	for _, line in ipairs(_SEQ_NEEDS) do
+		_Log("seq needs " .. line)
+	end
+	_Log("seq next " .. _StepText(1))
+end
+
+-- Runs the current step again, e.g. after fixing its setup
+function CmdProbe_Retry()
+	if _state.step == nil or _state.step == 0 then
+		_Log("seq error: no step to retry; run CmdProbe_Next()")
+		return
+	end
+	if _state.probe ~= nil then
+		_Log("seq busy id=" .. tostring(_state.probe.id) .. " " .. _StepText(_state.step))
+		return
+	end
+	_state.step = _state.step - 1
+	CmdProbe_Next()
+end
+
+-- Runs the next step of the sequence, then logs the setup for the one after it
+function CmdProbe_Next()
+	if _state.step == nil then
+		CmdProbe_StartSeq()
+	end
+	if _state.probe ~= nil then
+		_Log("seq busy id=" .. tostring(_state.probe.id) .. " " .. _StepText(_state.step + 1))
+		return
+	end
+	local i = _state.step + 1
+	local step = _SEQUENCE[i]
+	if step == nil then
+		_Log("seq done steps=" .. tostring(#_SEQUENCE))
+		return
+	end
+	_state.step = i
+	_Log("seq run " .. _StepText(i))
+	if #step > 1 then
+		CmdProbe_Exec(_unpack(step, 2))
+	end
+	_Log(_SEQUENCE[i + 1] and "seq next " .. _StepText(i + 1) or "seq done steps=" .. tostring(#_SEQUENCE))
+end
+
+-----------------------------------------------------------------------
+-- Public Implementation
+-----------------------------------------------------------------------
+
+-- Rule callback: the check window of the current attempt has passed
+function CmdProbe_OnCheck()
+	local probe = _state.probe
+	if probe == nil then
+		return
+	end
+	local attempt = probe.attempts[probe.i]
+	local after = _SNAPSHOTS[probe.command.check](probe.ctx)
+	local detail = tostring(attempt.before) .. "->" .. tostring(after)
+	if after ~= attempt.before then
+		_LogResult(probe, attempt, "ok", detail)
+		_state.probe = nil
+		return
+	end
+	_LogResult(probe, attempt, "no_effect", detail)
+	_Next(probe)
+end
+
+-- Rule callbacks for CmdProbe_Monitor, one named global per event so the line can name it
+for _, event in ipairs(_MONITOR_EVENTS) do
+	_G[_MonitorListener(event)] = function(context)
+		_Log("event=" .. event .. " gt=" .. string.format("%.3f", World_GetGameTime()) .. " " .. _Describe(context, 0))
+	end
+end

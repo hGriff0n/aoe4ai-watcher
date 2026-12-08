@@ -6,12 +6,13 @@ The Game Mode mod that records Phase 1 Traces. The project file is `aoe4ai2/aoe4
 
 | File | Role |
 |---|---|
-| `scar/winconditions/aoe4ai2.scar` | The wincondition the Content Editor builds. A stub: it imports `gamemodes/standard_mode.scar` so the mode plays as Standard, then `import`s `recorder.scar` and `agent_wait.scar` |
+| `scar/winconditions/aoe4ai2.scar` | The wincondition the Content Editor builds. A stub: it imports `gamemodes/standard_mode.scar` so the mode plays as Standard, then `import`s `recorder.scar`, `agent_wait.scar` and `cmdprobe.scar` |
 | `scar/winconditions/aoe4ai2.rdo` | Wincondition data, including the lobby options. The options copy Standard's keys, which `standard_mode.scar` reads without nil checks, plus the Agent Seats section; see below |
 | `locdb/aoe4ai2_en.csv` | English strings referenced by `m_locStringKey` in the `.rdo` files (mod name, option names) |
 | `scar/recorder.scar` | Writes the per-game state and event files. See [aoe4ai2/recorder.md](aoe4ai2/recorder.md) |
 | `scar/commands.scar` | Runs the Agents' command scripts each tick; imported by `recorder.scar`. See [aoe4ai2/commands.md](aoe4ai2/commands.md) |
 | `scar/agent_wait.scar` | Pauses the game at its start until the Watcher has an Agent running for every agent seat, behind a message with a Continue button. See [aoe4ai2/agent_wait.md](aoe4ai2/agent_wait.md) |
+| `scar/cmdprobe.scar` | Console functions that send player commands by name and log whether each worked. See [aoe4ai2/cmdprobe.md](aoe4ai2/cmdprobe.md) |
 
 New scripts go next to `recorder.scar` and are `import`ed from the stub or from `recorder.scar`, so they are packaged like it is.
 
