@@ -15,22 +15,18 @@ Written by the [civ audit](../../../scripts/civ-audit.md) from [`golden_horde.sc
 
 ## Audit
 
-Blueprints base data gives this race and not every race, by verdict: REVIEW 13, auto 211, ok 2. The verdicts are in [civ-audit.md](../../../scripts/civ-audit.md#report); those not ok or auto are listed.
+Blueprints base data gives this race and fewer than half the races, by verdict: REVIEW 9, auto 152, ok 2. The verdicts are in [civ-audit.md](../../../scripts/civ-audit.md); those not ok or auto are listed.
 
 ## Flagged
 
 | Verdict | Category | Blueprint | Does |
 |---|---|---|---|
 | REVIEW | abilities | `call_rus_tributes_mon_ha_gol` | spawns units |
-| REVIEW | abilities | `fireship_self_detonate` | unknown effect |
-| REVIEW | abilities | `monk_conversion` | unknown effect |
-| REVIEW | abilities | `town_center_town_bell` | unknown effect |
 | REVIEW | technologies | `upgrade_econ_resource_wood_fell_rate_1_mon` | unknown effect |
 | REVIEW | technologies | `upgrade_naval_piracy_mon` | unknown effect |
 | REVIEW | technologies | `upgrade_outpost_arrowslits_mon` | unknown effect |
 | REVIEW | technologies | `upgrade_outpost_cannon_mon` | unknown effect |
 | REVIEW | technologies | `upgrade_outpost_springald_mon` | unknown effect |
-| REVIEW | technologies | `upgrade_siege_engineers` | unknown effect |
 | REVIEW | technologies | `upgrade_tent_castle_1_tribute_mon_ha_gol` | spawns units |
 | REVIEW | technologies | `upgrade_tent_dark_2_cart_mon_ha_gol` | spawns units |
 | REVIEW | technologies | `upgrade_trader_silkroad_stone_mon` | unknown effect |

@@ -28,28 +28,20 @@ Written by the [civ audit](../../../scripts/civ-audit.md) from [`abbasid.scar`](
 
 ## Audit
 
-Blueprints base data gives this race and not every race, by verdict: REVIEW 19, auto 174, ok 4. The verdicts are in [civ-audit.md](../../../scripts/civ-audit.md#report); those not ok or auto are listed.
+Blueprints base data gives this race and fewer than half the races, by verdict: REVIEW 11, auto 94, ok 4. The verdicts are in [civ-audit.md](../../../scripts/civ-audit.md); those not ok or auto are listed.
 
 ## Flagged
 
 | Verdict | Category | Blueprint | Does |
 |---|---|---|---|
-| REVIEW | abilities | `fireship_self_detonate` | unknown effect |
 | REVIEW | abilities | `ghulam_attack_abb` | unknown effect |
 | REVIEW | abilities | `golden_age_tier_1` | unknown effect |
 | REVIEW | abilities | `golden_age_tier_2` | unknown effect |
 | REVIEW | abilities | `golden_age_tier_3` | unknown effect |
 | REVIEW | abilities | `mamluke_anti_cavalry_aura_abb` | unknown effect |
 | REVIEW | abilities | `medical_centers_abb` | unknown effect |
-| REVIEW | abilities | `monk_conversion` | unknown effect |
 | REVIEW | abilities | `monk_conversion_faith_abb` | unknown effect |
-| REVIEW | abilities | `town_center_town_bell` | unknown effect |
 | REVIEW | technologies | `upgrade_add_military_wing` | hp, spawns units |
 | REVIEW | technologies | `upgrade_add_trade_wing` | hp, spawns units |
 | REVIEW | technologies | `upgrade_econ_improved_processing_abb` | unknown effect |
-| REVIEW | technologies | `upgrade_econ_resource_wood_fell_rate_1` | unknown effect |
-| REVIEW | technologies | `upgrade_keep_cannon` | unknown effect |
-| REVIEW | technologies | `upgrade_keep_springald` | unknown effect |
-| REVIEW | technologies | `upgrade_outpost_arrowslits` | unknown effect |
-| REVIEW | technologies | `upgrade_tech_university_murder_holes_4` | unknown effect |
 | REVIEW | technologies | `upgrade_trade_commodity_trade_abb` | unknown effect |

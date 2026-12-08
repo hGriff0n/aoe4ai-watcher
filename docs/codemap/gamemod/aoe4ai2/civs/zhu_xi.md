@@ -36,14 +36,12 @@ Written by the [civ audit](../../../scripts/civ-audit.md) from [`zhu_xi.scar`](.
 
 ## Audit
 
-Blueprints base data gives this race and not every race, by verdict: REVIEW 21, auto 188, ok 5. The verdicts are in [civ-audit.md](../../../scripts/civ-audit.md#report); those not ok or auto are listed.
+Blueprints base data gives this race and fewer than half the races, by verdict: REVIEW 13, auto 111, ok 5. The verdicts are in [civ-audit.md](../../../scripts/civ-audit.md); those not ok or auto are listed.
 
 ## Flagged
 
 | Verdict | Category | Blueprint | Does |
 |---|---|---|---|
-| REVIEW | abilities | `fireship_self_detonate` | unknown effect |
-| REVIEW | abilities | `monk_conversion` | unknown effect |
 | REVIEW | abilities | `official_supervise_building_target_chi` | unknown effect |
 | REVIEW | abilities | `shaolin_monk_passive_heal_self` | unknown effect |
 | REVIEW | abilities | `shaolin_monk_ranged_damage_reduction` | unknown effect |
@@ -54,12 +52,6 @@ Blueprints base data gives this race and not every race, by verdict: REVIEW 21, 
 | REVIEW | abilities | `toggle_temple_of_the_sun_range_chi_ha_01` | unknown effect |
 | REVIEW | abilities | `toggle_temple_of_the_sun_regen_chi_ha_01` | unknown effect |
 | REVIEW | abilities | `toggle_temple_of_the_sun_speed_chi_ha_01` | unknown effect |
-| REVIEW | abilities | `town_center_town_bell` | unknown effect |
-| REVIEW | technologies | `upgrade_econ_resource_wood_fell_rate_1` | unknown effect |
-| REVIEW | technologies | `upgrade_keep_cannon` | unknown effect |
-| REVIEW | technologies | `upgrade_keep_springald` | unknown effect |
 | REVIEW | technologies | `upgrade_library_flaming_charge` | unknown effect |
 | REVIEW | technologies | `upgrade_library_unfailing_grit` | unknown effect |
 | REVIEW | technologies | `upgrade_outpost_handcannonslits_chi` | unknown effect |
-| REVIEW | technologies | `upgrade_siege_engineers` | unknown effect |
-| REVIEW | technologies | `upgrade_tech_university_murder_holes_4` | unknown effect |

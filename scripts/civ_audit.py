@@ -126,12 +126,20 @@ def does(d):
     return out
 
 
+# the ledger key of blueprints shared by at least half the races: the common plugin's
+SHARED = "*"
+
+
 def base_data(db):
-    """race -> its blueprints not every race has, as bp -> (category, does), race -> veterancy
-    upgrades, and race -> every blueprint base data gives it, as bp -> category."""
+    """race -> its blueprints, as bp -> (category, does), race -> veterancy upgrades, and race ->
+    every blueprint base data gives it, as bp -> category. A blueprint at least half the races
+    share, such as the town bell, is shared content, under SHARED. Base data can list a blueprint in
+    several entries, so its races are those of all of them. Race counts split cleanly: a civ and its
+    variants share at most 5 races, shared content 13 or more; a civ suffix would miss the civ's
+    blueprints that have none (golden_age_tier_1) and keep shared ones that do."""
     specific, veterancy = collections.defaultdict(dict), collections.defaultdict(set)
     known = collections.defaultdict(dict)
-    every = set(CODES.values())
+    found = {}  # bp -> (category, races, does)
     for cat, attr, dj in db.execute("select category, attrib_name, details_json from base_data_entries"):
         if not attr:
             continue
@@ -142,10 +150,12 @@ def base_data(db):
         if VETERANCY.search(attr) and (cat == "upgrades" or (cat == "technologies" and VETERANCY_TECH.search(d.get("name") or ""))):
             for race in races:
                 veterancy[race].add(attr)
-        elif cat != "upgrades" and races != every:
-            for race in races:
-                old = specific[race].get(attr, (cat, set()))
-                specific[race][attr] = (cat, old[1] | does(d))
+        elif cat != "upgrades" and races:
+            old = found.get(attr, (cat, set(), set()))
+            found[attr] = (old[0], old[1] | races, old[2] | does(d))
+    for attr, (cat, races, needs) in found.items():
+        for race in races if len(races) < len(set(CODES.values())) / 2 else [SHARED]:
+            specific[race][attr] = (cat, needs)
     return specific, veterancy, known
 
 
@@ -312,7 +322,7 @@ def write_pages(plugins, ledgers):
                       + ", ".join(f"`{u}`" for u in sorted(p["veterancy"])) + ".", ""]
         if name in ledgers:
             summary, rows, vet = ledgers[name]
-            lines += ["## Audit", "", f"Blueprints base data gives this race and not every race, by verdict: {summary}."
+            lines += ["## Audit", "", ("Blueprints at least half the races share" if p["races"] is None else "Blueprints base data gives this race and fewer than half the races") + f", by verdict: {summary}."
                       " The verdicts are in [civ-audit.md](../../../scripts/civ-audit.md); those not ok or auto are listed.", ""]
             table("Flagged", ["Verdict", "Category", "Blueprint", "Does"], [(v, c, f"`{bp}`", d) for v, c, bp, d in rows])
             table("Veterancy mismatches", ["What", "Upgrade"], [(w, f"`{u}`") for w, u in vet])
@@ -362,9 +372,9 @@ def main():
     emit(" something the recorder records; CHECK: a hook that fits nothing the blueprint does;")
     emit(" REVIEW: unknown effects or spawned units; auto: only stats, hp or nothing recorded)")
     ledgers = {}  # plugin name -> (verdict counts, flagged rows, veterancy mismatches)
-    for race in races:
+    for race in races + [SHARED]:
         mine = for_race(plugins, race)
-        own = [p for p in mine if p["races"] is not None]
+        own = [p for p in mine if (p["races"] is None) == (race == SHARED)]
         listed = {u for p in mine for u in p["veterancy"]}
         ledger = dict(specific.get(race, {}))
         for bp in {bp for p in own for slot in ("on_built", "on_upgrade", "none_needed", "audited") for bp in p[slot]}:

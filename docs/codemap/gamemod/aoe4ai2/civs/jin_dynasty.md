@@ -25,7 +25,7 @@ Written by the [civ audit](../../../scripts/civ-audit.md) from [`jin_dynasty.sca
 
 ## Audit
 
-Blueprints base data gives this race and not every race, by verdict: REVIEW 16, auto 186, ok 3. The verdicts are in [civ-audit.md](../../../scripts/civ-audit.md#report); those not ok or auto are listed.
+Blueprints base data gives this race and fewer than half the races, by verdict: REVIEW 10, auto 115, ok 3. The verdicts are in [civ-audit.md](../../../scripts/civ-audit.md); those not ok or auto are listed.
 
 ## Flagged
 
@@ -38,12 +38,6 @@ Blueprints base data gives this race and not every race, by verdict: REVIEW 16, 
 | REVIEW | buildings | `building_landmark_age2_mountain_hall_jin` | spawns units |
 | REVIEW | buildings | `building_landmark_age3_greatwall_bastion_jin` | spawns units |
 | REVIEW | buildings | `building_landmark_age3_pagoda_forest_jin` | spawns units |
-| REVIEW | abilities | `fireship_self_detonate` | unknown effect |
-| REVIEW | abilities | `monk_conversion` | unknown effect |
-| REVIEW | abilities | `town_center_town_bell` | unknown effect |
 | REVIEW | technologies | `upgrade_collective_hunting_jin` | spawns units |
-| REVIEW | technologies | `upgrade_econ_resource_wood_fell_rate_1` | unknown effect |
-| REVIEW | technologies | `upgrade_keep_cannon` | unknown effect |
 | REVIEW | technologies | `upgrade_keep_menganmouke_jin` | spawns units |
 | REVIEW | technologies | `upgrade_outpost_handcannonslits_chi` | unknown effect |
-| REVIEW | technologies | `upgrade_siege_engineers` | unknown effect |

@@ -28,7 +28,7 @@ Written by the [civ audit](../../../scripts/civ-audit.md) from [`byzantine.scar`
 
 ## Audit
 
-Blueprints base data gives this race and not every race, by verdict: REVIEW 27, auto 230, ok 3. The verdicts are in [civ-audit.md](../../../scripts/civ-audit.md#report); those not ok or auto are listed.
+Blueprints base data gives this race and fewer than half the races, by verdict: REVIEW 19, auto 158, ok 3. The verdicts are in [civ-audit.md](../../../scripts/civ-audit.md); those not ok or auto are listed.
 
 ## Flagged
 
@@ -38,10 +38,8 @@ Blueprints base data gives this race and not every race, by verdict: REVIEW 27, 
 | REVIEW | buildings | `building_landmark_age3_western_merc_house_byz` | spawns units |
 | REVIEW | abilities | `cistern_influence_gathering_bonus_1_byz` | unknown effect |
 | REVIEW | abilities | `field_stone_buff_info_byz` | unknown effect |
-| REVIEW | abilities | `fireship_self_detonate` | unknown effect |
 | REVIEW | abilities | `mamluk_swap_to_bow_weapon` | unknown effect |
 | REVIEW | abilities | `mamluk_swap_to_sword_weapon` | unknown effect |
-| REVIEW | abilities | `monk_conversion` | unknown effect |
 | REVIEW | abilities | `naval_transport_movespeed_unload_byz` | unknown effect |
 | REVIEW | abilities | `oil_villager_fish_dropoff_byz` | unknown effect |
 | REVIEW | abilities | `pilgrim_flask_byz` | unknown effect |
@@ -50,14 +48,8 @@ Blueprints base data gives this race and not every race, by verdict: REVIEW 27, 
 | REVIEW | abilities | `toggle_landmark_cistern_influence_2_byz` | unknown effect |
 | REVIEW | abilities | `toggle_landmark_cistern_influence_3_byz` | unknown effect |
 | REVIEW | abilities | `toggle_landmark_cistern_influence_4_byz` | unknown effect |
-| REVIEW | abilities | `town_center_town_bell` | unknown effect |
-| REVIEW | technologies | `upgrade_econ_resource_wood_fell_rate_1` | unknown effect |
 | REVIEW | technologies | `upgrade_fireship_liquid_explosives_byz` | unknown effect |
 | REVIEW | technologies | `upgrade_heavy_dromon_byz` | unknown effect |
 | REVIEW | technologies | `upgrade_hippodrome_cataphract_byz` | unknown effect |
-| REVIEW | technologies | `upgrade_keep_cannon` | unknown effect |
 | REVIEW | technologies | `upgrade_keep_mangonel_byz` | unknown effect |
-| REVIEW | technologies | `upgrade_outpost_arrowslits` | unknown effect |
-| REVIEW | technologies | `upgrade_siege_engineers` | unknown effect |
-| REVIEW | technologies | `upgrade_tech_university_murder_holes_4` | unknown effect |
 | REVIEW | abilities | `winery_food_dropoff_imp_byz` | unknown effect |

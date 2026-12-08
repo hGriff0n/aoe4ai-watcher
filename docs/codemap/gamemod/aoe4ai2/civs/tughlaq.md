@@ -17,16 +17,12 @@ Written by the [civ audit](../../../scripts/civ-audit.md) from [`tughlaq.scar`](
 
 ## Audit
 
-Blueprints base data gives this race and not every race, by verdict: REVIEW 7, auto 172, ok 4. The verdicts are in [civ-audit.md](../../../scripts/civ-audit.md#report); those not ok or auto are listed.
+Blueprints base data gives this race and fewer than half the races, by verdict: REVIEW 3, auto 140, ok 4. The verdicts are in [civ-audit.md](../../../scripts/civ-audit.md); those not ok or auto are listed.
 
 ## Flagged
 
 | Verdict | Category | Blueprint | Does |
 |---|---|---|---|
-| REVIEW | abilities | `fireship_self_detonate` | unknown effect |
-| REVIEW | abilities | `monk_conversion` | unknown effect |
-| REVIEW | abilities | `town_center_town_bell` | unknown effect |
 | REVIEW | technologies | `upgrade_keep_cannon_sul_ha_tug` | unknown effect |
 | REVIEW | technologies | `upgrade_keep_springald_sul_ha_tug` | unknown effect |
-| REVIEW | technologies | `upgrade_outpost_arrowslits` | unknown effect |
 | REVIEW | technologies | `upgrade_siege_engineers_sul_ha_tug` | unknown effect |

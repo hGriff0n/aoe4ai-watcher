@@ -23,7 +23,7 @@ Written by the [civ audit](../../../scripts/civ-audit.md) from [`sengoku.scar`](
 
 ## Audit
 
-Blueprints base data gives this race and not every race, by verdict: REVIEW 12, auto 231, ok 4. The verdicts are in [civ-audit.md](../../../scripts/civ-audit.md#report); those not ok or auto are listed.
+Blueprints base data gives this race and fewer than half the races, by verdict: REVIEW 4, auto 164, ok 4. The verdicts are in [civ-audit.md](../../../scripts/civ-audit.md); those not ok or auto are listed.
 
 ## Flagged
 
@@ -31,13 +31,5 @@ Blueprints base data gives this race and not every race, by verdict: REVIEW 12, 
 |---|---|---|---|
 | REVIEW | buildings | `building_landmark_age1_shinobi_jpn_ha_sen` | spawns units |
 | REVIEW | buildings | `building_landmark_age3_statue_jpn_ha_sen` | spawns units |
-| REVIEW | abilities | `fireship_self_detonate` | unknown effect |
-| REVIEW | abilities | `monk_conversion` | unknown effect |
 | REVIEW | abilities | `samurai_shield_jpn_ha_sen` | unknown effect |
-| REVIEW | abilities | `town_center_town_bell` | unknown effect |
 | REVIEW | technologies | `upgrade_econ_resource_wood_fell_rate_1_jpn` | unknown effect |
-| REVIEW | technologies | `upgrade_keep_cannon` | unknown effect |
-| REVIEW | technologies | `upgrade_keep_springald` | unknown effect |
-| REVIEW | technologies | `upgrade_outpost_arrowslits` | unknown effect |
-| REVIEW | technologies | `upgrade_siege_engineers` | unknown effect |
-| REVIEW | technologies | `upgrade_tech_university_murder_holes_4` | unknown effect |

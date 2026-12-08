@@ -29,20 +29,13 @@ Written by the [civ audit](../../../scripts/civ-audit.md) from [`macedonian.scar
 
 ## Audit
 
-Blueprints base data gives this race and not every race, by verdict: REVIEW 11, auto 189, ok 3. The verdicts are in [civ-audit.md](../../../scripts/civ-audit.md#report); those not ok or auto are listed.
+Blueprints base data gives this race and fewer than half the races, by verdict: REVIEW 4, auto 138, ok 3. The verdicts are in [civ-audit.md](../../../scripts/civ-audit.md); those not ok or auto are listed.
 
 ## Flagged
 
 | Verdict | Category | Blueprint | Does |
 |---|---|---|---|
-| REVIEW | abilities | `fireship_self_detonate` | unknown effect |
-| REVIEW | abilities | `monk_conversion` | unknown effect |
-| REVIEW | abilities | `town_center_town_bell` | unknown effect |
-| REVIEW | technologies | `upgrade_econ_resource_wood_fell_rate_1` | unknown effect |
 | REVIEW | technologies | `upgrade_fireship_liquid_explosives_byz` | unknown effect |
 | REVIEW | technologies | `upgrade_heavy_dromon_byz` | unknown effect |
-| REVIEW | technologies | `upgrade_keep_cannon` | unknown effect |
 | REVIEW | technologies | `upgrade_keep_mangonel_byz` | unknown effect |
-| REVIEW | technologies | `upgrade_outpost_arrowslits` | unknown effect |
 | REVIEW | technologies | `upgrade_siege_engineers_byz_ha_mac` | unknown effect |
-| REVIEW | technologies | `upgrade_tech_university_murder_holes_4` | unknown effect |

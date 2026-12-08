@@ -19,3 +19,22 @@ Written by the [civ audit](../../../scripts/civ-audit.md) from [`common.scar`](.
 | Blueprint pattern | Traits | Item keys |
 |---|---|---|
 | `^building_` | - | `Relic_Count`, `UI_Progress`, `entity_state_gather_stone`, `healing_count`, `show_self_repairing_ui` |
+
+## Audit
+
+Blueprints at least half the races share, by verdict: REVIEW 10, auto 85. The verdicts are in [civ-audit.md](../../../scripts/civ-audit.md); those not ok or auto are listed.
+
+## Flagged
+
+| Verdict | Category | Blueprint | Does |
+|---|---|---|---|
+| REVIEW | abilities | `fireship_self_detonate` | unknown effect |
+| REVIEW | abilities | `monk_conversion` | unknown effect |
+| REVIEW | abilities | `town_center_town_bell` | unknown effect |
+| REVIEW | technologies | `upgrade_econ_resource_wood_fell_rate_1` | unknown effect |
+| REVIEW | technologies | `upgrade_keep_cannon` | unknown effect |
+| REVIEW | technologies | `upgrade_keep_springald` | unknown effect |
+| REVIEW | technologies | `upgrade_outpost_arrowslits` | unknown effect |
+| REVIEW | technologies | `upgrade_siege_engineers` | unknown effect |
+| REVIEW | technologies | `upgrade_tech_university_murder_holes_4` | unknown effect |
+| REVIEW | technologies | `upgrade_unit_religious_tithe_barn_4` | unknown effect |
