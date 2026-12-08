@@ -8,6 +8,10 @@ This project was originally developed for the https://github.com/hGriff0n/aoe4-a
 
 See [docs/readme.md](./docs/readme.md) for more project documentation, including instructions on how to setup the project. See [docs/interface.md](docs/interface.md) for more information on the public contract for an agent script to be launched from the watcher.
 
+## Development
+
+All code changes must be done through a pr in a separate branch.
+
 ## Organization
 
 The repo consists of 3 main components - aoe4ai2 mod, aoe4ai library, and the watcher script - and a couple ancillary components (`modtest-framework`, aoe4-dump mod) that will likely be moved to separate repos in the future.
