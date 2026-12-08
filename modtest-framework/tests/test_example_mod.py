@@ -893,27 +893,27 @@ def test_meditation_gardens_reread_nearby_nodes_every_30_game_seconds(runner: Ru
     runner.fire_event("GE_ConstructionComplete", {'entity': ('entity', 420), 'player': ('player', 1),
                                                   'pbg': ('blueprint', 'entity', GARDENS)})
     # the event is taken at game time 0.125, and tick n runs at n * 0.125. AoE4AI_Landmarks runs after
-    # each tick's poll, so the first pulse, read at 0.625 (tick 5), is sent at tick 6
+    # each tick's poll, so the first pulse, at 0.625 (tick 5), schedules its nodes over ticks 6 to 13
     runner.step()
     runner.sim.set_entity_resource(330, 'food', 210)
     runner.sim.set_entity_resource(331, 'gold', 1100)
     runner.step(3)
     assert food_sends(runner, "330", range(3, 6)) == []
-    runner.step()
-    assert food_sends(runner, "330", [6]) == [210]
-    assert food_sends(runner, "331", range(2, 7)) == []  # out of reach
+    runner.step(8)
+    assert food_sends(runner, "330", range(6, 14)) == [210]
+    assert food_sends(runner, "331", range(2, 14)) == []  # out of reach
     runner.sim.set_entity_resource(330, 'food', 220)
-    runner.step(238)
-    assert food_sends(runner, "330", range(7, 245)) == []
-    runner.step()  # the second, read at 30.5 (30.375 s after completion), is sent at tick 245
-    assert food_sends(runner, "330", [245]) == [220]
+    runner.step(230)
+    assert food_sends(runner, "330", range(14, 244)) == []
+    runner.step(8)  # the second, at 30.5 (30.375 s after completion, tick 244), is read over ticks 245 to 252
+    assert food_sends(runner, "330", range(244, 252)) == [220]
     # the stone is still at its amount at completion at the second pulse, so it's dropped; not at the first
     assert sum("node 332 unchanged by its second pulse; dropped" in line for line in runner.prints) == 1
     runner.sim.set_entity_resource(330, 'food', 230)
     runner.sim.set_entity_resource(332, 'stone', 600)
-    runner.step(240)  # and every 30 s after: sent at tick 485
-    assert food_sends(runner, "330", range(246, 486)) == [230]
-    assert food_sends(runner, "332", range(7, 486)) == []
+    runner.step(240)  # and every 30 s after
+    assert food_sends(runner, "330", range(252, 492)) == [230]
+    assert food_sends(runner, "332", range(14, 492)) == []
 
 
 MEDRESE = "building_landmark_age1_cifte_minareli_medrese_ott"

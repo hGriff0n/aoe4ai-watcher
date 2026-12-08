@@ -319,18 +319,34 @@ local nodes = {}
 local ANIMAL_TICKS = 16
 local animals = {}  -- node ID -> true for wild animals
 -- A killed animal stays a node under its ID, as a carcass. Only gathering changes it from then on,
--- so it is read only on the poll after a gather refresh that found it gathered (due).
+-- so it is read only when the wheel says so: once a second while gathered.
 local carcasses = {}  -- node ID -> true
-local due = {}  -- carcass ID -> true when the next poll reads it
+local due = {}  -- animal or carcass ID -> true when this tick's poll reads it, set from the wheel
 
 -- A node's res is read at its first poll, and once a second while a squad gathers from it:
 -- reading every node every tick is the recorder's largest cost.
 local REFRESH_TICKS = 8
-local gathered = {}  -- node or tree ID -> true for gather targets since the last refresh
-local fresh_res = {}  -- node or farm ID -> res read at the last refresh, for the next poll to send
--- Deposits that gain food: AoE4AI_RefreshNodes reads them though nobody gathers them
-local refilling = {}  -- farm, olive grove or Medrese orchard ID -> true while below its max
-local recheck = {}  -- node ID -> true to read once at the next refresh
+local fresh_res = {}  -- node or farm ID -> res read from the wheel, for this tick's poll to send
+-- Deferred reads: a ring of WHEEL sets of IDs, one per tick. schedule(id, delay) reads id delay
+-- ticks from now, or keeps it sooner if it is already due sooner, so an ID is in one set at most:
+-- a gather target seen every tick is read once a second. Each tick reads its set before the poll
+-- (due_reads): a tree's wood, an animal's or carcass's whole node, any other deposit's amount.
+local WHEEL = 32  -- more ticks than the longest delay
+local wheel = {}  -- tick % WHEEL -> ID -> true
+for i = 0, WHEEL - 1 do wheel[i] = {} end
+local wheel_at = {}  -- ID -> tick it is read on
+
+local function schedule(id, delay)
+	local at = tick + delay
+	local was = wheel_at[id]
+	if was and was <= at then return end
+	if was then wheel[was % WHEEL][id] = nil end
+	wheel_at[id] = at
+	wheel[at % WHEEL][id] = true
+end
+
+-- Delay to an animal's next own tick: 1 to ANIMAL_TICKS, by ID, so animals spread over the ticks
+local function animal_delay(id) return 1 + (id - tick - 1) % ANIMAL_TICKS end
 local berries = {}  -- berry bush or orchard ID -> true
 -- A landmark that acts on a cadence pulses 0.5 game seconds after its GE_ConstructionComplete, then
 -- 0.375 s past each cadence mark from it (a Meditation Gardens, game_0062). The recorder acts on
@@ -339,15 +355,12 @@ local PULSE_FIRST = 0.5  -- game seconds from completion to the first pulse
 local PULSE_OFFSET = 0.375  -- game seconds past each cadence mark of the later pulses
 local function pulse_time(done, n, every) return n == 0 and done + PULSE_FIRST or done + n * every + PULSE_OFFSET end
 -- Meditation Gardens (Zhu Xi's Legacy) add to the gold, stone, berries and trees within 8 tiles on
--- a 30 s cadence, 12 times. Each pulse queues those nodes, and each tick reads up to QUEUE_READS
--- of the queue, so a pulse spreads over the ticks after it.
+-- a 30 s cadence, 12 times. Each pulse schedules those nodes over the next REFRESH_TICKS ticks.
 local GARDEN_RADIUS = 40  -- 8 tiles of 4 units plus the landmark's half-width; too wide is pruned
 local GARDEN_PULSE = 30  -- game seconds
 local GARDEN_PULSES = 12
-local QUEUE_READS = 32
 local gardens = {}  -- {key, done, base, next, left} per Meditation Gardens; done: completion's
 -- game time; base: node ID -> amount at completion
-local queue = {}  -- {g, id, prune} reads waiting, oldest first
 -- Ayyubid Growth economic wings: orchards, the berry bushes under a mill's influence not yet
 -- gathered out, gain 50 (Feudal) or 100 (Castle) food. Every bush is re-read, a superset.
 local ORCHARD_UPGRADES = {
@@ -641,7 +654,7 @@ local function selected_in(set, id)
 end
 
 local function drop_node(id)
-	nodes[id], animals[id], carcasses[id], due[id] = nil, nil, nil, nil
+	nodes[id], animals[id], carcasses[id] = nil, nil, nil
 end
 
 -- id is the squad's ID as a string. Its first member stands for it, and is its only one named in
@@ -753,8 +766,8 @@ local function deposit_fields(f, e, known, P)
 	end
 	f.resource = resource(id, res, P.resource)
 	local r = f.resource
-	-- read until it is full again; while gathered it is read as a gather target anyway
-	if read and r and f.blueprint and bp_traits(f.blueprint).refills then refilling[id] = r.current < r.max or nil end
+	-- read until it is full again
+	if read and r and f.blueprint and bp_traits(f.blueprint).refills and r.current < r.max then schedule(id, REFRESH_TICKS) end
 	return f
 end
 
@@ -839,7 +852,7 @@ local function report_tree(id, e, bp, new)
 	trees[id] = res or 0
 end
 
--- Every gather target is queued for the next refresh. One that isn't polled is either a node spawned
+-- Every gather target is read within a second (schedule). One that isn't polled is either a node spawned
 -- after the start, such as a landmark's orchard (game_0030) or a High Trade House deer (game_0051),
 -- polled from the next tick, or a tree no team's sight pass has reached yet, sent in full now with
 -- every team's sight of it. A wild animal is a world-owned squad's member, so it counts as a node.
@@ -854,7 +867,7 @@ local function track_targets(cur)
 	for _, f in pairs(cur) do
 		local key = f.gather_target
 		local id = type(key) == "string" and math.tointeger(tonumber(key))
-		if id then gathered[id] = true end
+		if id then schedule(id, REFRESH_TICKS) end
 		if id and not nodes[id] and trees[id] == nil and not cur[key] then
 			local e = entity_of(id)
 			local bp = e and (World_OwnsEntity(e) or not packed_squad(e)) and BP_GetName(Entity_GetBlueprint(e))
@@ -951,9 +964,9 @@ local function poll_all()
 		end
 	end
 	for id, h in pairs(nodes) do
-		-- a wild animal is read, presence included, on its own tick; a carcass once gathered
-		local skip = (carcasses[id] and not due[id])
-			or (animals[id] and tick > 1 and id % ANIMAL_TICKS ~= tick % ANIMAL_TICKS)
+		-- a wild animal is read, presence included, on its own tick, and a carcass when due; both at
+		-- their first sight
+		local skip = (animals[id] or carcasses[id]) and not due[id] and sent.entities[tostring(id)] ~= nil
 		due[id] = nil
 		local e = not skip and Entity_IsValid(id) and node_handle(id, h)
 		-- a captured animal leaves the world player and shows up in its owner's squads; a node a
@@ -966,8 +979,9 @@ local function poll_all()
 			if animals[id] and f.hp and (f.hp.current == 0 or bp_traits(f.blueprint).corpse) then
 				animals[id], carcasses[id] = nil, true
 			end
+			if animals[id] then schedule(id, animal_delay(id)) end
 			-- read each tick until its blueprint is a corpse's, which may come after its hp reads 0
-			if carcasses[id] and f.blueprint and not bp_traits(f.blueprint).corpse then due[id] = true end
+			if carcasses[id] and f.blueprint and not bp_traits(f.blueprint).corpse then schedule(id, 1) end
 		else
 			drop_node(id)
 		end
@@ -998,56 +1012,45 @@ local function check_tree(id)
 	end
 end
 
--- Reads the res of every node and tree gathered from since the last refresh: nodes for the next
--- poll, trees straight into spotted
-function AoE4AI_RefreshNodes()
-	local ids = gathered
-	gathered = {}
-	for id in pairs(ids) do
-		if trees[id] then
-			check_tree(id)
-		else
-			-- read on the next poll, which also sends it as gone once gathered out
-			if carcasses[id] then due[id] = true end
-			-- a node, or a farm (a building, not in nodes)
+-- Reads this tick's set of the wheel: a tree's wood straight into spotted, an animal or carcass
+-- whole on this poll (which also sends it as gone), and a node's or farm's amount for this poll to
+-- send. A tree not yet reported is read in full when it is.
+local function due_reads()
+	local set = wheel[tick % WHEEL]
+	for id in pairs(set) do
+		set[id], wheel_at[id] = nil, nil
+		if trees[id] ~= nil then
+			if trees[id] then check_tree(id) end
+		elseif animals[id] or carcasses[id] then
+			due[id] = true
+		elseif nodes[id] or sent.entities[tostring(id)] then
 			local e = entity_of(id)
 			if e then fresh_res[id] = try("deposit", deposit, e) end
 		end
 	end
-	-- deposits that gain food while nobody gathers them, then the one-off re-reads
-	for _, set in ipairs({refilling, recheck}) do
-		for id in pairs(set) do
-			local e = not ids[id] and entity_of(id)
-			if e then fresh_res[id] = try("deposit", deposit, e) elseif not ids[id] then refilling[id] = nil end
-		end
-	end
-	recheck = {}
 end
 
--- Queues each Meditation Gardens' nodes at its pulses, then reads this tick's share of the queue.
+-- Schedules each Meditation Gardens' nodes at its pulses, spread over the next REFRESH_TICKS ticks.
 -- A node still at the amount read at completion at the second pulse is out of its reach: dropped.
 -- Not at the first, which matches that amount too if the first boost landed before it was read.
 local function pulse_gardens(now)
 	for i = #gardens, 1, -1 do
 		local g = gardens[i]
 		if now >= g.next then
-			local prune = g.left == GARDEN_PULSES - 1
-			for id in pairs(g.base) do queue[#queue + 1] = {g = g, id = id, prune = prune} end
+			local prune, n = g.left == GARDEN_PULSES - 1, 0
+			for id, amount in pairs(g.base) do
+				local e = prune and entity_of(id)
+				if prune and e and try("deposit", deposit, e) == amount then
+					g.base[id] = nil
+					log("Meditation Gardens " .. g.key .. ": node " .. id .. " unchanged by its second pulse; dropped")
+				else
+					schedule(id, 1 + n % REFRESH_TICKS)
+					n = n + 1
+				end
+			end
 			g.left = g.left - 1
 			g.next = pulse_time(g.done, GARDEN_PULSES - g.left, GARDEN_PULSE)
 			if g.left == 0 then table.remove(gardens, i) end
-		end
-	end
-	for _ = 1, math.min(QUEUE_READS, #queue) do
-		local q = table.remove(queue, 1)
-		local e = entity_of(q.id)
-		local res = e and try("deposit", deposit, e)
-		if q.prune and res == q.g.base[q.id] then
-			q.g.base[q.id] = nil
-			log("Meditation Gardens " .. q.g.key .. ": node " .. q.id .. " unchanged by its second pulse; dropped")
-		elseif res then
-			-- read in this tick's poll; a tree not yet reported is read in full when it is
-			if nodes[q.id] then fresh_res[q.id] = res elseif type(trees[q.id]) == "number" then check_tree(q.id) end
 		end
 	end
 end
@@ -1085,7 +1088,7 @@ function AoE4AI_Landmarks()
 	local now = World_GetGameTime()
 	try("pulse_gardens", pulse_gardens, now)
 	try("scan_spawners", scan_spawners, now)
-	if #gardens + #queue + #spawners == 0 then
+	if #gardens + #spawners == 0 then
 		landmarks_on = false
 		Rule_RemoveMe()
 	end
@@ -1360,16 +1363,16 @@ local function mark_reread(name, ctx)
 		local upgrade = try("upgrade blueprint", BP_GetName, ctx.upgrade)
 		if upgrade and is_veterancy(upgrade) then reread_owner_of(upgrade, ctx.executer) end
 		if upgrade and ORCHARD_UPGRADES[upgrade] then
-			for b in pairs(berries) do recheck[b] = true end
+			for b in pairs(berries) do schedule(b, REFRESH_TICKS) end
 		end
 	elseif name == "GE_ConstructionComplete" then
 		reread_owner_of(name, ctx.player)
 		local _, id, h = as_handle(ctx.entity)
 		local bp = h and try("built blueprint", function() return BP_GetName(Entity_GetBlueprint(h)) end)
 		-- a farm reads 0 while it is built
-		if bp and bp_traits(bp).refills then refilling[id] = true end
+		if bp and bp_traits(bp).refills then schedule(id, REFRESH_TICKS) end
 		if bp and BERRY_MILLS[bp] then
-			for b in pairs(berries) do recheck[b] = true end
+			for b in pairs(berries) do schedule(b, REFRESH_TICKS) end
 		end
 		if bp and bp_traits(bp).garden then
 			local base = try("garden nodes", garden_nodes, h)
@@ -1444,6 +1447,7 @@ function AoE4AI_Tick()
 	local run_ok, run_error = pcall(AoE4AICommands_RunNext, game_dir, errors, executed)
 	if not run_ok then errors[#errors + 1] = tostring(run_error) end
 	local ok, patch = pcall(function()
+		due_reads()
 		local cur = poll_all()
 		spot_trees()
 		return {entities = diff(sent.entities, cur), players = changed(sent.players, poll_players(errors)),
@@ -1538,7 +1542,6 @@ function AoE4AI_Start()
 	Rule_AddGlobalEvent(AoE4AI_OnPing, GE_Ping)
 	Rule_AddGlobalEvent(AoE4AI_OnBroadcast, GE_BroadcastMessage)
 	Rule_AddInterval(AoE4AI_Tick, TICK)
-	Rule_AddInterval(AoE4AI_RefreshNodes, REFRESH_TICKS * TICK)
 end
 
 -- The win condition calls this at victory, seconds before the game stops. One last tick sends
@@ -1547,6 +1550,5 @@ function AoE4AI_OnGameOver()
 	if not game_dir then return end
 	AoE4AI_Tick()
 	Rule_Remove(AoE4AI_Tick)
-	Rule_Remove(AoE4AI_RefreshNodes)
 	if landmarks_on then Rule_Remove(AoE4AI_Landmarks) end
 end
