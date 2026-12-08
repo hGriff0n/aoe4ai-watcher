@@ -2,10 +2,16 @@ repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
+      # Formatting pre-commits
       - id: trailing-whitespace
+        stage_fixed: true
       - id: end-of-file-fixer
-      - id: no-commit-to-branch
+        stage_fixed: true
       - id: pretty-format-json
         args: [--autofix, --no-sort-keys]
+        stage_fixed: true
+
+      # Project Security pre-commits
+      - id: no-commit-to-branch
       - id: check-added-large-files
         args: [--maxkb=1024]
