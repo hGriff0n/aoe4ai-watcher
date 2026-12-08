@@ -11,8 +11,8 @@ At `AoE4AI_Start` the recorder takes the plugins of the races of every player in
 | `traits` | Every polled item whose blueprint matches, whoever owns it ([Blueprint traits](recorder.md#blueprint-traits), [Item keys](recorder.md#item-keys)) |
 | `veterancy` | Any player's `GE_UpgradeComplete` of a listed upgrade: re-reads that player's blueprints ([Blueprint re-reads](recorder.md#blueprint-re-reads)) |
 | `on_built`, `on_upgrade` | Any player's `GE_ConstructionComplete` or `GE_UpgradeComplete` of the exact blueprint |
-| `none_needed` | Keeps a blueprint out of the recorder's [unknown civ content errors](recorder.md#errors); the audit counts it as covered |
-| `audited` | Blueprint -> how the recorder covers what it does other than through this plugin's hooks, such as a trait, as a person found it: the answer to an audit `MISSING` or `CHECK` that is wrong. Treated like `none_needed` |
+| `none_needed` | Keeps a blueprint out of the recorder's [unknown civ content errors](recorder.md#errors); the audit counts it as claimed |
+| `mechanics` | A civ mechanic the other slots and the recorder's own rules don't show handled: its blueprints (exact, or Lua patterns starting with `^`) and the code that handles it (`by`). Keeps its blueprints out of the unknown civ content errors; the audit claims them with that code |
 
 A hook is called as `hook(ctx, api)`, built from the [civ helpers](civ_helpers.md).
 
@@ -20,8 +20,8 @@ The plugin files are the unit the [civ audit](../../scripts/civ-audit.md) checks
 
 ## Adding a civ mechanic
 
-1. Find the blueprint: an `unknown landmark` or `unknown upgrade` error, or a `MISSING`, `CHECK` or `REVIEW` row in the audit's coverage ledger.
-2. In that race's file, add it to a slot: a hook from a [maker](civ_helpers.md#hook-makers); a new hook built on `api`, with a maker in `civ.scar` when more than one plugin needs it; or a `none_needed` entry saying why and naming the game that showed it. When the audit's flag is wrong because something else covers the blueprint, such as a trait, add an `audited` entry saying what. A race variant has its own file and shares nothing with its base civ's, so a mechanic both have goes in both.
+1. Find the blueprint: an `unknown landmark` or `unknown upgrade` error, or an `UNACCOUNTED` row in the audit's coverage ledger.
+2. In that race's file, add it to a slot: a hook from a [maker](civ_helpers.md#hook-makers); a new hook built on `api`, with a maker in `civ.scar` when more than one plugin needs it; or a `none_needed` entry saying why and naming the game that showed it. When code elsewhere handles it, such as a trait or another blueprint's hook, add a `mechanics` entry naming that code in `by`; one entry can claim a family of blueprints by pattern. A race variant has its own file and shares nothing with its base civ's, so a mechanic both have goes in both.
 3. Test it in `modtest-framework/tests/test_example_mod.py` with a player of that race in the World (`world.add_player(..., race=...)`): only the races in the game load their plugins.
 4. Rebuild the mod ([building.md](../../../building.md#aoe4ai2)).
 
@@ -29,7 +29,7 @@ A new race needs a new file with its `<Name>_Register`, its `import` and call in
 
 ## Civs
 
-Each plugin's page, written by the civ audit, lists what it reads and hooks, and the blueprints the audit flags for that race.
+Each plugin's page, written by the civ audit, lists what it reads, hooks and claims, and every blueprint of that race with what handles it.
 
 | Page | Race (`Player_GetRaceName`) |
 |---|---|

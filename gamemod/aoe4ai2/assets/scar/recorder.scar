@@ -1244,6 +1244,7 @@ end
 local function reread_owner_hook(ctx, a) a.reread_owner(ctx.owner, ctx.bp) end
 
 local none_needed = {}  -- blueprint -> true for those the plugins say need nothing
+local claimed = {}  -- the Lua patterns of the plugins' mechanics, which need nothing either
 
 -- A landmark or wonder with no on_built hook, or an upgrade shaped like veterancy
 -- (upgrade_unit_<unit>_<tier 2-5>[_<civ>...]) with no on_upgrade hook, that no plugin of the races
@@ -1252,6 +1253,9 @@ local none_needed = {}  -- blueprint -> true for those the plugins say need noth
 local function check_known(slot, kind, bp)
 	if hooks[slot][bp] or none_needed[bp] or reported[bp] then return end
 	reported[bp] = true
+	for _, pattern in ipairs(claimed) do
+		if bp:find(pattern) then return end
+	end
 	unknown[#unknown + 1] = "unknown " .. kind .. " " .. bp
 end
 
@@ -1272,7 +1276,11 @@ local function load_plugins()
 		for bp, f in pairs(plugin.on_built or NONE) do add_hook("on_built", bp, f) end
 		for bp, f in pairs(plugin.on_upgrade or NONE) do add_hook("on_upgrade", bp, f) end
 		for bp in pairs(plugin.none_needed or NONE) do none_needed[bp] = true end
-		for bp in pairs(plugin.audited or NONE) do none_needed[bp] = true end
+		for _, m in ipairs(plugin.mechanics or NONE) do
+			for _, bp in ipairs(m.blueprints) do
+				if bp:sub(1, 1) == "^" then claimed[#claimed + 1] = bp else none_needed[bp] = true end
+			end
+		end
 	end
 end
 

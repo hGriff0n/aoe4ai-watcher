@@ -73,9 +73,11 @@ end
 --   none_needed: blueprint -> why it needs nothing from the recorder, with the game that showed it.
 --     The audit (scripts/civ_audit.py) counts these as covered, and the recorder doesn't report
 --     them as unknown in errors
---   audited: blueprint -> how the recorder covers what it does some other way than this plugin's
---     hooks, as a person found it, such as a trait. scripts/civ_audit.py reads what a blueprint does
---     from base data and flags one with no fitting hook; this records the answer
+--   mechanics: a list of {name, how, blueprints, by}: a civ mechanic the other slots and the
+--     recorder's own rules don't show handled, and where the code that handles it is. blueprints are
+--     exact names, or Lua patterns when they start with ^; by lists that code as "<file under scar/>:
+--     <function or table>". scripts/civ_audit.py checks every blueprint of the race has a claim and
+--     every by resolves; the recorder doesn't report these blueprints as unknown in errors
 -- api is what a hook can do to the recorder's state; recorder.scar documents it.
 function Civ_Register(name, plugin)
 	_plugins[name] = plugin
