@@ -88,7 +88,7 @@ Copy `scripts/civ_audit.py` from aoe4-ai, with its docs (`docs/codemap/scripts/c
 
 ### Stage 6: event hook table
 
-Last, after this write-up is reviewed. Not started.
+Done: `EVENT_HOOKS` in `recorder.scar`.
 
 Today the listener `AoE4AI_ev_<GE name>` runs the same four functions for every event, and each starts by checking the name:
 
@@ -116,3 +116,15 @@ local EVENT_HOOKS = {
 - What it buys: a new per-event behavior is one entry, not another name check in every event's path, and each function's events are listed in one place. It doesn't change what is sent.
 - What it costs: about the same line count; the gain is in reading, not size.
 - Open: whether civ plugins get an `on_event` slot (GE name -> hook) for events not keyed by blueprint, such as an ability. None needs one yet: Jeanne d'Arc's levels go through the general ability re-read.
+
+### Stage 7: an `on_ability` plugin slot
+
+`ability_executed` re-reads the executer of every `GE_AbilityExecuted`, because which abilities change a blueprint isn't known. Most don't: always-on abilities fire every tick or second, so this re-reads the same items over and over. The aim is to replace it with hooks keyed by ability blueprint, as `on_built` and `on_upgrade` are.
+
+- Slot: `on_ability`, ability blueprint -> `hook(ctx, api)`, ctx `{bp, executer (kind, id, h), owner}`. The ability's blueprint is the event's `ability` PBG; check the payload in a game log first.
+- A hook maker `Civ_RereadExecuter`, one function value, for abilities that change their executer's blueprint. Jeanne d'Arc's levels (`jeanne_d_arc_journey_of_a_hero_*`) go in `jeanne_darc.scar`.
+- Finding the rest:
+    - Log, in a few games per civ, which `GE_AbilityExecuted` events were followed by a blueprint change on their executer within `REREAD_TICKS`. A temporary counter in `ability_executed`, like `try_failed`, is enough.
+    - The audit's ability counts (manual/toggle per race) are the checklist. Toggles such as landmark modes and stances are the likely ones.
+- Once every civ in the logged games is covered, drop the general re-read. Then an ability with no hook reaches `check_known` like an unhooked landmark (`unknown ability <bp>`), but only for manual and toggle abilities, so always-on ones don't flood `errors`. That needs the set of manual and toggle abilities, which comes from base data, so the plugins list them (or `none_needed` them).
+- Risk: an ability that changes a blueprint and isn't hooked leaves a stale blueprint until the next re-read. Keep the general re-read behind a flag until the logs show no misses.

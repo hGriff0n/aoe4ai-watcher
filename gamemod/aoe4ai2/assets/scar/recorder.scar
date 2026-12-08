@@ -735,7 +735,7 @@ local function node_fields(e, owner, bp, known, P, id)
 	return deposit_fields(entity_fields(e, owner, bp, known, P, id), e, known, P)
 end
 
--- A blueprint only changes in place after certain events (see mark_reread). An animal's turns
+-- A blueprint only changes in place after certain events (see EVENT_HOOKS). An animal's turns
 -- into a corpse's with no event, so a gaia_ item reads it whenever it is read.
 local function keeps_bp(id, k, owner)
 	return k ~= nil and k.blueprint ~= nil
@@ -1139,8 +1139,7 @@ end
 function AoE4AI_OnPing(ctx) receive(events, "GE_Ping", ctx) end
 function AoE4AI_OnBroadcast(ctx) receive(events, "GE_BroadcastMessage", ctx) end
 
-local function no_income(name, ctx)
-	if name ~= "GE_PlayerAddResource" then return false end
+local function no_income(ctx)
 	for _, v in pairs(ctx.resources) do
 		if v ~= 0 then return false end
 	end
@@ -1169,8 +1168,7 @@ local function ability_key(ctx)
 	return table.concat(fields, ";")
 end
 
-local function ability_spam(name, ctx)
-	if name ~= "GE_AbilityExecuted" then return false end
+local function ability_spam(ctx)
 	local text, gt = ability_key(ctx), World_GetGameTime()
 	local last = ability_seen[text]
 	ability_seen[text] = gt
@@ -1280,38 +1278,42 @@ end
 -- Constructions (gates, Mongol unpacking) change their owner's items, so they re-read those.
 -- Abilities change their executer's: Jeanne d'Arc's levels are an SCMD_Ability, then a
 -- jeanne_d_arc_journey_of_a_hero_* ability on her entity, with no upgrade event on levels 2 and 4.
-local function mark_reread(name, ctx)
-	if name == "GE_UpgradeComplete" then
-		local upgrade = try("upgrade blueprint", BP_GetName, ctx.upgrade)
-		if not upgrade then return end
-		local owner = try("executer_owner", executer_owner, ctx.executer)
-		run_hooks("on_upgrade", {bp = upgrade, owner = owner})
-		if upgrade:find("^upgrade_unit_.+_[2-5]$") or upgrade:find("^upgrade_unit_.+_[2-5]_") then
-			check_known("on_upgrade", "upgrade", upgrade)
-		end
-	elseif name == "GE_ConstructionComplete" then
-		reread_owner_of(try("executer_owner", executer_owner, ctx.player), name)
-		local _, id, h = as_handle(ctx.entity)
-		local bp = h and try("built blueprint", function() return BP_GetName(Entity_GetBlueprint(h)) end)
-		if not bp then return end
-		-- a farm reads 0 while it is built
-		if bp_traits(bp).refills then schedule(id, REFRESH_TICKS) end
-		run_hooks("on_built", {id = id, h = h, bp = bp, owner = HANDLES.entity.owner(h)})
-		if bp:find("landmark", 1, true) or bp:find("wonder", 1, true) then check_known("on_built", "landmark", bp) end
-	elseif name == "GE_AbilityExecuted" then
-		local kind, id, h = as_handle(ctx.executer)
-		if id == nil then return end
-		reread[tostring(id)] = tick + REREAD_TICKS
-		local s = kind == "entity" and h and try("Entity_GetSquad", Entity_GetSquad, h)
-		if s then reread[tostring(Squad_GetID(s))] = tick + REREAD_TICKS end
+local function upgrade_complete(ctx)
+	local upgrade = try("upgrade blueprint", BP_GetName, ctx.upgrade)
+	if not upgrade then return end
+	local owner = try("executer_owner", executer_owner, ctx.executer)
+	run_hooks("on_upgrade", {bp = upgrade, owner = owner})
+	if upgrade:find("^upgrade_unit_.+_[2-5]$") or upgrade:find("^upgrade_unit_.+_[2-5]_") then
+		check_known("on_upgrade", "upgrade", upgrade)
 	end
+end
+
+local function construction_complete(ctx)
+	reread_owner_of(try("executer_owner", executer_owner, ctx.player), "GE_ConstructionComplete")
+	local _, id, h = as_handle(ctx.entity)
+	local bp = h and try("built blueprint", function() return BP_GetName(Entity_GetBlueprint(h)) end)
+	if not bp then return end
+	-- a farm reads 0 while it is built
+	if bp_traits(bp).refills then schedule(id, REFRESH_TICKS) end
+	run_hooks("on_built", {id = id, h = h, bp = bp, owner = HANDLES.entity.owner(h)})
+	if bp:find("landmark", 1, true) or bp:find("wonder", 1, true) then check_known("on_built", "landmark", bp) end
+end
+
+-- ponytail: re-reads the executer of every ability, since which abilities change a blueprint isn't
+-- known; an on_ability plugin slot can replace it (docs/plans/civ-plugins.md)
+local function ability_executed(ctx)
+	local kind, id, h = as_handle(ctx.executer)
+	if id == nil then return end
+	reread[tostring(id)] = tick + REREAD_TICKS
+	local s = kind == "entity" and h and try("Entity_GetSquad", Entity_GetSquad, h)
+	if s then reread[tostring(Squad_GetID(s))] = tick + REREAD_TICKS end
 end
 
 -- A building's rally, kept for its rally field: the position, and the target's ID when the order
 -- names a live squad or entity, under the ID the state reports it by (item_id). A group order
 -- fires one event per building.
-local function note_rally(name, ctx)
-	if name ~= "GE_EntityCommandIssued" or ctx.command ~= CMD_RallyPoint then return end
+local function note_rally(ctx)
+	if ctx.command ~= CMD_RallyPoint then return end
 	local _, building = as_handle(ctx.entity)
 	if building == nil then return end
 	local kind, id, h = as_handle(ctx.target)
@@ -1324,13 +1326,25 @@ local function note_rally(name, ctx)
 end
 
 -- Rule_AddGlobalEvent needs a named global, hence _G[fname]
+-- What each event does besides being sent, by GE name: on, functions of the event run first;
+-- drop, functions that return true when the event isn't worth sending. Spam is judged on the raw
+-- event, so it costs no copy. An event with no entry is just sent.
+local EVENT_HOOKS = {
+	GE_UpgradeComplete = {on = {upgrade_complete}},
+	GE_ConstructionComplete = {on = {construction_complete}},
+	GE_AbilityExecuted = {on = {ability_executed}, drop = {ability_spam}},
+	GE_EntityCommandIssued = {on = {note_rally}},
+	GE_PlayerAddResource = {drop = {no_income}},
+}
+
 local function listener(k)
 	local fname = "AoE4AI_ev_" .. k
+	local h = EVENT_HOOKS[k] or NONE
 	_G[fname] = function(ctx)
-		try("mark_reread", mark_reread, k, ctx)
-		try("note_rally", note_rally, k, ctx)
-		-- spam is judged on the raw event, so it costs no copy
-		if try("no_income", no_income, k, ctx) or try("ability_spam", ability_spam, k, ctx) then return end
+		for _, f in ipairs(h.on or NONE) do try(k, f, ctx) end
+		for _, f in ipairs(h.drop or NONE) do
+			if try(k, f, ctx) then return end
+		end
 		receive(events, k, ctx)
 	end
 	return _G[fname]
