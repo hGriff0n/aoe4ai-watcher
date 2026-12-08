@@ -21,7 +21,7 @@ The plugin files are the unit the [civ audit](../../scripts/civ-audit.md) checks
 ## Adding a civ mechanic
 
 1. Find the blueprint: an `unknown landmark` or `unknown upgrade` error, or an `UNACCOUNTED` row in the audit's coverage ledger.
-2. In that race's file, add it to a slot: a hook from a [maker](civ_helpers.md#hook-makers); a new hook built on `api`, with a maker in `civ.scar` when more than one plugin needs it; or a `none_needed` entry saying why and naming the game that showed it. When code elsewhere handles it, such as a trait or another blueprint's hook, add a `mechanics` entry naming that code in `by`; one entry can claim a family of blueprints by pattern. A race variant has its own file and shares nothing with its base civ's, so a mechanic both have goes in both.
+2. In that race's file, add it to a slot: a hook from a [maker](civ_helpers.md#hook-makers) (a maker taking a table also takes `covers`: other blueprints the hook handles, such as a landmark's aura ability, which only the audit reads); a new hook built on `api`, with a maker in `civ.scar` when more than one plugin needs it; or a `none_needed` entry saying why and naming the game that showed it. When code elsewhere handles it, such as a trait or another blueprint's hook, add a `mechanics` entry naming that code in `by`; one entry can claim a family of blueprints by pattern. A race variant has its own file and shares nothing with its base civ's, so a mechanic both have goes in both.
 3. Test it in `modtest-framework/tests/test_example_mod.py` with a player of that race in the World (`world.add_player(..., race=...)`): only the races in the game load their plugins.
 4. Rebuild the mod ([building.md](../../../building.md#aoe4ai2)).
 
@@ -29,7 +29,7 @@ A new race needs a new file with its `<Name>_Register`, its `import` and call in
 
 ## Civs
 
-Each plugin's page, written by the civ audit, lists what it reads, hooks and claims, and every blueprint of that race with what handles it.
+Each plugin's page, written by the civ audit, lists every blueprint of that race under the code that handles it.
 
 | Page | Race (`Player_GetRaceName`) |
 |---|---|

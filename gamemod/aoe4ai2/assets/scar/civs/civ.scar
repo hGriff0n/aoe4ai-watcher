@@ -69,7 +69,9 @@ end
 --   veterancy: upgrade blueprints that change their owner's units' blueprints, which are re-read
 --   on_built: building blueprint -> hook(ctx, api) at its GE_ConstructionComplete,
 --     ctx {id, h, bp, owner}
---   on_upgrade: upgrade blueprint -> hook(ctx, api) at its GE_UpgradeComplete, ctx {bp, owner}
+--   on_upgrade: upgrade blueprint -> hook(ctx, api) at its GE_UpgradeComplete, ctx {bp, owner}.
+--     A hook maker that takes a table also takes covers: other blueprints the hook handles, such as
+--     a landmark's aura ability, which only scripts/civ_audit.py reads
 --   none_needed: blueprint -> why it needs nothing from the recorder, with the game that showed it.
 --     The audit (scripts/civ_audit.py) counts these as covered, and the recorder doesn't report
 --     them as unknown in errors
