@@ -9,7 +9,6 @@ Backlog for this repo, carried over from aoe4-ai's `docs/plans/PLAN.md`, `todo.m
 ### Recorder mod
 
 - Commands: finish the [command probe](command-probe.md); cancelling units and building walls are still open
-- Report the whole state, not just what the local player sees: the mod exports a seen-by field per team and the library filters each agent's view ([gameshim.md](gameshim.md#multi-agent-isolation)). Needs a performance test run
 - Civ plugins: all civ-specific code in one file per civ, registered only for the civs in the game (`Player_GetRaceName` at start)
     - Today it is spread through `recorder.scar`: `PROGRESS` (progress bars), the Jeanne d'Arc blueprint re-read in `mark_reread`, civ currencies such as `merc_byz`
     - Slots a plugin might fill: state-model reads for the local player, landmark completions (spawned nodes, new bars), extra events, blueprint re-read triggers, currency names
@@ -27,6 +26,11 @@ Backlog for this repo, carried over from aoe4-ai's `docs/plans/PLAN.md`, `todo.m
 
 ### Watcher and library
 
+- Filter each agent's snapshots to its seat's view ([gameshim.md](gameshim.md#multi-agent-isolation)). The mod already records the full state with a per-player `visible` map on every item; the library passes it on unfiltered, and `gamestate.jsonl` should stay unfiltered
+    - Where: in `FileBasedGameShim`, after `TickFileReader` tees each snapshot to the game log and before the agent's callbacks (alongside its confirm hook), so the reader stays seat-agnostic
+    - Open: whether the mod's tick deltas can be used as-is, stripping only the items the seat can't see, or need more processing
+    - Items that leave the seat's view are the likely catch: the agent must keep or drop what it last saw, and an item seen once and not sent again must not vanish
+    - Also strip `selected`, `on_screen` and `view` unless the seat is the local player, and map the seat (`Player N`) to the tick's player id
 - Provide meta-knowledge as a common API the Watcher serves to agents (a queried API is enough; it has no latency need)
 - Idea: a `game.py` the Watcher launches per game, which launches the agent scripts. It holds the gameshim and a GameState API that serves each agent its visibility-filtered state, so the mod annotates visibility instead of filtering
 - Port mod, game and test attributes to [aoe4world/data](https://github.com/aoe4world/data); look at updating the aoe4-mcp database from it too

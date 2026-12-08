@@ -34,7 +34,7 @@ For definitions of project terms, read `docs/glossary.md`.
 
 ### Plans
 
-`docs/plans/` holds plans for work not done yet: [todo.md](plans/todo.md) is the backlog, [repo-split-execution.md](plans/repo-split-execution.md) the split's remaining phases. Plans are scratchpads, not descriptions of the code.
+`docs/plans/` holds plans for work not done yet: [todo.md](plans/todo.md) is the backlog, [repo-split-execution.md](plans/repo-split-execution.md) the split's remaining phases. Plans are scratchpads and go stale as work lands: don't read them to learn how the system works or what it does today. For that, read the codemap, `docs/interface.md` and the code; read a plan only when working on that plan.
 
 ### Research
 
