@@ -88,4 +88,31 @@ Copy `scripts/civ_audit.py` from aoe4-ai, with its docs (`docs/codemap/scripts/c
 
 ### Stage 6: event hook table
 
-Last, after a fuller write-up to review first. `mark_reread`, `note_rally`, `no_income` and `ability_spam` each start by checking the event name; the listener could instead loop over `HOOKS[GE_name]` and per-event filters.
+Last, after this write-up is reviewed. Not started.
+
+Today the listener `AoE4AI_ev_<GE name>` runs the same four functions for every event, and each starts by checking the name:
+
+| Function | Events | Does |
+|---|---|---|
+| `mark_reread` | `GE_UpgradeComplete`, `GE_ConstructionComplete`, `GE_AbilityExecuted` | re-reads, the unknown-blueprint check, and runs the `on_upgrade`/`on_built` hooks |
+| `note_rally` | `GE_EntityCommandIssued` with `CMD_RallyPoint` | keeps the rally |
+| `no_income` | `GE_PlayerAddResource` | drops an all-zero income |
+| `ability_spam` | `GE_AbilityExecuted` | drops a repeat within 1.125 s |
+
+The proposal is one table: GE name -> `{on = {f, ...}, drop = {f, ...}}`.
+
+```lua
+local EVENT_HOOKS = {
+	GE_UpgradeComplete = {on = {upgrade_complete}},
+	GE_ConstructionComplete = {on = {construction_complete}},
+	GE_AbilityExecuted = {on = {ability_executed}, drop = {ability_spam}},
+	GE_EntityCommandIssued = {on = {note_rally}},
+	GE_PlayerAddResource = {drop = {no_income}},
+}
+```
+
+- The listener runs `on` (each in `try`), then sends the event unless a `drop` returns true. `mark_reread` splits into its three branches, and none of the functions checks the name any more.
+- `EVENTS` stays the list of what is subscribed and sent, since most events have no hooks.
+- What it buys: a new per-event behavior is one entry, not another name check in every event's path, and each function's events are listed in one place. It doesn't change what is sent.
+- What it costs: about the same line count; the gain is in reading, not size.
+- Open: whether civ plugins get an `on_event` slot (GE name -> hook) for events not keyed by blueprint, such as an ability. None needs one yet: Jeanne d'Arc's levels go through the general ability re-read.
