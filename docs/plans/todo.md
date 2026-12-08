@@ -2,7 +2,6 @@ Backlog for this repo, carried over from aoe4-ai's `docs/plans/PLAN.md`, `todo.m
 
 ### Repo split
 
-- Phases 4-5 of [repo-split-execution.md](repo-split-execution.md)
 - Document the interface more clearly: improve the doc writer for interface docs, and try progressive disclosure for specific situations ([interface.md](../interface.md))
 - Release to the [headless game API thread](https://forums.ageofempires.com/t/request-for-a-headless-game-api-for-age-of-empires-iv-following-the-starcraft-ii-precedent/290482)
 
