@@ -5,7 +5,7 @@ The mod can be built from the command line by following [.claude/skills/aoe4mod-
 
 #### `aoe4ai2`
 
-Build `gamemod/aoe4ai2/aoe4ai2.aoe4mod`. The wincondition `import`s `recorder.scar`, which `import`s `commands.scar` and `civs/civ.scar` (which `import`s every [civ plugin](codemap/gamemod/aoe4ai2/civs.md)), and `agent_wait.scar`, so all of them are packaged with the mod and come from whichever checkout built it. Any script edit needs a rebuild.
+Build `gamemod/aoe4ai2/aoe4ai2.aoe4mod`. The wincondition `import`s `recorder.scar`, which `import`s `commands.scar` and `civs/civ.scar` (which `import`s every [civ plugin](codemap/gamemod/aoe4ai2/civ_plugins.md)), and `agent_wait.scar`, so all of them are packaged with the mod and come from whichever checkout built it. Any script edit needs a rebuild.
 
 #### `aoe4dump` setup (once per checkout)
 

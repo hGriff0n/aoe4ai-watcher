@@ -1,6 +1,6 @@
 # Civ audit
 
-`scripts/civ_audit.py` checks how much of each civ the recorder covers: the [civ plugin files](../gamemod/aoe4ai2/civs.md) against the game's base data, official HUD and SCAR, and recorded games. It writes `data/civ_audit.txt` (gitignored) and prints the same report. Running it is in [building.md](../../building.md#civ_auditpy).
+`scripts/civ_audit.py` checks how much of each civ the recorder covers: the [civ plugin files](../gamemod/aoe4ai2/civ_plugins.md) against the game's base data, official HUD and SCAR, and recorded games. It writes `data/civ_audit.txt` (gitignored) and prints the same report. It also writes one page per plugin to [`docs/codemap/gamemod/aoe4ai2/civs/`](../gamemod/aoe4ai2/civ_plugins.md#civs) (`write_pages`): the plugin's keys, currencies, traits, hooks with the comment above each in the plugin file, `audited`, `none_needed` and veterancy, then that race's coverage ledger. A page draws only on the plugin and base data, never the game logs, so rerun the audit and commit the pages with any plugin change or base data update. Running it is in [building.md](../../building.md#civ_auditpy).
 
 It reads:
 
