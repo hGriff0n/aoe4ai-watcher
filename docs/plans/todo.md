@@ -8,7 +8,7 @@ Backlog for this repo, carried over from aoe4-ai's `docs/plans/PLAN.md`, `todo.m
 
 ### Recorder mod
 
-- Lint SCAR with a Lua formatter/linter instead of the regex naming hooks in `.pre-commit-config.yaml` (preferred): check whether EmmyLuaCodeStyle's `name-style-check` handles `_PascalCase`/`_UPPER_SNAKE`; selene or luacheck for undefined globals and unused locals; StyLua formatting as its own PR
+- Investigate Lua linters/formatters to replace the pygrep pre-commit hooks
 - Commands: finish the [command probe](command-probe.md); cancelling units and building walls are still open
     - Whether we can use `LocalCommand_*` for non-seat 1 players. And if not, how can we send commands for other players?
     - Whether we can get meaningful agent fidelity and control using `AI_*` commands
