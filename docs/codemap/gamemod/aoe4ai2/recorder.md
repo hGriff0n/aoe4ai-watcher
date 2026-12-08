@@ -222,7 +222,7 @@ Some civs keep bars, counters and flags in a state model, on the player or on th
 | `bool` | `*_GetStateModelBool` | 1 or 0 |
 | `player`, `entity`, `squad` | `*_GetStateModelPlayerTarget`/`EntityTarget`/`SquadTarget` | The target's ID |
 
-The engine has no string getter, so a string key can't be added. A key that can't be read (the getter raises or returns nil) is omitted. Keys come from the official HUD (`hudresources.xaml`) or official SCAR; the [civ audit](../../scripts/civ-audit.md) lists the official ones no plugin reads and checks recorded games against the plugins.
+The engine has no string getter, so a string key can't be added. A key that can't be read (the getter raises or returns nil) is omitted. Keys come from the official HUD (`hudresources.xaml`) or official SCAR; the [civ audit](../../scripts/civ-audit.md) lists every official key on the page of the race its civ suffix names, with the plugin entry that reads it, and checks recorded games against the plugins.
 
 #### Player keys
 

@@ -33,7 +33,7 @@ Written by the [civ audit](../../../scripts/civ-audit.md) from [`sultanate.scar`
 
 ## Ledger
 
-Every blueprint base data gives this race and fewer than half the races, and what handles it: UNACCOUNTED 17, core 135, none_needed 5, on_built 1. `core` is the recorder's own rule for the category; the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).
+Every blueprint base data gives this race and fewer than half the races, and what handles it: UNACCOUNTED 17, core 135, key ok 4, none_needed 5, on_built 1. `core` is the recorder's own rule for the category; the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).
 
 ## Blueprints
 
@@ -197,3 +197,12 @@ Every blueprint base data gives this race and fewer than half the races, and wha
 | ok | units | `unit_war_elephant_tower2_4_sul` | Sultan's Elite Tower Elephant | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
 | ok | units | `unit_war_elephant_tower_4_sul` | Tower Elephant | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
 | ok | units | `unit_workshop_ram_3_sul` | Battering Ram | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
+
+## State-model keys
+
+| Verdict | Key | Bound by | Read by | Code |
+|---|---|---|---|---|
+| ok | `buildings_researching_sul` | LocalPlayer.Int | player_keys | [sultanate.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/sultanate.scar#L24) |
+| ok | `khilji_mosque_tier_2_sul` | Bool training/sultanatetrainingconditions.scar:182 | player_keys | [sultanate.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/sultanate.scar#L25) |
+| ok | `scholar_availability_level_sul` | LocalPlayer.Int | player_keys | [sultanate.scar:23](../../../../../gamemod/aoe4ai2/assets/scar/civs/sultanate.scar#L23) |
+| ok | `scholar_count_sul` | LocalPlayer.Int | player_keys | [sultanate.scar:22](../../../../../gamemod/aoe4ai2/assets/scar/civs/sultanate.scar#L22) |

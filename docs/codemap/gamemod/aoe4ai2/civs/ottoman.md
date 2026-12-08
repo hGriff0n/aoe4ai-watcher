@@ -39,7 +39,7 @@ Written by the [civ audit](../../../scripts/civ-audit.md) from [`ottoman.scar`](
 
 ## Ledger
 
-Every blueprint base data gives this race and fewer than half the races, and what handles it: UNACCOUNTED 13, core 103, none_needed 1, on_built 1. `core` is the recorder's own rule for the category; the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).
+Every blueprint base data gives this race and fewer than half the races, and what handles it: UNACCOUNTED 13, core 103, key ok 2, none_needed 1, on_built 1. `core` is the recorder's own rule for the category; the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).
 
 ## Blueprints
 
@@ -163,3 +163,10 @@ Every blueprint base data gives this race and fewer than half the races, and wha
 | ok | units | `unit_trebuchet_4_tr_ott` | Traction Trebuchet | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
 | ok | units | `unit_villager_1_ott` | Villager | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
 | ok | units | `unit_workshop_ram_3_ott` | Battering Ram | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
+
+## State-model keys
+
+| Verdict | Key | Bound by | Read by | Code |
+|---|---|---|---|---|
+| ok | `imperial_council_exp_ott` | LocalPlayer.Float | player_keys | [ottoman.scar:21](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L21) |
+| ok | `imperial_council_level_ott` | LocalPlayer.Float | player_keys | [ottoman.scar:21](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L21) |

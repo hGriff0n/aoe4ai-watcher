@@ -17,7 +17,7 @@ Written by the [civ audit](../../../scripts/civ-audit.md) from [`jin_dynasty.sca
 
 ## Ledger
 
-Every blueprint base data gives this race and fewer than half the races, and what handles it: UNACCOUNTED 23, core 102. `core` is the recorder's own rule for the category; the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).
+Every blueprint base data gives this race and fewer than half the races, and what handles it: UNACCOUNTED 23, core 102, key ok 8. `core` is the recorder's own rule for the category; the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).
 
 ## Blueprints
 
@@ -148,3 +148,16 @@ Every blueprint base data gives this race and fewer than half the races, and wha
 | ok | units | `unit_villager_1_jin` | Villager | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
 | ok | units | `unit_workshop_ram_2_jin` | Battering Ram | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
 | ok | units | `unit_zhanma_swordsman_4_jin` | Zhanma Swordsman | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
+
+## State-model keys
+
+| Verdict | Key | Bound by | Read by | Code |
+|---|---|---|---|---|
+| ok | `emissary_count_jin` | LocalPlayer.Int | player_keys | [jin_dynasty.scar:22](../../../../../gamemod/aoe4ai2/assets/scar/civs/jin_dynasty.scar#L22) |
+| ok | `mengan_mouke_active_count_jin` | LocalPlayer.Int | player_keys | [jin_dynasty.scar:23](../../../../../gamemod/aoe4ai2/assets/scar/civs/jin_dynasty.scar#L23) |
+| ok | `mountain_gate_constructed_jin` | LocalPlayer.Bool | player_keys | [jin_dynasty.scar:26](../../../../../gamemod/aoe4ai2/assets/scar/civs/jin_dynasty.scar#L26) |
+| ok | `mountain_gate_karma_activation` | LocalPlayer.Bool | player_keys | [jin_dynasty.scar:27](../../../../../gamemod/aoe4ai2/assets/scar/civs/jin_dynasty.scar#L27) |
+| ok | `mountain_gate_karma_cap` | LocalPlayer.Float | player_keys | [jin_dynasty.scar:29](../../../../../gamemod/aoe4ai2/assets/scar/civs/jin_dynasty.scar#L29) |
+| ok | `mountain_gate_karma_count` | LocalPlayer.Float | player_keys | [jin_dynasty.scar:28](../../../../../gamemod/aoe4ai2/assets/scar/civs/jin_dynasty.scar#L28) |
+| ok | `total_horse_count_jin` | LocalPlayer.Int | player_keys | [jin_dynasty.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/jin_dynasty.scar#L25) |
+| ok | `total_mengan_mouke_emplacement_count_jin` | LocalPlayer.Int | player_keys | [jin_dynasty.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/jin_dynasty.scar#L24) |

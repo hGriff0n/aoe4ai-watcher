@@ -22,6 +22,10 @@ Backlog for this repo, carried over from aoe4-ai's `docs/plans/PLAN.md`, `todo.m
     - `GE_ConstructionComplete` re-reads every item for every construction by any player; confirm what gates and Mongol packing fire and re-read only that item
     - Confirm in a Jeanne d'Arc game that her level abilities still re-read her blueprint
     - Confirm upgrades outside the `upgrade_unit_<unit>_<tier>` names never change a blueprint (only a Templar vs Sultanate game checked so far)
+- Read buildings less often: `poll_all` reads every building in full each tick, and `construction_complete` re-reads all its owner's items, though for most civs a building only changes when it is built, damaged, garrisoned or destroyed
+    - Find which building fields change between those events (hp, garrison, `UI_Progress` and other item keys, production queues) and what events mark them, then read a building on those events and on a slow cadence, as wild animals are (`ANIMAL_TICKS`)
+    - Civs whose buildings change in place (Mongol packing, gates, Byzantine cisterns, Malian tolls) may need their plugin to keep them on the per-tick read
+    - The civ audit's `core` rule for buildings cites `poll_all` and `construction_complete`: update it with the change
 
 ### Watcher and library
 

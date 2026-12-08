@@ -20,7 +20,7 @@ Written by the [civ audit](../../../scripts/civ-audit.md) from [`jeanne_darc.sca
 
 ## Ledger
 
-Every blueprint base data gives this race and fewer than half the races, and what handles it: UNACCOUNTED 32, core 105. `core` is the recorder's own rule for the category; the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).
+Every blueprint base data gives this race and fewer than half the races, and what handles it: UNACCOUNTED 32, core 105, key ok 3. `core` is the recorder's own rule for the category; the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).
 
 ## Blueprints
 
@@ -163,3 +163,11 @@ Every blueprint base data gives this race and fewer than half the races, and wha
 | ok | units | `unit_trebuchet_4_tr_fre_ha_01` | Traction Trebuchet | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
 | ok | units | `unit_villager_1_fre_ha_01` | Villager | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
 | ok | units | `unit_workshop_ram_3_fre_ha_01` | Battering Ram | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
+
+## State-model keys
+
+| Verdict | Key | Bound by | Read by | Code |
+|---|---|---|---|---|
+| ok | `guild_hall_resource_bank_fre` | FrenchGuildHallEntity.Float | trait `guild_hall` | [jeanne_darc.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/jeanne_darc.scar#L25) |
+| ok | `guild_hall_resource_type_fre` | FrenchGuildHallEntity.Float | trait `guild_hall` | [jeanne_darc.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/jeanne_darc.scar#L25) |
+| ok | `jeanne_d_arc_total_experience` | plugin only | player_keys | [jeanne_darc.scar:23](../../../../../gamemod/aoe4ai2/assets/scar/civs/jeanne_darc.scar#L23) |

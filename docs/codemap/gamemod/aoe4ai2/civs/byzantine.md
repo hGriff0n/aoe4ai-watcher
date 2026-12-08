@@ -20,7 +20,7 @@ Written by the [civ audit](../../../scripts/civ-audit.md) from [`byzantine.scar`
 
 ## Ledger
 
-Every blueprint base data gives this race and fewer than half the races, and what handles it: UNACCOUNTED 29, core 148. `core` is the recorder's own rule for the category; the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).
+Every blueprint base data gives this race and fewer than half the races, and what handles it: UNACCOUNTED 29, core 148, key ok 1. `core` is the recorder's own rule for the category; the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).
 
 ## Blueprints
 
@@ -203,3 +203,9 @@ Every blueprint base data gives this race and fewer than half the races, and wha
 | ok | units | `unit_villager_1_byz` | Villager | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
 | ok | units | `unit_war_elephant_3_merc_byz` | War Elephant | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
 | ok | units | `unit_war_elephant_tower_4_merc_byz` | Tower Elephant | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
+
+## State-model keys
+
+| Verdict | Key | Bound by | Read by | Code |
+|---|---|---|---|---|
+| ok | `cistern_network_level_byz` | Entity.Int | trait `cistern` | [byzantine.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L24) |

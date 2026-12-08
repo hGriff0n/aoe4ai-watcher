@@ -14,7 +14,7 @@ Written by the [civ audit](../../../scripts/civ-audit.md) from [`french.scar`](.
 
 ## Ledger
 
-Every blueprint base data gives this race and fewer than half the races, and what handles it: UNACCOUNTED 10, core 111. `core` is the recorder's own rule for the category; the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).
+Every blueprint base data gives this race and fewer than half the races, and what handles it: UNACCOUNTED 10, core 111, key ok 2. `core` is the recorder's own rule for the category; the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).
 
 ## Blueprints
 
@@ -141,3 +141,10 @@ Every blueprint base data gives this race and fewer than half the races, and wha
 | ok | units | `unit_villager_1_fre` | Villager | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
 | ok | units | `unit_workshop_ram_3_fre` | Battering Ram | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
 | ok | units | `unit_yves_charruel_cmp_fre` | Yves Charruel | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
+
+## State-model keys
+
+| Verdict | Key | Bound by | Read by | Code |
+|---|---|---|---|---|
+| ok | `guild_hall_resource_bank_fre` | FrenchGuildHallEntity.Float | trait `guild_hall` | [french.scar:22](../../../../../gamemod/aoe4ai2/assets/scar/civs/french.scar#L22) |
+| ok | `guild_hall_resource_type_fre` | FrenchGuildHallEntity.Float | trait `guild_hall` | [french.scar:22](../../../../../gamemod/aoe4ai2/assets/scar/civs/french.scar#L22) |

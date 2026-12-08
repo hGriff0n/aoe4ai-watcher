@@ -21,7 +21,7 @@ Written by the [civ audit](../../../scripts/civ-audit.md) from [`sengoku.scar`](
 
 ## Ledger
 
-Every blueprint base data gives this race and fewer than half the races, and what handles it: UNACCOUNTED 19, core 149, none_needed 2. `core` is the recorder's own rule for the category; the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).
+Every blueprint base data gives this race and fewer than half the races, and what handles it: UNACCOUNTED 19, core 149, key ok 7, none_needed 2. `core` is the recorder's own rule for the category; the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).
 
 ## Blueprints
 
@@ -197,3 +197,15 @@ Every blueprint base data gives this race and fewer than half the races, and wha
 | ok | units | `unit_workshop_ram_3_jpn_ha_sen` | Battering Ram | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
 | ok | units | `unit_yatai_1_jpn_ha_sen` | Yatai | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
 | ok | units | `unit_yatai_food_ship_jpn_ha_sen` | Yatai Food Trader | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
+
+## State-model keys
+
+| Verdict | Key | Bound by | Read by | Code |
+|---|---|---|---|---|
+| ok | `yatai_berry_count` | Leader.Int | trait `^unit_yatai` | [sengoku.scar:23](../../../../../gamemod/aoe4ai2/assets/scar/civs/sengoku.scar#L23) |
+| ok | `yatai_boar_count` | Leader.Int | trait `^unit_yatai` | [sengoku.scar:23](../../../../../gamemod/aoe4ai2/assets/scar/civs/sengoku.scar#L23) |
+| ok | `yatai_current_generation_rate` | Leader.Float | trait `^unit_yatai` | [sengoku.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/sengoku.scar#L25) |
+| ok | `yatai_deer_count` | Leader.Int | trait `^unit_yatai` | [sengoku.scar:23](../../../../../gamemod/aoe4ai2/assets/scar/civs/sengoku.scar#L23) |
+| ok | `yatai_farm_count` | Leader.Int | trait `^unit_yatai` | [sengoku.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/sengoku.scar#L24) |
+| ok | `yatai_fish_count` | Leader.Int | trait `^unit_yatai` | [sengoku.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/sengoku.scar#L24) |
+| ok | `yatai_sheep_count` | Leader.Int | trait `^unit_yatai` | [sengoku.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/sengoku.scar#L24) |

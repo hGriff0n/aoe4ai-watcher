@@ -12,7 +12,7 @@ At `AoE4AI_Start` the recorder takes the plugins of the races of every player in
 | `veterancy` | Any player's `GE_UpgradeComplete` of a listed upgrade: re-reads that player's blueprints ([Blueprint re-reads](recorder.md#blueprint-re-reads)) |
 | `on_built`, `on_upgrade` | Any player's `GE_ConstructionComplete` or `GE_UpgradeComplete` of the exact blueprint |
 | `none_needed` | Keeps a blueprint out of the recorder's [unknown civ content errors](recorder.md#errors); the audit counts it as claimed |
-| `mechanics` | A civ mechanic the other slots and the recorder's own rules don't show handled: its blueprints (exact, or Lua patterns starting with `^`) and the code that handles it (`by`). Keeps its blueprints out of the unknown civ content errors; the audit claims them with that code |
+| `mechanics` | A civ mechanic the other slots and the recorder's own rules don't show handled: its blueprints (exact, or Lua patterns starting with `^`), the code that handles it (`by`) and the state-model keys that record it (`keys`). Keeps its blueprints out of the unknown civ content errors; the audit claims them with that code |
 
 A hook is called as `hook(ctx, api)`, built from the [civ helpers](civ_helpers.md).
 

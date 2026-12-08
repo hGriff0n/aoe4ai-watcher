@@ -30,7 +30,7 @@ Written by the [civ audit](../../../scripts/civ-audit.md) from [`common.scar`](.
 
 ## Ledger
 
-Every blueprint at least half the races share, and what handles it: UNACCOUNTED 13, core 79, none_needed 3. `core` is the recorder's own rule for the category; the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).
+Every blueprint at least half the races share, and what handles it: UNACCOUNTED 13, core 79, key ok 6, none_needed 3. `core` is the recorder's own rule for the category; the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).
 
 ## Blueprints
 
@@ -131,3 +131,14 @@ Every blueprint at least half the races share, and what handles it: UNACCOUNTED 
 | ok | technologies | `upgrade_unit_religious_tithe_barn_4` | Tithe Barns | none_needed | Tithe Barns: a technology, not a unit upgrade | [common.scar:36](../../../../../gamemod/aoe4ai2/assets/scar/civs/common.scar#L36) |
 | ok | technologies | `upgrade_unit_town_center_wheelbarrow_1` | Wheelbarrow | core | stats only, none recorded | - |
 | ok | technologies | `upgrade_villager_health` | Textiles | core | stats only; hp read every tick | [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629) |
+
+## State-model keys
+
+| Verdict | Key | Bound by | Read by | Code |
+|---|---|---|---|---|
+| ok | `Relic_Count` | Entity.Float | trait `^building_` | [common.scar:27](../../../../../gamemod/aoe4ai2/assets/scar/civs/common.scar#L27) |
+| ok | `UI_Progress` | Entity.Float | trait `^building_` | [common.scar:27](../../../../../gamemod/aoe4ai2/assets/scar/civs/common.scar#L27) |
+| ok | `entity_state_gather_stone` | Entity.Bool | trait `^building_` | [common.scar:28](../../../../../gamemod/aoe4ai2/assets/scar/civs/common.scar#L28) |
+| ok | `healing_count` | Entity.Int, Leader.Int | trait `^building_` | [common.scar:28](../../../../../gamemod/aoe4ai2/assets/scar/civs/common.scar#L28) |
+| ok | `show_self_repairing_ui` | Entity.Float | trait `^building_` | [common.scar:27](../../../../../gamemod/aoe4ai2/assets/scar/civs/common.scar#L27) |
+| ok | `total_keep_count` | LocalPlayer.Int | player_keys | [common.scar:21](../../../../../gamemod/aoe4ai2/assets/scar/civs/common.scar#L21) |

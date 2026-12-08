@@ -31,8 +31,8 @@ function ZhuXi_Register()
 		},
 		mechanics = {
 			{name = "Meditation Gardens aura", blueprints = {"meditation_gardens_resource_generation"},
-			 how = "the landmark's own aura: its on_built booster re-reads what it changes",
-			 by = {"civs/civ.scar:Civ_Booster"}},
+			 how = "the landmark's own aura, a separate blueprint: the landmark's on_built booster re-reads what it changes",
+			 by = {"civs/zhu_xi.scar:building_landmark_age1_meditation_gardens_control_chi_ha_01"}},
 		},
 		-- from base data: the civ's upgrades named upgrade_unit_<unit>_<tier 2-5>[_<civ>...]
 		veterancy = {

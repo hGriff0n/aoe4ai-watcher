@@ -26,7 +26,7 @@ Written by the [civ audit](../../../scripts/civ-audit.md) from [`chinese.scar`](
 
 ## Ledger
 
-Every blueprint base data gives this race and fewer than half the races, and what handles it: UNACCOUNTED 11, core 99. `core` is the recorder's own rule for the category; the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).
+Every blueprint base data gives this race and fewer than half the races, and what handles it: UNACCOUNTED 11, core 99, key ok 7. `core` is the recorder's own rule for the category; the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).
 
 ## Blueprints
 
@@ -142,3 +142,15 @@ Every blueprint base data gives this race and fewer than half the races, and wha
 | ok | units | `unit_trebuchet_4_tr_clocktower_chi` | Clocktower Traction Trebuchet | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
 | ok | units | `unit_villager_1_chi` | Villager | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
 | ok | units | `unit_workshop_ram_3_chi` | Battering Ram | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
+
+## State-model keys
+
+| Verdict | Key | Bound by | Read by | Code |
+|---|---|---|---|---|
+| ok | `additional_carry_gold_amount` | Leader.Float | trait `^unit_official`, trait `^building_.*_chi` | [chinese.scar:31](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L31), [chinese.scar:31](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L31) |
+| ok | `age1_wonders_built_chi` | Float training/chinesetrainingconditions.scar:214 | player_keys | [chinese.scar:23](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L23) |
+| ok | `current_dynasty_chi` | Float gameplay/chi/current_dynasty_ui.scar:601 | player_keys | [chinese.scar:22](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L22) |
+| ok | `district_spec_permanent_dynasty_bonuses_chi` | Bool gameplay/chi/current_dynasty_ui.scar:587 | player_keys | [chinese.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L24) |
+| ok | `dynasty_1_was_completed_chi` | Bool gameplay/chi/current_dynasty_ui.scar:595 | player_keys | [chinese.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L25) |
+| ok | `dynasty_2_was_completed_chi` | Bool gameplay/chi/current_dynasty_ui.scar:592 | player_keys | [chinese.scar:26](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L26) |
+| ok | `dynasty_3_was_completed_chi` | Bool gameplay/chi/current_dynasty_ui.scar:589 | player_keys | [chinese.scar:27](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L27) |

@@ -17,7 +17,7 @@ Written by the [civ audit](../../../scripts/civ-audit.md) from [`tughlaq.scar`](
 
 ## Ledger
 
-Every blueprint base data gives this race and fewer than half the races, and what handles it: UNACCOUNTED 18, core 125, none_needed 4. `core` is the recorder's own rule for the category; the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).
+Every blueprint base data gives this race and fewer than half the races, and what handles it: UNACCOUNTED 18, core 125, key UNACCOUNTED 4, none_needed 4. `core` is the recorder's own rule for the category; the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).
 
 ## Blueprints
 
@@ -170,3 +170,12 @@ Every blueprint base data gives this race and fewer than half the races, and wha
 | ok | units | `unit_war_elephant_tower_healer_4_sul_ha_tug` | Elite Healer Elephant | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
 | ok | units | `unit_worker_elephant_2_sul_ha_tug` | Worker Elephant | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
 | ok | units | `unit_workshop_ram_3_sul_ha_tug` | Battering Ram | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
+
+## State-model keys
+
+| Verdict | Key | Bound by | Read by | Code |
+|---|---|---|---|---|
+| UNACCOUNTED | `buildings_researching_sul` | LocalPlayer.Int | - | - |
+| UNACCOUNTED | `khilji_mosque_tier_2_sul` | Bool training/sultanatetrainingconditions.scar:182 | - | - |
+| UNACCOUNTED | `scholar_availability_level_sul` | LocalPlayer.Int | - | - |
+| UNACCOUNTED | `scholar_count_sul` | LocalPlayer.Int | - | - |

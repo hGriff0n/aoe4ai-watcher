@@ -26,7 +26,7 @@ Written by the [civ audit](../../../scripts/civ-audit.md) from [`abbasid.scar`](
 
 ## Ledger
 
-Every blueprint base data gives this race and fewer than half the races, and what handles it: UNACCOUNTED 11, core 94, none_needed 1, on_built 1. `core` is the recorder's own rule for the category; the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).
+Every blueprint base data gives this race and fewer than half the races, and what handles it: UNACCOUNTED 11, core 94, key ok 1, none_needed 1, on_built 1. `core` is the recorder's own rule for the category; the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).
 
 ## Blueprints
 
@@ -139,3 +139,9 @@ Every blueprint base data gives this race and fewer than half the races, and wha
 | ok | units | `unit_trebuchet_4_tr_abb` | Traction Trebuchet | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
 | ok | units | `unit_villager_1_abb` | Villager | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
 | ok | units | `unit_workshop_ram_3_abb` | Battering Ram | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
+
+## State-model keys
+
+| Verdict | Key | Bound by | Read by | Code |
+|---|---|---|---|---|
+| ok | `golden_age_level_abb` | LocalPlayer.Float | player_keys | [abbasid.scar:21](../../../../../gamemod/aoe4ai2/assets/scar/civs/abbasid.scar#L21) |

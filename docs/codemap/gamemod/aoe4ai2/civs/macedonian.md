@@ -21,7 +21,7 @@ Written by the [civ audit](../../../scripts/civ-audit.md) from [`macedonian.scar
 
 ## Ledger
 
-Every blueprint base data gives this race and fewer than half the races, and what handles it: UNACCOUNTED 41, core 101. `core` is the recorder's own rule for the category; the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).
+Every blueprint base data gives this race and fewer than half the races, and what handles it: UNACCOUNTED 41, core 101, key ok 4. `core` is the recorder's own rule for the category; the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).
 
 ## Blueprints
 
@@ -169,3 +169,12 @@ Every blueprint base data gives this race and fewer than half the races, and wha
 | ok | units | `unit_trade_cart_byz_ha_mac` | Trader | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
 | ok | units | `unit_trebuchet_4_cw_byz_ha_mac` | Counterweight Trebuchet | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
 | ok | units | `unit_villager_1_byz_ha_mac` | Villager | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
+
+## State-model keys
+
+| Verdict | Key | Bound by | Read by | Code |
+|---|---|---|---|---|
+| ok | `cistern_network_level_byz` | Entity.Int | trait `cistern` | [macedonian.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L24) |
+| ok | `varangian_warcamp_spawning` | Entity.Bool | trait `varangian_warcamp` | [macedonian.scar:26](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L26) |
+| ok | `varangian_warcamp_spawning_timer` | Entity.Float | trait `varangian_warcamp` | [macedonian.scar:26](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L26) |
+| ok | `varangian_warcamp_unit_index` | Entity.Int | trait `varangian_warcamp` | [macedonian.scar:27](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L27) |

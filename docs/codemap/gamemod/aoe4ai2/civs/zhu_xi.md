@@ -20,7 +20,7 @@ Written by the [civ audit](../../../scripts/civ-audit.md) from [`zhu_xi.scar`](.
 
 | Mechanic | How | Blueprints | Code |
 |---|---|---|---|
-| Meditation Gardens aura | the landmark's own aura: its on_built booster re-reads what it changes | `meditation_gardens_resource_generation` | civs/civ.scar:Civ_Booster |
+| Meditation Gardens aura | the landmark's own aura, a separate blueprint: the landmark's on_built booster re-reads what it changes | `meditation_gardens_resource_generation` | civs/zhu_xi.scar:building_landmark_age1_meditation_gardens_control_chi_ha_01 |
 
 ## Veterancy
 
@@ -28,7 +28,7 @@ Written by the [civ audit](../../../scripts/civ-audit.md) from [`zhu_xi.scar`](.
 
 ## Ledger
 
-Every blueprint base data gives this race and fewer than half the races, and what handles it: UNACCOUNTED 23, core 101, mechanic 1, on_built 1. `core` is the recorder's own rule for the category; the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).
+Every blueprint base data gives this race and fewer than half the races, and what handles it: UNACCOUNTED 23, core 101, key UNACCOUNTED 6, key ok 2, mechanic 1, on_built 1. `core` is the recorder's own rule for the category; the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).
 
 ## Blueprints
 
@@ -58,7 +58,7 @@ Every blueprint base data gives this race and fewer than half the races, and wha
 | UNACCOUNTED | technologies | `upgrade_outpost_handcannonslits_chi` | Handcannon Slits | - | base data effects: unknown | - |
 | UNACCOUNTED | technologies | `upgrade_repeater_damage_chi_ha_01` | Bolt Magazines | - | base data effects: none | - |
 | ok | abilities | `meditation_gardens_depletion_bonus` | meditation_gardens_depletion_bonus | core | re-reads its executer | [recorder.scar:1313](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1313) |
-| ok | abilities | `meditation_gardens_resource_generation` | Bounty of Solitude | mechanic: Meditation Gardens aura | the landmark's own aura: its on_built booster re-reads what it changes | [zhu_xi.scar:33](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L33), [civ.scar:163](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L163) |
+| ok | abilities | `meditation_gardens_resource_generation` | Bounty of Solitude | mechanic: Meditation Gardens aura | the landmark's own aura, a separate blueprint: the landmark's on_built booster re-reads what it changes | [zhu_xi.scar:33](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L33), [zhu_xi.scar:30](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L30) |
 | ok | abilities | `official_auto_collect_tax_chi` | official_auto_collect_tax_chi | core | re-reads its executer | [recorder.scar:1313](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1313) |
 | ok | abilities | `official_auto_collect_tax_toggle_chi` | Automatic Tax Collection (Off) | core | re-reads its executer | [recorder.scar:1313](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1313) |
 | ok | abilities | `official_collect_tax_target_auto_chi` | Collect Tax | core | re-reads its executer | [recorder.scar:1313](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1313) |
@@ -160,3 +160,16 @@ Every blueprint base data gives this race and fewer than half the races, and wha
 | ok | units | `unit_villager_1_chi_ha_01` | Villager | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
 | ok | units | `unit_workshop_ram_3_chi_ha_01` | Battering Ram | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
 | ok | units | `unit_yuan_guard_4_chi_ha_01` | Yuan Raider | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
+
+## State-model keys
+
+| Verdict | Key | Bound by | Read by | Code |
+|---|---|---|---|---|
+| UNACCOUNTED | `age1_wonders_built_chi` | Float training/chinesetrainingconditions.scar:214 | - | - |
+| UNACCOUNTED | `current_dynasty_chi` | Float gameplay/chi/current_dynasty_ui.scar:601 | - | - |
+| UNACCOUNTED | `district_spec_permanent_dynasty_bonuses_chi` | Bool gameplay/chi/current_dynasty_ui.scar:587 | - | - |
+| UNACCOUNTED | `dynasty_1_was_completed_chi` | Bool gameplay/chi/current_dynasty_ui.scar:595 | - | - |
+| UNACCOUNTED | `dynasty_2_was_completed_chi` | Bool gameplay/chi/current_dynasty_ui.scar:592 | - | - |
+| UNACCOUNTED | `dynasty_3_was_completed_chi` | Bool gameplay/chi/current_dynasty_ui.scar:589 | - | - |
+| ok | `additional_carry_gold_amount` | Leader.Float | trait `^unit_official`, trait `^building_.*_chi` | [zhu_xi.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L24), [zhu_xi.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L24) |
+| ok | `jiangnan_tower_unit_index` | Entity.Int | trait `prefecture_chi_ha_01` | [zhu_xi.scar:22](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L22) |

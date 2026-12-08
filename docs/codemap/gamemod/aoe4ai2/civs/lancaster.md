@@ -14,7 +14,7 @@ Written by the [civ audit](../../../scripts/civ-audit.md) from [`lancaster.scar`
 
 ## Ledger
 
-Every blueprint base data gives this race and fewer than half the races, and what handles it: UNACCOUNTED 19, core 90. `core` is the recorder's own rule for the category; the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).
+Every blueprint base data gives this race and fewer than half the races, and what handles it: UNACCOUNTED 19, core 90, key ok 1. `core` is the recorder's own rule for the category; the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).
 
 ## Blueprints
 
@@ -129,3 +129,9 @@ Every blueprint base data gives this race and fewer than half the races, and wha
 | ok | units | `unit_yeoman_2_lan` | Yeoman | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
 | ok | units | `unit_yeoman_3_lan` | Veteran Yeoman | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
 | ok | units | `unit_yeoman_4_lan` | Elite Yeoman | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
+
+## State-model keys
+
+| Verdict | Key | Bound by | Read by | Code |
+|---|---|---|---|---|
+| ok | `total_manor_count_lan` | LocalPlayer.Int | player_keys | [lancaster.scar:21](../../../../../gamemod/aoe4ai2/assets/scar/civs/lancaster.scar#L21) |

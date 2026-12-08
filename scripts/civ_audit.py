@@ -88,7 +88,8 @@ def load_plugins():
         "on_built": {bp: kind_of(f) for bp, f in table(p["on_built"]).items()},
         "on_upgrade": {bp: kind_of(f) for bp, f in table(p["on_upgrade"]).items()},
         "none_needed": table(p["none_needed"]),
-        "mechanics": [{"name": m["name"], "how": m["how"], "blueprints": items(m["blueprints"]), "by": items(m["by"])}
+        "mechanics": [{"name": m["name"], "how": m["how"], "blueprints": items(m["blueprints"]), "by": items(m["by"]),
+                       "keys": items(m["keys"])}
                       for m in items(p["mechanics"])],
     } for name, p in plugins.items()}
 
@@ -265,8 +266,61 @@ def claims(bp, plugins):
             out.append(("none_needed", p["none_needed"][bp], [(src, line_of(src, bp))]))
         for m in p["mechanics"]:
             if any(matches(e, bp) for e in m["blueprints"]):
-                out.append((f"mechanic: {m['name']}", m["how"], [(src, line_of(src, m["name"]))] + [resolve(r) for r in m["by"]]))
+                keys = [w for k in m["keys"] for w in (readers(k, plugins) or [("key " + k, (src, None))])]
+                out.append((f"mechanic: {m['name']}", m["how"], [(src, line_of(src, m["name"]))]
+                            + [resolve(r) for r in m["by"]] + [w for _, w in keys]))
     return out
+
+
+# a state-model key's civ suffix -> the races that have it; a key whose suffix carries _ha_ is the
+# variants' alone
+KEY_RACES = {"abb": ["abbasid", "abbasid_ha_01"], "byz": ["byzantine", "byzantine_ha_mac"],
+             "chi": ["chinese", "chinese_ha_01"], "eng": ["english"], "fre": ["french", "french_ha_01"],
+             "hre": ["hre", "hre_ha_01"], "jpn": ["japanese", "japanese_ha_sen"], "jin": ["jin_dynasty"],
+             "lan": ["lancaster"], "mal": ["malian"], "mon": ["mongol", "mongol_ha_gol"], "ott": ["ottoman"],
+             "rus": ["rus"], "sul": ["sultanate", "sultanate_ha_tug"], "tem": ["templar"]}
+
+
+def key_races(key):
+    """The races a state-model key's civ suffix names, or None when it has none."""
+    m = re.search(CIV_SUFFIX, key)
+    if not m:
+        return None
+    return [r for r in KEY_RACES[m.group(1)] if "_ha" in r] if m.group(2) else KEY_RACES[m.group(1)]
+
+
+def readers(key, plugins):
+    """What reads a state-model key in plugins: a list of (by, (path, line)), a player_keys entry or a
+    traits rule's keys."""
+    out = []
+    for p in plugins:
+        src = f"{SCAR}civs/{p['name']}.scar"
+        if key in p["player_keys"]:
+            out.append(("player_keys", (src, line_of(src, key))))
+        out.extend((f"trait `{pat}`", (src, line_of(src, key))) for pat, keys in p["traits"] if key in keys)
+    return out
+
+
+def key_ledger(race, own, mine, plugins, official):
+    """Rows (verdict, key, bound by, read by, where) for the state-model keys of race: those whose
+    civ suffix names it, and those its own plugins read. Shared (SHARED) also takes every official
+    key with no suffix that no plugin reads, so no key is left off every page. official: key -> where
+    the official HUD or SCAR binds it."""
+    keys = {k for k in official if race in (key_races(k) or ())}
+    keys |= {k for p in own for k in p["player_keys"]} | {k for p in own for _, ks in p["traits"] for k in ks}
+    if race == SHARED:
+        keys |= {k for k in official if key_races(k) is None and not readers(k, plugins.values())}
+    rows = []
+    for k in sorted(keys):
+        found = readers(k, mine)
+        bound = official.get(k, "plugin only")
+        if not found:
+            rows.append(("UNACCOUNTED", k, bound, "-", []))
+        else:
+            rows.append(("ok" if all(line for _, (_, line) in found) else "BROKEN", k, bound,
+                         ", ".join(by for by, _ in found), [w for _, w in found]))
+    rows.sort(key=lambda r: (r[0] == "ok", r[1]))
+    return rows
 
 
 def ledger_row(bp, cat, effects, plugins, in_base):
@@ -355,13 +409,15 @@ def write_pages(plugins, ledgers):
             lines += ["## Veterancy", "", f"{len(p['veterancy'])} upgrades re-read their owner's blueprints: "
                       + ", ".join(f"`{u}`" for u in sorted(p["veterancy"])) + ".", ""]
         if name in ledgers:
-            summary, rows, vet = ledgers[name]
+            summary, rows, vet, keys = ledgers[name]
             lines += ["## Ledger", "", ("Every blueprint at least half the races share" if p["races"] is None else "Every blueprint base data gives this race and fewer than half the races")
                       + f", and what handles it: {summary}. `core` is the recorder's own rule for the category;"
                       " the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).", ""]
             table("Blueprints", ["Verdict", "Category", "Blueprint", "Name", "Handled by", "How", "Code"],
                   [(v, c, f"`{bp}`" if bp != "-" else "-", n, by, how, ", ".join(link(w) for w in where) or "-")
                    for v, c, bp, n, by, how, where in rows])
+            table("State-model keys", ["Verdict", "Key", "Bound by", "Read by", "Code"],
+                  [(v, f"`{k}`", bound, by, ", ".join(link(w) for w in where) or "-") for v, k, bound, by, where in keys])
             table("Veterancy mismatches", ["What", "Upgrade"], [(w, f"`{u}`") for w, u in vet])
         with open(os.path.join(PAGES, f"{name}.md"), "w", encoding="utf-8", newline="\n") as f:
             f.write("\n".join(lines).rstrip() + "\n")
@@ -372,18 +428,11 @@ def main():
     plugins = load_plugins()
     specific, veterancy, known = base_data(db)
     races = sorted(set(CODES.values()))
-    all_keys = {k for p in plugins.values() for k in p["player_keys"]} | {k for p in plugins.values() for _, keys in p["traits"] for k in keys}
 
-    emit("## Official state-model keys no plugin reads")
-    emit("(HUD: hudresources.xaml and other official XAML; SCAR: official scripts reading a civ-suffixed key)")
     hud, scar = official_keys(db)
-    unread = sorted((set(hud) | set(scar)) - all_keys)
-    for key in unread:
-        emit(f"  {key:45} {', '.join(sorted(hud.get(key, ()))) or scar[key]}")
-    if not unread:
-        emit("  -")
+    official = {k: ", ".join(sorted(v)) for k, v in hud.items()} | {k: v for k, v in scar.items() if k not in hud}
 
-    emit("\n## Plugin keys per race against the newest game log played as that race")
+    emit("## Plugin keys per race against the newest game log played as that race")
     emit("(a key a game lacks may only mean the game predates it; items: state-model keys seen on the local player's items)")
     games = game_logs()
     local, seen_in = {}, {}
@@ -404,10 +453,10 @@ def main():
         extra = ", ".join(sorted(player - expected - BASE_FIELDS)) or "-"
         emit(f"  {race:18} {game:20} missing: {missing}; extra: {extra}; items: {', '.join(sorted(items)) or '-'}")
 
-    emit("\n## Coverage ledger: every blueprint of each race, and what handles it")
+    emit("\n## Coverage ledger: every blueprint and state-model key of each race, and what handles it")
     emit("(UNACCOUNTED: nothing claims it; BROKEN: a claim whose code doesn't resolve, a plugin naming a")
     emit(" blueprint base data doesn't give the race, or a mechanic claiming none; ok rows are on the civ pages)")
-    ledgers = {}  # plugin name -> (claim counts, rows, veterancy mismatches)
+    ledgers = {}  # plugin name -> (claim counts, rows, veterancy mismatches, key rows)
     for race in races + [SHARED]:
         mine = for_race(plugins, race)
         own = [p for p in mine if (p["races"] is None) == (race == SHARED)]
@@ -430,12 +479,16 @@ def main():
         rows.sort(key=lambda r: (r[0] == "ok", r[1], r[2]))
         vet = [("veterancy missing from the plugin", u) for u in sorted(veterancy.get(race, set()) - listed)]
         vet += [("veterancy not in base data", u) for u in sorted(listed - veterancy.get(race, set()))]
+        keys = key_ledger(race, own, mine, plugins, official)
+        for v, *_ in keys:
+            counts["key " + v] += 1
         summary = ", ".join(f"{k} {v}" for k, v in sorted(counts.items()))
         emit(f"  {race}: {summary}")
+        out.extend(f"    {v:12} {'key':13} {k}  [{bound}]" for v, k, bound, _, _ in keys if v != "ok")
         out.extend(f"    {v:12} {cat:13} {bp}  [{how if by == '-' else by + ': ' + how}]" for v, cat, bp, _, by, how, _ in rows if v != "ok")
         out.extend(f"    {what:34} {u}" for what, u in vet)
         for p in own:
-            ledgers[p["name"]] = (summary, rows, vet)
+            ledgers[p["name"]] = (summary, rows, vet, keys)
 
     emit("\n## Unknown blueprints and currencies the recorder reported in game logs")
     reported = collections.defaultdict(list)

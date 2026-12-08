@@ -23,7 +23,7 @@ Written by the [civ audit](../../../scripts/civ-audit.md) from [`rus.scar`](../.
 
 ## Ledger
 
-Every blueprint base data gives this race and fewer than half the races, and what handles it: UNACCOUNTED 12, core 99, on_built 1. `core` is the recorder's own rule for the category; the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).
+Every blueprint base data gives this race and fewer than half the races, and what handles it: UNACCOUNTED 12, core 99, key ok 4, on_built 1. `core` is the recorder's own rule for the category; the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).
 
 ## Blueprints
 
@@ -141,3 +141,12 @@ Every blueprint base data gives this race and fewer than half the races, and wha
 | ok | units | `unit_trebuchet_4_tr_rus` | Traction Trebuchet | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
 | ok | units | `unit_villager_1_rus` | Villager | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
 | ok | units | `unit_workshop_ram_3_rus` | Battering Ram | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
+
+## State-model keys
+
+| Verdict | Key | Bound by | Read by | Code |
+|---|---|---|---|---|
+| ok | `master_hunter_bounty_level_1_rus` | LocalPlayer.Float | player_keys | [rus.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/rus.scar#L24) |
+| ok | `master_hunter_bounty_level_2_rus` | LocalPlayer.Float | player_keys | [rus.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/rus.scar#L25) |
+| ok | `master_hunter_bounty_level_3_rus` | LocalPlayer.Float | player_keys | [rus.scar:26](../../../../../gamemod/aoe4ai2/assets/scar/civs/rus.scar#L26) |
+| ok | `master_hunter_bounty_total_rus` | LocalPlayer.Float | player_keys | [rus.scar:22](../../../../../gamemod/aoe4ai2/assets/scar/civs/rus.scar#L22) |

@@ -29,7 +29,7 @@ Written by the [civ audit](../../../scripts/civ-audit.md) from [`mongol.scar`](.
 
 ## Ledger
 
-Every blueprint base data gives this race and fewer than half the races, and what handles it: UNACCOUNTED 30, core 161, none_needed 5. `core` is the recorder's own rule for the category; the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).
+Every blueprint base data gives this race and fewer than half the races, and what handles it: UNACCOUNTED 30, core 161, key ok 6, none_needed 5. `core` is the recorder's own rule for the category; the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).
 
 ## Blueprints
 
@@ -231,3 +231,14 @@ Every blueprint base data gives this race and fewer than half the races, and wha
 | ok | units | `unit_trebuchet_4_tr_field_construct_mon` | Traction Trebuchet | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
 | ok | units | `unit_trebuchet_4_tr_mon` | Traction Trebuchet | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
 | ok | units | `unit_villager_1_mon` | Villager | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
+
+## State-model keys
+
+| Verdict | Key | Bound by | Read by | Code |
+|---|---|---|---|---|
+| ok | `khan_active_spawner_mon` | EntityTarget training/mongoltrainingconditions.scar:187 | player_keys | [mongol.scar:28](../../../../../gamemod/aoe4ai2/assets/scar/civs/mongol.scar#L28) |
+| ok | `khan_mon` | PlayerTarget training/mongoltrainingconditions.scar:187 | player_keys | [mongol.scar:27](../../../../../gamemod/aoe4ai2/assets/scar/civs/mongol.scar#L27) |
+| ok | `silk_road_requirement_tier_1_mon` | Owner.Int | player_keys | [mongol.scar:23](../../../../../gamemod/aoe4ai2/assets/scar/civs/mongol.scar#L23) |
+| ok | `silk_road_requirement_tier_2_mon` | Owner.Int | player_keys | [mongol.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/mongol.scar#L24) |
+| ok | `silk_road_requirement_tier_3_mon` | Owner.Int | player_keys | [mongol.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/mongol.scar#L25) |
+| ok | `silk_road_tier_1_food_bonus_mon` | Owner.Float | player_keys | [mongol.scar:22](../../../../../gamemod/aoe4ai2/assets/scar/civs/mongol.scar#L22) |

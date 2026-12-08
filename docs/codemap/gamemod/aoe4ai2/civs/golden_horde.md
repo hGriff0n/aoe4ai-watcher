@@ -8,7 +8,7 @@ Written by the [civ audit](../../../scripts/civ-audit.md) from [`golden_horde.sc
 
 ## Ledger
 
-Every blueprint base data gives this race and fewer than half the races, and what handles it: UNACCOUNTED 29, core 132. `core` is the recorder's own rule for the category; the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).
+Every blueprint base data gives this race and fewer than half the races, and what handles it: UNACCOUNTED 29, core 132, key UNACCOUNTED 6. `core` is the recorder's own rule for the category; the rules and verdicts are in [civ-audit.md](../../../scripts/civ-audit.md).
 
 ## Blueprints
 
@@ -175,3 +175,14 @@ Every blueprint base data gives this race and fewer than half the races, and wha
 | ok | units | `unit_trebuchet_4_tr_field_construct_mon_ha_gol` | Traction Trebuchet | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
 | ok | units | `unit_villager_1_mon_ha_gol` | Villager | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
 | ok | units | `unit_workshop_ram_breach_3_mon_ha_gol` | Battering Ram | core | polled as its owner's squad | [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889) |
+
+## State-model keys
+
+| Verdict | Key | Bound by | Read by | Code |
+|---|---|---|---|---|
+| UNACCOUNTED | `khan_active_spawner_mon` | EntityTarget training/mongoltrainingconditions.scar:187 | - | - |
+| UNACCOUNTED | `khan_mon` | PlayerTarget training/mongoltrainingconditions.scar:187 | - | - |
+| UNACCOUNTED | `silk_road_requirement_tier_1_mon` | Owner.Int | - | - |
+| UNACCOUNTED | `silk_road_requirement_tier_2_mon` | Owner.Int | - | - |
+| UNACCOUNTED | `silk_road_requirement_tier_3_mon` | Owner.Int | - | - |
+| UNACCOUNTED | `silk_road_tier_1_food_bonus_mon` | Owner.Float | - | - |
