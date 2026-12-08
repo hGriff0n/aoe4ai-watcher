@@ -1,7 +1,7 @@
 
 ### Mod
 
-The mod can be built by following the CLI workflow described in [.agents/skills/aoe4mod-build/SKILL.md](../.agents/skills/aoe4mod-build/SKILL.md). Alternatively, the essence launcher GUI can be started from steam to load the requested mod.
+The mod can be built from the command line by following [.claude/skills/aoe4mod-build/SKILL.md](../.claude/skills/aoe4mod-build/SKILL.md), which runs the Content Editor's `EssenceLauncher.exe` with `--build_mod <mod>.aoe4mod --auto_close_burn_window`. The skill's `scripts/` find the launcher in any Steam library: `find-launcher.ps1` on Windows (including Git Bash and WSL) and `find-launcher.sh` on Linux. The Linux build itself isn't supported yet, since the launcher would need to run through Proton or Wine. Alternatively, the essence launcher GUI can be started from Steam to load the requested mod.
 
 #### `aoe4ai2`
 
