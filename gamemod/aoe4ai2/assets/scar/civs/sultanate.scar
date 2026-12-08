@@ -1,0 +1,49 @@
+-- Delhi Sultanate (race sultanate): what the recorder does for this civ. Slots: Civ_Register in civs/civ.scar.
+
+-----------------------------------------------------------------------
+-- Imports
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Data
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Private Implementation
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Public Interface
+-----------------------------------------------------------------------
+function Sultanate_Register()
+	Civ_Register("sultanate", {
+		races = {"sultanate"},
+		player_keys = {
+			scholar_count_sul = "int",
+			scholar_availability_level_sul = "int",
+			buildings_researching_sul = "int",
+			khilji_mosque_tier_2_sul = "bool",
+		},
+		on_built = {
+			-- adds 100 food to the berry bushes near it when built
+			building_econ_food_control_sul = Civ_BerryMill,
+		},
+		-- from base data: the civ's upgrades named upgrade_unit_<unit>_<tier 2-5>[_<civ>...]
+		veterancy = {
+			"upgrade_unit_archer_3_sul",
+			"upgrade_unit_archer_4_sul",
+			"upgrade_unit_crossbowman_4_sul",
+			"upgrade_unit_horseman_3_sul",
+			"upgrade_unit_horseman_4_sul",
+			"upgrade_unit_knight_4_sul",
+			"upgrade_unit_manatarms_4_sul",
+			"upgrade_unit_spearman_2_sul",
+			"upgrade_unit_spearman_3_sul",
+			"upgrade_unit_spearman_4_sul",
+		},
+	})
+end
+
+-----------------------------------------------------------------------
+-- Public Implementation
+-----------------------------------------------------------------------

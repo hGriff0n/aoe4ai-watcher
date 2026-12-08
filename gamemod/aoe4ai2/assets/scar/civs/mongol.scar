@@ -1,0 +1,52 @@
+-- Mongols (race mongol): what the recorder does for this civ. Slots: Civ_Register in civs/civ.scar.
+
+-----------------------------------------------------------------------
+-- Imports
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Data
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Private Implementation
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Public Interface
+-----------------------------------------------------------------------
+function Mongol_Register()
+	Civ_Register("mongol", {
+		races = {"mongol"},
+		player_keys = {
+			silk_road_tier_1_food_bonus_mon = "float",
+			silk_road_requirement_tier_1_mon = "int",
+			silk_road_requirement_tier_2_mon = "int",
+			silk_road_requirement_tier_3_mon = "int",
+			-- target keys: official SCAR reads them with Player_GetStateModelPlayerTarget/EntityTarget
+			khan_mon = "player",
+			khan_active_spawner_mon = "entity",
+		},
+		-- from base data: the civ's upgrades named upgrade_unit_<unit>_<tier 2-5>[_<civ>...]
+		veterancy = {
+			"upgrade_unit_archer_3_mon",
+			"upgrade_unit_archer_4_mon",
+			"upgrade_unit_crossbowman_4_mon",
+			"upgrade_unit_horsearcher_3_mon",
+			"upgrade_unit_horsearcher_4_mon",
+			"upgrade_unit_horseman_2_mon",
+			"upgrade_unit_horseman_3_mon",
+			"upgrade_unit_horseman_4_mon",
+			"upgrade_unit_knight_3_mon",
+			"upgrade_unit_knight_4_mon",
+			"upgrade_unit_manatarms_4_mon",
+			"upgrade_unit_spearman_2_mon",
+			"upgrade_unit_spearman_3_mon",
+			"upgrade_unit_spearman_4_mon",
+		},
+	})
+end
+
+-----------------------------------------------------------------------
+-- Public Implementation
+-----------------------------------------------------------------------

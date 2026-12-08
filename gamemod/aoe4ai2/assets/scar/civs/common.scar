@@ -1,0 +1,36 @@
+-- Every civ: what the recorder reads for any race. Slots: Civ_Register in civs/civ.scar.
+
+-----------------------------------------------------------------------
+-- Imports
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Data
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Private Implementation
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Public Interface
+-----------------------------------------------------------------------
+function Common_Register()
+	Civ_Register("common", {
+		-- seen for HRE and Templar; revisit once games show which races have it
+		player_keys = {total_keep_count = "int"},
+		-- never changed in game_0029
+		currencies = {action = true},
+		-- keys the HUD binds on any selected building
+		traits = {
+			{"^building_", {keys = {
+				Relic_Count = "float", UI_Progress = "float", show_self_repairing_ui = "float",
+				entity_state_gather_stone = "bool", healing_count = "int",
+			}}},
+		},
+	})
+end
+
+-----------------------------------------------------------------------
+-- Public Implementation
+-----------------------------------------------------------------------

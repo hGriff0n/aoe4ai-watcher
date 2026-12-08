@@ -1,0 +1,52 @@
+-- Rus (race rus): what the recorder does for this civ. Slots: Civ_Register in civs/civ.scar.
+
+-----------------------------------------------------------------------
+-- Imports
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Data
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Private Implementation
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Public Interface
+-----------------------------------------------------------------------
+function Rus_Register()
+	Civ_Register("rus", {
+		races = {"rus"},
+		player_keys = {
+			master_hunter_bounty_total_rus = "float",
+			-- the bounty each level needs; the HUD binds these as floats
+			master_hunter_bounty_level_1_rus = "float",
+			master_hunter_bounty_level_2_rus = "float",
+			master_hunter_bounty_level_3_rus = "float",
+		},
+		on_built = {
+			-- High Trade House: a huntable deer every 60 s
+			building_landmark_age2_muscovy_trade_company_control_rus = Civ_Spawner{match = "deer", every = 60, radius = 30},
+		},
+		-- from base data: the civ's upgrades named upgrade_unit_<unit>_<tier 2-5>[_<civ>...]
+		veterancy = {
+			"upgrade_unit_archer_3",
+			"upgrade_unit_archer_4",
+			"upgrade_unit_crossbowman_4",
+			"upgrade_unit_horsearcher_4_rus",
+			"upgrade_unit_horseman_3",
+			"upgrade_unit_horseman_4",
+			"upgrade_unit_knight_3_rus",
+			"upgrade_unit_knight_4_rus",
+			"upgrade_unit_manatarms_4",
+			"upgrade_unit_spearman_2",
+			"upgrade_unit_spearman_3",
+			"upgrade_unit_spearman_4",
+		},
+	})
+end
+
+-----------------------------------------------------------------------
+-- Public Implementation
+-----------------------------------------------------------------------

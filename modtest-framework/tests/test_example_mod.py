@@ -64,7 +64,10 @@ def tick(runner: Runner, n: int) -> dict:
 def test_entry_file_imports_and_registers_its_modules(runner: Runner) -> None:
     runner.start()
     assert runner.modules == ["AoE4AI", "AoE4AIWait", "Mod"]
-    assert runner.env.imported == ["recorder.scar", "commands.scar", "agent_wait.scar"]
+    civs = runner.env.imported[3:-1]
+    assert runner.env.imported[:3] + runner.env.imported[-1:] == ["recorder.scar", "commands.scar", "civs/civ.scar", "agent_wait.scar"]
+    # every civ plugin file is imported
+    assert sorted(civs) == sorted(f"civs/{f.name}" for f in (MOD_ROOT / "civs").glob("*.scar") if f.name != "civ.scar")
     assert runner.env.game_imports == ["cardinal.scar", "scarutil.scar", "gamemodes/standard_mode.scar"]
 
 
@@ -221,7 +224,7 @@ def test_veterancy_rereads_its_owners_units(runner: Runner, world: World) -> Non
     world.add_squad(id=9, owner=1, bp="unit_archer_2_eng", pos=(14, 0, 14), health=50)
     runner.start()
     runner.step()
-    veterancy(runner, 9, "unit_archer_3_eng", "upgrade_unit_archer_3", ('entity', 100))
+    veterancy(runner, 9, "unit_archer_3_eng", "upgrade_unit_archer_3_eng", ('entity', 100))
     runner.step(2)
     assert entities(runner, 2)["9"]["blueprint"] == "unit_archer_3_eng"
 
@@ -237,7 +240,7 @@ def test_an_enemys_veterancy_rereads_its_units_in_sight(runner: Runner) -> None:
 def test_veterancy_leaves_other_players_blueprints_alone(runner: Runner) -> None:
     runner.start()
     runner.step()
-    veterancy(runner, 7, "unit_knight_4_eng", "upgrade_unit_archer_3", ('entity', 100))
+    veterancy(runner, 7, "unit_knight_4_eng", "upgrade_unit_archer_3_eng", ('entity', 100))
     runner.step(5)
     assert all("blueprint" not in entities(runner, n).get("7", {}) for n in range(2, 7))
 
@@ -867,11 +870,12 @@ def test_a_farm_finished_with_nobody_on_it_sends_its_food(runner: Runner, world:
 
 def test_a_berry_mill_rereads_berry_bushes_once(runner: Runner, world: World) -> None:
     world.add_entity(id=330, owner=None, bp="resource_food_forage_berry_bush_sml", pos=(50, 0, 50), resources={'food': 200})
-    world.add_entity(id=410, owner=1, bp="building_econ_food_control_abb", pos=(52, 0, 52))
+    world.add_player(id=3, name="Ally", race="abbasid", team=1)  # the mill's hook is the Abbasids'
+    world.add_entity(id=410, owner=3, bp="building_econ_food_control_abb", pos=(52, 0, 52))
     runner.start()
     runner.step()
     runner.sim.set_entity_resource(330, 'food', 300)
-    runner.fire_event("GE_ConstructionComplete", {'entity': ('entity', 410), 'player': ('player', 1),
+    runner.fire_event("GE_ConstructionComplete", {'entity': ('entity', 410), 'player': ('player', 3),
                                                   'pbg': ('blueprint', 'entity', "building_econ_food_control_abb")})
     runner.step(16)
     assert food_sends(runner, "330", range(2, 18)) == [300]
@@ -887,10 +891,11 @@ def test_meditation_gardens_reread_nearby_nodes_every_30_game_seconds(runner: Ru
     world.add_entity(id=330, owner=None, bp="resource_food_forage_berry_bush_sml", pos=(55, 0, 55), resources={'food': 200})
     world.add_entity(id=332, owner=None, bp="resource_stone_deposit_small", pos=(45, 0, 45), resources={'stone': 500})
     world.add_entity(id=331, owner=None, bp="resource_gold_deposit_small", pos=(150, 0, 150), resources={'gold': 1000})
-    world.add_entity(id=420, owner=1, bp=GARDENS, pos=(50, 0, 50))
+    world.add_player(id=3, name="Ally", race="chinese_ha_01", team=1)
+    world.add_entity(id=420, owner=3, bp=GARDENS, pos=(50, 0, 50))
     runner.start()
     runner.step()
-    runner.fire_event("GE_ConstructionComplete", {'entity': ('entity', 420), 'player': ('player', 1),
+    runner.fire_event("GE_ConstructionComplete", {'entity': ('entity', 420), 'player': ('player', 3),
                                                   'pbg': ('blueprint', 'entity', GARDENS)})
     # the event is taken at game time 0.125, and tick n runs at n * 0.125. AoE4AI_Landmarks runs after
     # each tick's poll, so the first pulse, at 0.625 (tick 5), schedules its nodes over ticks 6 to 13
@@ -921,11 +926,12 @@ ORCHARD = "resource_cifte_orchard_front_ott"
 
 
 def test_a_medrese_adds_the_orchards_it_grows_every_10_game_seconds(runner: Runner, world: World) -> None:
-    world.add_entity(id=430, owner=1, bp=MEDRESE, pos=(60, 0, 60))
+    world.add_player(id=3, name="Ally", race="ottoman", team=1)
+    world.add_entity(id=430, owner=3, bp=MEDRESE, pos=(60, 0, 60))
     runner.start()
     runner.step()
     world.add_entity(id=431, owner=None, bp=ORCHARD, pos=(66, 0, 60), resources={'food': 175})
-    runner.fire_event("GE_ConstructionComplete", {'entity': ('entity', 430), 'player': ('player', 1),
+    runner.fire_event("GE_ConstructionComplete", {'entity': ('entity', 430), 'player': ('player', 3),
                                                   'pbg': ('blueprint', 'entity', MEDRESE)})
     runner.step(16)  # searched at its first pulse, 0.5 s after completion
     assert any(entities(runner, n).get("431", {}).get("blueprint") == ORCHARD for n in range(2, 18))
@@ -935,8 +941,9 @@ def test_a_medrese_adds_the_orchards_it_grows_every_10_game_seconds(runner: Runn
 
 
 def test_a_medrese_orchard_below_full_is_read_while_idle_until_full_again(runner: Runner, world: World) -> None:
+    world.add_player(id=3, name="Ally", race="ottoman", team=1)  # the orchard's refill trait is the Ottomans'
     world.add_entity(id=431, owner=None, bp=ORCHARD, pos=(66, 0, 60), resources={'food': 175})
-    world.add_squad(id=6, owner=1, bp="unit_villager_1_ott", pos=(66, 0, 60), health=50)
+    world.add_squad(id=6, owner=3, bp="unit_villager_1_ott", pos=(66, 0, 60), health=50)
     world.squads[6].gathering = 431  # the target only; no gathering mechanic runs
     runner.start()
     runner.step()
@@ -957,11 +964,12 @@ HIGH_TRADE_HOUSE = "building_landmark_age2_muscovy_trade_company_control_rus"
 
 
 def test_a_high_trade_house_adds_its_deer_every_60_game_seconds(runner: Runner, world: World) -> None:
-    world.add_entity(id=440, owner=1, bp=HIGH_TRADE_HOUSE, pos=(70, 0, 70))
+    world.add_player(id=3, name="Ally", race="rus", team=1)
+    world.add_entity(id=440, owner=3, bp=HIGH_TRADE_HOUSE, pos=(70, 0, 70))
     runner.start()
     runner.step()
     wild_deer(world, id=441, pos=(75, 0, 70))
-    runner.fire_event("GE_ConstructionComplete", {'entity': ('entity', 440), 'player': ('player', 1),
+    runner.fire_event("GE_ConstructionComplete", {'entity': ('entity', 440), 'player': ('player', 3),
                                                   'pbg': ('blueprint', 'entity', HIGH_TRADE_HOUSE)})
     runner.step(32)  # searched at its first pulse, 0.5 s after completion; an animal is polled on its 16-tick slot
     assert any("441" in entities(runner, n) for n in range(2, 34))
@@ -974,13 +982,33 @@ def test_a_high_trade_house_adds_its_deer_every_60_game_seconds(runner: Runner, 
 
 def test_a_destroyed_meditation_gardens_stops_pulsing(runner: Runner, world: World) -> None:
     world.add_entity(id=330, owner=None, bp="resource_food_forage_berry_bush_sml", pos=(55, 0, 55), resources={'food': 200})
-    world.add_entity(id=420, owner=1, bp=GARDENS, pos=(50, 0, 50))
+    world.add_player(id=3, name="Ally", race="chinese_ha_01", team=1)
+    world.add_entity(id=420, owner=3, bp=GARDENS, pos=(50, 0, 50))
     runner.start()
     runner.step()
-    runner.fire_event("GE_ConstructionComplete", {'entity': ('entity', 420), 'player': ('player', 1),
+    runner.fire_event("GE_ConstructionComplete", {'entity': ('entity', 420), 'player': ('player', 3),
                                                   'pbg': ('blueprint', 'entity', GARDENS)})
     runner.step(13)  # past the first pulse's reads
     runner.sim.destroy_entity(420)
     runner.sim.set_entity_resource(330, 'food', 220)
     runner.step(250)  # past the second pulse
     assert food_sends(runner, "330", range(14, 264)) == []
+
+
+def test_a_civs_landmark_hook_is_off_when_no_player_is_that_civ(runner: Runner, world: World) -> None:
+    world.add_entity(id=430, owner=1, bp=MEDRESE, pos=(60, 0, 60))  # player 1 is English
+    runner.start()
+    runner.step()
+    world.add_entity(id=431, owner=None, bp=ORCHARD, pos=(66, 0, 60), resources={'food': 175})
+    runner.fire_event("GE_ConstructionComplete", {'entity': ('entity', 430), 'player': ('player', 1),
+                                                  'pbg': ('blueprint', 'entity', MEDRESE)})
+    runner.step(16)
+    assert not any("431" in entities(runner, n) for n in range(2, 18))
+
+
+def test_an_upgrade_no_civ_in_the_game_lists_as_veterancy_rereads_nothing(runner: Runner) -> None:
+    runner.start()
+    runner.step()
+    veterancy(runner, 5, "unit_villager_2_eng", "upgrade_unit_hospitaller_3_tem", ('entity', 100))
+    runner.step(5)
+    assert all("blueprint" not in entities(runner, n).get("5", {}) for n in range(2, 7))

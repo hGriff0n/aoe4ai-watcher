@@ -4,6 +4,7 @@
 -- schemas/tick.schema.json.
 
 import("commands.scar")
+import("civs/civ.scar")
 
 local TAG = "[AOE4AI] "
 local TICK = 0.125  -- 8 sim ticks per game second
@@ -303,10 +304,9 @@ local SCREEN_SHARE = 1
 local TREE_SLICES = 8
 -- Ticks of re-reading blueprints after an event that can change them; hp follows up to 0.375 s later
 local REREAD_TICKS = 4
--- Player_GetResources keys sent under resources besides food, wood, gold and stone. merc_byz is
--- olive oil for the Byzantines and silver for the Macedonians; command is the Ottoman count of
--- waiting vizier points; action and militia_hre never changed in game_0029.
-local CURRENCIES = {merc_byz = true, command = true, action = true, militia_hre = true}
+-- Player_GetResources keys sent under resources besides food, wood, gold and stone: the currencies
+-- of the plugins of the races in the game (load_plugins)
+local currencies = {}
 local BASIC = {food = RT_Food, wood = RT_Wood, gold = RT_Gold, stone = RT_Stone}
 
 local tick = 0
@@ -520,9 +520,9 @@ end
 --   whose blueprint changes with no event; animal: a live one, read on its own tick; corpse: a
 --   killed one; farm: a building holding a food deposit, read like a node's; refills: a deposit
 --   that gains food while nobody gathers it; berry: a bush some technologies and landmarks add to
---   keys: civ state read on the item, key -> kind (see STATE_MODEL), as fields of its own. A squad
---   reads on its first member (the HUD's Leader). Patterns come from base-data blueprint names;
---   keys the HUD binds on any selected building match every building.
+--   keys: state-model keys read on the item, key -> kind (see STATE_MODEL), as fields of its own.
+--   A squad reads on its first member (the HUD's Leader). Only plugins add keys.
+-- These are every civ's; the civ plugins of the races in the game add their own (civ_traits).
 local TRAITS = {
 	{"^resource_", {node = true}}, {"^gaia_", {node = true, gaia = true}}, {"^relic", {node = true}},
 	{"^holy_site", {node = true}}, {"^building_trade_post", {node = true}},
@@ -531,48 +531,30 @@ local TRAITS = {
 	-- markers, trade posts, deposits and visuals
 	{"dummy", {dummy = true, not_tree = true}}, {"dynamic_spawn_marker", {not_tree = true}},
 	{"trade_post", {not_tree = true}}, {"deposit", {not_tree = true}}, {"_viz", {not_tree = true}},
-	-- farms and Byzantine olive groves (building_resource_farm_byz) refill as they're worked; a Twin
-	-- Minaret Medrese orchard regrows to full on a 120 s cycle, gathered out or not
-	{"farm", {farm = true, refills = true}}, {"cifte_orchard", {refills = true}},
+	-- farms and Byzantine olive groves (building_resource_farm_byz) refill as they're worked
+	{"farm", {farm = true, refills = true}},
 	{"berry", {berry = true}}, {"orchard", {berry = true}},
-	{"^building_", {keys = {
-		Relic_Count = "float", UI_Progress = "float", show_self_repairing_ui = "float",
-		entity_state_gather_stone = "bool", healing_count = "int",
-	}}},
-	{"cistern", {keys = {cistern_network_level_byz = "int"}}},
-	{"varangian_warcamp", {keys = {
-		varangian_warcamp_spawning = "bool", varangian_warcamp_spawning_timer = "float",
-		varangian_warcamp_unit_index = "int",
-	}}},
-	{"guild_hall", {keys = {guild_hall_resource_bank_fre = "float", guild_hall_resource_type_fre = "float"}}},
-	{"prefecture_chi_ha_01", {keys = {jiangnan_tower_unit_index = "int"}}},
-	{"outpost_mal", {keys = {tolls_max = "float"}}},
-	{"landmarka_mal", {keys = {tolls_max = "float"}}},
-	-- tax collected: officials carry it, and official SCAR reads it on every Chinese building
-	{"^unit_official", {keys = {additional_carry_gold_amount = "float"}}},
-	{"^building_.*_chi", {keys = {additional_carry_gold_amount = "float"}}},
-	{"^unit_yatai", {keys = {
-		yatai_berry_count = "int", yatai_boar_count = "int", yatai_deer_count = "int",
-		yatai_farm_count = "int", yatai_fish_count = "int", yatai_sheep_count = "int",
-		yatai_current_generation_rate = "float",
-	}}},
 }
 -- ponytail: trees share no blueprint prefix, so anything left that isn't a known non-tree. Add a
 -- not_tree rule when a recording shows another; switch to a type check if the list keeps growing.
 local traits = {}  -- blueprint name -> its traits, found at first sight
 
+local civ_traits = {}  -- the traits rules of the plugins of the races in the game (load_plugins)
+
 local function bp_traits(bp)
 	local t = traits[bp]
 	if t then return t end
 	t = {}
-	for _, rule in ipairs(TRAITS) do
-		if bp:find(rule[1]) then
-			for k, v in pairs(rule[2]) do
-				if k == "keys" then
-					t.keys = t.keys or {}
-					for key, kind in pairs(v) do t.keys[key] = kind end
-				else
-					t[k] = v
+	for _, rules in ipairs({TRAITS, civ_traits}) do
+		for _, rule in ipairs(rules) do
+			if bp:find(rule[1]) then
+				for k, v in pairs(rule[2]) do
+					if k == "keys" then
+						t.keys = t.keys or {}
+						for key, kind in pairs(v) do t.keys[key] = kind end
+					else
+						t[k] = v
+					end
 				end
 			end
 		end
@@ -1031,68 +1013,17 @@ local function pulse_add(p)
 end
 
 -- Civ bars and counters, which the game keeps in the player's state model rather than as a resource:
--- race -> state-model key -> kind (see STATE_MODEL). Keys are those the official HUD
--- (hudresources.xaml) or official SCAR reads; scripts/civ_audit.py lists them. Points a bar has earned
--- but not spent are a resource, so they arrive with the Player_GetResources keys (the Ottoman vizier
--- point is `command`).
+-- the player_keys of the plugins of the player's race.
 -- TODO: some landmarks are thought to add a bar for their owner. Which ones, and what keys? Once
 -- known, add them per landmark blueprint and turn them on at its GE_ConstructionComplete.
-local PROGRESS = {
-	abbasid = {golden_age_level_abb = "float"},
-	chinese = {
-		current_dynasty_chi = "float",
-		age1_wonders_built_chi = "float",
-		district_spec_permanent_dynasty_bonuses_chi = "bool",
-		dynasty_1_was_completed_chi = "bool",
-		dynasty_2_was_completed_chi = "bool",
-		dynasty_3_was_completed_chi = "bool",
-	},
-	french_ha_01 = {jeanne_d_arc_total_experience = "float"},
-	hre = {black_rider_count = "int"},
-	jin_dynasty = {
-		emissary_count_jin = "int",
-		mengan_mouke_active_count_jin = "int",
-		total_mengan_mouke_emplacement_count_jin = "int",
-		total_horse_count_jin = "int",
-		mountain_gate_constructed_jin = "bool",
-		mountain_gate_karma_activation = "bool",
-		mountain_gate_karma_count = "float",
-		mountain_gate_karma_cap = "float",
-	},
-	lancaster = {total_manor_count_lan = "int"},
-	mongol = {
-		silk_road_tier_1_food_bonus_mon = "float",
-		silk_road_requirement_tier_1_mon = "int",
-		silk_road_requirement_tier_2_mon = "int",
-		silk_road_requirement_tier_3_mon = "int",
-		-- target keys: official SCAR reads them with Player_GetStateModelPlayerTarget/EntityTarget
-		khan_mon = "player",
-		khan_active_spawner_mon = "entity",
-	},
-	ottoman = {imperial_council_exp_ott = "float", imperial_council_level_ott = "float"},
-	rus = {
-		master_hunter_bounty_total_rus = "float",
-		-- the bounty each level needs; the HUD binds these as floats
-		master_hunter_bounty_level_1_rus = "float",
-		master_hunter_bounty_level_2_rus = "float",
-		master_hunter_bounty_level_3_rus = "float",
-	},
-	sultanate = {
-		scholar_count_sul = "int",
-		scholar_availability_level_sul = "int",
-		buildings_researching_sul = "int",
-		khilji_mosque_tier_2_sul = "bool",
-	},
-}
--- Read for every race. total_keep_count is seen for HRE and Templar; revisit once games show which
--- races have it.
-local PROGRESS_ALL = {total_keep_count = "int"}
-local progress = {}  -- player ID -> PROGRESS_ALL plus its race's PROGRESS entry, chosen at start
+local progress = {}  -- player ID -> state-model key -> kind, chosen at its first read
 
 local function progress_keys(p)
 	local keys = {}
-	for key, kind in pairs(PROGRESS_ALL) do keys[key] = kind end
-	for key, kind in pairs(PROGRESS[try("Player_GetRaceName", Player_GetRaceName, p)] or {}) do keys[key] = kind end
+	local race = try("Player_GetRaceName", Player_GetRaceName, p)
+	for _, plugin in ipairs(Civ_Plugins(race and {[race] = true} or {})) do
+		for key, kind in pairs(plugin.player_keys or NONE) do keys[key] = kind end
+	end
 	return keys
 end
 
@@ -1112,7 +1043,7 @@ local function read_resources(p, id, errors)
 	local all = try("Player_GetResources", Player_GetResources, p)
 	for name, v in pairs(type(all) == "table" and all or {}) do
 		if type(name) == "string" and type(v) == "number" and not BASIC[name] and name ~= "popcap" then
-			if CURRENCIES[name] then
+			if currencies[name] then
 				res[name] = round(v, 1)
 			elseif not reported[name] then
 				reported[name] = true
@@ -1262,9 +1193,11 @@ local function reread_owner_of(owner, what)
 	end
 end
 
--- What a hook can do to the recorder's state, changed in place
+-- What a civ plugin's hook (civs/civ.scar) can do to the recorder's state, changed in place
 local api = {
+	-- logs a line to the scarlog
 	log = log,
+	-- a blueprint's traits (TRAITS)
 	traits = function(bp) return bp_traits(bp) end,
 	-- reads id within the next REFRESH_TICKS ticks, by i to spread many over them, or at the last
 	refresh = function(id, i) schedule(id, i and 1 + i % REFRESH_TICKS or REFRESH_TICKS) end,
@@ -1275,11 +1208,15 @@ local api = {
 			if k and k.blueprint and bp_traits(k.blueprint)[trait] then schedule(id, REFRESH_TICKS) end
 		end
 	end,
+	-- re-reads every blueprint of owner (a player ID), or every player's when nil; what names the event
 	reread_owner = function(owner, what) reread_owner_of(owner, what) end,
+	-- pulses p.on_pulse on entity p.id's cadence (pulse_add)
 	pulse = function(p) pulse_add(p) end,
+	-- the world-owned entities within radius of entity h that keep(e, bp) accepts: ID -> blueprint
 	near = function(h, radius, keep) return entities_near(h, radius, keep) end,
 	-- polls a node from the next tick, if it isn't already
 	add_node = function(id, bp) if not nodes[id] then add_node(id, bp) end end,
+	-- the food, wood, gold or stone left in entity id, or nil once it is gone
 	deposit = function(id)
 		local e = entity_of(id)
 		return e and try("deposit", deposit, e)
@@ -1300,87 +1237,28 @@ local function add_hook(slot, bp, f)
 	hooks[slot][bp][f] = true
 end
 
--- Hook makers. A hook that is one function value is registered once however many civs add it.
--- A veterancy upgrade changes its owner's units' blueprints.
+-- A veterancy upgrade changes its owner's units' blueprints. One function value, so an upgrade
+-- several civs in the game list is re-read once.
 -- TODO: veterancy re-reads every item of its owner, though it changes one unit line. Which line
 -- an upgrade changes isn't in its name (upgrade_unit_hospitaller_3_tem changes
 -- unit_knight_hospitaller_*, upgrade_unit_knight_4_sul_ha_tug knights and lancers).
 local function reread_owner_hook(ctx, a) a.reread_owner(ctx.owner, ctx.bp) end
-local recheck_hooks = {}  -- trait -> its hook
-local function recheck_trait(trait)
-	recheck_hooks[trait] = recheck_hooks[trait] or function(_, a) a.recheck(trait) end
-	return recheck_hooks[trait]
-end
 
--- A landmark that spawns world-owned nodes no spawn event reports (2026-12-02): the ground within
--- k.radius is searched at its pulses, every k.every s, for node blueprints containing k.match,
--- adding the ones not yet polled, until k.want are found.
--- ponytail: pulse timings measured on a Meditation Gardens; if a spawner's run from elsewhere, a
--- node is found up to a cadence late, or a deer missed if it has wandered off by then.
-local function spawner(k)
-	return function(ctx, a)
-		local function keep(_, bp) return bp:find(k.match, 1, true) and a.traits(bp).node end
-		a.pulse{id = ctx.id, every = k.every, on_pulse = function()
-			local n = 0
-			for id, bp in pairs(a.near(ctx.h, k.radius, keep)) do
-				n = n + 1
-				a.add_node(id, bp)
-			end
-			return k.want and n >= k.want
-		end}
+-- Takes the plugins (civs/civ.scar) of the races in the game, every player's
+local function load_plugins()
+	Civ_RegisterAll()
+	local races = {}
+	for i = 1, World_GetPlayerCount() do
+		local race = try("Player_GetRaceName", Player_GetRaceName, World_GetPlayerAt(i))
+		if race then races[race] = true end
 	end
-end
-
--- A landmark that adds to the nodes and trees within k.radius every k.every s, k.count times. They
--- don't move, so they're found once, with their amounts; each pulse reads them within a second.
--- A node still at its first amount at the second pulse is out of reach: dropped. Not at the first,
--- which matches that amount too if the first boost landed before it was read.
-local function booster(k)
-	local function keep(_, bp)
-		local t = bp_traits(bp)
-		return (t.node and not t.animal) or t.tree
+	for _, plugin in ipairs(Civ_Plugins(races)) do
+		for name in pairs(plugin.currencies or NONE) do currencies[name] = true end
+		for _, rule in ipairs(plugin.traits or NONE) do civ_traits[#civ_traits + 1] = rule end
+		for _, bp in ipairs(plugin.veterancy or NONE) do add_hook("on_upgrade", bp, reread_owner_hook) end
+		for bp, f in pairs(plugin.on_built or NONE) do add_hook("on_built", bp, f) end
+		for bp, f in pairs(plugin.on_upgrade or NONE) do add_hook("on_upgrade", bp, f) end
 	end
-	return function(ctx, a)
-		local base = {}
-		for id in pairs(a.near(ctx.h, k.radius, keep)) do base[id] = a.deposit(id) end
-		a.pulse{id = ctx.id, every = k.every, count = k.count, on_pulse = function(_, n)
-			local i = 0
-			for id, amount in pairs(base) do
-				if n == 1 and a.deposit(id) == amount then
-					base[id] = nil
-					a.log(ctx.bp .. " " .. ctx.id .. ": node " .. id .. " unchanged by its second pulse; dropped")
-				else
-					a.refresh(id, i)
-					i = i + 1
-				end
-			end
-		end}
-	end
-end
-
--- Ayyubid Growth economic wings: orchards, the berry bushes under a mill's influence not yet
--- gathered out, gain 50 (Feudal) or 100 (Castle) food. Every bush is re-read, a superset.
-add_hook("on_upgrade", "upgrade_add_economy_wing_dark_a_abb_ha_01", recheck_trait("berry"))
-add_hook("on_upgrade", "upgrade_add_economy_wing_feudal_a_abb_ha_01", recheck_trait("berry"))
--- Mills that add 100 food to the berry bushes near them when built
-for _, bp in ipairs({"building_econ_food_control_abb", "building_econ_food_control_abb_ha_01",
-		"building_econ_food_ayy", "building_econ_food_control_sul"}) do
-	add_hook("on_built", bp, recheck_trait("berry"))
-end
--- Meditation Gardens (Zhu Xi's Legacy) add to the gold, stone, berries and trees within 8 tiles on
--- a 30 s cadence, 12 times. Radius: 8 tiles of 4 units plus the landmark's half-width; too wide is pruned.
-add_hook("on_built", "building_landmark_age1_meditation_gardens_control_chi_ha_01", booster{radius = 40, every = 30, count = 12})
--- grows 4 orchards (berry bushes) one by one, about 40 s apart
-add_hook("on_built", "building_landmark_age1_cifte_minareli_medrese_ott",
-	spawner{match = "cifte_orchard", every = 10, radius = 20, want = 4})
--- a huntable deer every 60 s
-add_hook("on_built", "building_landmark_age2_muscovy_trade_company_control_rus", spawner{match = "deer", every = 60, radius = 30})
-
--- A veterancy upgrade, upgrade_unit_<unit>_<tier 2-5>[_<civ>...], changes its owner's units'
--- blueprints. No other upgrade changed one in game_0046. A few non-veterancy techs match too
--- (upgrade_unit_religious_piety_4, upgrade_unit_town_center_wheelbarrow_2_jpn); they cost one re-read.
-local function is_veterancy(bp)
-	return bp:find("^upgrade_unit_.+_[2-5]$") ~= nil or bp:find("^upgrade_unit_.+_[2-5]_") ~= nil
 end
 
 -- Constructions (gates, Mongol unpacking) change their owner's items, so they re-read those.
@@ -1391,7 +1269,6 @@ local function mark_reread(name, ctx)
 		local upgrade = try("upgrade blueprint", BP_GetName, ctx.upgrade)
 		if not upgrade then return end
 		local owner = try("executer_owner", executer_owner, ctx.executer)
-		if is_veterancy(upgrade) then reread_owner_of(owner, upgrade) end
 		run_hooks("on_upgrade", {bp = upgrade, owner = owner})
 	elseif name == "GE_ConstructionComplete" then
 		reread_owner_of(try("executer_owner", executer_owner, ctx.player), name)
@@ -1540,6 +1417,8 @@ function AoE4AI_Start()
 		t.keys[#t.keys + 1] = key
 		team_of[key] = t
 	end
+	-- before any blueprint's traits are read and cached
+	try("load_plugins", load_plugins)
 	ring = try("read_ring", read_ring) or RING_DEFAULT
 	log("recording to " .. game_dir .. ", " .. subscribe_events() .. " events subscribed, ring " .. tostring(ring))
 	local world, count = try("world_entities", world_entities) or {}, 0

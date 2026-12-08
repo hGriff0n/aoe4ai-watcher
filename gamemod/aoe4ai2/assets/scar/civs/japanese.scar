@@ -1,0 +1,45 @@
+-- Japanese (race japanese): what the recorder does for this civ. Slots: Civ_Register in civs/civ.scar.
+
+-----------------------------------------------------------------------
+-- Imports
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Data
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Private Implementation
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Public Interface
+-----------------------------------------------------------------------
+function Japanese_Register()
+	Civ_Register("japanese", {
+		races = {"japanese"},
+		-- from base data: the civ's upgrades named upgrade_unit_<unit>_<tier 2-5>[_<civ>...]
+		veterancy = {
+			"upgrade_unit_archer_3_jpn",
+			"upgrade_unit_archer_4_jpn",
+			"upgrade_unit_horsearcher_4_jpn",
+			"upgrade_unit_horseman_3",
+			"upgrade_unit_horseman_4",
+			"upgrade_unit_knight_4_jpn",
+			"upgrade_unit_manatarms_2_jpn",
+			"upgrade_unit_manatarms_3_jpn",
+			"upgrade_unit_manatarms_4_jpn",
+			"upgrade_unit_onna_bugeisha_3_jpn",
+			"upgrade_unit_onna_bugeisha_4_jpn",
+			"upgrade_unit_shinobi_3",
+			"upgrade_unit_shinobi_4",
+			"upgrade_unit_spearman_2",
+			"upgrade_unit_spearman_3",
+			"upgrade_unit_spearman_4",
+		},
+	})
+end
+
+-----------------------------------------------------------------------
+-- Public Implementation
+-----------------------------------------------------------------------

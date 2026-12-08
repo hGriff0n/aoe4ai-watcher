@@ -1,0 +1,43 @@
+-- French (race french): what the recorder does for this civ. Slots: Civ_Register in civs/civ.scar.
+
+-----------------------------------------------------------------------
+-- Imports
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Data
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Private Implementation
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Public Interface
+-----------------------------------------------------------------------
+function French_Register()
+	Civ_Register("french", {
+		races = {"french"},
+		traits = {
+			{"guild_hall", {keys = {guild_hall_resource_bank_fre = "float", guild_hall_resource_type_fre = "float"}}},
+		},
+		-- from base data: the civ's upgrades named upgrade_unit_<unit>_<tier 2-5>[_<civ>...]
+		veterancy = {
+			"upgrade_unit_archer_3",
+			"upgrade_unit_archer_4",
+			"upgrade_unit_crossbowman_4_fre",
+			"upgrade_unit_horseman_3",
+			"upgrade_unit_horseman_4",
+			"upgrade_unit_knight_3_fre",
+			"upgrade_unit_knight_4_fre",
+			"upgrade_unit_manatarms_4",
+			"upgrade_unit_spearman_2",
+			"upgrade_unit_spearman_3",
+			"upgrade_unit_spearman_4",
+		},
+	})
+end
+
+-----------------------------------------------------------------------
+-- Public Implementation
+-----------------------------------------------------------------------

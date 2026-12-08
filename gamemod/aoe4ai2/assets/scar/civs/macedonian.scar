@@ -1,0 +1,49 @@
+-- Macedonian Dynasty (race byzantine_ha_mac): what the recorder does for this civ. Slots: Civ_Register in civs/civ.scar.
+
+-----------------------------------------------------------------------
+-- Imports
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Data
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Private Implementation
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Public Interface
+-----------------------------------------------------------------------
+function Macedonian_Register()
+	Civ_Register("macedonian", {
+		races = {"byzantine_ha_mac"},
+		-- silver
+		currencies = {merc_byz = true},
+		traits = {
+			{"cistern", {keys = {cistern_network_level_byz = "int"}}},
+			{"varangian_warcamp", {keys = {
+				varangian_warcamp_spawning = "bool", varangian_warcamp_spawning_timer = "float",
+				varangian_warcamp_unit_index = "int",
+			}}},
+		},
+		-- from base data: the civ's upgrades named upgrade_unit_<unit>_<tier 2-5>[_<civ>...]
+		veterancy = {
+			"upgrade_unit_archer_3_byz_ha_mac",
+			"upgrade_unit_archer_4_byz_ha_mac",
+			"upgrade_unit_crossbowman_4",
+			"upgrade_unit_horseman_3",
+			"upgrade_unit_horseman_4",
+			"upgrade_unit_knight_4_byz_ha_mac",
+			"upgrade_unit_manatarms_3_byz_ha_mac",
+			"upgrade_unit_manatarms_4_byz_ha_mac",
+			"upgrade_unit_spearman_2_byz_ha_mac",
+			"upgrade_unit_spearman_3_byz_ha_mac",
+			"upgrade_unit_spearman_4_byz_ha_mac",
+		},
+	})
+end
+
+-----------------------------------------------------------------------
+-- Public Implementation
+-----------------------------------------------------------------------

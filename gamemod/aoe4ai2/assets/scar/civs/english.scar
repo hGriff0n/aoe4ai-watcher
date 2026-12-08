@@ -1,0 +1,40 @@
+-- English (race english): what the recorder does for this civ. Slots: Civ_Register in civs/civ.scar.
+
+-----------------------------------------------------------------------
+-- Imports
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Data
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Private Implementation
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Public Interface
+-----------------------------------------------------------------------
+function English_Register()
+	Civ_Register("english", {
+		races = {"english"},
+		-- from base data: the civ's upgrades named upgrade_unit_<unit>_<tier 2-5>[_<civ>...]
+		veterancy = {
+			"upgrade_unit_archer_3_eng",
+			"upgrade_unit_archer_4_eng",
+			"upgrade_unit_crossbowman_4",
+			"upgrade_unit_horseman_3",
+			"upgrade_unit_horseman_4",
+			"upgrade_unit_knight_4",
+			"upgrade_unit_manatarms_2_eng",
+			"upgrade_unit_manatarms_3_eng",
+			"upgrade_unit_manatarms_4_eng",
+			"upgrade_unit_spearman_3_eng",
+			"upgrade_unit_spearman_4_eng",
+		},
+	})
+end
+
+-----------------------------------------------------------------------
+-- Public Implementation
+-----------------------------------------------------------------------

@@ -1,0 +1,48 @@
+-- Malians (race malian): what the recorder does for this civ. Slots: Civ_Register in civs/civ.scar.
+
+-----------------------------------------------------------------------
+-- Imports
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Data
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Private Implementation
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Public Interface
+-----------------------------------------------------------------------
+function Malian_Register()
+	Civ_Register("malian", {
+		races = {"malian"},
+		traits = {
+			{"outpost_mal", {keys = {tolls_max = "float"}}},
+			{"landmarka_mal", {keys = {tolls_max = "float"}}},
+		},
+		-- from base data: the civ's upgrades named upgrade_unit_<unit>_<tier 2-5>[_<civ>...]
+		veterancy = {
+			"upgrade_unit_archer_3_mal",
+			"upgrade_unit_archer_4_mal",
+			"upgrade_unit_freebornwarrior_4_mal",
+			"upgrade_unit_horseman_3_mal",
+			"upgrade_unit_horseman_4_mal",
+			"upgrade_unit_javelin_3_mal",
+			"upgrade_unit_javelin_4_mal",
+			"upgrade_unit_mansa_musofadi_3_mal",
+			"upgrade_unit_mansa_musofadi_4_mal",
+			"upgrade_unit_scout_mal_2",
+			"upgrade_unit_scout_mal_3",
+			"upgrade_unit_scout_mal_4",
+			"upgrade_unit_spearman_2_mal",
+			"upgrade_unit_spearman_3_mal",
+			"upgrade_unit_spearman_4_mal",
+		},
+	})
+end
+
+-----------------------------------------------------------------------
+-- Public Implementation
+-----------------------------------------------------------------------

@@ -1,0 +1,53 @@
+-- Ottomans (race ottoman): what the recorder does for this civ. Slots: Civ_Register in civs/civ.scar.
+
+-----------------------------------------------------------------------
+-- Imports
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Data
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Private Implementation
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Public Interface
+-----------------------------------------------------------------------
+function Ottoman_Register()
+	Civ_Register("ottoman", {
+		races = {"ottoman"},
+		player_keys = {imperial_council_exp_ott = "float", imperial_council_level_ott = "float"},
+		-- vizier points waiting to be spent
+		currencies = {command = true},
+		-- a Twin Minaret Medrese orchard regrows to full on a 120 s cycle, gathered out or not
+		traits = {
+			{"cifte_orchard", {refills = true}},
+		},
+		on_built = {
+			-- grows 4 orchards (berry bushes) one by one, about 40 s apart
+			building_landmark_age1_cifte_minareli_medrese_ott = Civ_Spawner{match = "cifte_orchard", every = 10, radius = 20, want = 4},
+		},
+		-- from base data: the civ's upgrades named upgrade_unit_<unit>_<tier 2-5>[_<civ>...]
+		veterancy = {
+			"upgrade_unit_archer_3",
+			"upgrade_unit_archer_4",
+			"upgrade_unit_crossbowman_4",
+			"upgrade_unit_handcannon_4_ott",
+			"upgrade_unit_horsearcher_3_ott",
+			"upgrade_unit_horsearcher_4_ott",
+			"upgrade_unit_horseman_3_ott",
+			"upgrade_unit_horseman_4_ott",
+			"upgrade_unit_knight_4",
+			"upgrade_unit_manatarms_4",
+			"upgrade_unit_spearman_2",
+			"upgrade_unit_spearman_3",
+			"upgrade_unit_spearman_4",
+		},
+	})
+end
+
+-----------------------------------------------------------------------
+-- Public Implementation
+-----------------------------------------------------------------------

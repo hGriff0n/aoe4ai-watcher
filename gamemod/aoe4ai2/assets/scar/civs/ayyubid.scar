@@ -1,0 +1,51 @@
+-- Ayyubids (race abbasid_ha_01): what the recorder does for this civ. Slots: Civ_Register in civs/civ.scar.
+
+-----------------------------------------------------------------------
+-- Imports
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Data
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Private Implementation
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Public Interface
+-----------------------------------------------------------------------
+function Ayyubid_Register()
+	Civ_Register("ayyubid", {
+		races = {"abbasid_ha_01"},
+		on_built = {
+			-- adds 100 food to the berry bushes near it when built
+			building_econ_food_control_abb_ha_01 = Civ_BerryMill,
+		},
+		-- Growth economic wings: orchards, the berry bushes under a mill's influence not yet gathered
+		-- out, gain 50 (Feudal) or 100 (Castle) food. Every bush is re-read, a superset.
+		on_upgrade = {
+			upgrade_add_economy_wing_dark_a_abb_ha_01 = Civ_RecheckTrait("berry"),
+			upgrade_add_economy_wing_feudal_a_abb_ha_01 = Civ_RecheckTrait("berry"),
+		},
+		-- from base data: the civ's upgrades named upgrade_unit_<unit>_<tier 2-5>[_<civ>...]
+		veterancy = {
+			"upgrade_unit_archer_3",
+			"upgrade_unit_archer_4",
+			"upgrade_unit_camel_lancer_4_abb_ha_01",
+			"upgrade_unit_crossbowman_4",
+			"upgrade_unit_horseman_3",
+			"upgrade_unit_horseman_4",
+			"upgrade_unit_mamluk_3_abb_ha_01",
+			"upgrade_unit_mamluk_4_abb_ha_01",
+			"upgrade_unit_manatarms_4_abb",
+			"upgrade_unit_spearman_2",
+			"upgrade_unit_spearman_3",
+			"upgrade_unit_spearman_4",
+		},
+	})
+end
+
+-----------------------------------------------------------------------
+-- Public Implementation
+-----------------------------------------------------------------------

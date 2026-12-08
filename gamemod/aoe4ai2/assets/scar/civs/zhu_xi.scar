@@ -1,0 +1,52 @@
+-- Zhu Xi's Legacy (race chinese_ha_01): what the recorder does for this civ. Slots: Civ_Register in civs/civ.scar.
+
+-----------------------------------------------------------------------
+-- Imports
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Data
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Private Implementation
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Public Interface
+-----------------------------------------------------------------------
+function ZhuXi_Register()
+	Civ_Register("zhu_xi", {
+		races = {"chinese_ha_01"},
+		traits = {
+			{"prefecture_chi_ha_01", {keys = {jiangnan_tower_unit_index = "int"}}},
+			-- tax collected: officials carry it, and official SCAR reads it on every Chinese building
+			{"^unit_official", {keys = {additional_carry_gold_amount = "float"}}},
+			{"^building_.*_chi", {keys = {additional_carry_gold_amount = "float"}}},
+		},
+		on_built = {
+			-- adds to the gold, stone, berries and trees within 8 tiles on a 30 s cadence, 12 times.
+			-- radius: 8 tiles of 4 units plus the landmark's half-width; too wide is pruned
+			building_landmark_age1_meditation_gardens_control_chi_ha_01 = Civ_Booster{radius = 40, every = 30, count = 12},
+		},
+		-- from base data: the civ's upgrades named upgrade_unit_<unit>_<tier 2-5>[_<civ>...]
+		veterancy = {
+			"upgrade_unit_crossbowman_4",
+			"upgrade_unit_grenadier_4_chi_ha_01",
+			"upgrade_unit_horseman_3",
+			"upgrade_unit_horseman_4",
+			"upgrade_unit_knight_4",
+			"upgrade_unit_manatarms_3_chi_ha_01",
+			"upgrade_unit_manatarms_4_chi_ha_01",
+			"upgrade_unit_repeater_crossbow_3_chi_ha_01",
+			"upgrade_unit_repeater_crossbow_4_chi_ha_01",
+			"upgrade_unit_spearman_2",
+			"upgrade_unit_spearman_3",
+			"upgrade_unit_spearman_4",
+		},
+	})
+end
+
+-----------------------------------------------------------------------
+-- Public Implementation
+-----------------------------------------------------------------------

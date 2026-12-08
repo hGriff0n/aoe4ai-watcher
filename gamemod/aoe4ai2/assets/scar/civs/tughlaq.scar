@@ -1,0 +1,40 @@
+-- Tughlaq Dynasty (race sultanate_ha_tug): what the recorder does for this civ. Slots: Civ_Register in civs/civ.scar.
+
+-----------------------------------------------------------------------
+-- Imports
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Data
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Private Implementation
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Public Interface
+-----------------------------------------------------------------------
+function Tughlaq_Register()
+	Civ_Register("tughlaq", {
+		races = {"sultanate_ha_tug"},
+		-- from base data: the civ's upgrades named upgrade_unit_<unit>_<tier 2-5>[_<civ>...]
+		veterancy = {
+			"upgrade_unit_archer_3_sul_ha_tug",
+			"upgrade_unit_archer_4_sul_ha_tug",
+			"upgrade_unit_crossbowman_4_sul_ha_tug",
+			"upgrade_unit_healer_elephant_4_sul_ha_tug",
+			"upgrade_unit_knight_4_sul_ha_tug",
+			"upgrade_unit_manatarms_4_sul_ha_tug",
+			"upgrade_unit_spearman_2_sul_ha_tug",
+			"upgrade_unit_spearman_3_sul_ha_tug",
+			"upgrade_unit_spearman_4_sul_ha_tug",
+			"upgrade_unit_war_elephant_raider_3_sul_ha_tug",
+			"upgrade_unit_war_elephant_raider_4_sul_ha_tug",
+		},
+	})
+end
+
+-----------------------------------------------------------------------
+-- Public Implementation
+-----------------------------------------------------------------------
