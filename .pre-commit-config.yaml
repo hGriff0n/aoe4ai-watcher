@@ -1,3 +1,6 @@
+# Files the AoE4 editor writes; it owns their formatting.
+exclude: \.(aoe4mod|burnproj|locdb|rdo)$
+
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
@@ -8,7 +11,7 @@ repos:
       - id: end-of-file-fixer
         stage_fixed: true
       - id: pretty-format-json
-        args: [--autofix, --no-sort-keys]
+        args: [--autofix, --no-sort-keys, --indent=4]
         stage_fixed: true
 
       # Project Security pre-commits
