@@ -347,43 +347,14 @@ end
 
 -- Delay to an animal's next own tick: 1 to ANIMAL_TICKS, by ID, so animals spread over the ticks
 local function animal_delay(id) return 1 + (id - tick - 1) % ANIMAL_TICKS end
-local berries = {}  -- berry bush or orchard ID -> true
 -- A landmark that acts on a cadence pulses 0.5 game seconds after its GE_ConstructionComplete, then
 -- 0.375 s past each cadence mark from it (a Meditation Gardens, game_0062). The recorder acts on
 -- the first tick at or after each pulse.
 local PULSE_FIRST = 0.5  -- game seconds from completion to the first pulse
 local PULSE_OFFSET = 0.375  -- game seconds past each cadence mark of the later pulses
 local function pulse_time(done, n, every) return n == 0 and done + PULSE_FIRST or done + n * every + PULSE_OFFSET end
--- Meditation Gardens (Zhu Xi's Legacy) add to the gold, stone, berries and trees within 8 tiles on
--- a 30 s cadence, 12 times. Each pulse schedules those nodes over the next REFRESH_TICKS ticks.
-local GARDEN_RADIUS = 40  -- 8 tiles of 4 units plus the landmark's half-width; too wide is pruned
-local GARDEN_PULSE = 30  -- game seconds
-local GARDEN_PULSES = 12
-local gardens = {}  -- {key, done, base, next, left} per Meditation Gardens; done: completion's
--- game time; base: node ID -> amount at completion
--- Ayyubid Growth economic wings: orchards, the berry bushes under a mill's influence not yet
--- gathered out, gain 50 (Feudal) or 100 (Castle) food. Every bush is re-read, a superset.
-local ORCHARD_UPGRADES = {
-	upgrade_add_economy_wing_dark_a_abb_ha_01 = true, upgrade_add_economy_wing_feudal_a_abb_ha_01 = true,
-}
--- Mills that add 100 food to the berry bushes near them when built
-local BERRY_MILLS = {
-	building_econ_food_control_abb = true, building_econ_food_control_abb_ha_01 = true,
-	building_econ_food_ayy = true, building_econ_food_control_sul = true,
-}
--- Landmarks that spawn world-owned nodes no spawn event reports (2026-12-02). The ground near each
--- is searched at its pulses, on an `every` s cadence, for blueprints containing `match`, adding the
--- ones not yet polled, until `want` are found.
--- ponytail: pulse timings measured on a Meditation Gardens; if a spawner's run from elsewhere, a
--- node is found up to a cadence late, or a deer missed if it has wandered off by then.
-local SPAWNERS = {
-	-- grows 4 orchards (berry bushes) one by one, about 40 s apart
-	building_landmark_age1_cifte_minareli_medrese_ott = {match = "cifte_orchard", every = 10, radius = 20, want = 4},
-	-- a huntable deer every 60 s
-	building_landmark_age2_muscovy_trade_company_control_rus = {match = "deer", every = 60, radius = 30},
-}
-local spawners = {}  -- {id, h, kind, done, n, next} per spawning landmark built; n: pulses so far
-local landmarks_on = false  -- whether AoE4AI_Landmarks is running
+local pulses = {}  -- the pulse_add entries still running
+local pulses_on = false  -- whether AoE4AI_Pulses is running
 local res_max = {}  -- item ID (string) -> largest res read: no API gives a deposit's starting amount
 local unseen_trees = {}  -- entity IDs of trees not yet seen by every team
 local tree_vis = {}  -- tree ID -> teams entry -> true for the teams that have seen it
@@ -564,7 +535,6 @@ local TRAITS = {
 	-- Minaret Medrese orchard regrows to full on a 120 s cycle, gathered out or not
 	{"farm", {farm = true, refills = true}}, {"cifte_orchard", {refills = true}},
 	{"berry", {berry = true}}, {"orchard", {berry = true}},
-	{"meditation_gardens", {garden = true}},
 	{"^building_", {keys = {
 		Relic_Count = "float", UI_Progress = "float", show_self_repairing_ui = "float",
 		entity_state_gather_stone = "bool", healing_count = "int",
@@ -858,9 +828,7 @@ end
 -- every team's sight of it. A wild animal is a world-owned squad's member, so it counts as a node.
 local function add_node(id, bp)
 	nodes[id] = true
-	local t = bp_traits(bp)
-	animals[id] = t.animal or nil
-	berries[id] = t.berry
+	animals[id] = bp_traits(bp).animal or nil
 end
 
 local function track_targets(cur)
@@ -1030,74 +998,36 @@ local function due_reads()
 	end
 end
 
--- Schedules each Meditation Gardens' nodes at its pulses, spread over the next REFRESH_TICKS ticks.
--- A node still at the amount read at completion at the second pulse is out of its reach: dropped.
--- Not at the first, which matches that amount too if the first boost landed before it was read.
-local function pulse_gardens(now)
-	for i = #gardens, 1, -1 do
-		local g = gardens[i]
-		if now >= g.next then
-			local prune, n = g.left == GARDEN_PULSES - 1, 0
-			for id, amount in pairs(g.base) do
-				local e = prune and entity_of(id)
-				if prune and e and try("deposit", deposit, e) == amount then
-					g.base[id] = nil
-					log("Meditation Gardens " .. g.key .. ": node " .. id .. " unchanged by its second pulse; dropped")
-				else
-					schedule(id, 1 + n % REFRESH_TICKS)
-					n = n + 1
-				end
-			end
-			g.left = g.left - 1
-			g.next = pulse_time(g.done, GARDEN_PULSES - g.left, GARDEN_PULSE)
-			if g.left == 0 then table.remove(gardens, i) end
-		end
-	end
-end
-
--- The nodes near a spawning landmark that it spawns: ID -> blueprint
-local function spawned_near(s)
-	return entities_near(s.h, s.kind.radius, function(_, bp)
-		return bp:find(s.kind.match, 1, true) and bp_traits(bp).node
-	end)
-end
-
--- Adds the nodes each spawning landmark has spawned, polled from the next tick
-local function scan_spawners(now)
-	for i = #spawners, 1, -1 do
-		local s, k = spawners[i], spawners[i].kind
-		if not Entity_IsValid(s.id) then
-			table.remove(spawners, i)
-		else
-			if now >= s.next then
-				s.n = s.n + 1
-				s.next = pulse_time(s.done, s.n, k.every)
-				local n = 0
-				for id, bp in pairs(spawned_near(s)) do
-					n = n + 1
-					if not nodes[id] then add_node(id, bp) end
-				end
-				if k.want and n >= k.want then table.remove(spawners, i) end
-			end
-		end
-	end
-end
-
--- Runs each tick from the first Meditation Gardens or spawning landmark completed until none needs it
-function AoE4AI_Landmarks()
+-- Runs each pulse due, from the first pulse_add until none is left
+function AoE4AI_Pulses()
 	local now = World_GetGameTime()
-	try("pulse_gardens", pulse_gardens, now)
-	try("scan_spawners", scan_spawners, now)
-	if #gardens + #spawners == 0 then
-		landmarks_on = false
+	for i = #pulses, 1, -1 do
+		local p = pulses[i]
+		if not Entity_IsValid(p.id) then
+			table.remove(pulses, i)
+		elseif now >= p.next then
+			local finished = try("on_pulse", p.on_pulse, p, p.n)
+			p.n = p.n + 1
+			p.next = pulse_time(p.done, p.n, p.every)
+			if finished or (p.count and p.n >= p.count) then table.remove(pulses, i) end
+		end
+	end
+	if #pulses == 0 then
+		pulses_on = false
 		Rule_RemoveMe()
 	end
 end
 
-local function start_landmarks()
-	if landmarks_on then return end
-	landmarks_on = true
-	Rule_AddInterval(AoE4AI_Landmarks, TICK)
+-- Pulses p.on_pulse(p, n) on entity p.id's cadence (pulse_time), from now: every p.every game
+-- seconds, p.count times or until it returns true, and while the entity is in the game. n counts
+-- from 0. AoE4AI_Pulses runs after each tick's poll, so what a pulse reads is sent the tick after.
+local function pulse_add(p)
+	local now = World_GetGameTime()
+	p.done, p.n, p.next = now, 0, pulse_time(now, 0)
+	pulses[#pulses + 1] = p
+	if pulses_on then return end
+	pulses_on = true
+	Rule_AddInterval(AoE4AI_Pulses, TICK)
 end
 
 -- Civ bars and counters, which the game keeps in the player's state model rather than as a resource:
@@ -1315,29 +1245,15 @@ local function ability_spam(name, ctx)
 	return last and gt - last <= ABILITY_REPEAT
 end
 
--- A veterancy upgrade, upgrade_unit_<unit>_<tier 2-5>[_<civ>...], changes its owner's units'
--- blueprints. No other upgrade changed one in game_0046. A few non-veterancy techs match too
--- (upgrade_unit_religious_piety_4, upgrade_unit_town_center_wheelbarrow_2_jpn); they cost one re-read.
-local function is_veterancy(bp)
-	return bp:find("^upgrade_unit_.+_[2-5]$") ~= nil or bp:find("^upgrade_unit_.+_[2-5]_") ~= nil
-end
-
 -- The player behind an event's executer: the player itself, or the building or squad's owner
 local function executer_owner(executer)
 	local kind, _, h = as_handle(executer)
 	if h then return HANDLES[kind].owner(h) end
 end
 
--- Veterancy re-reads its owner's items. Constructions (gates, Mongol unpacking) change their
--- owner's items, so they re-read those too. Abilities change their executer's: Jeanne d'Arc's
--- levels are an SCMD_Ability, then a jeanne_d_arc_journey_of_a_hero_* ability on her entity, with
--- no upgrade event on levels 2 and 4.
--- TODO: veterancy re-reads every item of its owner, though it changes one unit line. Which line
--- an upgrade changes isn't in its name (upgrade_unit_hospitaller_3_tem changes
--- unit_knight_hospitaller_*, upgrade_unit_knight_4_sul_ha_tug knights and lancers).
--- what names the event in the log line when its executer has no owner
-local function reread_owner_of(what, executer)
-	local owner = try("executer_owner", executer_owner, executer)
+-- Re-reads every blueprint owner (a player ID) has for the next REREAD_TICKS ticks, or every
+-- player's when owner is nil; what names the event in that case's log line
+local function reread_owner_of(owner, what)
 	if owner then
 		reread_owner[owner] = tick + REREAD_TICKS
 	else
@@ -1346,47 +1262,145 @@ local function reread_owner_of(what, executer)
 	end
 end
 
--- The nodes and trees a Meditation Gardens grows; they don't move, so they're found once
-local function garden_nodes(h)
-	local base = {}
-	for id in pairs(entities_near(h, GARDEN_RADIUS, function(_, bp)
-		local t = bp_traits(bp)
-		return (t.node and not t.animal) or t.tree
-	end)) do
-		base[id] = try("deposit", deposit, Entity_FromID(id))
-	end
-	return base
+-- What a hook can do to the recorder's state, changed in place
+local api = {
+	log = log,
+	traits = function(bp) return bp_traits(bp) end,
+	-- reads id within the next REFRESH_TICKS ticks, by i to spread many over them, or at the last
+	refresh = function(id, i) schedule(id, i and 1 + i % REFRESH_TICKS or REFRESH_TICKS) end,
+	-- re-reads, within a second, every polled node with that trait
+	recheck = function(trait)
+		for id in pairs(nodes) do
+			local k = sent.entities[tostring(id)]
+			if k and k.blueprint and bp_traits(k.blueprint)[trait] then schedule(id, REFRESH_TICKS) end
+		end
+	end,
+	reread_owner = function(owner, what) reread_owner_of(owner, what) end,
+	pulse = function(p) pulse_add(p) end,
+	near = function(h, radius, keep) return entities_near(h, radius, keep) end,
+	-- polls a node from the next tick, if it isn't already
+	add_node = function(id, bp) if not nodes[id] then add_node(id, bp) end end,
+	deposit = function(id)
+		local e = entity_of(id)
+		return e and try("deposit", deposit, e)
+	end,
+}
+
+-- Hooks: slot -> blueprint -> set of functions, each called as f(ctx, api) when that blueprint's
+-- event comes, for any player. on_built: GE_ConstructionComplete, ctx {id, h, bp, owner};
+-- on_upgrade: GE_UpgradeComplete, ctx {bp, owner}, owner nil when the executer has none.
+local hooks = {on_built = {}, on_upgrade = {}}
+
+local function run_hooks(slot, ctx)
+	for f in pairs(hooks[slot][ctx.bp] or NONE) do try(slot .. " " .. ctx.bp, f, ctx, api) end
 end
 
+local function add_hook(slot, bp, f)
+	hooks[slot][bp] = hooks[slot][bp] or {}
+	hooks[slot][bp][f] = true
+end
+
+-- Hook makers. A hook that is one function value is registered once however many civs add it.
+-- A veterancy upgrade changes its owner's units' blueprints.
+-- TODO: veterancy re-reads every item of its owner, though it changes one unit line. Which line
+-- an upgrade changes isn't in its name (upgrade_unit_hospitaller_3_tem changes
+-- unit_knight_hospitaller_*, upgrade_unit_knight_4_sul_ha_tug knights and lancers).
+local function reread_owner_hook(ctx, a) a.reread_owner(ctx.owner, ctx.bp) end
+local recheck_hooks = {}  -- trait -> its hook
+local function recheck_trait(trait)
+	recheck_hooks[trait] = recheck_hooks[trait] or function(_, a) a.recheck(trait) end
+	return recheck_hooks[trait]
+end
+
+-- A landmark that spawns world-owned nodes no spawn event reports (2026-12-02): the ground within
+-- k.radius is searched at its pulses, every k.every s, for node blueprints containing k.match,
+-- adding the ones not yet polled, until k.want are found.
+-- ponytail: pulse timings measured on a Meditation Gardens; if a spawner's run from elsewhere, a
+-- node is found up to a cadence late, or a deer missed if it has wandered off by then.
+local function spawner(k)
+	return function(ctx, a)
+		local function keep(_, bp) return bp:find(k.match, 1, true) and a.traits(bp).node end
+		a.pulse{id = ctx.id, every = k.every, on_pulse = function()
+			local n = 0
+			for id, bp in pairs(a.near(ctx.h, k.radius, keep)) do
+				n = n + 1
+				a.add_node(id, bp)
+			end
+			return k.want and n >= k.want
+		end}
+	end
+end
+
+-- A landmark that adds to the nodes and trees within k.radius every k.every s, k.count times. They
+-- don't move, so they're found once, with their amounts; each pulse reads them within a second.
+-- A node still at its first amount at the second pulse is out of reach: dropped. Not at the first,
+-- which matches that amount too if the first boost landed before it was read.
+local function booster(k)
+	local function keep(_, bp)
+		local t = bp_traits(bp)
+		return (t.node and not t.animal) or t.tree
+	end
+	return function(ctx, a)
+		local base = {}
+		for id in pairs(a.near(ctx.h, k.radius, keep)) do base[id] = a.deposit(id) end
+		a.pulse{id = ctx.id, every = k.every, count = k.count, on_pulse = function(_, n)
+			local i = 0
+			for id, amount in pairs(base) do
+				if n == 1 and a.deposit(id) == amount then
+					base[id] = nil
+					a.log(ctx.bp .. " " .. ctx.id .. ": node " .. id .. " unchanged by its second pulse; dropped")
+				else
+					a.refresh(id, i)
+					i = i + 1
+				end
+			end
+		end}
+	end
+end
+
+-- Ayyubid Growth economic wings: orchards, the berry bushes under a mill's influence not yet
+-- gathered out, gain 50 (Feudal) or 100 (Castle) food. Every bush is re-read, a superset.
+add_hook("on_upgrade", "upgrade_add_economy_wing_dark_a_abb_ha_01", recheck_trait("berry"))
+add_hook("on_upgrade", "upgrade_add_economy_wing_feudal_a_abb_ha_01", recheck_trait("berry"))
+-- Mills that add 100 food to the berry bushes near them when built
+for _, bp in ipairs({"building_econ_food_control_abb", "building_econ_food_control_abb_ha_01",
+		"building_econ_food_ayy", "building_econ_food_control_sul"}) do
+	add_hook("on_built", bp, recheck_trait("berry"))
+end
+-- Meditation Gardens (Zhu Xi's Legacy) add to the gold, stone, berries and trees within 8 tiles on
+-- a 30 s cadence, 12 times. Radius: 8 tiles of 4 units plus the landmark's half-width; too wide is pruned.
+add_hook("on_built", "building_landmark_age1_meditation_gardens_control_chi_ha_01", booster{radius = 40, every = 30, count = 12})
+-- grows 4 orchards (berry bushes) one by one, about 40 s apart
+add_hook("on_built", "building_landmark_age1_cifte_minareli_medrese_ott",
+	spawner{match = "cifte_orchard", every = 10, radius = 20, want = 4})
+-- a huntable deer every 60 s
+add_hook("on_built", "building_landmark_age2_muscovy_trade_company_control_rus", spawner{match = "deer", every = 60, radius = 30})
+
+-- A veterancy upgrade, upgrade_unit_<unit>_<tier 2-5>[_<civ>...], changes its owner's units'
+-- blueprints. No other upgrade changed one in game_0046. A few non-veterancy techs match too
+-- (upgrade_unit_religious_piety_4, upgrade_unit_town_center_wheelbarrow_2_jpn); they cost one re-read.
+local function is_veterancy(bp)
+	return bp:find("^upgrade_unit_.+_[2-5]$") ~= nil or bp:find("^upgrade_unit_.+_[2-5]_") ~= nil
+end
+
+-- Constructions (gates, Mongol unpacking) change their owner's items, so they re-read those.
+-- Abilities change their executer's: Jeanne d'Arc's levels are an SCMD_Ability, then a
+-- jeanne_d_arc_journey_of_a_hero_* ability on her entity, with no upgrade event on levels 2 and 4.
 local function mark_reread(name, ctx)
 	if name == "GE_UpgradeComplete" then
 		local upgrade = try("upgrade blueprint", BP_GetName, ctx.upgrade)
-		if upgrade and is_veterancy(upgrade) then reread_owner_of(upgrade, ctx.executer) end
-		if upgrade and ORCHARD_UPGRADES[upgrade] then
-			for b in pairs(berries) do schedule(b, REFRESH_TICKS) end
-		end
+		if not upgrade then return end
+		local owner = try("executer_owner", executer_owner, ctx.executer)
+		if is_veterancy(upgrade) then reread_owner_of(owner, upgrade) end
+		run_hooks("on_upgrade", {bp = upgrade, owner = owner})
 	elseif name == "GE_ConstructionComplete" then
-		reread_owner_of(name, ctx.player)
+		reread_owner_of(try("executer_owner", executer_owner, ctx.player), name)
 		local _, id, h = as_handle(ctx.entity)
 		local bp = h and try("built blueprint", function() return BP_GetName(Entity_GetBlueprint(h)) end)
+		if not bp then return end
 		-- a farm reads 0 while it is built
-		if bp and bp_traits(bp).refills then schedule(id, REFRESH_TICKS) end
-		if bp and BERRY_MILLS[bp] then
-			for b in pairs(berries) do schedule(b, REFRESH_TICKS) end
-		end
-		if bp and bp_traits(bp).garden then
-			local base = try("garden nodes", garden_nodes, h)
-			if base then
-				local now = World_GetGameTime()
-				gardens[#gardens + 1] = {key = id, done = now, base = base, next = pulse_time(now, 0), left = GARDEN_PULSES}
-				start_landmarks()
-			end
-		end
-		if bp and SPAWNERS[bp] then
-			local now = World_GetGameTime()
-			spawners[#spawners + 1] = {id = id, h = h, kind = SPAWNERS[bp], done = now, n = 0, next = pulse_time(now, 0)}
-			start_landmarks()
-		end
+		if bp_traits(bp).refills then schedule(id, REFRESH_TICKS) end
+		run_hooks("on_built", {id = id, h = h, bp = bp, owner = HANDLES.entity.owner(h)})
 	elseif name == "GE_AbilityExecuted" then
 		local kind, id, h = as_handle(ctx.executer)
 		if id == nil then return end
@@ -1550,5 +1564,5 @@ function AoE4AI_OnGameOver()
 	if not game_dir then return end
 	AoE4AI_Tick()
 	Rule_Remove(AoE4AI_Tick)
-	if landmarks_on then Rule_Remove(AoE4AI_Landmarks) end
+	if pulses_on then Rule_Remove(AoE4AI_Pulses) end
 end

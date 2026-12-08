@@ -970,3 +970,17 @@ def test_a_high_trade_house_adds_its_deer_every_60_game_seconds(runner: Runner, 
     assert not any("442" in entities(runner, n) for n in range(34, 474))
     runner.step(40)  # the next pulse is 60.375 s after completion, at tick 484
     assert any("442" in entities(runner, n) for n in range(474, 514))
+
+
+def test_a_destroyed_meditation_gardens_stops_pulsing(runner: Runner, world: World) -> None:
+    world.add_entity(id=330, owner=None, bp="resource_food_forage_berry_bush_sml", pos=(55, 0, 55), resources={'food': 200})
+    world.add_entity(id=420, owner=1, bp=GARDENS, pos=(50, 0, 50))
+    runner.start()
+    runner.step()
+    runner.fire_event("GE_ConstructionComplete", {'entity': ('entity', 420), 'player': ('player', 1),
+                                                  'pbg': ('blueprint', 'entity', GARDENS)})
+    runner.step(13)  # past the first pulse's reads
+    runner.sim.destroy_entity(420)
+    runner.sim.set_entity_resource(330, 'food', 220)
+    runner.step(250)  # past the second pulse
+    assert food_sends(runner, "330", range(14, 264)) == []
