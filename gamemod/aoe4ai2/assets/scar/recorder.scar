@@ -304,8 +304,8 @@ local SCREEN_SHARE = 1
 local TREE_SLICES = 8
 -- Ticks of re-reading blueprints after an event that can change them; hp follows up to 0.375 s later
 local REREAD_TICKS = 4
--- Player_GetResources keys sent under resources besides food, wood, gold and stone: the currencies
--- of the plugins of the races in the game (load_plugins)
+-- Player_GetResources keys sent under resources besides food, wood, gold and stone: every plugin's
+-- currencies (load_plugins), whatever the races in the game, since every player has them all
 local currencies = {}
 local BASIC = {food = RT_Food, wood = RT_Wood, gold = RT_Gold, stone = RT_Stone}
 
@@ -366,7 +366,8 @@ local reread_all = 0  -- last tick on which every blueprint is re-read
 local reread = {}  -- item ID -> last tick on which its blueprint is re-read
 local reread_owner = {}  -- player ID (string) -> last tick on which its items' blueprints are re-read
 local rallies = {}  -- building ID (string) -> {target, position} from its last CMD_RallyPoint event
-local reported = {}  -- unknown Player_GetResources keys already written to errors
+local reported = {}  -- unknown Player_GetResources keys and blueprints already written to errors
+local unknown = {}  -- unknown blueprints from events since the last tick, for its errors
 
 local function round(v, step) return math.floor(v / step + 0.5) * step end
 
@@ -1244,6 +1245,18 @@ end
 -- unit_knight_hospitaller_*, upgrade_unit_knight_4_sul_ha_tug knights and lancers).
 local function reread_owner_hook(ctx, a) a.reread_owner(ctx.owner, ctx.bp) end
 
+local none_needed = {}  -- blueprint -> true for those the plugins say need nothing
+
+-- A landmark or wonder with no on_built hook, or an upgrade shaped like veterancy
+-- (upgrade_unit_<unit>_<tier 2-5>[_<civ>...]) with no on_upgrade hook, that no plugin of the races
+-- in the game says needs nothing: new or unaudited civ content (scripts/civ_audit.py). Reported
+-- once per game in errors as "unknown <kind> <blueprint>".
+local function check_known(slot, kind, bp)
+	if hooks[slot][bp] or none_needed[bp] or reported[bp] then return end
+	reported[bp] = true
+	unknown[#unknown + 1] = "unknown " .. kind .. " " .. bp
+end
+
 -- Takes the plugins (civs/civ.scar) of the races in the game, every player's
 local function load_plugins()
 	Civ_RegisterAll()
@@ -1252,12 +1265,15 @@ local function load_plugins()
 		local race = try("Player_GetRaceName", Player_GetRaceName, World_GetPlayerAt(i))
 		if race then races[race] = true end
 	end
-	for _, plugin in ipairs(Civ_Plugins(races)) do
+	for _, plugin in ipairs(Civ_Plugins()) do
 		for name in pairs(plugin.currencies or NONE) do currencies[name] = true end
+	end
+	for _, plugin in ipairs(Civ_Plugins(races)) do
 		for _, rule in ipairs(plugin.traits or NONE) do civ_traits[#civ_traits + 1] = rule end
 		for _, bp in ipairs(plugin.veterancy or NONE) do add_hook("on_upgrade", bp, reread_owner_hook) end
 		for bp, f in pairs(plugin.on_built or NONE) do add_hook("on_built", bp, f) end
 		for bp, f in pairs(plugin.on_upgrade or NONE) do add_hook("on_upgrade", bp, f) end
+		for bp in pairs(plugin.none_needed or NONE) do none_needed[bp] = true end
 	end
 end
 
@@ -1270,6 +1286,9 @@ local function mark_reread(name, ctx)
 		if not upgrade then return end
 		local owner = try("executer_owner", executer_owner, ctx.executer)
 		run_hooks("on_upgrade", {bp = upgrade, owner = owner})
+		if upgrade:find("^upgrade_unit_.+_[2-5]$") or upgrade:find("^upgrade_unit_.+_[2-5]_") then
+			check_known("on_upgrade", "upgrade", upgrade)
+		end
 	elseif name == "GE_ConstructionComplete" then
 		reread_owner_of(try("executer_owner", executer_owner, ctx.player), name)
 		local _, id, h = as_handle(ctx.entity)
@@ -1278,6 +1297,7 @@ local function mark_reread(name, ctx)
 		-- a farm reads 0 while it is built
 		if bp_traits(bp).refills then schedule(id, REFRESH_TICKS) end
 		run_hooks("on_built", {id = id, h = h, bp = bp, owner = HANDLES.entity.owner(h)})
+		if bp:find("landmark", 1, true) or bp:find("wonder", 1, true) then check_known("on_built", "landmark", bp) end
 	elseif name == "GE_AbilityExecuted" then
 		local kind, id, h = as_handle(ctx.executer)
 		if id == nil then return end
@@ -1335,6 +1355,8 @@ function AoE4AI_Tick()
 	prune_abilities(World_GetGameTime())
 	local errors = {}
 	-- before the poll, so a script's errors land in this tick's errors file
+	for _, e in ipairs(unknown) do errors[#errors + 1] = e end
+	unknown = {}
 	local run_ok, run_error = pcall(AoE4AICommands_RunNext, game_dir, errors, executed)
 	if not run_ok then errors[#errors + 1] = tostring(run_error) end
 	local ok, patch = pcall(function()

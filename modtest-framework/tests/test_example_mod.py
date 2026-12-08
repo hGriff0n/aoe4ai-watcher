@@ -1012,3 +1012,25 @@ def test_an_upgrade_no_civ_in_the_game_lists_as_veterancy_rereads_nothing(runner
     veterancy(runner, 5, "unit_villager_2_eng", "upgrade_unit_hospitaller_3_tem", ('entity', 100))
     runner.step(5)
     assert all("blueprint" not in entities(runner, n).get("5", {}) for n in range(2, 7))
+
+
+def test_a_landmark_with_no_hook_is_reported_once_as_unknown(runner: Runner, world: World) -> None:
+    keep = "building_landmark_age2_example_eng"
+    world.add_entity(id=450, owner=1, bp=keep, pos=(80, 0, 80))
+    world.add_entity(id=451, owner=1, bp=keep, pos=(90, 0, 90))
+    runner.start()
+    runner.step()
+    for id in (450, 451):
+        runner.fire_event("GE_ConstructionComplete", {'entity': ('entity', id), 'player': ('player', 1),
+                                                      'pbg': ('blueprint', 'entity', keep)})
+        runner.step()
+    assert json.loads(runner.scratch[f"{GAME}errors_000002.json"]) == [f"unknown landmark {keep}"]
+    assert f"{GAME}errors_000003.json" not in runner.scratch
+
+
+def test_a_veterancy_shaped_upgrade_no_civ_lists_is_reported_as_unknown(runner: Runner) -> None:
+    runner.start()
+    runner.step()
+    veterancy(runner, 5, "unit_villager_1_eng", "upgrade_unit_new_unit_4_eng", ('entity', 100))
+    runner.step()
+    assert json.loads(runner.scratch[f"{GAME}errors_000002.json"]) == ["unknown upgrade upgrade_unit_new_unit_4_eng"]

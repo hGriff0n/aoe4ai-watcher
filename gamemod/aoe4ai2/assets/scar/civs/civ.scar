@@ -63,12 +63,16 @@ end
 --     players of those races and sent under resources.progress_bars: the civ's bars and counters,
 --     the keys the official HUD (hudresources.xaml) or official SCAR reads
 --   currencies: Player_GetResources key -> true, sent under resources. Points a bar has earned
---     but not spent are a currency (the Ottoman vizier point is `command`)
+--     but not spent are a currency (the Ottoman vizier point is `command`). Every player's
+--     Player_GetResources holds every civ's, so every plugin's are sent, whatever the races
 --   traits: {Lua pattern, traits} blueprint rules added to the recorder's TRAITS, keys included
 --   veterancy: upgrade blueprints that change their owner's units' blueprints, which are re-read
 --   on_built: building blueprint -> hook(ctx, api) at its GE_ConstructionComplete,
 --     ctx {id, h, bp, owner}
 --   on_upgrade: upgrade blueprint -> hook(ctx, api) at its GE_UpgradeComplete, ctx {bp, owner}
+--   none_needed: blueprint -> why it needs nothing from the recorder, with the game that showed it.
+--     The audit (scripts/civ_audit.py) counts these as covered, and the recorder doesn't report
+--     them as unknown in errors
 -- api is what a hook can do to the recorder's state; recorder.scar documents it.
 function Civ_Register(name, plugin)
 	_plugins[name] = plugin
@@ -104,11 +108,12 @@ function Civ_RegisterAll()
 	Templar_Register()
 end
 
--- The plugins for any of races (race name -> true), and those for every race
+-- The plugins for any of races (race name -> true), and those for every race; all of them when
+-- races is nil
 function Civ_Plugins(races)
 	local out = {}
 	for _, plugin in pairs(_plugins) do
-		if _ForRace(plugin, races) then out[#out + 1] = plugin end
+		if races == nil or _ForRace(plugin, races) then out[#out + 1] = plugin end
 	end
 	return out
 end
