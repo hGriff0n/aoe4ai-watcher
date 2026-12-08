@@ -33,7 +33,7 @@ Lines are read in both formats the game writes, so either file works as test inp
 
 ### Recorder settings
 
-On `run()` the Watcher calls `GameBackend.setup()`; `RecorderModBackend`'s writes the ring size (`--ring-size`) as `ring` into the recorder's datastore, `<documents root>/Users/<profile>/datastore/aoe4ai_recorder.rlt`, for every profile folder, since the game reads the signed-in profile's. A file whose `ring` already matches is left alone; otherwise the field is set and the file's other keys are kept, logging `[Watcher] Set recorder ring_size=<n> datastore=<path>`. With no profile folder it logs `[Watcher] No profile for the recorder's datastore users=<path>` and writes nothing. The recorder reads the file at each game's start ([recorder.md](../gamemod/aoe4ai2/recorder.md#ring-size)), so a game already running keeps its ring. `datastore.py` writes the file in the game's layout, `LuaDataStore = {aoe4ai_recorder = {...}}`.
+On `run()` the Watcher calls `GameBackend.setup()`; `RecorderModBackend`'s writes the ring size (`--ring-size`) as `ring`, and the switches `enable_tick_export` (off with `--disable-tick-export`) and `process_command_scripts` (off with `--disable-command-scripts`), into the recorder's datastore, `<documents root>/Users/<profile>/datastore/aoe4ai_recorder.rlt`, for every profile folder, since the game reads the signed-in profile's. A missing switch counts as on, as the recorder reads it. A file whose three values already match is left alone; otherwise the differing ones are set and the file's other keys are kept, logging `[Watcher] Set recorder ring_size=<n> enable_tick_export=<True|False> process_command_scripts=<True|False> datastore=<path>`. With no profile folder it logs `[Watcher] No profile for the recorder's datastore users=<path>` and writes nothing. The recorder reads the file at each game's start ([recorder.md](../gamemod/aoe4ai2/recorder.md#settings)), so a game already running keeps its settings. `datastore.py` writes the file in the game's layout, `LuaDataStore = {aoe4ai_recorder = {...}}`.
 
 ### Game start
 
@@ -138,7 +138,7 @@ The silence timeout's clock (`_Silence`) starts at the first live tick `watch` s
 
 | Method | `RecorderModBackend` |
 |---|---|
-| `setup()` | Writes the ring size to the datastore ([Recorder settings](#recorder-settings)) |
+| `setup()` | Writes the ring size and switches to the datastore ([Recorder settings](#recorder-settings)) |
 | `seats(options)` | `option_agent_seat_<n>` options set to 1, from `DataCrc.options` |
 | `agent_args(started_at)` | `--game-dir` from `claim_game_dir` ([Agent processes](#agent-processes)) |
 
