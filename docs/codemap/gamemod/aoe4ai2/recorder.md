@@ -182,7 +182,7 @@ A killed animal stays a node under its ID, as a carcass to gather: once a read f
 
 #### Pulses
 
-A civ plugin's hook can act on a landmark's pulses (`pulse_add`, the `api.pulse` of [civ_helpers.md](civ_helpers.md#hook-makers)), each on its own cadence. Counted by `World_GetGameTime` from the hook's call at the landmark's `GE_ConstructionComplete`, the first pulse is 0.5 s after it (`PULSE_FIRST`) and the later ones 0.375 s (`PULSE_OFFSET`) past each cadence mark: on a 30 s cadence 30.375 s, 60.375 s and so on. These timings were measured on a Meditation Gardens.
+A civ plugin's hook can act on a landmark's pulses (`pulse_add`, the `api.pulse` of [civ_helpers.md](civ_helpers.md#api)), each on its own cadence. Counted by `World_GetGameTime` from the hook's call at the landmark's `GE_ConstructionComplete`, the first pulse is 0.5 s after it (`PULSE_FIRST`) and the later ones 0.375 s (`PULSE_OFFSET`) past each cadence mark: on a 30 s cadence 30.375 s, 60.375 s and so on. These timings were measured on a Meditation Gardens.
 
 The `AoE4AI_Pulses` rule runs every tick after that tick's poll and acts on the first tick at or after each pulse. A pulse's reads are scheduled on the wheel and a node it adds is polled from the next tick, so what it finds is sent in a later tick. The first `pulse_add` starts the rule. A landmark's pulses stop after their count, when the hook says it is done, or once the landmark is gone (`Entity_IsValid`); the rule removes itself once no pulses are left, and `AoE4AI_OnGameOver` removes it too.
 
