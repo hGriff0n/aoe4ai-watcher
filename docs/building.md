@@ -5,7 +5,7 @@ The mod can be built from the command line by following [.claude/skills/aoe4mod-
 
 #### `aoe4ai2`
 
-Build `gamemod/aoe4ai2/aoe4ai2.aoe4mod`. The wincondition `import`s `recorder.scar`, which `import`s `commands.scar`, and `agent_wait.scar`, so all three are packaged with the mod and come from whichever checkout built it. Any script edit needs a rebuild.
+Build `gamemod/aoe4ai2/aoe4ai2.aoe4mod`. The wincondition `import`s `recorder.scar`, which `import`s `commands.scar` and `civs/civ.scar` (which `import`s every [civ plugin](codemap/gamemod/aoe4ai2/civs.md)), and `agent_wait.scar`, so all of them are packaged with the mod and come from whichever checkout built it. Any script edit needs a rebuild.
 
 #### `aoe4dump` setup (once per checkout)
 
@@ -39,3 +39,9 @@ agent:                                          # the agent script's own options
 The Watcher passes the file to every agent as `--config-file`, and the agent reads its `agent` section with `aoe4ai.client.get_agent_config`.
 
 Agent traces go to this checkout's `data/runs/` unless `--data-dir` names another `data/` folder, such as the agent repo's, so its runs land where its tools read them ([codemap/aoe4ai/](codemap/aoe4ai/readme.md#watcher-options)).
+
+### Scripts
+
+#### `civ_audit.py`
+
+Run `uv run --project modtest-framework python -I scripts/civ_audit.py [runs dir]`; it uses the Mod test runner's environment for lupa. The runs dir defaults to this checkout's `data/runs`, where the Watcher writes Agent traces; the Watcher's default is the main checkout's, so from a git worktree pass that path. It needs the aoe4 MCP index DB from `scripts/fetch-aoe4-db.sh` ([setup.md](setup.md)). What it reports is in [codemap/scripts/civ-audit.md](codemap/scripts/civ-audit.md).
