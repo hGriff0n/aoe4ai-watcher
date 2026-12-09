@@ -117,51 +117,61 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
 
 - `bijay_mandal_palace_timer_sul`: bijay_mandal_palace_timer_sul
   - Description: none in base data
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `cant_pickup_relic_sul`: cant_pickup_relic_sul
   - Description: none in base data
+  - Carried by: `unit_monk_2_sul`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `improved_swords_sul`: improved_swords_sul
   - Description: none in base data
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `infantry_block_stone_wall_construction_sul`: infantry_block_stone_wall_construction_sul
   - Description: none in base data
+  - Carried by: `unit_archer_2_sul`, `unit_archer_3_sul`, `unit_archer_4_sul`, `unit_crossbowman_3_sul`, `unit_crossbowman_4_sul`, `unit_handcannon_4_sul`, `unit_manatarms_3_sul`, `unit_manatarms_4_sul`, `unit_spearman_1_sul`, `unit_spearman_2_sul`, `unit_spearman_3_sul`, `unit_spearman_4_sul`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `infantry_forced_march_sul`: Forced March
   - Description: Activate to move 100% faster for 10 seconds, deactivates early when dealing damage.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (moveSpeed), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `mosque_heal_radius_sul`: Healing Aura
   - Description: Heals nearby units that are not in combat.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `scholar_mapping_sul`: Mapping
   - Description: Scholar reveals the area around themselves for 20 seconds.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `siri_fort_construction_cost_reduction_sul`: siri_fort_construction_cost_reduction_sul
   - Description: none in base data
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `tower_of_victory_aura_sul`: Tower of Victory Aura
   - Description: Melee and ranged infantry who move near this Landmark permanently gain +20% attack speed.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (attackSpeed), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `war_elephant_speed_aura_sul`: War Elephant Caravan
   - Description: War Elephant aura which increases the speed of nearby units.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
@@ -812,51 +822,61 @@ Every `veterancy` entry becomes an `on_upgrade` hook (`load_plugins`) that re-re
 
 - `upgrade_unit_archer_3_sul`: Upgrade to Veteran
   - Description: Upgrade Archers to Veteran Archers.
+  - Carried by: `building_unit_ranged_control_sul`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [sultanate.scar:33](../../../../../gamemod/aoe4ai2/assets/scar/civs/sultanate.scar#L33), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_archer_4_sul`: Upgrade to Elite
   - Description: Upgrade Veteran Archers to Elite Archers.
+  - Carried by: `building_unit_ranged_control_sul`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [sultanate.scar:34](../../../../../gamemod/aoe4ai2/assets/scar/civs/sultanate.scar#L34), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_crossbowman_4_sul`: Upgrade to Elite
   - Description: Upgrade Crossbowmen to Elite Crossbowmen.
+  - Carried by: `building_unit_ranged_control_sul`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [sultanate.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/sultanate.scar#L35), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horseman_3_sul`: Upgrade to Veteran
   - Description: Upgrade Ghazi Raiders to Veteran Ghazi Raiders.
+  - Carried by: `building_unit_cavalry_control_sul`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [sultanate.scar:36](../../../../../gamemod/aoe4ai2/assets/scar/civs/sultanate.scar#L36), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horseman_4_sul`: Upgrade to Elite
   - Description: Upgrade Veteran Ghazi Raiders to Elite Ghazi Raiders.
+  - Carried by: `building_unit_cavalry_control_sul`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [sultanate.scar:37](../../../../../gamemod/aoe4ai2/assets/scar/civs/sultanate.scar#L37), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_knight_4_sul`: Upgrade to Elite
   - Description: Upgrade Knights or Lancers to Elite Knights or Lancers.
+  - Carried by: `building_unit_cavalry_control_sul`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [sultanate.scar:38](../../../../../gamemod/aoe4ai2/assets/scar/civs/sultanate.scar#L38), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_manatarms_4_sul`: Upgrade to Elite
   - Description: Upgrade Men-at-Arms to Elite Men-at-Arms.
+  - Carried by: `building_unit_infantry_control_sul`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [sultanate.scar:39](../../../../../gamemod/aoe4ai2/assets/scar/civs/sultanate.scar#L39), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_2_sul`: Upgrade to Hardened
   - Description: Upgrade Spearmen to Hardened Spearmen.
+  - Carried by: `building_unit_infantry_control_sul`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [sultanate.scar:40](../../../../../gamemod/aoe4ai2/assets/scar/civs/sultanate.scar#L40), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_3_sul`: Upgrade to Veteran
   - Description: Upgrade Hardened Spearmen to Veteran Spearmen.
+  - Carried by: `building_unit_infantry_control_sul`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [sultanate.scar:41](../../../../../gamemod/aoe4ai2/assets/scar/civs/sultanate.scar#L41), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_4_sul`: Upgrade to Elite
   - Description: Upgrade Veteran Spearmen to Elite Spearmen.
+  - Carried by: `building_unit_infantry_control_sul`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [sultanate.scar:42](../../../../../gamemod/aoe4ai2/assets/scar/civs/sultanate.scar#L42), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen

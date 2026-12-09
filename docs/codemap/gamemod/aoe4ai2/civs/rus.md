@@ -46,6 +46,7 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
   - Last covered in game: not seen
 - `general_heal_self`: Fortitude
   - Description: Heals while out of combat.
+  - Carried by: `unit_ivan_the_great_cmp_rus`, `unit_ivan_the_terrible_cmp_rus`, `unit_prince_dmitri_cmp_rus`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
@@ -215,71 +216,85 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
 
 - `golden_gate_trade_rate_rus`: golden_gate_trade_rate_rus
   - Description: none in base data
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `gulyay_gorod_ranged_damage_reduction_rus`: Arrow Shelter
   - Description: Units within 1.5 tiles of the Gulyay-Gorod take reduced damage from ranged attacks.
+  - Carried by: `unit_gulyay_gorod_3_rus`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `high_armory_production_aura_rus`: High Armory Production Bonus
   - Description: The cost of siege engines in nearby Siege Workshops is decreased by 20%.
+  - Carried by: `building_landmark_age3_kremlin_armoury_rus`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (goldCost, woodCost), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `horse_archer_mounted_training_gallop_rus`: Gallop
   - Description: Activate to move at maximum speed with +2 tile weapon range for 8 seconds.
+  - Carried by: `unit_horsearcher_3_rus`, `unit_horsearcher_4_rus`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (maxRange, moveSpeed), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `hunter_gather_rus`: Hunting Bounty
   - Description: Rus Villagers earn a bounty of Gold worth 10% of any food they gather from animals.
+  - Carried by: `unit_scout_1_rus`, `unit_villager_1_rus`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `leader_gunpowder_attack_speed_activated`: Gunpowder Reload Speed
   - Description: Rallies nearby allied gunpowder units to increase their reload speed for 15 seconds.
+  - Carried by: `unit_ivan_the_terrible_cmp_rus`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `leader_healing_activated`: Healing
   - Description: Rallies nearby allies to restore their health over 10 seconds.
+  - Carried by: `unit_prince_dmitri_cmp_rus`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `leader_production_activated`: Production
   - Description: Rallies nearby allied buildings to produce units and research technology faster for 15 seconds.
+  - Carried by: `unit_ivan_the_great_cmp_rus`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `master_hunter_rus`: Hunter's Boon
   - Description: Rus Villagers earn Gold bounty by gathering from animals. At key thresholds, Villagers gather Food faster and Hunting Cabins produce more Gold. •100 Bounty: +5% Food rate; 10% more Gold from Hunting Cabins. •400 Bounty: +10% Food rate; 25% more Gold from Hunting Cabins. •1000 Bounty: +15% Food rate; 40% more Gold from Hunting Cabins.
+  - Carried by: `unit_villager_1_rus`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `militia_timer`: militia_timer
   - Description: none in base data
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `saints_blessing_rus`: Saint's Blessing
   - Description: After striking an enemy, the Warrior Monk increases the armor and damage of nearby allied Rus military units for a duration.
+  - Carried by: `unit_monk_3_rus`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (fireAttack, meleeArmor, meleeAttack, rangedArmor, rangedAttack, siegeAttack), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `streltsy_double_time_ability_rus`: Double Time
   - Description: Activate the Double Time ability, increasing movement speed by +30% for 10 seconds.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `streltsy_static_deployment_ability_rus`: Static Deployment
   - Description: Streltsy gain +30% attack speed after remaining stationary for 10 seconds.
+  - Carried by: `unit_handcannon_4_rus`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (attackSpeed), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `transport_hold_upgrade_hold_disable_rus`: transport_hold_upgrade_hold_disable_rus
   - Description: none in base data
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
@@ -610,61 +625,73 @@ Every `veterancy` entry becomes an `on_upgrade` hook (`load_plugins`) that re-re
 
 - `upgrade_unit_archer_3`: Upgrade to Veteran
   - Description: Upgrade Archers to Veteran Archers.
+  - Carried by: `building_unit_ranged_control_rus`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [rus.scar:34](../../../../../gamemod/aoe4ai2/assets/scar/civs/rus.scar#L34), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_archer_4`: Upgrade to Elite
   - Description: Upgrade Veteran Archers to Elite Archers.
+  - Carried by: `building_unit_ranged_control_rus`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [rus.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/rus.scar#L35), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_crossbowman_4`: Upgrade to Elite
   - Description: Upgrade Crossbowmen to Elite Crossbowmen.
+  - Carried by: `building_unit_ranged_control_rus`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [rus.scar:36](../../../../../gamemod/aoe4ai2/assets/scar/civs/rus.scar#L36), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horsearcher_4_rus`: Upgrade to Elite
   - Description: Upgrade Horse Archers to Elite Horse Archers.
+  - Carried by: `building_unit_ranged_control_rus`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [rus.scar:37](../../../../../gamemod/aoe4ai2/assets/scar/civs/rus.scar#L37), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horseman_3`: Upgrade to Veteran
   - Description: Upgrade Horsemen to Veteran Horsemen.
+  - Carried by: `building_unit_cavalry_control_rus`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [rus.scar:38](../../../../../gamemod/aoe4ai2/assets/scar/civs/rus.scar#L38), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horseman_4`: Upgrade to Elite
   - Description: Upgrade Veteran Horsemen to Elite Horsemen.
+  - Carried by: `building_unit_cavalry_control_rus`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [rus.scar:39](../../../../../gamemod/aoe4ai2/assets/scar/civs/rus.scar#L39), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_knight_3_rus`: Upgrade to Knight
   - Description: Upgrade Early Knights to Knights.
+  - Carried by: `building_unit_cavalry_control_rus`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [rus.scar:40](../../../../../gamemod/aoe4ai2/assets/scar/civs/rus.scar#L40), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_knight_4_rus`: Upgrade to Elite
   - Description: Upgrade Knights to Elite Knights.
+  - Carried by: `building_unit_cavalry_control_rus`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [rus.scar:41](../../../../../gamemod/aoe4ai2/assets/scar/civs/rus.scar#L41), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_manatarms_4`: Upgrade to Elite
   - Description: Upgrade Men-at-Arms to Elite Men-at-Arms.
+  - Carried by: `building_unit_infantry_control_rus`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [rus.scar:42](../../../../../gamemod/aoe4ai2/assets/scar/civs/rus.scar#L42), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_2`: Upgrade to Hardened
   - Description: Upgrade Spearmen to Hardened Spearmen.
+  - Carried by: `building_unit_infantry_control_rus`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [rus.scar:43](../../../../../gamemod/aoe4ai2/assets/scar/civs/rus.scar#L43), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_3`: Upgrade to Veteran
   - Description: Upgrade Hardened Spearmen to Veteran Spearmen.
+  - Carried by: `building_unit_infantry_control_rus`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [rus.scar:44](../../../../../gamemod/aoe4ai2/assets/scar/civs/rus.scar#L44), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_4`: Upgrade to Elite
   - Description: Upgrade Veteran Spearmen to Elite Spearmen.
+  - Carried by: `building_unit_infantry_control_rus`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [rus.scar:45](../../../../../gamemod/aoe4ai2/assets/scar/civs/rus.scar#L45), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen

@@ -34,31 +34,37 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
   - Last covered in game: not seen
 - `official_supervise_building_target_chi`: Supervise
   - Description: Supervise a research, production, or drop-off building with an Imperial Official to make it work 150% faster. Resource drop-off buildings receive 20% more resources. Cannot be used on Landmarks, Town Centers, or Docks.
+  - Carried by: `unit_official_1_chi_ha_01`
   - Coverage: not covered. Its carrier's keys are read by a plugin trait, so a plugin must say whether it changes them.
   - Source: none
   - Last covered in game: 2026-12-09/15-28-01
 - `shaolin_monk_passive_heal_self`: Ascetic Recovery
   - Description: The Shaolin Monk regains health when out of combat.
+  - Carried by: `unit_monk_shaolin_3_chi_ha_01`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: 2026-12-09/15-28-01
 - `shaolin_monk_ranged_damage_reduction`: Body of Iron
   - Description: The Shaolin Monk hardens his body and reduces incoming ranged damage by 50% for 15 seconds.
+  - Carried by: `unit_monk_shaolin_3_chi_ha_01`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `toggle_temple_of_the_sun_range_chi_ha_01`: Divine Defense
   - Description: Gunpowder units and defensive structures gain +1 range.
+  - Carried by: `building_landmark_age3_temple_of_the_sun_control_chi_ha_01`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `toggle_temple_of_the_sun_regen_chi_ha_01`: Divine Vitality
   - Description: Units out of combat heal 2 health per second.
+  - Carried by: `building_landmark_age3_temple_of_the_sun_control_chi_ha_01`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `toggle_temple_of_the_sun_speed_chi_ha_01`: Divine Haste
   - Description: Infantry units move 15% faster.
+  - Carried by: `building_landmark_age3_temple_of_the_sun_control_chi_ha_01`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
@@ -148,6 +154,7 @@ A landmark that adds to the nodes and trees within k.radius every k.every s, k.c
   - Last covered in game: 2026-12-09/15-28-01
 - `meditation_gardens_resource_generation`: Bounty of Solitude
   - Description: Increases the resource value of nearby gold veins, stone outcroppings, and berry bushes by +5% every 30 seconds up to a maximum of +60%. Trees are increased at a lesser rate of +2.5% up to +30%. After 330 seconds, generates resources equal to 5% of the current resources in those nearby deposits. Additionally generates 5% of the maximum resources of each deposit when fully gathered.
+  - Carried by: `building_landmark_age1_meditation_gardens_control_chi_ha_01`
   - Coverage: Every part covered:
     - "Increases the resource value of nearby gold veins, stone outcroppings, and berry bushes by +5% every 30 seconds up to a maximum of +60%.": on_built: Runs the `building_landmark_age1_meditation_gardens_control_chi_ha_01` `on_built` hook at GE_ConstructionComplete, from `Civ_Booster` (count=12, every=30, radius=40): adds to the gold, stone, berries and trees within 8 tiles on a 30 s cadence, 12 times, through its aura ability. radius: 8 tiles of 4 units plus the landmark's half-width; too wide is pruned
     - "Trees are increased at a lesser rate of +2.5% up to +30%.": on_built: Runs the `building_landmark_age1_meditation_gardens_control_chi_ha_01` `on_built` hook at GE_ConstructionComplete, from `Civ_Booster` (count=12, every=30, radius=40): adds to the gold, stone, berries and trees within 8 tiles on a 30 s cadence, 12 times, through its aura ability. radius: 8 tiles of 4 units plus the landmark's half-width; too wide is pruned
@@ -580,36 +587,43 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
 
 - `meditation_gardens_depletion_bonus`: meditation_gardens_depletion_bonus
   - Description: none in base data
+  - Carried by: `building_landmark_age1_meditation_gardens_control_chi_ha_01`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: 2026-12-09/15-28-01
 - `shaolin_monk_passive_relic_gold`: Relic Gold Generation
   - Description: The Shaolin Monk generates gold while holding a Relic.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `swap_to_ming_dynasty`: Ming Dynasty
   - Description: Swap to the Ming Dynasty Unique units deal 20% extra damage.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `swap_to_song_dynasty`: Song Dynasty
   - Description: Swap to the Song Dynasty Population and Economy buildings cost 40% less Wood to construct.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `swap_to_tang_dynasty`: Tang Dynasty
   - Description: Swap to the Tang Dynasty Landmarks cost 15% less to construct.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `swap_to_yuan_dynasty`: Yuan Dynasty
   - Description: Swap to the Yuan Dynasty All units cost 10% less.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `toggle_temple_of_the_sun_damage_chi_ha_01`: Divine Charge
   - Description: Cavalry units deal +20% damage.
+  - Carried by: `building_landmark_age3_temple_of_the_sun_control_chi_ha_01`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (meleeAttack), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
@@ -620,22 +634,26 @@ Officials collect tax from buildings and carry it to a drop-off: the gold an off
 
 - `official_auto_collect_tax_chi`: official_auto_collect_tax_chi
   - Description: none in base data
+  - Carried by: `unit_official_1_chi_ha_01`
   - Coverage: Officials collect tax from buildings and carry it to a drop-off: the gold an official carries and a building's uncollected tax are their additional_carry_gold_amount, read every tick by the traits. Recorded through `additional_carry_gold_amount`.
   - Source: [zhu_xi.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L35), [zhu_xi.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L24), [zhu_xi.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L25)
   - Last covered in game: 2026-12-09/15-28-01
 - `official_auto_collect_tax_toggle_chi`: Automatic Tax Collection (Off)
   - Description: Orders the Imperial Official to automatically collect taxes from nearby buildings.
+  - Carried by: `unit_official_1_chi_ha_01`
   - Coverage: Every part covered:
     - "Orders the Imperial Official to automatically collect taxes from nearby buildings.": mechanic: Tax: Officials collect tax from buildings and carry it to a drop-off: the gold an official carries and a building's uncollected tax are their additional_carry_gold_amount, read every tick by the traits. Recorded through `additional_carry_gold_amount`.
   - Source: [zhu_xi.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L35), [zhu_xi.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L24), [zhu_xi.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L25)
   - Last covered in game: 2026-12-09/15-28-01
 - `official_collect_tax_target_auto_chi`: Collect Tax
   - Description: none in base data
+  - Carried by: `unit_official_1_chi_ha_01`
   - Coverage: Officials collect tax from buildings and carry it to a drop-off: the gold an official carries and a building's uncollected tax are their additional_carry_gold_amount, read every tick by the traits. Recorded through `additional_carry_gold_amount`.
   - Source: [zhu_xi.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L35), [zhu_xi.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L24), [zhu_xi.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L25)
   - Last covered in game: 2026-12-09/15-28-01
 - `official_drop_off_tax_target_chi`: Return Tax
   - Description: Drop off tax Gold at a Town Center.
+  - Carried by: `unit_official_1_chi_ha_01`
   - Coverage: Every part covered:
     - "Drop off tax Gold at a Town Center.": mechanic: Tax: Officials collect tax from buildings and carry it to a drop-off: the gold an official carries and a building's uncollected tax are their additional_carry_gold_amount, read every tick by the traits. Recorded through `additional_carry_gold_amount`.
   - Source: [zhu_xi.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L35), [zhu_xi.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L24), [zhu_xi.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L25)
@@ -647,24 +665,28 @@ Each toggle picks which unit the tower's free armies are; the pick is the tower'
 
 - `toggle_jiangnan_spear`: Provincial Levy
   - Description: Spawns an army of 4 Spearman and 3 Horsemen.
+  - Carried by: `building_landmark_age1_prefecture_chi_ha_01`
   - Coverage: Every part covered:
     - "Spawns an army of 4 Spearman and 3 Horsemen.": core: units: Every player's squads are read in full every tick.
   - Source: [zhu_xi.scar:37](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L37), [zhu_xi.scar:22](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L22), [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
   - Last covered in game: 2026-12-09/15-28-01
 - `toggle_jiangnan_xbow`: Ranged Specialists
   - Description: Spawns an army of 4 Crossbowmen and 1 Grenadier.
+  - Carried by: `building_landmark_age1_prefecture_chi_ha_01`
   - Coverage: Every part covered:
     - "Spawns an army of 4 Crossbowmen and 1 Grenadier.": core: units: Every player's squads are read in full every tick.
   - Source: [zhu_xi.scar:37](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L37), [zhu_xi.scar:22](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L22), [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
   - Last covered in game: not seen
 - `toggle_jiangnan_yuan`: Imperial Retinue
   - Description: Spawns an army of 4 Yuan Raiders and 1 Imperial Guard.
+  - Carried by: `building_landmark_age1_prefecture_chi_ha_01`
   - Coverage: Every part covered:
     - "Spawns an army of 4 Yuan Raiders and 1 Imperial Guard.": core: units: Every player's squads are read in full every tick.
   - Source: [zhu_xi.scar:37](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L37), [zhu_xi.scar:22](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L22), [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
   - Last covered in game: not seen
 - `toggle_jiangnan_zhuge`: City Guard
   - Description: Spawns an army of 4 Zhuge Nu and 3 Palace Guards.
+  - Carried by: `building_landmark_age1_prefecture_chi_ha_01`
   - Coverage: Every part covered:
     - "Spawns an army of 4 Zhuge Nu and 3 Palace Guards.": core: units: Every player's squads are read in full every tick.
   - Source: [zhu_xi.scar:37](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L37), [zhu_xi.scar:22](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L22), [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
@@ -716,61 +738,73 @@ Every `veterancy` entry becomes an `on_upgrade` hook (`load_plugins`) that re-re
 
 - `upgrade_unit_crossbowman_4`: Upgrade to Elite
   - Description: Upgrade Crossbowmen to Elite Crossbowmen.
+  - Carried by: `building_unit_ranged_control_chi_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [zhu_xi.scar:63](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L63), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_grenadier_4_chi_ha_01`: Upgrade to Grenadiers
   - Description: Upgrade Early Grenadiers to Grenadiers.
+  - Carried by: `building_unit_ranged_control_chi_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [zhu_xi.scar:64](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L64), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horseman_3`: Upgrade to Veteran
   - Description: Upgrade Horsemen to Veteran Horsemen.
+  - Carried by: `building_unit_cavalry_control_chi_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [zhu_xi.scar:65](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L65), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horseman_4`: Upgrade to Elite
   - Description: Upgrade Veteran Horsemen to Elite Horsemen.
+  - Carried by: `building_unit_cavalry_control_chi_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [zhu_xi.scar:66](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L66), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_knight_4`: Upgrade to Elite
   - Description: Upgrade Knights or Lancers to Elite Knights or Lancers.
+  - Carried by: `building_unit_cavalry_control_chi_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [zhu_xi.scar:67](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L67), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_manatarms_3_chi_ha_01`: Upgrade to Palace Guards
   - Description: Upgrade Early Palace Guards to Palace Guards.
+  - Carried by: `building_unit_infantry_control_chi_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [zhu_xi.scar:68](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L68), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_manatarms_4_chi_ha_01`: Upgrade to Elite
   - Description: Upgrade Palace Guards to Elite Palace Guards.
+  - Carried by: `building_unit_infantry_control_chi_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [zhu_xi.scar:69](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L69), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_repeater_crossbow_3_chi_ha_01`: Upgrade to Veteran
   - Description: Upgrade Zhuge Nu to Veteran Zhuge Nu.
+  - Carried by: `building_unit_ranged_control_chi_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [zhu_xi.scar:70](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L70), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_repeater_crossbow_4_chi_ha_01`: Upgrade to Elite
   - Description: Upgrade Veteran Zhuge Nu to Elite Zhuge Nu.
+  - Carried by: `building_unit_ranged_control_chi_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [zhu_xi.scar:71](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L71), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_2`: Upgrade to Hardened
   - Description: Upgrade Spearmen to Hardened Spearmen.
+  - Carried by: `building_unit_infantry_control_chi_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [zhu_xi.scar:72](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L72), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_3`: Upgrade to Veteran
   - Description: Upgrade Hardened Spearmen to Veteran Spearmen.
+  - Carried by: `building_unit_infantry_control_chi_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [zhu_xi.scar:73](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L73), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_4`: Upgrade to Elite
   - Description: Upgrade Veteran Spearmen to Elite Spearmen.
+  - Carried by: `building_unit_infantry_control_chi_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [zhu_xi.scar:74](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L74), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen

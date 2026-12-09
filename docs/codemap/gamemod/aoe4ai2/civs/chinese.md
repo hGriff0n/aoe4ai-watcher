@@ -52,16 +52,19 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
   - Last covered in game: not seen
 - `imperial_spies`: Imperial Spies
   - Description: Reveal location of enemy workers for 15 seconds.
+  - Carried by: `building_landmark_age2_palace_control_chi`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `official_supervise_building_target_chi`: Supervise
   - Description: Supervise a research, production, or drop-off building with an Imperial Official to make it work 150% faster. Resource drop-off buildings receive 20% more resources. Cannot be used on Landmarks, Town Centers, or Docks.
+  - Carried by: `unit_official_1_chi`
   - Coverage: not covered. Its carrier's keys are read by a plugin trait, so a plugin must say whether it changes them.
   - Source: none
   - Last covered in game: 2026-12-09/15-28-01
 - `tower_repair_nearby_walls_chi`: Extra Materials
   - Description: Towers and Keeps repair nearby walls and gates for +25 health per second.
+  - Carried by: `building_defense_tower_chi`
   - Coverage: not covered. Its carrier's keys are read by a plugin trait, so a plugin must say whether it changes them.
   - Source: none
   - Last covered in game: not seen
@@ -222,21 +225,25 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
 
 - `elite_deathrattle_chi`: Deathrattle
   - Description: On death, nearby units deal increased damage and regenerate health for 15 seconds.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `great_wall_buff_chi`: The Long Wall
   - Description: All units standing on Walls gain +25% ranged damage.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (rangedAttack), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `greatwall_chi`: greatwall_chi
   - Description: none in base data
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `spirit_way`: Spirit Way Ancestors
   - Description: When a dynasty unit is killed, nearby units receive +20% attack speed and +20 health over 10 seconds.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (attackSpeed, healingRate), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
@@ -247,23 +254,27 @@ Officials collect tax from buildings and carry it to a drop-off: the gold an off
 
 - `official_auto_collect_tax_chi`: official_auto_collect_tax_chi
   - Description: none in base data
+  - Carried by: `unit_official_1_chi`
   - Coverage: Officials collect tax from buildings and carry it to a drop-off: the gold an official carries and a building's uncollected tax are their additional_carry_gold_amount, read every tick by the traits. Recorded through `additional_carry_gold_amount`.
   - Source: [chinese.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L35), [chinese.scar:31](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L31), [chinese.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L32)
   - Last covered in game: 2026-12-09/15-28-01
 - `official_auto_collect_tax_toggle_chi`: Automatic Tax Collection (Off)
   - Description: Orders the Imperial Official to automatically collect taxes from nearby buildings.
+  - Carried by: `unit_official_1_chi`
   - Coverage: Every part covered:
     - "Orders the Imperial Official to automatically collect taxes from nearby buildings.": mechanic: Tax: Officials collect tax from buildings and carry it to a drop-off: the gold an official carries and a building's uncollected tax are their additional_carry_gold_amount, read every tick by the traits. Recorded through `additional_carry_gold_amount`.
   - Source: [chinese.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L35), [chinese.scar:31](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L31), [chinese.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L32)
   - Last covered in game: 2026-12-09/15-28-01
 - `official_collect_tax_target_chi`: Collect Tax
   - Description: Orders the Imperial Official to collect from a building that has accumulated tax (Gold).
+  - Carried by: `unit_official_1_chi`
   - Coverage: Every part covered:
     - "Orders the Imperial Official to collect from a building that has accumulated tax (Gold).": mechanic: Tax: Officials collect tax from buildings and carry it to a drop-off: the gold an official carries and a building's uncollected tax are their additional_carry_gold_amount, read every tick by the traits. Recorded through `additional_carry_gold_amount`.
   - Source: [chinese.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L35), [chinese.scar:31](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L31), [chinese.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L32)
   - Last covered in game: 2026-12-09/15-28-01
 - `official_drop_off_tax_target_chi`: Return Tax
   - Description: Drop off tax Gold at a Town Center.
+  - Carried by: `unit_official_1_chi`
   - Coverage: Every part covered:
     - "Drop off tax Gold at a Town Center.": mechanic: Tax: Officials collect tax from buildings and carry it to a drop-off: the gold an official carries and a building's uncollected tax are their additional_carry_gold_amount, read every tick by the traits. Recorded through `additional_carry_gold_amount`.
   - Source: [chinese.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L35), [chinese.scar:31](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L31), [chinese.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L32)
@@ -605,66 +616,79 @@ Every `veterancy` entry becomes an `on_upgrade` hook (`load_plugins`) that re-re
 
 - `upgrade_unit_archer_3`: Upgrade to Veteran
   - Description: Upgrade Archers to Veteran Archers.
+  - Carried by: `building_unit_ranged_control_chi`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [chinese.scar:45](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L45), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_archer_4`: Upgrade to Elite
   - Description: Upgrade Veteran Archers to Elite Archers.
+  - Carried by: `building_unit_ranged_control_chi`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [chinese.scar:46](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L46), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_crossbowman_4`: Upgrade to Elite
   - Description: Upgrade Crossbowmen to Elite Crossbowmen.
+  - Carried by: `building_unit_ranged_control_chi`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [chinese.scar:47](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L47), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_firelancer_4_chi`: Upgrade to Elite Fire Lancer
   - Description: Upgrade Fire Lancers to Elite Fire Lancers.
+  - Carried by: `building_unit_cavalry_control_chi`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [chinese.scar:48](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L48), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horseman_3`: Upgrade to Veteran
   - Description: Upgrade Horsemen to Veteran Horsemen.
+  - Carried by: `building_unit_cavalry_control_chi`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [chinese.scar:49](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L49), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horseman_4`: Upgrade to Elite
   - Description: Upgrade Veteran Horsemen to Elite Horsemen.
+  - Carried by: `building_unit_cavalry_control_chi`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [chinese.scar:50](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L50), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_knight_4`: Upgrade to Elite
   - Description: Upgrade Knights or Lancers to Elite Knights or Lancers.
+  - Carried by: `building_unit_cavalry_control_chi`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [chinese.scar:51](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L51), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_manatarms_4_chi`: Upgrade to Elite
   - Description: Upgrade Palace Guards to Elite Palace Guards.
+  - Carried by: `building_unit_infantry_control_chi`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [chinese.scar:52](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L52), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_repeater_crossbow_3_chi`: Upgrade to Veteran
   - Description: Upgrade Zhuge Nu to Veteran Zhuge Nu.
+  - Carried by: `building_unit_ranged_control_chi`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [chinese.scar:53](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L53), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_repeater_crossbow_4_chi`: Upgrade to Elite
   - Description: Upgrade Veteran Zhuge Nu to Elite Zhuge Nu.
+  - Carried by: `building_unit_ranged_control_chi`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [chinese.scar:54](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L54), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_2`: Upgrade to Hardened
   - Description: Upgrade Spearmen to Hardened Spearmen.
+  - Carried by: `building_unit_infantry_control_chi`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [chinese.scar:55](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L55), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_3`: Upgrade to Veteran
   - Description: Upgrade Hardened Spearmen to Veteran Spearmen.
+  - Carried by: `building_unit_infantry_control_chi`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [chinese.scar:56](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L56), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_4`: Upgrade to Elite
   - Description: Upgrade Veteran Spearmen to Elite Spearmen.
+  - Carried by: `building_unit_infantry_control_chi`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [chinese.scar:57](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L57), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen

@@ -46,6 +46,7 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
   - Last covered in game: not seen
 - `sipahi_stamina_ott`: Fortitude
   - Description: Gain +40% attack speed and receive +50% damage from melee weapons for 10 seconds.
+  - Carried by: `unit_horseman_2_ott`, `unit_horseman_3_ott`, `unit_horseman_4_ott`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
@@ -225,136 +226,163 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
 
 - `cant_pickup_relic_sul`: cant_pickup_relic_sul
   - Description: none in base data
+  - Carried by: `unit_monk_3_ott`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `galleass_production_buff_ott`: galleass_production_buff_ott
   - Description: none in base data
+  - Carried by: `building_landmark_age3_istanbul_observatory_ott`, `unit_naval_galleass_4_ott`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `grand_galley_archer_production_ott`: Archer Training
   - Description: Assign the Military School to produce Archer.
+  - Carried by: `unit_naval_galleass_4_ott`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `grand_galley_crossbow_production_ott`: Crossbow Training
   - Description: Assign the Military School to produce Crossbow.
+  - Carried by: `unit_naval_galleass_4_ott`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `grand_galley_handcannon_production_ott`: Janissary Training
   - Description: Assign the Military School to produce Janissary.
+  - Carried by: `unit_naval_galleass_4_ott`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `grand_galley_horsearcher_production_ott`: Akinji Training
   - Description: Assign the Military School to produce Akinjis.
+  - Carried by: `unit_naval_galleass_4_ott`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `grand_galley_horsemen_production_ott`: Sipahi Training
   - Description: Assign the Military School to produce Sipahi.
+  - Carried by: `unit_naval_galleass_4_ott`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `grand_galley_knight_production_ott`: Lancer Training
   - Description: Assign the Military School to produce Lancer.
+  - Carried by: `unit_naval_galleass_4_ott`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `grand_galley_manatarms_production_ott`: Man-at-Arms Training
   - Description: Assign the Military School to produce Man-at-Arms.
+  - Carried by: `unit_naval_galleass_4_ott`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `grand_galley_mehter_production_ott`: Mehter Training
   - Description: Assign the Military School to produce Mehter.
+  - Carried by: `unit_naval_galleass_4_ott`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `grand_galley_spearmen_production_ott`: Spearman Training
   - Description: Assign the Military School to produce Spearman.
+  - Carried by: `unit_naval_galleass_4_ott`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `grand_galley_weapon_activation_ott`: Man the Guns (On)
   - Description: Two additional forward facing guns are activated, but the ship's speed is decreased by 90%.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `imperial_council_manager_ott`: imperial_council_manager_ott
   - Description: none in base data
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `infantry_repair`: Patch Job
   - Description: Repairs damaged siege engines at half the speed of a Villager.
+  - Carried by: `unit_handcannon_3_ott`, `unit_handcannon_4_ott`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `janissary_formation_ott`: janissary_formation_ott
   - Description: none in base data
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `keep_trader_speed_boost_aura_ott`: Trade Protection
   - Description: Traders and Trade Ships near Keeps receive +30% move speed and +8 armor for 20 seconds.
+  - Carried by: `building_defense_keep_ott`, `building_landmark_age3_kilitbahir_castle_ott`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (meleeArmor, moveSpeed, rangedArmor), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `mehter_attack_buff_ott`: Attack Drums
   - Description: Mehter drums that increase the attack speed of nearby units by +15%.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (attackSpeed), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `mehter_default_formation_ott`: Mehter Speed Bonus
   - Description: Units move +15% faster when in formation.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (moveSpeed), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `mehter_melee_armor_buff_ott`: Melee Defense Drums
   - Description: Mehter drums that increase the melee armor of nearby units by +2.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (meleeArmor), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `mehter_ranged_armor_buff_ott`: Ranged Defense Drums
   - Description: Mehter drums that increase the ranged armor of nearby units by +1.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (rangedArmor), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `military_school_production_mod_ott`: military_school_production_mod_ott
   - Description: none in base data
+  - Carried by: `building_military_school_ott`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `monk_formation_heal_ott`: Field Work
   - Description: Heals nearby allies in an area for 1 health every second. Increases to 2 health in Castle Age and 3 health in Imperial Age.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `sea_gate_defence_dmg_ott`: Sea Gate Castle
   - Description: Increases damage of defensive structures by 20%.
+  - Carried by: `building_defense_keep_ott`, `building_defense_outpost_ott`, `building_defense_tower_ott`, `building_landmark_age3_kilitbahir_castle_ott`, `building_town_center_capital_ott`, `building_town_center_ott`, `building_unit_naval_ott`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `siege_hold_unload_ott`: Unload Garrison
   - Description: Unloads all squads in garrison at target position.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `siege_unload_all_ott`: Ungarrison All Units
   - Description: Orders all garrisoned units to exit this siege weapon.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `sipahi_weapon_change_ott`: sipahi_weapon_change_ott
   - Description: none in base data
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `university_blacksmith_influence_ott`: Blacksmith and University Influence
   - Description: Military unit production rate increased +20%/+30%/+40% by Age while within the influence of a Blacksmith or University. The Istanbul Observatory increases the bonus to +85%.
+  - Carried by: `building_tech_unit_infantry_ott`, `building_tech_university_ott`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (productionSpeed), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
@@ -635,66 +663,79 @@ Every `veterancy` entry becomes an `on_upgrade` hook (`load_plugins`) that re-re
 
 - `upgrade_unit_archer_3`: Upgrade to Veteran
   - Description: Upgrade Archers to Veteran Archers.
+  - Carried by: `building_unit_ranged_ott`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [ottoman.scar:40](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L40), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_archer_4`: Upgrade to Elite
   - Description: Upgrade Veteran Archers to Elite Archers.
+  - Carried by: `building_unit_ranged_ott`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [ottoman.scar:41](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L41), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_crossbowman_4`: Upgrade to Elite
   - Description: Upgrade Crossbowmen to Elite Crossbowmen.
+  - Carried by: `building_unit_ranged_ott`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [ottoman.scar:42](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L42), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_handcannon_4_ott`: Upgrade to Elite
   - Description: Upgrade Janissary to Elite Janissary.
+  - Carried by: `building_unit_ranged_ott`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [ottoman.scar:43](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L43), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horsearcher_3_ott`: Upgrade to Veteran
   - Description: Upgrade Akinji to Veteran Akinji.
+  - Carried by: `building_unit_ranged_ott`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [ottoman.scar:44](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L44), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horsearcher_4_ott`: Upgrade to Elite
   - Description: Upgrade Veteran Akinji to Elite Akinji.
+  - Carried by: `building_unit_ranged_ott`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [ottoman.scar:45](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L45), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horseman_3_ott`: Upgrade to Veteran
   - Description: Upgrade Sipahi to Veteran Sipahi.
+  - Carried by: `building_unit_cavalry_ott`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [ottoman.scar:46](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L46), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horseman_4_ott`: Upgrade to Elite
   - Description: Upgrade Veteran Sipahi to Elite Sipahi.
+  - Carried by: `building_unit_cavalry_ott`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [ottoman.scar:47](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L47), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_knight_4`: Upgrade to Elite
   - Description: Upgrade Knights or Lancers to Elite Knights or Lancers.
+  - Carried by: `building_unit_cavalry_ott`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [ottoman.scar:48](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L48), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_manatarms_4`: Upgrade to Elite
   - Description: Upgrade Men-at-Arms to Elite Men-at-Arms.
+  - Carried by: `building_unit_infantry_ott`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [ottoman.scar:49](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L49), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_2`: Upgrade to Hardened
   - Description: Upgrade Spearmen to Hardened Spearmen.
+  - Carried by: `building_unit_infantry_ott`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [ottoman.scar:50](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L50), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_3`: Upgrade to Veteran
   - Description: Upgrade Hardened Spearmen to Veteran Spearmen.
+  - Carried by: `building_unit_infantry_ott`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [ottoman.scar:51](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L51), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_4`: Upgrade to Elite
   - Description: Upgrade Veteran Spearmen to Elite Spearmen.
+  - Carried by: `building_unit_infantry_ott`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [ottoman.scar:52](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L52), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen

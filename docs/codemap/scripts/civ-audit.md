@@ -7,6 +7,7 @@ It also writes one page per plugin to [`docs/codemap/gamemod/aoe4ai2/civs/`](../
 ```
 - `<blueprint>`: <base-data name>
   - Description: <base-data description, or "none in base data">
+  - Carried by: <abilities and upgrades only: this race's blueprints that have it in base data, first 12>
   - Evidence: <landmarks and wonders only: influences, effects, and HUD keys sharing a word with its name>
   - Coverage: not covered | <how, naming the function or plugin entry> | <per sentence of the description, what covers it>
   - Source: <links to the plugin entry and the code>

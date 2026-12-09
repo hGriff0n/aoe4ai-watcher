@@ -16,36 +16,43 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
   - Last covered in game: not seen
 - `ghulam_attack_abb`: Quick Strike
   - Description: Quickly deals a second hit after finishing an attack.
+  - Carried by: `unit_manatarms_3_abb`, `unit_manatarms_4_abb`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `golden_age_tier_1`: Golden Age Tier 1
   - Description: +15% Resource Gathering Rate
+  - Carried by: `building_house_of_wisdom_control_abb`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `golden_age_tier_2`: Golden Age Tier 2
   - Description: +15% Research Speed
+  - Carried by: `building_house_of_wisdom_control_abb`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `golden_age_tier_3`: Golden Age Tier 3
   - Description: +20% Production Speed, additional +5% Research Speed, additional +5% Resource Gathering Rate
+  - Carried by: `building_house_of_wisdom_control_abb`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `mamluke_anti_cavalry_aura_abb`: Camel Unease
   - Description: Camels cause enemy horse cavalry units to deal 20% less damage.
+  - Carried by: no unit of this race in base data
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `medical_centers_abb`: Medical Centers
   - Description: Heals nearby units for +2 health every 1 second
+  - Carried by: `building_defense_keep_control_abb`, `building_town_center_abb`, `building_town_center_capital_abb`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `monk_conversion_faith_abb`: Proselytize
   - Description: Attempts to convert a single enemy unit within range of this Imam to your control.
+  - Carried by: no unit of this race in base data
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
@@ -201,26 +208,31 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
 
 - `camel_archer_fire_on_the_move_abb`: Boot Camp
   - Description: Camel Archers can fire on the move.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `camel_support_aura_abb`: Camel Support
   - Description: Infantry gain armor when near a camel unit.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (meleeArmor, rangedArmor), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `how_influence_abb`: House of Wisdom Influence
   - Description: Buildings within influence gain +5 Fire Armor. Structures built within House of Wisdom influence area help progress to the Golden Age and unlock additional bonuses.
+  - Carried by: `building_house_of_wisdom_control_abb`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (fireArmor), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `immune_to_conversion_abb`: Faith
   - Description: Imams can convert units without holding a Relic, but can only target a single unit.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `naval_hold_unload`: Unload Garrison
   - Description: Unloads all squads in garrison at target position.
+  - Carried by: `unit_naval_transport_ship_2_abb`, `unit_workshop_ram_3_abb`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
@@ -571,66 +583,79 @@ Every `veterancy` entry becomes an `on_upgrade` hook (`load_plugins`) that re-re
 
 - `upgrade_unit_archer_3`: Upgrade to Veteran
   - Description: Upgrade Archers to Veteran Archers.
+  - Carried by: `building_unit_ranged_control_abb`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [abbasid.scar:28](../../../../../gamemod/aoe4ai2/assets/scar/civs/abbasid.scar#L28), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_archer_4`: Upgrade to Elite
   - Description: Upgrade Veteran Archers to Elite Archers.
+  - Carried by: `building_unit_ranged_control_abb`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [abbasid.scar:29](../../../../../gamemod/aoe4ai2/assets/scar/civs/abbasid.scar#L29), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_camel_archer_3_abb`: Upgrade to Veteran
   - Description: Upgrade Camel Archers to Veteran Camel Archers.
+  - Carried by: `building_unit_ranged_control_abb`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [abbasid.scar:30](../../../../../gamemod/aoe4ai2/assets/scar/civs/abbasid.scar#L30), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_camel_archer_4_abb`: Upgrade to Elite
   - Description: Upgrade Veteran Camel Archers to Elite Camel Archers.
+  - Carried by: `building_unit_ranged_control_abb`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [abbasid.scar:31](../../../../../gamemod/aoe4ai2/assets/scar/civs/abbasid.scar#L31), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_camel_rider_4_abb`: Upgrade to Elite
   - Description: Upgrade Camel Riders to Elite Camel Riders.
+  - Carried by: `building_unit_cavalry_control_abb`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [abbasid.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/abbasid.scar#L32), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_crossbowman_4`: Upgrade to Elite
   - Description: Upgrade Crossbowmen to Elite Crossbowmen.
+  - Carried by: `building_unit_ranged_control_abb`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [abbasid.scar:33](../../../../../gamemod/aoe4ai2/assets/scar/civs/abbasid.scar#L33), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horseman_3`: Upgrade to Veteran
   - Description: Upgrade Horsemen to Veteran Horsemen.
+  - Carried by: `building_unit_cavalry_control_abb`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [abbasid.scar:34](../../../../../gamemod/aoe4ai2/assets/scar/civs/abbasid.scar#L34), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horseman_4`: Upgrade to Elite
   - Description: Upgrade Veteran Horsemen to Elite Horsemen.
+  - Carried by: `building_unit_cavalry_control_abb`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [abbasid.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/abbasid.scar#L35), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_knight_4`: Upgrade to Elite
   - Description: Upgrade Knights or Lancers to Elite Knights or Lancers.
+  - Carried by: `building_unit_cavalry_control_abb`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [abbasid.scar:36](../../../../../gamemod/aoe4ai2/assets/scar/civs/abbasid.scar#L36), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_manatarms_4_abb`: Upgrade to Elite
   - Description: Upgrade Ghulam to Elite Ghulam.
+  - Carried by: `building_unit_infantry_control_abb`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [abbasid.scar:37](../../../../../gamemod/aoe4ai2/assets/scar/civs/abbasid.scar#L37), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_2`: Upgrade to Hardened
   - Description: Upgrade Spearmen to Hardened Spearmen.
+  - Carried by: `building_unit_infantry_control_abb`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [abbasid.scar:38](../../../../../gamemod/aoe4ai2/assets/scar/civs/abbasid.scar#L38), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_3`: Upgrade to Veteran
   - Description: Upgrade Hardened Spearmen to Veteran Spearmen.
+  - Carried by: `building_unit_infantry_control_abb`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [abbasid.scar:39](../../../../../gamemod/aoe4ai2/assets/scar/civs/abbasid.scar#L39), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_4`: Upgrade to Elite
   - Description: Upgrade Veteran Spearmen to Elite Spearmen.
+  - Carried by: `building_unit_infantry_control_abb`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [abbasid.scar:40](../../../../../gamemod/aoe4ai2/assets/scar/civs/abbasid.scar#L40), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen

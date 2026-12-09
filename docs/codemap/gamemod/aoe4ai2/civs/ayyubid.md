@@ -16,71 +16,85 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
   - Last covered in game: not seen
 - `camel_knight_charge_damage`: Tactical Charge
   - Description: Camel Lancers charge faster, more often, and for longer distances than other heavy cavalry. Camel Lancers deals -25% less baseline charge damage. Each second spent charging increases the charge damage (up to +40%).
+  - Carried by: `unit_knight_3_abb_ha_01`, `unit_knight_4_abb_ha_01`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `camel_trader_buff_abb`: Atabeg Supervision
   - Description: Units trained from this building have +20% health.
+  - Carried by: no unit of this race in base data
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `ghulam_attack_abb`: Quick Strike
   - Description: Quickly deals a second hit after finishing an attack.
+  - Carried by: `unit_manatarms_3_abb_ha_01`, `unit_manatarms_4_abb_ha_01`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `golden_age_tier_1_ha_01`: Golden Age Tier 1
   - Description: 10 Structures: Villager gathering rate +10% for all resources.
+  - Carried by: `building_house_of_wisdom_control_abb_ha_01`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `golden_age_tier_2_ha_01`: Golden Age Tier 2
   - Description: 20 Structures: Research Speeds +50%
+  - Carried by: `building_house_of_wisdom_control_abb_ha_01`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `golden_age_tier_3_ha_01`: Golden Age Tier 3
   - Description: 30 Structures: Production Speeds +20%
+  - Carried by: `building_house_of_wisdom_control_abb_ha_01`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `golden_age_tier_4_ha_01`: Golden Age Tier 4
   - Description: 50 Structures: Siege units cost 20% less resources to produce.
+  - Carried by: `building_house_of_wisdom_control_abb_ha_01`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `golden_age_tier_5_ha_01`: Golden Age Tier 5
   - Description: 75 Structures: Camel units attack 20% faster.
+  - Carried by: `building_house_of_wisdom_control_abb_ha_01`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `mamluk_swap_to_bow_weapon`: Desert Raider Bow
   - Description: Swap to a ranged Bow weapon.
+  - Carried by: `unit_mamluk_2_abb_ha_01`, `unit_mamluk_3_abb_ha_01`, `unit_mamluk_4_abb_ha_01`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `mamluk_swap_to_sword_weapon`: Desert Raider Blade
   - Description: Swap to a melee Sword weapon.
+  - Carried by: `unit_mamluk_2_abb_ha_01`, `unit_mamluk_3_abb_ha_01`, `unit_mamluk_4_abb_ha_01`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `mamluke_anti_cavalry_aura_abb`: Camel Unease
   - Description: Camels cause enemy horse cavalry units to deal 20% less damage.
+  - Carried by: no unit of this race in base data
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `mangonel_swap_to_incendiary_weapon`: Swap Weapon (Incendiary)
   - Description: Switch to incendiary ammunition, which deals damage in an increased area.
+  - Carried by: `unit_mangonel_3_abb_ha_01`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `mangonel_swap_to_kinetic_weapon`: Swap Weapon (Kinetic)
   - Description: Switch to solid ammunition, which deals higher damage.
+  - Carried by: `unit_mangonel_3_abb_ha_01`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `monk_aoe_heal`: Mass Heal
   - Description: Heals all nearby units. Heals +50% times faster when carrying a relic.
+  - Carried by: `unit_monk_3_cambulance_abb_ha_01`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
@@ -418,151 +432,181 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
 
 - `cambulance_speed_aura_abb_ha_01`: Field Support
   - Description: Improve the movement speed of nearby infantry.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `how_influence_abb`: House of Wisdom Influence
   - Description: Buildings within influence gain +5 Fire Armor. Structures built within House of Wisdom influence area help progress to the Golden Age and unlock additional bonuses.
+  - Carried by: `building_house_of_wisdom_control_abb_ha_01`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (fireArmor), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `infantry_support_aura_abb_ha_01`: Infantry Support
   - Description: Camels gain armor when near an infantry unit.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `mass_heal_passive_abb_ha_01`: Passive Mass Heal
   - Description: Passively heals all nearby units. Carrying a Relic increases healing rate by +50%.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `naval_hold_unload`: Unload Garrison
   - Description: Unloads all squads in garrison at target position.
+  - Carried by: `unit_naval_transport_ship_2_abb_ha_01`, `unit_ram_tower_3_abb_ha_01`, `unit_workshop_ram_3_abb_ha_01`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `siege_carpentry_abb_ha_01`: Structural Reinforcements
   - Description: Siege unit gains +20 melee armor and +5 fire armor for 10 seconds. Only useable on one unit at a time.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (fireArmor, meleeArmor), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `trade_cart_transform_to_villager_abb_ha_01`: Villager
   - Description: Transforms this Trader into a Villager.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `trade_wing_manager_abb_ha_01`: trade_wing_manager_abb_ha_01
   - Description: none in base data
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `trade_wing_trader_food_2_abb_ha`: Buy Food
   - Description: Exchange 150 Gold for 225 Food.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `trade_wing_trader_food_3_abb_ha`: Buy Food
   - Description: Exchange 350 Gold for 625 Food.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `trade_wing_trader_food_4_abb_ha`: Buy Food
   - Description: Exchange 425 Gold for 1025 Food.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `trade_wing_trader_skirmisher_2_abb_ha`: Hire Bedouin Skirmisher
   - Description: Exchange 150 Gold for 2 Bedouin Skirmishers.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `trade_wing_trader_skirmisher_3_abb_ha`: Hire Bedouin Skirmisher
   - Description: Exchange 350 Gold for 5 Bedouin Skirmishers.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `trade_wing_trader_skirmisher_4_abb_ha`: Hire Bedouin Skirmisher
   - Description: Exchange 425 Gold for 8 Bedouin Skirmishers.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `trade_wing_trader_stone_2_abb_ha`: Buy Stone
   - Description: Exchange 150 Gold for 175 Stone.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `trade_wing_trader_stone_3_abb_ha`: Buy Stone
   - Description: Exchange 350 Gold for 325 Stone.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `trade_wing_trader_stone_4_abb_ha`: Buy Stone
   - Description: Exchange 425 Gold for 525 Stone.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `trade_wing_trader_swordmaster_2_abb_ha`: Hire Bedouin Swordsman
   - Description: Exchange 150 Gold for 2 Bedouin Swordsmen.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `trade_wing_trader_swordmaster_3_abb_ha`: Hire Bedouin Swordsman
   - Description: Exchange 350 Gold for 5 Bedouin Swordsmen.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `trade_wing_trader_swordmaster_4_abb_ha`: Hire Bedouin Swordsman
   - Description: Exchange 425 Gold for 8 Bedouin Swordsmen.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `trade_wing_trader_trader_2_abb_ha`: Hire Trader
   - Description: Exchange 150 Gold for 2 Traders.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `trade_wing_trader_trader_3_abb_ha`: Hire Trader
   - Description: Exchange 350 Gold for 4 Traders.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `trade_wing_trader_trader_4_abb_ha`: Hire Trader
   - Description: Exchange 425 Gold for 6 Traders.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `trade_wing_trader_villager_2_abb_ha`: Hire Villager
   - Description: Exchange 150 Gold for 2 Villagers.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `trade_wing_trader_villager_3_abb_ha`: Hire Villager
   - Description: Exchange 350 Gold for 4 Villagers.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `trade_wing_trader_villager_4_abb_ha`: Hire Villager
   - Description: Exchange 425 Gold for 6 Villagers.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `trade_wing_trader_wood_2_abb_ha`: Buy Wood
   - Description: Exchange 150 Gold for 225 Wood.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `trade_wing_trader_wood_3_abb_ha`: Buy Wood
   - Description: Exchange 350 Gold for 625 Wood.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `trade_wing_trader_wood_4_abb_ha`: Buy Wood
   - Description: Exchange 425 Gold for 1025 Wood.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `villager_transform_to_trade_cart_abb_ha_01`: Trader
   - Description: Transforms this Villager into a Trader.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
@@ -843,61 +887,73 @@ Every `veterancy` entry becomes an `on_upgrade` hook (`load_plugins`) that re-re
 
 - `upgrade_unit_archer_3`: Upgrade to Veteran
   - Description: Upgrade Archers to Veteran Archers.
+  - Carried by: `building_unit_ranged_control_abb_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [ayyubid.scar:57](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L57), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_archer_4`: Upgrade to Elite
   - Description: Upgrade Veteran Archers to Elite Archers.
+  - Carried by: `building_unit_ranged_control_abb_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [ayyubid.scar:58](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L58), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_camel_lancer_4_abb_ha_01`: Upgrade to Elite
   - Description: Upgrade Camel Lancers to Elite Camel Lancers.
+  - Carried by: `building_unit_cavalry_control_abb_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [ayyubid.scar:59](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L59), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_crossbowman_4`: Upgrade to Elite
   - Description: Upgrade Crossbowmen to Elite Crossbowmen.
+  - Carried by: `building_unit_ranged_control_abb_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [ayyubid.scar:60](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L60), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horseman_3`: Upgrade to Veteran
   - Description: Upgrade Horsemen to Veteran Horsemen.
+  - Carried by: `building_unit_cavalry_control_abb_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [ayyubid.scar:61](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L61), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horseman_4`: Upgrade to Elite
   - Description: Upgrade Veteran Horsemen to Elite Horsemen.
+  - Carried by: `building_unit_cavalry_control_abb_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [ayyubid.scar:62](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L62), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_mamluk_3_abb_ha_01`: Upgrade to Veteran
   - Description: Upgrade Desert Raiders to Veteran Desert Raiders.
+  - Carried by: `building_unit_ranged_control_abb_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [ayyubid.scar:63](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L63), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_mamluk_4_abb_ha_01`: Upgrade to Elite
   - Description: Upgrade Veteran Desert Raiders to Elite Desert Raiders.
+  - Carried by: `building_unit_ranged_control_abb_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [ayyubid.scar:64](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L64), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_manatarms_4_abb`: Upgrade to Elite
   - Description: Upgrade Ghulam to Elite Ghulam.
+  - Carried by: `building_unit_infantry_control_abb_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [ayyubid.scar:65](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L65), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_2`: Upgrade to Hardened
   - Description: Upgrade Spearmen to Hardened Spearmen.
+  - Carried by: `building_unit_infantry_control_abb_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [ayyubid.scar:66](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L66), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_3`: Upgrade to Veteran
   - Description: Upgrade Hardened Spearmen to Veteran Spearmen.
+  - Carried by: `building_unit_infantry_control_abb_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [ayyubid.scar:67](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L67), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_4`: Upgrade to Elite
   - Description: Upgrade Veteran Spearmen to Elite Spearmen.
+  - Carried by: `building_unit_infantry_control_abb_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [ayyubid.scar:68](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L68), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen

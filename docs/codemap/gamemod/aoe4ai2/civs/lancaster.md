@@ -52,6 +52,7 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
   - Last covered in game: not seen
 - `general_heal_self`: Fortitude
   - Description: Heals while out of combat.
+  - Carried by: `unit_henry_5_cmp_lan`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
@@ -117,66 +118,79 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
 
 - `a_house_unifed_lan_damage`: A House Unified
   - Description: Gains +1 damage for each active Keep. (Max 4)
+  - Carried by: `unit_earlsguard_3_lan`, `unit_earlsguard_4_lan`, `unit_mounted_man_at_arm_2_lan`, `unit_mounted_man_at_arm_3_lan`, `unit_mounted_man_at_arm_4_lan`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `abbey_of_kings_heal_aura_eng`: Abbey Healing
   - Description: Heals nearby out of combat units by 6 every 1 seconds.
+  - Carried by: `building_landmark_age1_abbey_lan`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (healingRate), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `billmen_armor_debuff_lan`: Billmen
   - Description: Attacks reduce enemy armor by -1.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `castle_lancaster_influence`: Lancaster Castle
   - Description: Manors gain +500 health and an arrowslit emplacement when in influence of the Lancaster Castle.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `deploy_campfire_eng`: Setup Camp
   - Description: Place a Campfire which increases sight range of nearby units by +30% and Villager gather rate for huntable animals by +10%. A maximum of 5 Campfires can be lit at any one time. Placing an additional Campfire extinguishes an older one.
+  - Carried by: `unit_scout_1_lan`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (lineOfSight), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `donso_javelin_throw_mal`: donso_javelin_throw_mal
   - Description: none in base data
+  - Carried by: `unit_earlsguard_3_lan`, `unit_earlsguard_4_lan`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `kings_college_research_speed`: King's College
   - Description: Granted +20% cheaper research costs by the King's College.
+  - Carried by: `building_defense_keep_lan`, `building_econ_mill_lan`, `building_econ_mining_camp_lan`, `building_econ_wood_lan`, `building_landmark_age2_kingscollege_lan`, `building_landmark_age2_white_tower_lan`, `building_landmark_age3_berkshire_lan`, `building_manor_lan`, `building_tech_blacksmith_lan`, `building_tech_university_lan`, `building_town_center_capital_lan`, `building_town_center_lan` and 6 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `leader_rally_yeomen_cmp_lan`: Rally Once More
   - Description: Rallies nearby allied ranged units to increase their attack speed and reset ability cooldowns.
+  - Carried by: `unit_henry_5_cmp_lan`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `lord_of_lancaster_aura_lan`: Lord of Lancaster Inspiration
   - Description: Grants +5% max health to nearby military units. Stacks with others Lords.
+  - Carried by: `unit_abbey_king_2_lan`, `unit_henry_5_cmp_lan`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `manor_resource_generation_lan`: manor_resource_generation_lan
   - Description: none in base data
+  - Carried by: `building_manor_lan`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `silver_prospecting_gatherrateaoe_lan`: Manor Homesteads
   - Description: Protected by the Manors, nearby villagers have +15% increased health and +1 melee and +2 ranged armor.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `wool_industries_lan`: Wool Industries
   - Description: Villagers gather from Sheep 20% faster.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `yeoman_synchronized_lan`: Synchronized Shot
   - Description: All selected Yeomen fire into the targeted area.
+  - Carried by: `unit_yeoman_2_lan`, `unit_yeoman_3_lan`, `unit_yeoman_4_lan`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
@@ -587,51 +601,61 @@ Every `veterancy` entry becomes an `on_upgrade` hook (`load_plugins`) that re-re
 
 - `upgrade_unit_champion_4_lan`: Upgrade to Elite
   - Description: Upgrade Earl's Guard to Elite Earl's Guard.
+  - Carried by: `building_unit_barracks_lan`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [lancaster.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/lancaster.scar#L24), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_crossbowman_4`: Upgrade to Elite
   - Description: Upgrade Crossbowmen to Elite Crossbowmen.
+  - Carried by: `building_unit_range_lan`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [lancaster.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/lancaster.scar#L25), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_hobelar_3_lan`: Upgrade to Veteran
   - Description: Upgrade Hobelar to Veteran Hobelar.
+  - Carried by: `building_unit_stable_lan`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [lancaster.scar:26](../../../../../gamemod/aoe4ai2/assets/scar/civs/lancaster.scar#L26), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_hobelar_4_lan`: Upgrade to Elite
   - Description: Upgrade Veteran Hobelar to Elite Hobelar.
+  - Carried by: `building_unit_stable_lan`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [lancaster.scar:27](../../../../../gamemod/aoe4ai2/assets/scar/civs/lancaster.scar#L27), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_knight_4`: Upgrade to Elite
   - Description: Upgrade Knights or Lancers to Elite Knights or Lancers.
+  - Carried by: `building_unit_stable_lan`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [lancaster.scar:28](../../../../../gamemod/aoe4ai2/assets/scar/civs/lancaster.scar#L28), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_2`: Upgrade to Hardened
   - Description: Upgrade Spearmen to Hardened Spearmen.
+  - Carried by: `building_unit_barracks_lan`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [lancaster.scar:29](../../../../../gamemod/aoe4ai2/assets/scar/civs/lancaster.scar#L29), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_3`: Upgrade to Veteran
   - Description: Upgrade Hardened Spearmen to Veteran Spearmen.
+  - Carried by: `building_unit_barracks_lan`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [lancaster.scar:30](../../../../../gamemod/aoe4ai2/assets/scar/civs/lancaster.scar#L30), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_4`: Upgrade to Elite
   - Description: Upgrade Veteran Spearmen to Elite Spearmen.
+  - Carried by: `building_unit_barracks_lan`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [lancaster.scar:31](../../../../../gamemod/aoe4ai2/assets/scar/civs/lancaster.scar#L31), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_yeoman_3_lan`: Upgrade to Veteran
   - Description: Upgrade Yeomen to Veteran Yeomen.
+  - Carried by: `building_unit_range_lan`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [lancaster.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/lancaster.scar#L32), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_yeoman_4_lan`: Upgrade to Elite
   - Description: Upgrade Veteran Yeomen to Elite Yeomen.
+  - Carried by: `building_unit_range_lan`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [lancaster.scar:33](../../../../../gamemod/aoe4ai2/assets/scar/civs/lancaster.scar#L33), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen

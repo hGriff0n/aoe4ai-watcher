@@ -10,6 +10,7 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
 
 - `activate_stealth_mal`: Activate Stealth
   - Description: Enter Stealth for 30 seconds. While in Stealth, units are invisible until they are revealed by enemy Scouts, Outposts, Landmark Town Centers, or they engage in combat.
+  - Carried by: `unit_gbeto_2_merc_byz`, `unit_gbeto_3_merc_byz`, `unit_gbeto_4_merc_byz`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
@@ -51,21 +52,25 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
   - Last covered in game: not seen
 - `field_stone_buff_info_byz`: Field Stones
   - Description: Earn various amounts of Stone from every building constructed.
+  - Carried by: `unit_villager_1_byz`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `landmark_activate_akritoi_byz`: Akritoi Defense
   - Description: Arm nearby Villagers with stronger weapons and increase their armor by +2 for 30 seconds. +1 damage in Dark Age +1 damage in Feudal Age +1 damage in Castle Age +2 damage in Imperial Age
+  - Carried by: `building_cistern_byz`
   - Coverage: not covered. Its carrier's keys are read by a plugin trait, so a plugin must say whether it changes them.
   - Source: none
   - Last covered in game: not seen
 - `mamluk_swap_to_bow_weapon`: Desert Raider Bow
   - Description: Swap to a ranged Bow weapon.
+  - Carried by: `unit_mamluk_2_merc_byz`, `unit_mamluk_3_merc_byz`, `unit_mamluk_4_merc_byz`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `mamluk_swap_to_sword_weapon`: Desert Raider Blade
   - Description: Swap to a melee Sword weapon.
+  - Carried by: `unit_mamluk_2_merc_byz`, `unit_mamluk_3_merc_byz`, `unit_mamluk_4_merc_byz`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
@@ -86,26 +91,31 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
   - Last covered in game: not seen
 - `naval_transport_movespeed_unload_byz`: Naval Deployment
   - Description: Increased movement speed after unloading from a Transport Ship.
+  - Carried by: no unit of this race in base data
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `oil_villager_fish_dropoff_byz`: Oil Commerce
   - Description: Traders provide +20% Olive Oil on trades.
+  - Carried by: no unit of this race in base data
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `pilgrim_flask_byz`: Pilgrim Flask
   - Description: Activate to drink, rapidly increasing health regeneration by 25 per second for 6 seconds.
+  - Carried by: `unit_archer_2_byz`, `unit_archer_3_byz`, `unit_archer_4_byz`, `unit_camel_archer_2_merc_byz`, `unit_camel_archer_3_merc_byz`, `unit_camel_archer_4_merc_byz`, `unit_camel_rider_3_merc_byz`, `unit_camel_rider_4_merc_byz`, `unit_crossbowman_3_byz`, `unit_crossbowman_3_merc_byz`, `unit_crossbowman_4_byz`, `unit_crossbowman_4_merc_byz` and 49 more
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `sipahi_stamina_ott`: Fortitude
   - Description: Gain +40% attack speed and receive +50% damage from melee weapons for 10 seconds.
+  - Carried by: `unit_sipahi_2_byz`, `unit_sipahi_3_byz`, `unit_sipahi_4_byz`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `toggle_automatic_flask_byz`: Automatic Pilgrim Flask
   - Description: Toggle on to activate automatic drinking when low health, rapidly increasing health regeneration by 60 per second for 10 seconds.
+  - Carried by: no unit of this race in base data
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
@@ -136,6 +146,7 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
   - Last covered in game: not seen
 - `winery_food_dropoff_imp_byz`: Synergistic Crops
   - Description: Farmers and Foragers generate +60% Olive Oil around the Grand Winery.
+  - Carried by: no unit of this race in base data
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
@@ -155,24 +166,28 @@ Some sentences of the description are covered, by a `parts` entry, and some aren
   - Last covered in game: not seen
 - `cistern_influence_gathering_bonus_1_byz`: Irrigated
   - Description: Villager gathering rate increased by 5/10/15/20/25% (depening on water level)
+  - Carried by: no unit of this race in base data
   - Coverage: 0 of 1 parts covered.
     - "Villager gathering rate increased by 5/10/15/20/25% (depening on water level)": not covered
   - Source: [byzantine.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L24), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
   - Last covered in game: not seen
 - `toggle_landmark_cistern_influence_2_byz`: Conscriptio
   - Description: Military unit production rate increased +20%/+40%/+60%/+80%/+100% by Water Level while within the influence of a Cistern.
+  - Carried by: `building_landmark_age2_cistern_byz`
   - Coverage: 0 of 1 parts covered.
     - "Military unit production rate increased +20%/+40%/+60%/+80%/+100% by Water Level while within the influence of a Cistern.": not covered
   - Source: [byzantine.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L24), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
   - Last covered in game: not seen
 - `toggle_landmark_cistern_influence_3_byz`: Dialecticus
   - Description: Research rate increased +30%/+60%/+90%/+120%/+150% by Water Level while within the influence of a Cistern.
+  - Carried by: `building_landmark_age2_cistern_byz`
   - Coverage: 0 of 1 parts covered.
     - "Research rate increased +30%/+60%/+90%/+120%/+150% by Water Level while within the influence of a Cistern.": not covered
   - Source: [byzantine.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L24), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
   - Last covered in game: not seen
 - `toggle_landmark_cistern_influence_4_byz`: Praesidium
   - Description: Building damage taken decreased by -5%/-10%/-15%/-20%/-25% by Water Level while within the influence of a Cistern.
+  - Carried by: `building_landmark_age2_cistern_byz`
   - Coverage: 0 of 1 parts covered.
     - "Building damage taken decreased by -5%/-10%/-15%/-20%/-25% by Water Level while within the influence of a Cistern.": not covered
   - Source: [byzantine.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L24), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
@@ -189,11 +204,13 @@ Every item whose blueprint matches `cistern` has `cistern_network_level_byz` rea
   - Last covered in game: not seen
 - `cistern_villager_buff_byz`: cistern_villager_buff_byz
   - Description: none in base data
+  - Carried by: no unit of this race in base data
   - Coverage: Polled every tick (`poll_all`), with `cistern_network_level_byz` read from its state model by the trait `cistern` (`add_item_keys`).
   - Source: [byzantine.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L24), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
   - Last covered in game: not seen
 - `toggle_landmark_cistern_influence_1_byz`: Gathering
   - Description: Villager gathering rate increased +10% by a nearby Cistern.
+  - Carried by: no unit of this race in base data
   - Coverage: Polled every tick (`poll_all`), with `cistern_network_level_byz` read from its state model by the trait `cistern` (`add_item_keys`).
   - Source: [byzantine.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L24), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
   - Last covered in game: not seen
@@ -204,116 +221,139 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
 
 - `auto_pilgrim_flask_byz`: auto_pilgrim_flask_byz
   - Description: none in base data
+  - Carried by: `unit_archer_2_byz`, `unit_archer_3_byz`, `unit_archer_4_byz`, `unit_camel_archer_2_merc_byz`, `unit_camel_archer_3_merc_byz`, `unit_camel_archer_4_merc_byz`, `unit_camel_rider_3_merc_byz`, `unit_camel_rider_4_merc_byz`, `unit_crossbowman_3_byz`, `unit_crossbowman_3_merc_byz`, `unit_crossbowman_4_byz`, `unit_crossbowman_4_merc_byz` and 49 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `border_settlement_byz`: Border Settlement
   - Description: Line of sight increased by 7 tiles.
+  - Carried by: `building_house_control_byz`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (lineOfSight), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `cannon_swap_byz`: Artillery Shot
   - Description: Loads this Cannon with an Artillery Shot, reducing damage in exchange for area of effect damage. No bonus damage against buildings.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (areaOfEffect), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `cataphract_trample_byz`: Trample
   - Description: Charge through enemy units in your path, dealing 12 damage to each one.
+  - Carried by: `unit_knight_3_byz`, `unit_knight_4_byz`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (meleeAttack), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `deploy_palings`: Place Palings
   - Description: Enemy cavalry are stunned for 2.5 seconds and take 19 damage.
+  - Carried by: `unit_longbowman_2_merc_byz`, `unit_longbowman_3_merc_byz`, `unit_longbowman_4_merc_byz`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (meleeAttack), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `deploy_pavise_fre`: Deploy Pavise
   - Description: Activate to increase weapon range by +1 tile and gain +5 ranged armor. Remains active for 30 seconds or until the Arbalétrier moves away.
+  - Carried by: `unit_crossbowman_3_byz`, `unit_crossbowman_3_merc_byz`, `unit_crossbowman_4_byz`, `unit_crossbowman_4_merc_byz`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (maxRange, rangedArmor), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `hippodrome_scout_torch_byz`: Improved Torch
   - Description: Torch damage improved by a nearby Scout.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (fireAttack), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `hippodrome_triumph_byz`: Triumph
   - Description: Consume all Supply Points to increase cavalry damage by +4, move speed by +10%, and health regeneration by +2. Each Supply Point increases Triumph's duration by 1 seconds. A maximum of 45 Supply Points can be collected.
+  - Carried by: `building_landmark_age1_hippodrome_byz`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (healingRate, meleeAttack, moveSpeed), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `horse_archer_mounted_training_gallop_rus`: Gallop
   - Description: Activate to move at maximum speed with +2 tile weapon range for 8 seconds.
+  - Carried by: `unit_horsearcher_3_merc_byz`, `unit_horsearcher_4_merc_byz`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (maxRange, moveSpeed), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `inspired_infantry_hre`: Inspired Warriors
   - Description: Military units deal +15% damage and gain +1 armor.
+  - Carried by: `unit_archer_2_byz`, `unit_archer_3_byz`, `unit_archer_4_byz`, `unit_bombard_4_byz`, `unit_cannon_4_byz`, `unit_crossbowman_3_byz`, `unit_crossbowman_4_byz`, `unit_culverin_4_byz`, `unit_handcannon_4_byz`, `unit_horseman_2_byz`, `unit_horseman_3_byz`, `unit_horseman_4_byz` and 8 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (fireAttack, meleeArmor, meleeAttack, rangedArmor, rangedAttack, siegeAttack), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `lancer_charge_bonus_damage`: Royal Knight Charge Damage
   - Description: Gain +3 melee attack damage for 5 seconds after charging.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (meleeAttack), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `lancer_charge_melee_boost_fre`: Melee Boost
   - Description: Royal Knight is doing +15% melee damage for 10 seconds.
+  - Carried by: `unit_royal_knight_2_merc_byz`, `unit_royal_knight_3_merc_byz`, `unit_royal_knight_4_merc_byz`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `longbow_rate_of_fire_ability`: Arrow Volley
   - Description: Reduce Longbowman's time to attack by +1 second for a duration of 6 seconds.
+  - Carried by: `unit_archer_2_byz`, `unit_archer_3_byz`, `unit_archer_4_byz`, `unit_longbowman_2_merc_byz`, `unit_longbowman_3_merc_byz`, `unit_longbowman_4_merc_byz`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (attackSpeed), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `longbow_set_up_camp`: Setup Camp
   - Description: Have the Longbowman Setup Camp. Longbowmen around the Camp regenerate health over time and see further.
+  - Carried by: `unit_archer_2_byz`, `unit_archer_3_byz`, `unit_archer_4_byz`, `unit_longbowman_2_merc_byz`, `unit_longbowman_3_merc_byz`, `unit_longbowman_4_merc_byz`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (lineOfSight), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `oil_farm_dropoff_byz`: Olive Harvest
   - Description: Villagers generate Olive Oil equal to 20% of Food gathered when farming.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `ram_greek_fire_shot_byz`: Greek Fire
   - Description: Fire a burst of Greek Fire.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `streltsy_static_deployment_ability_rus`: Static Deployment
   - Description: Streltsy gain +30% attack speed after remaining stationary for 10 seconds.
+  - Carried by: `unit_streltsy_4_merc_byz`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (attackSpeed), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `toggle_spearman_shield_wall_off_byz`: Leave Shield Wall
   - Description: Leave defensive stance.
+  - Carried by: `unit_spearman_1_byz`, `unit_spearman_2_byz`, `unit_spearman_3_byz`, `unit_spearman_4_byz`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `toggle_spearman_shield_wall_on_byz`: Shield Wall
   - Description: Enter a defensive stance, decreasing move speed by -25%, attack speed by -25%, and ranged damage taken by -30%.
+  - Carried by: `unit_spearman_1_byz`, `unit_spearman_2_byz`, `unit_spearman_3_byz`, `unit_spearman_4_byz`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (attackSpeed, moveSpeed, rangedArmor), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `varangian_berserk_byz`: Berserking
   - Description: Varangian Guard swap to their two-handed weapon and deal +6 damage for 30 seconds. Armor is reduced by -4.
+  - Carried by: `unit_manatarms_3_byz`, `unit_manatarms_4_byz`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (meleeArmor, meleeAttack), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `varangian_berserking_byz`: Varangian Berserking
   - Description: Damage increased by +6 and armor decreased by -4.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `varangian_landmark_armor_aura_byz`: Emperor's Guard
   - Description: Armor increased by +3 while near allied Wonders.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `winery_villager_buff_byz`: winery_villager_buff_byz
   - Description: none in base data
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
@@ -944,36 +984,43 @@ Every `veterancy` entry becomes an `on_upgrade` hook (`load_plugins`) that re-re
 
 - `upgrade_unit_archer_3`: Upgrade to Veteran
   - Description: Upgrade Archers to Veteran Archers.
+  - Carried by: `building_unit_ranged_control_byz`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [byzantine.scar:28](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L28), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_archer_4`: Upgrade to Elite
   - Description: Upgrade Veteran Archers to Elite Archers.
+  - Carried by: `building_unit_ranged_control_byz`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [byzantine.scar:29](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L29), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_crossbowman_4`: Upgrade to Elite
   - Description: Upgrade Crossbowmen to Elite Crossbowmen.
+  - Carried by: `building_unit_ranged_control_byz`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [byzantine.scar:30](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L30), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horseman_3`: Upgrade to Veteran
   - Description: Upgrade Horsemen to Veteran Horsemen.
+  - Carried by: `building_landmark_age1_hippodrome_byz`, `building_unit_cavalry_control_byz`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [byzantine.scar:31](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L31), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horseman_4`: Upgrade to Elite
   - Description: Upgrade Veteran Horsemen to Elite Horsemen.
+  - Carried by: `building_landmark_age1_hippodrome_byz`, `building_unit_cavalry_control_byz`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [byzantine.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L32), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_knight_4_byz`: Upgrade to Elite
   - Description: Upgrade Cataphracts to Elite Cataphracts
+  - Carried by: `building_landmark_age1_hippodrome_byz`, `building_unit_cavalry_control_byz`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [byzantine.scar:33](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L33), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_manatarms_4_byz`: Upgrade to Elite
   - Description: Upgrade Varangian Guard to Elite Varangian Guard
+  - Carried by: `building_unit_infantry_control_byz`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [byzantine.scar:34](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L34), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
@@ -989,16 +1036,19 @@ Every `veterancy` entry becomes an `on_upgrade` hook (`load_plugins`) that re-re
   - Last covered in game: not seen
 - `upgrade_unit_spearman_2_byz`: Upgrade to Hardened
   - Description: Upgrade Limitanei to Hardened Limitanei
+  - Carried by: `building_unit_infantry_control_byz`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [byzantine.scar:37](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L37), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_3_byz`: Upgrade to Veteran
   - Description: Upgrade Hardened Limitanei to Veteran Limitanei
+  - Carried by: `building_unit_infantry_control_byz`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [byzantine.scar:38](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L38), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_4_byz`: Upgrade to Elite
   - Description: Upgrade Veteran Limitanei to Elite Limitanei
+  - Carried by: `building_unit_infantry_control_byz`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [byzantine.scar:39](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L39), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen

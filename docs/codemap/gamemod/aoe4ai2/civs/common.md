@@ -10,16 +10,19 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
 
 - `fireship_self_detonate`: Detonate
   - Description: Detonate the ship.
+  - Carried by: `unit_naval_demo_lan`, `unit_naval_demolition_ship_cru`, `unit_naval_demoship_song_cmp`, `unit_naval_explosive_dhow_ayy`, `unit_naval_fireship_2_jin`, `unit_naval_fireship_3_abb`, `unit_naval_fireship_3_abb_ha_01`, `unit_naval_fireship_3_byz`, `unit_naval_fireship_3_byz_ha_mac`, `unit_naval_fireship_3_chi`, `unit_naval_fireship_3_chi_ha_01`, `unit_naval_fireship_3_eng` and 14 more
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `monk_conversion`: Conversion
   - Description: Attempts to convert enemy units within range of this Monk to your control. Cooldown: 120 Seconds.
+  - Carried by: `unit_monk_1_hre`, `unit_monk_1_hre_ha_01`, `unit_monk_2_byz`, `unit_monk_2_byz_ha_mac`, `unit_monk_2_sul`, `unit_monk_2_sul_ha_tug`, `unit_monk_3_abb`, `unit_monk_3_cambulance_abb_ha_01`, `unit_monk_3_chi`, `unit_monk_3_chi_ha_01`, `unit_monk_3_eng`, `unit_monk_3_fre` and 15 more
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `town_center_town_bell`: Ring the Town Bell
   - Description: Alerts and orders all nearby Villagers to automatically seek shelter in the nearest garrisonable building.
+  - Carried by: `building_defense_keep_ayy`, `building_defense_keep_byz`, `building_defense_keep_byz_ha_mac`, `building_defense_keep_chi`, `building_defense_keep_chi_ha_01`, `building_defense_keep_control_abb`, `building_defense_keep_control_abb_ha_01`, `building_defense_keep_control_rus`, `building_defense_keep_control_sul`, `building_defense_keep_cru`, `building_defense_keep_eng`, `building_defense_keep_fre` and 63 more
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
@@ -80,156 +83,187 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
 
 - `capture_farm`: capture_farm
   - Description: none in base data
+  - Carried by: `unit_jeanne_d_arc_1_fre_ha_01`, `unit_mounted_villager_1_jin`, `unit_villager_1_abb`, `unit_villager_1_abb_ha_01`, `unit_villager_1_byz`, `unit_villager_1_byz_ha_mac`, `unit_villager_1_chi`, `unit_villager_1_chi_ha_01`, `unit_villager_1_fre`, `unit_villager_1_fre_ha_01`, `unit_villager_1_hre`, `unit_villager_1_hre_ha_01` and 16 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `core_xbox_siege_deploy`: Unpack
   - Description: Command Siege to Unpack at the current location.
+  - Carried by: `unit_bandit_trebuchet_song_cmp`, `unit_bedcrossbow_2_jin`, `unit_bedcrossbow_3_clocktower_song_cmp`, `unit_bedcrossbow_3_jin`, `unit_bedcrossbow_3_song_cmp`, `unit_bedcrossbow_4_clocktower_song_cmp`, `unit_bedcrossbow_4_jin`, `unit_bedcrossbow_4_song_cmp`, `unit_bombard_4_abb`, `unit_bombard_4_abb_ha_01`, `unit_bombard_4_byz`, `unit_bombard_4_byz_ha_mac` and 204 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `drop_attached_entity`: Drop Carcass
   - Description: Orders the Scout to drop any held animal carcass at the targeted location or building. Villagers can gather Food from carcasses.
+  - Carried by: `unit_dummy_champion_scout_byz_ha_mac`, `unit_scout_1_abb`, `unit_scout_1_abb_ha_01`, `unit_scout_1_byz`, `unit_scout_1_byz_ha_mac`, `unit_scout_1_chi`, `unit_scout_1_eng`, `unit_scout_1_fre`, `unit_scout_1_fre_ha_01`, `unit_scout_1_hre`, `unit_scout_1_hre_ha_01`, `unit_scout_1_jin_grassland` and 17 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `force_dropoff`: Drop Off
   - Description: Orders the Villager to automatically drop off their held resources at the nearest point and then return to their current action.
+  - Carried by: `unit_jeanne_d_arc_1_fre_ha_01`, `unit_mounted_villager_1_jin`, `unit_naval_fishing_boat_1_jin`, `unit_naval_fishing_boat_2_abb`, `unit_naval_fishing_boat_2_abb_ha_01`, `unit_naval_fishing_boat_2_byz`, `unit_naval_fishing_boat_2_byz_ha_mac`, `unit_naval_fishing_boat_2_chi`, `unit_naval_fishing_boat_2_chi_ha_01`, `unit_naval_fishing_boat_2_eng`, `unit_naval_fishing_boat_2_fre`, `unit_naval_fishing_boat_2_fre_ha_01` and 45 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: 2026-12-09/15-28-01
 - `melee_vulnerability_ram`: melee_vulnerability_ram
   - Description: none in base data
+  - Carried by: `unit_ram_3_clocktower_chi`, `unit_ram_3_clocktower_song_cmp`, `unit_ram_ayy`, `unit_ram_cru`, `unit_ram_fire_3_byz`, `unit_ram_fire_3_byz_ha_mac`, `unit_ram_fire_byz_boss_rogue`, `unit_ram_tower_cru`, `unit_siege_ram_3_lan`, `unit_supa_ram_rogue`, `unit_workshop_ram_2_jin`, `unit_workshop_ram_3_abb` and 18 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `military_charge`: Charge
   - Description: This unit automatically makes charge attacks against enemies. There is a short cooldown before it can charge again.
+  - Carried by: `unit_abbey_king_2`, `unit_abbey_king_2_lan`, `unit_amir_warrior_sul_ha_tug`, `unit_baidar_cmp_mon`, `unit_baldwin_cmp_tem`, `unit_bandit_axeman_rogue`, `unit_bandit_common_rogue`, `unit_bandit_horseman_rogue`, `unit_bandit_swordsman_rogue`, `unit_banner_samurai_cavalry_2_jpn`, `unit_banner_samurai_cavalry_3_jpn`, `unit_banner_samurai_cavalry_4_jpn` and 520 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `military_spearwall`: Spearwall
   - Description: Spearmen automatically form spearwalls to brace against incoming charges.
+  - Carried by: `unit_heavy_spearman_3_tem`, `unit_heavy_spearman_4_tem`, `unit_militia_2_kremlin_levy_all_codex_dummy_rus`, `unit_militia_2_kremlin_levy_codex_dummy_rus`, `unit_spearman_1_abb`, `unit_spearman_1_abb_ha_01`, `unit_spearman_1_ayy`, `unit_spearman_1_chi`, `unit_spearman_1_chi_ha_01`, `unit_spearman_1_cru`, `unit_spearman_1_fre`, `unit_spearman_1_fre_ha_01` and 81 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `monk_capture_holy_site`: monk_capture_holy_site
   - Description: none in base data
+  - Carried by: `unit_monk_1_hre`, `unit_monk_1_hre_ha_01`, `unit_monk_2_byz`, `unit_monk_2_byz_ha_mac`, `unit_monk_2_sul`, `unit_monk_2_sul_ha_tug`, `unit_monk_3_abb`, `unit_monk_3_cambulance_abb_ha_01`, `unit_monk_3_chi`, `unit_monk_3_chi_ha_01`, `unit_monk_3_eng`, `unit_monk_3_fre` and 19 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `monk_heal_target`: Heal
   - Description: Heals the target unit to full health. Targets in combat are healed 50% slower.
+  - Carried by: `unit_knight_hospitaller_2_tem`, `unit_knight_hospitaller_3_tem`, `unit_knight_hospitaller_4_tem`, `unit_monk_1_hre`, `unit_monk_1_hre_ha_01`, `unit_monk_2_byz`, `unit_monk_2_byz_ha_mac`, `unit_monk_2_sul`, `unit_monk_2_sul_ha_tug`, `unit_monk_3_abb`, `unit_monk_3_cambulance_abb_ha_01`, `unit_monk_3_chi` and 18 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `monk_remove_relic`: monk_remove_relic
   - Description: none in base data
+  - Carried by: `unit_monk_1_hre`, `unit_monk_1_hre_ha_01`, `unit_monk_2_byz`, `unit_monk_2_byz_ha_mac`, `unit_monk_2_sul`, `unit_monk_2_sul_ha_tug`, `unit_monk_3_abb`, `unit_monk_3_cambulance_abb_ha_01`, `unit_monk_3_chi`, `unit_monk_3_chi_ha_01`, `unit_monk_3_eng`, `unit_monk_3_fre` and 17 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `monk_statetree_deposit_relic`: Place Relic
   - Description: Places the Relic in a Religious Building to generate Gold.
+  - Carried by: `unit_monk_1_hre`, `unit_monk_1_hre_ha_01`, `unit_monk_2_byz`, `unit_monk_2_byz_ha_mac`, `unit_monk_2_sul`, `unit_monk_2_sul_ha_tug`, `unit_monk_3_abb`, `unit_monk_3_cambulance_abb_ha_01`, `unit_monk_3_chi`, `unit_monk_3_chi_ha_01`, `unit_monk_3_eng`, `unit_monk_3_fre` and 17 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `monk_statetree_drop_relic`: Drop Relic
   - Description: Drops the held Relic at the target.
+  - Carried by: `unit_monk_1_hre`, `unit_monk_1_hre_ha_01`, `unit_monk_2_byz`, `unit_monk_2_byz_ha_mac`, `unit_monk_2_sul`, `unit_monk_2_sul_ha_tug`, `unit_monk_3_abb`, `unit_monk_3_cambulance_abb_ha_01`, `unit_monk_3_chi`, `unit_monk_3_chi_ha_01`, `unit_monk_3_eng`, `unit_monk_3_fre` and 17 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `naval_chain_shot`: Chain Shot
   - Description: Load chain shot into the cannons for the next volley, enemies hit with chain shot are briefly slowed.
+  - Carried by: `unit_naval_baochuan_4_jin`, `unit_naval_baochuan_song_cmp`, `unit_naval_carrack_4_eng`, `unit_naval_carrack_cru`, `unit_naval_carrack_lan`, `unit_naval_combat_warship_4_abb`, `unit_naval_combat_warship_4_abb_ha_01`, `unit_naval_combat_warship_4_byz`, `unit_naval_combat_warship_4_byz_ha_mac`, `unit_naval_combat_warship_4_chi`, `unit_naval_combat_warship_4_chi_ha_01`, `unit_naval_combat_warship_4_fre` and 14 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `naval_formation_column`: Column Formation (Off)
   - Description: Form into a Column Formation.
+  - Carried by: `unit_leader_reynald_cru`, `unit_naval_baghlah_ayy`, `unit_naval_baochuan_4_jin`, `unit_naval_baochuan_song_cmp`, `unit_naval_carrack_4_eng`, `unit_naval_carrack_cru`, `unit_naval_carrack_lan`, `unit_naval_combat_ship_2_abb`, `unit_naval_combat_ship_2_abb_ha_01`, `unit_naval_combat_ship_2_byz`, `unit_naval_combat_ship_2_byz_ha_mac`, `unit_naval_combat_ship_2_chi` and 143 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `naval_formation_line`: Line Formation (Off)
   - Description: Form into a wide Line Formation.
+  - Carried by: `unit_leader_reynald_cru`, `unit_naval_baghlah_ayy`, `unit_naval_baochuan_4_jin`, `unit_naval_baochuan_song_cmp`, `unit_naval_carrack_4_eng`, `unit_naval_carrack_cru`, `unit_naval_carrack_lan`, `unit_naval_combat_ship_2_abb`, `unit_naval_combat_ship_2_abb_ha_01`, `unit_naval_combat_ship_2_byz`, `unit_naval_combat_ship_2_byz_ha_mac`, `unit_naval_combat_ship_2_chi` and 143 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `naval_formation_spread`: Staggered Formation (Off)
   - Description: Form into a spread-out Staggered Formation.
+  - Carried by: `unit_leader_reynald_cru`, `unit_naval_baghlah_ayy`, `unit_naval_baochuan_4_jin`, `unit_naval_baochuan_song_cmp`, `unit_naval_carrack_4_eng`, `unit_naval_carrack_cru`, `unit_naval_carrack_lan`, `unit_naval_combat_ship_2_abb`, `unit_naval_combat_ship_2_abb_ha_01`, `unit_naval_combat_ship_2_byz`, `unit_naval_combat_ship_2_byz_ha_mac`, `unit_naval_combat_ship_2_chi` and 143 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `naval_man_the_sails`: Man The Sails
   - Description: Activate to move 40% faster for 10 seconds, deactivates early when dealing damage.
+  - Carried by: `unit_leader_reynald_cru`, `unit_naval_baghlah_ayy`, `unit_naval_combat_ship_2_abb`, `unit_naval_combat_ship_2_abb_ha_01`, `unit_naval_combat_ship_2_byz`, `unit_naval_combat_ship_2_byz_ha_mac`, `unit_naval_combat_ship_2_chi`, `unit_naval_combat_ship_2_chi_ha_01`, `unit_naval_combat_ship_2_eng`, `unit_naval_combat_ship_2_fre`, `unit_naval_combat_ship_2_fre_ha_01`, `unit_naval_combat_ship_2_hre` and 18 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (moveSpeed), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `naval_repair`: Naval Repair
   - Description: Repair damaged naval units.
+  - Carried by: `unit_naval_fishing_boat_1_jin`, `unit_naval_fishing_boat_2_abb`, `unit_naval_fishing_boat_2_abb_ha_01`, `unit_naval_fishing_boat_2_byz`, `unit_naval_fishing_boat_2_byz_ha_mac`, `unit_naval_fishing_boat_2_chi`, `unit_naval_fishing_boat_2_chi_ha_01`, `unit_naval_fishing_boat_2_eng`, `unit_naval_fishing_boat_2_fre`, `unit_naval_fishing_boat_2_fre_ha_01`, `unit_naval_fishing_boat_2_hre`, `unit_naval_fishing_boat_2_hre_ha_01` and 14 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `pickup_carcass`: pickup_carcass
   - Description: none in base data
+  - Carried by: `unit_dummy_champion_scout_byz_ha_mac`, `unit_scout_1_abb`, `unit_scout_1_abb_ha_01`, `unit_scout_1_byz`, `unit_scout_1_byz_ha_mac`, `unit_scout_1_chi`, `unit_scout_1_eng`, `unit_scout_1_fre`, `unit_scout_1_fre_ha_01`, `unit_scout_1_hre`, `unit_scout_1_hre_ha_01`, `unit_scout_1_jin_grassland` and 17 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `pickup_carcass_no_boar`: pickup_carcass_no_boar
   - Description: none in base data
+  - Carried by: `unit_dummy_champion_scout_byz_ha_mac`, `unit_scout_1_abb`, `unit_scout_1_abb_ha_01`, `unit_scout_1_byz`, `unit_scout_1_byz_ha_mac`, `unit_scout_1_chi`, `unit_scout_1_eng`, `unit_scout_1_fre`, `unit_scout_1_fre_ha_01`, `unit_scout_1_hre`, `unit_scout_1_hre_ha_01`, `unit_scout_1_jin_grassland` and 17 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `pickup_relic`: pickup_relic
   - Description: none in base data
+  - Carried by: `unit_monk_1_hre`, `unit_monk_1_hre_ha_01`, `unit_monk_2_byz`, `unit_monk_2_byz_ha_mac`, `unit_monk_2_sul`, `unit_monk_2_sul_ha_tug`, `unit_monk_3_abb`, `unit_monk_3_cambulance_abb_ha_01`, `unit_monk_3_chi`, `unit_monk_3_chi_ha_01`, `unit_monk_3_eng`, `unit_monk_3_fre` and 17 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: 2026-12-09/15-28-01
 - `regicide_king_sprint`: Sprint
   - Description: Temporarily move faster to escape danger.
+  - Carried by: `unit_abbey_king_2`, `unit_king_1_abb`, `unit_king_1_abb_ha_01`, `unit_king_1_byz`, `unit_king_1_byz_ha_mac`, `unit_king_1_chi`, `unit_king_1_chi_ha_01`, `unit_king_1_eng`, `unit_king_1_fre`, `unit_king_1_fre_ha_01`, `unit_king_1_hre`, `unit_king_1_hre_ha_01` and 13 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `regicide_king_treason`: Treason
   - Description: Temporarily reveals the locations of all living Kings
+  - Carried by: `unit_abbey_king_2`, `unit_king_1_abb`, `unit_king_1_abb_ha_01`, `unit_king_1_byz`, `unit_king_1_byz_ha_mac`, `unit_king_1_chi`, `unit_king_1_chi_ha_01`, `unit_king_1_eng`, `unit_king_1_fre`, `unit_king_1_fre_ha_01`, `unit_king_1_hre`, `unit_king_1_hre_ha_01` and 13 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `scout_drop_off_all_at_entity`: scout_drop_off_all_at_entity
   - Description: none in base data
+  - Carried by: `unit_dummy_champion_scout_byz_ha_mac`, `unit_scout_1_abb`, `unit_scout_1_abb_ha_01`, `unit_scout_1_byz`, `unit_scout_1_byz_ha_mac`, `unit_scout_1_chi`, `unit_scout_1_eng`, `unit_scout_1_fre`, `unit_scout_1_fre_ha_01`, `unit_scout_1_hre`, `unit_scout_1_hre_ha_01`, `unit_scout_1_jin_grassland` and 17 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `scout_drop_off_herd_at_entity`: Herd Sheep to Building
   - Description: Any Sheep following the Scout will wait at the targeted building or follow the targeted Scout. Villagers can harvest Sheep for Food.
+  - Carried by: `unit_dummy_champion_scout_byz_ha_mac`, `unit_scout_1_abb`, `unit_scout_1_abb_ha_01`, `unit_scout_1_byz`, `unit_scout_1_byz_ha_mac`, `unit_scout_1_chi`, `unit_scout_1_eng`, `unit_scout_1_fre`, `unit_scout_1_fre_ha_01`, `unit_scout_1_hre`, `unit_scout_1_hre_ha_01`, `unit_scout_1_jin_grassland` and 17 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `scout_set_dropoff_target`: Set Automatic Dropoff Target
   - Description: Choose a building where carried carcasses should be dropped when using the Scout to hunt.
+  - Carried by: `unit_dummy_champion_scout_byz_ha_mac`, `unit_scout_1_abb`, `unit_scout_1_abb_ha_01`, `unit_scout_1_byz`, `unit_scout_1_byz_ha_mac`, `unit_scout_1_chi`, `unit_scout_1_eng`, `unit_scout_1_fre`, `unit_scout_1_fre_ha_01`, `unit_scout_1_hre`, `unit_scout_1_hre_ha_01`, `unit_scout_1_jin_grassland` and 17 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `siege_tower_hold_unload`: Unload Garrison
   - Description: Unloads all squads in garrison at target position.
+  - Carried by: `unit_ram_ayy`, `unit_ram_cru`, `unit_ram_tower_construct_cru`, `unit_siege_ram_3_lan`, `unit_siege_tower_3`, `unit_siege_tower_3_byz`, `unit_siege_tower_3_byz_ha_mac`, `unit_siege_tower_3_chi`, `unit_siege_tower_3_chi_ha_01`, `unit_siege_tower_3_fre`, `unit_siege_tower_3_fre_ha_01`, `unit_siege_tower_3_hre` and 36 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `siege_tower_unload_on_wall`: siege_tower_unload_on_wall
   - Description: none in base data
+  - Carried by: `unit_ram_ayy`, `unit_ram_cru`, `unit_ram_tower_construct_cru`, `unit_siege_ram_3_lan`, `unit_siege_tower_3`, `unit_siege_tower_3_byz`, `unit_siege_tower_3_byz_ha_mac`, `unit_siege_tower_3_chi`, `unit_siege_tower_3_chi_ha_01`, `unit_siege_tower_3_fre`, `unit_siege_tower_3_fre_ha_01`, `unit_siege_tower_3_hre` and 153 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `spearman_spearwall`: spearman_spearwall
   - Description: none in base data
+  - Carried by: `unit_heavy_spearman_3_tem`, `unit_heavy_spearman_4_tem`, `unit_merc_spearman_rogue`, `unit_militia_2_kremlin_levy_all_codex_dummy_rus`, `unit_militia_2_kremlin_levy_codex_dummy_rus`, `unit_spearman_1_abb`, `unit_spearman_1_abb_ha_01`, `unit_spearman_1_ayy`, `unit_spearman_1_byz`, `unit_spearman_1_byz_ha_mac`, `unit_spearman_1_chi`, `unit_spearman_1_chi_ha_01` and 99 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `villager_repair`: Repair
   - Description: Repair damaged buildings, walls, naval units, or siege engines.
+  - Carried by: `unit_jeanne_d_arc_1_fre_ha_01`, `unit_mounted_villager_1_jin`, `unit_villager_1_abb`, `unit_villager_1_abb_ha_01`, `unit_villager_1_byz`, `unit_villager_1_byz_ha_mac`, `unit_villager_1_chi`, `unit_villager_1_chi_ha_01`, `unit_villager_1_fre`, `unit_villager_1_fre_ha_01`, `unit_villager_1_hre`, `unit_villager_1_hre_ha_01` and 16 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `villager_town_bell`: Seek Shelter
   - Description: Orders the Villager to automatically seek shelter in the nearest garrisonable building.
+  - Carried by: `building_dummy_worker_elephant_sul_ha_tug`, `unit_jeanne_d_arc_1_fre_ha_01`, `unit_mounted_villager_1_jin`, `unit_official_1_chi`, `unit_official_1_chi_ha_01`, `unit_official_1_song_cmp`, `unit_villager_1_abb`, `unit_villager_1_abb_ha_01`, `unit_villager_1_byz`, `unit_villager_1_byz_ha_mac`, `unit_villager_1_chi`, `unit_villager_1_chi_ha_01` and 21 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen

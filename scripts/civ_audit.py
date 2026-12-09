@@ -126,7 +126,7 @@ class Item:
     description: str = ""
     effects: set = dataclasses.field(default_factory=set)
     influences: list = dataclasses.field(default_factory=list)
-    carriers: set = dataclasses.field(default_factory=set)  # for an ability: the blueprints that have it
+    carriers: set = dataclasses.field(default_factory=set)  # for an ability or upgrade: the blueprints that have it, any race's
     parts: list = dataclasses.field(default_factory=list)  # its description's sentences, each a behavior to cover
 
 
@@ -182,7 +182,7 @@ def base_data(db):
         elif races:
             races_of[attr] |= races
     for attr, item in items.items():
-        if item.cat == "abilities":
+        if item.cat in ("abilities", "upgrades"):
             item.carriers = has[attr] | {c for base in made_by[attr] for c in by_base[base]}
     for attr, races in races_of.items():
         for race in races if len(races) < len(set(CODES.values())) / 2 else [SHARED]:
@@ -578,7 +578,7 @@ def section_intro(section, plugins):
     return title, text or section_text(section), [resolve(r) for r in refs]
 
 
-def write_pages(plugins, ledgers):
+def write_pages(plugins, ledgers, known):
     """One markdown page per plugin under PAGES: its race's ledger, one subsection per handler, each a
     list of its blueprints."""
     os.makedirs(PAGES, exist_ok=True)
@@ -602,6 +602,11 @@ def write_pages(plugins, ledgers):
                 for _, bp, item, coverage, where, last, extra in by_section[section]:
                     lines.append(f"- `{bp}`" + (f": {item.name}" if item.name else ""))
                     lines.append(f"  - Description: {item.description or 'none in base data'}")
+                    if item.cat in ("abilities", "upgrades"):
+                        # the race's own carriers: a blueprint named for another civ may be a unit this race has too
+                        mine = sorted(c for c in item.carriers if any(c in known[r] for r in p["races"] or [SHARED]))
+                        shown = ", ".join(f"`{c}`" for c in mine[:12]) + (f" and {len(mine) - 12} more" if len(mine) > 12 else "")
+                        lines.append(f"  - Carried by: {shown or 'no unit of this race in base data'}")
                     if extra:
                         lines.append(f"  - Evidence: {extra}")
                     lines.append(f"  - Coverage: {coverage}")
@@ -695,7 +700,7 @@ def main():
     for race in sorted(per):
         emit(f"  {race:18} manual={per[race]['manual']:3} toggle={per[race]['toggle']:3}")
 
-    write_pages(plugins, ledgers)
+    write_pages(plugins, ledgers, known)
     report = "\n".join(out) + "\n"
     os.makedirs(os.path.join(REPO, "data"), exist_ok=True)
     with open(os.path.join(REPO, "data", "civ_audit.txt"), "w", encoding="utf-8") as f:

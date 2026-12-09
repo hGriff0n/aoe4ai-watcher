@@ -10,6 +10,7 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
 
 - `activate_stealth_mal`: Activate Stealth
   - Description: Enter Stealth for 30 seconds. While in Stealth, units are invisible until they are revealed by enemy Scouts, Outposts, Landmark Town Centers, or they engage in combat.
+  - Carried by: `unit_gbeto_2_mal`, `unit_gbeto_3_mal`, `unit_gbeto_4_mal`, `unit_handcannon_4_mal`, `unit_mansa_musofadi_2_mal`, `unit_mansa_musofadi_3_mal`, `unit_mansa_musofadi_4_mal`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
@@ -51,6 +52,7 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
   - Last covered in game: not seen
 - `stealth_landmark_aura_mal`: Huntress' Stealth
   - Description: Malian infantry within range enter Stealth. While in Stealth, units are invisible until they are revealed by enemy Scouts, Outposts, or when they engage in combat.
+  - Carried by: `building_landmark_age3_landmarkf_mal`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
@@ -101,51 +103,61 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
 
 - `book_trade_mal`: Manuscript Trade
   - Description: none in base data
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `docks_speed_bonus_mal`: Coastal Navigation
   - Description: Ships near a Docks get +15% speed for 25 seconds.
+  - Carried by: `building_unit_naval_mal`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (moveSpeed), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `donso_javelin_throw_mal`: donso_javelin_throw_mal
   - Description: none in base data
+  - Carried by: `unit_spearman_1_mal`, `unit_spearman_2_mal`, `unit_spearman_3_mal`, `unit_spearman_4_mal`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `festival_food_mal`: Food Festival
   - Description: Increase villager gather rate and move speed by +50%
+  - Carried by: `building_landmark_age3_landmarke_mal`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (foodGatherRate), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `festival_military_mal`: Military Festival
   - Description: Increase all unit production speed by +100% for 90 seconds.
+  - Carried by: `building_landmark_age3_landmarke_mal`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (productionSpeed), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `festival_siege_mal`: Siege Festival
   - Description: Increase damage of Battering Rams, Bombards, Counterweight Trebuchets, and torches by +50% for 90 seconds. Applies to Springald Ships once Mounted Guns has been researched.
+  - Carried by: `building_landmark_age3_landmarke_mal`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (fireAttack, siegeAttack), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `gbeto_ambush_buff_mal`: First Strike
   - Description: Musofadi Warriors and Musofadi Gunners deal double damage on their first attack when breaking stealth.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (meleeAttack, rangedAttack), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `gbeto_ambush_mal`: gbeto_ambush_mal
   - Description: none in base data
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `local_knowledge_healing_mal`: Local Knowledge
   - Description: Heals for +5 health with every attack after leaving stealth for 5 seconds.
+  - Carried by: `unit_gbeto_2_mal`, `unit_gbeto_3_mal`, `unit_gbeto_4_mal`, `unit_handcannon_4_mal`, `unit_mansa_musofadi_2_mal`, `unit_mansa_musofadi_3_mal`, `unit_mansa_musofadi_4_mal`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `sofa_speed_aura_mal`: Farima Leadership
   - Description: Sofa improve the movement speed of nearby infantry.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
@@ -576,76 +588,91 @@ Every `veterancy` entry becomes an `on_upgrade` hook (`load_plugins`) that re-re
 
 - `upgrade_unit_archer_3_mal`: Upgrade to Veteran
   - Description: Upgrade Archers to Veteran Archers.
+  - Carried by: `building_unit_ranged_mal`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [malian.scar:27](../../../../../gamemod/aoe4ai2/assets/scar/civs/malian.scar#L27), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_archer_4_mal`: Upgrade to Elite
   - Description: Upgrade Veteran Archers to Elite Archers.
+  - Carried by: `building_unit_ranged_mal`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [malian.scar:28](../../../../../gamemod/aoe4ai2/assets/scar/civs/malian.scar#L28), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_freebornwarrior_4_mal`: Upgrade to Elite
   - Description: Upgrade Freeborn Warrior to Elite Freeborn Warrior.
+  - Carried by: `building_landmark_age2_landmarkd_control_mal`, `building_unit_infantry_mal`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [malian.scar:29](../../../../../gamemod/aoe4ai2/assets/scar/civs/malian.scar#L29), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horseman_3_mal`: Upgrade to Veteran
   - Description: Upgrade Sofa to Veteran Sofa.
+  - Carried by: `building_unit_cavalry_mal`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [malian.scar:30](../../../../../gamemod/aoe4ai2/assets/scar/civs/malian.scar#L30), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horseman_4_mal`: Upgrade to Elite
   - Description: Upgrade Veteran Sofa to Elite Sofa.
+  - Carried by: `building_unit_cavalry_mal`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [malian.scar:31](../../../../../gamemod/aoe4ai2/assets/scar/civs/malian.scar#L31), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_javelin_3_mal`: Upgrade to Veteran
   - Description: Upgrades Javelin Thrower to Veteran Javelin Thrower
+  - Carried by: `building_unit_ranged_mal`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [malian.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/malian.scar#L32), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_javelin_4_mal`: Upgrade to Elite
   - Description: Upgrades Veteran Javelin Thrower to Elite Javelin Thrower
+  - Carried by: `building_unit_ranged_mal`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [malian.scar:33](../../../../../gamemod/aoe4ai2/assets/scar/civs/malian.scar#L33), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_mansa_musofadi_3_mal`: Upgrade to Veteran
   - Description: Upgrade Musofadi to Veteran Musofadi.
+  - Carried by: `building_landmark_age2_landmarkd_control_mal`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [malian.scar:34](../../../../../gamemod/aoe4ai2/assets/scar/civs/malian.scar#L34), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_mansa_musofadi_4_mal`: Upgrade to Elite
   - Description: Upgrade Veteran Musofadi to Elite Musofadi.
+  - Carried by: `building_landmark_age2_landmarkd_control_mal`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [malian.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/malian.scar#L35), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_scout_mal_2`: Warrior Scout
   - Description: Upgrade Vanguard Scout to Warrior Scout
+  - Carried by: `building_unit_cavalry_mal`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [malian.scar:36](../../../../../gamemod/aoe4ai2/assets/scar/civs/malian.scar#L36), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_scout_mal_3`: Veteran Warrior Scout
   - Description: Upgrade Warrior Scout to Veteran Warrior Scout
+  - Carried by: `building_unit_cavalry_mal`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [malian.scar:37](../../../../../gamemod/aoe4ai2/assets/scar/civs/malian.scar#L37), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_scout_mal_4`: Elite Warrior Scout
   - Description: Upgrade Veteran Warrior Scout to Elite Warrior Scout
+  - Carried by: `building_unit_cavalry_mal`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [malian.scar:38](../../../../../gamemod/aoe4ai2/assets/scar/civs/malian.scar#L38), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_2_mal`: Upgrade to Hardened
   - Description: Upgrade Donso to Hardened Donso.
+  - Carried by: `building_unit_infantry_mal`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [malian.scar:39](../../../../../gamemod/aoe4ai2/assets/scar/civs/malian.scar#L39), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_3_mal`: Upgrade to Veteran
   - Description: Upgrade Hardened Dosno to Veteran Donso.
+  - Carried by: `building_unit_infantry_mal`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [malian.scar:40](../../../../../gamemod/aoe4ai2/assets/scar/civs/malian.scar#L40), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_4_mal`: Upgrade to Elite
   - Description: Upgrade Veteran Donso to Elite Donso.
+  - Carried by: `building_unit_infantry_mal`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [malian.scar:41](../../../../../gamemod/aoe4ai2/assets/scar/civs/malian.scar#L41), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen

@@ -112,91 +112,109 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
 
 - `amir_passive_sul_ha_tug`: Tughlaqabad Protector
   - Description: Requires no population space to field but rapidly loses strength when straying too far from the presence of a Tughlaqabad Fort.
+  - Carried by: `unit_amir_warrior_sul_ha_tug`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `appoint_governor_code_dummy_sul_ha_tug`: Appoint a Governor
   - Description: Choose a Governor to appoint to this building, each Governor brings a unique benefit to the empire.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `cant_pickup_relic_sul`: cant_pickup_relic_sul
   - Description: none in base data
+  - Carried by: `unit_monk_2_sul_ha_tug`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `elephant_healer_aoe_sul_ha_tug`: Elephant Formations
   - Description: Gains +1 damage for each nearby melee infantry unit.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `elephant_trample_sul_ha_tug`: Trample
   - Description: The skilled Mahout causes the Elephant to rear and enter a frenzied rage for 6 seconds. While enraged the Elephant can trample through any units, dealing 9 damage every 0.5 seconds to anything within range.
+  - Carried by: `unit_war_elephant_3_sul_ha_tug`, `unit_war_elephant_raider_2_sul_ha_tug`, `unit_war_elephant_raider_3_sul_ha_tug`, `unit_war_elephant_raider_4_sul_ha_tug`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (meleeAttack), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `elephant_wisdom_aoe_heal_sul_ha_tug`: Elephant Wisdom
   - Description: Allied units within 4 tiles will heal for 2 health every second. Healing is improved by 50% with the Governor of Sehwan Benefactor.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `fort_dock_aura_sul_ha_tug`: Tughlaqabad Fort Overwatch
   - Description: Increasing the production speed of nearby Docks by 30%, arrowslits damage by 2, and weapon range by 1 tile.
+  - Carried by: `building_defense_keep_control_sul_ha_tug`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `governor_ajmer_passive_tug`: Ajmer Benefactor
   - Description: This Tughlaqabad Fort automatically recruits up to 6/9/13 powerful Amir warriors which are more powerful when close to Tughlaqabad Forts.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `governor_bhakkar_passive_tug`: Bhakkar Benefactor
   - Description: Farms and Houses within this Tughlaqabad Forts aura each generate 12/20/28 Food per minute. Becomes a Food drop-off location.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `governor_jalor_passive_tug`: Jalor Benefactor
   - Description: Cavalry trained within the influence of this Tughlaqabad Fort or Tower of Victory produce units with 20/35/50 more health.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `governor_multan_passive_tug`: Multan Benefactor
   - Description: Town Centers gain 15%/30%/50% production speed.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `governor_sehwan_passive_tug`: Sehwan Benefactor
   - Description: Relics and Sacred sites generate 20% additional Gold. Units healed by Healer Elephants gain 10%/15%/20% damage for 10 seconds.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `governor_uch_passive_tug`: Uch Benefactor
   - Description: Reduces the cost of researching technologies by 15%/20%/25%. Does not apply to emplacements.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `infantry_block_stone_wall_construction_sul`: infantry_block_stone_wall_construction_sul
   - Description: none in base data
+  - Carried by: `unit_amir_warrior_sul_ha_tug`, `unit_archer_2_sul_ha_tug`, `unit_archer_3_sul_ha_tug`, `unit_archer_4_sul_ha_tug`, `unit_crossbowman_3_sul_ha_tug`, `unit_crossbowman_4_sul_ha_tug`, `unit_handcannon_4_sul_ha_tug`, `unit_manatarms_3_sul_ha_tug`, `unit_manatarms_4_sul_ha_tug`, `unit_spearman_1_sul_ha_tug`, `unit_spearman_2_sul_ha_tug`, `unit_spearman_3_sul_ha_tug` and 1 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `rider_monk_heal_target`: Heal
   - Description: Heals the target unit to full health. Targets in combat are healed 50% slower.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `siege_supplies_sul_ha_tug`: Field Repair Site
   - Description: Create a Field Repair Site to heal siege engines for 4 health every 2 seconds.
+  - Carried by: `building_dummy_worker_elephant_sul_ha_tug`, `unit_worker_elephant_2_sul_ha_tug`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `worker_elephant_production_sul_ha_tug`: Worker Elephant
   - Description: Hardworking support Elephant. + Universal resource drop-off + Bonus to all resources dropped off + Requires no Population - maximum ??? - Slow movement speed
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `worker_elephant_resource_gathering_passive_sul_ha_tug`: Elephant Economics
   - Description: Assistance from Worker Elephants increases resources dropped off by 5%.
+  - Carried by: `building_dummy_worker_elephant_sul_ha_tug`, `building_town_center_capital_sul_ha_tug`, `building_town_center_sul_ha_tug`, `building_unit_naval_sul_ha_tug`, `unit_worker_elephant_2_sul_ha_tug`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
@@ -757,16 +775,19 @@ Every `veterancy` entry becomes an `on_upgrade` hook (`load_plugins`) that re-re
 
 - `upgrade_unit_archer_3_sul_ha_tug`: Upgrade to Veteran
   - Description: Upgrade Archers to Veteran Archers.
+  - Carried by: `building_unit_ranged_control_sul_ha_tug`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [tughlaq.scar:23](../../../../../gamemod/aoe4ai2/assets/scar/civs/tughlaq.scar#L23), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_archer_4_sul_ha_tug`: Upgrade to Elite
   - Description: Upgrade Veteran Archers to Elite Archers.
+  - Carried by: `building_unit_ranged_control_sul_ha_tug`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [tughlaq.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/tughlaq.scar#L24), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_crossbowman_4_sul_ha_tug`: Upgrade to Elite
   - Description: Upgrade Crossbowmen to Elite Crossbowmen.
+  - Carried by: `building_unit_ranged_control_sul_ha_tug`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [tughlaq.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/tughlaq.scar#L25), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
@@ -777,36 +798,43 @@ Every `veterancy` entry becomes an `on_upgrade` hook (`load_plugins`) that re-re
   - Last covered in game: not seen
 - `upgrade_unit_knight_4_sul_ha_tug`: Upgrade to Elite
   - Description: Upgrade Knights or Lancers to Elite Knights or Lancers.
+  - Carried by: `building_unit_cavalry_control_sul_ha_tug`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [tughlaq.scar:27](../../../../../gamemod/aoe4ai2/assets/scar/civs/tughlaq.scar#L27), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_manatarms_4_sul_ha_tug`: Upgrade to Elite
   - Description: Upgrade Men-at-Arms to Elite Men-at-Arms.
+  - Carried by: `building_unit_infantry_control_sul_ha_tug`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [tughlaq.scar:28](../../../../../gamemod/aoe4ai2/assets/scar/civs/tughlaq.scar#L28), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_2_sul_ha_tug`: Upgrade to Hardened
   - Description: Upgrade Spearmen to Hardened Spearmen.
+  - Carried by: `building_unit_infantry_control_sul_ha_tug`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [tughlaq.scar:29](../../../../../gamemod/aoe4ai2/assets/scar/civs/tughlaq.scar#L29), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_3_sul_ha_tug`: Upgrade to Veteran
   - Description: Upgrade Hardened Spearmen to Veteran Spearmen.
+  - Carried by: `building_unit_infantry_control_sul_ha_tug`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [tughlaq.scar:30](../../../../../gamemod/aoe4ai2/assets/scar/civs/tughlaq.scar#L30), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_4_sul_ha_tug`: Upgrade to Elite
   - Description: Upgrade Veteran Spearmen to Elite Spearmen.
+  - Carried by: `building_unit_infantry_control_sul_ha_tug`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [tughlaq.scar:31](../../../../../gamemod/aoe4ai2/assets/scar/civs/tughlaq.scar#L31), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_war_elephant_raider_3_sul_ha_tug`: Upgrade to Veteran
   - Description: Upgrade Raider Elephants to Veteran Raider Elephants
+  - Carried by: `building_unit_cavalry_control_sul_ha_tug`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [tughlaq.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/tughlaq.scar#L32), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_war_elephant_raider_4_sul_ha_tug`: Upgrade to Elite
   - Description: Upgrade Veteran Raider Elephants to Elite Raider Elephants
+  - Carried by: `building_unit_cavalry_control_sul_ha_tug`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [tughlaq.scar:33](../../../../../gamemod/aoe4ai2/assets/scar/civs/tughlaq.scar#L33), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen

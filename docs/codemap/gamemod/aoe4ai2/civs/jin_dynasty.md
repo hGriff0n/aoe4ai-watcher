@@ -137,126 +137,151 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
 
 - `bribe_jin`: Bribe
   - Description: Bribe enemy military units to desert their post and take arms against anyone nearby. Can neutralize up to a maximum of 750 resources worth of enemy units.
+  - Carried by: `unit_emissary_2_jin`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `establish_tributary_jin`: Establish Tributary
   - Description: Establish a Tributary Subject. Must be cast on a Trade Post. Tributary States provide: + Food from local farmers. + Increased gold income from traders by +15%. + Increased Mounted Villager build limit of +3 per Tributary. Tributary States can be upgraded with a Meng'an Mouke emplacement.
+  - Carried by: `unit_emissary_2_jin`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `grassland_influence_info_jin`: Grassland Influence
   - Description: Use a Horse from a Grassland to instantly train Cavalry with a 25 resource discount.
+  - Carried by: `building_grassland_2_jin`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `heaven_shaking_thunder_aura_jin`: Heaven Shaking Thunder
   - Description: The thunderous sounds of Eruptor and Storm Lance weapons scares enemy cavalry, reducing the damage of nearby cavalry by 20% for 5 seconds.
+  - Carried by: `unit_eruptor_3_jin`, `unit_eruptor_4_jin`, `unit_spearman_1_jin`, `unit_spearman_2_jin`, `unit_spearman_3_jin`, `unit_spearman_4_jin`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `horse_grassland_horse_spawn`: horse_grassland_horse_spawn
   - Description: none in base data
+  - Carried by: `building_grassland_2_jin`, `building_landmark_age1_great_pasture_jin`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `horseman_grassland_production_jin`: Horseman
   - Description: Use a Horse from a nearby Grassland to instantly produce this unit at a discount.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `machine_workshop_repair_aura_jin`: Siege Repairs
   - Description: Repairs nearby siege engines for 2 health every second.
+  - Carried by: `building_machine_workshop_2_jin`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `mengan_mouke_activation`: mengan_mouke_activation
   - Description: none in base data
+  - Carried by: `building_landmark_age2_dragon_pavilion_jin`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `mengan_mouke_point_generator`: mengan_mouke_point_generator
   - Description: none in base data
+  - Carried by: `building_landmark_age2_dragon_pavilion_jin`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `mohe_grassland_production_jin`: Mohe Tribesman
   - Description: Use a Horse from a nearby Grassland to instantly produce this unit at a discount.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `mountain_hall_karma_manager`: mountain_hall_karma_manager
   - Description: none in base data
+  - Carried by: `building_landmark_age2_mountain_hall_jin`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `mountain_hall_monastery_discount`: mountain_hall_monastery_discount
   - Description: none in base data
+  - Carried by: `building_landmark_age2_mountain_hall_jin`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `mountain_hall_point_generator`: Karma
   - Description: Villagers gathering resources in radius of this religious structure generate Karma.
+  - Carried by: `building_landmark_age2_mountain_hall_jin`, `building_monastery_3_jin`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `pagoda_forest_conversion_jin`: Spiritual Awakening
   - Description: Attempts to convert enemy units to your control in cascading rings around this landmark. Garrisoning monks will add additional rings, up to 3. Cooldown: 7 minutes.
+  - Carried by: `building_landmark_age3_pagoda_forest_jin`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `pagoda_forest_conversion_jin_ring_2`: Spiritual Awakening
   - Description: Attempts to convert enemy units to your control in cascading rings around this landmark. Garrisoning monks will add additional rings, up to 3. Cooldown: 7 minutes.
+  - Carried by: `building_landmark_age3_pagoda_forest_jin`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `pagoda_forest_conversion_jin_ring_3`: Spiritual Awakening
   - Description: Attempts to convert enemy units to your control in cascading rings around this landmark. Garrisoning monks will add additional rings, up to 3. Cooldown: 7 minutes.
+  - Carried by: `building_landmark_age3_pagoda_forest_jin`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `pagoda_forest_conversion_jin_ring_4`: Spiritual Awakening
   - Description: Attempts to convert enemy units to your control in cascading rings around this landmark. Garrisoning monks will add additional rings, up to 3. Cooldown: 7 minutes.
+  - Carried by: `building_landmark_age3_pagoda_forest_jin`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `pagoda_forest_small_debuff_aura`: Slowing Aura
   - Description: Slows nearby enemy movement speed by 20%.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `pagoda_forest_spawn_jin`: pagoda_forest_spawn_jin
   - Description: none in base data
+  - Carried by: `building_landmark_age3_pagoda_forest_jin`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `pagoda_grassland_production_jin`: Veteran Iron Pagoda
   - Description: Use a Horse from a nearby Grassland to instantly produce this unit at a discount.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `place_garden_jin`: Flower Garden
   - Description: Plant a Flower Garden that increases nearby villager gather rate by +25% and non-siege military attack speed by +25%. The Flower Garden will persist until a new Flower Garden is planted.
+  - Carried by: `building_landmark_age1_flower_pagoda_jin`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `scout_grassland_production_jin`: Scout
   - Description: Use a Horse from a nearby Grassland to instantly produce this unit at a discount.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `spearman_gun_jin`: spearman_gun_jin
   - Description: none in base data
+  - Carried by: `unit_spearman_1_jin`, `unit_spearman_2_jin`, `unit_spearman_3_jin`, `unit_spearman_4_jin`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `trader_grassland_production_jin`: Trader
   - Description: Use a Horse from a nearby Grassland to instantly produce this unit at a discount.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `tributary_state_control_jin`: tributary_state_control_jin
   - Description: none in base data
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen

@@ -10,6 +10,7 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
 
 - `add_to_matsuri_jpn_ha_sen`: add_to_matsuri_jpn_ha_sen
   - Description: none in base data
+  - Carried by: `unit_yatai_food_ship_jpn_ha_sen`
   - Coverage: not covered. Its carrier's keys are read by a plugin trait, so a plugin must say whether it changes them.
   - Source: none
   - Last covered in game: not seen
@@ -57,6 +58,7 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
   - Last covered in game: not seen
 - `samurai_shield_jpn_ha_sen`: Deflective Armor
   - Description: Deflective Armor charge can block one melee or ranged attack. Recharges while out of combat for 15 seconds.
+  - Carried by: `unit_archer_2_jpn_ha_sen`, `unit_archer_3_jpn_ha_sen`, `unit_archer_4_jpn_ha_sen`, `unit_archer_levy_jpn_ha_sen`, `unit_daimyo_2_jpn_ha_sen`, `unit_daimyo_3_jpn_ha_sen`, `unit_daimyo_4_jpn_ha_sen`, `unit_handcannon_3_jpn_ha_sen`, `unit_handcannon_4_jpn_ha_sen`, `unit_handcannon_levy_jpn_ha_sen`, `unit_horseman_2_jpn_ha_sen`, `unit_horseman_3_jpn_ha_sen` and 23 more
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
@@ -117,16 +119,19 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
   - Last covered in game: not seen
 - `yatai_latern_state_jpn_ha_sen`: yatai_latern_state_jpn_ha_sen
   - Description: none in base data
+  - Carried by: `unit_yatai_1_jpn_ha_sen`
   - Coverage: not covered. Its carrier's keys are read by a plugin trait, so a plugin must say whether it changes them.
   - Source: none
   - Last covered in game: not seen
 - `yatai_preservation_aura_jpn_ha_sen`: Yatai Gathering
   - Description: The Yatai will generate Food every 5 seconds from Food sources within 2 tiles without consuming them up to a maximum of 60 Food / min. • Base rate 20 Food / min • Each Berry Bush provides +2 / min • Each Sheep provides +2 / min • Each Deer provides +4 / min • Each Fish provides +4 / min • Each Boar provides +40 / min
+  - Carried by: `unit_yatai_1_jpn_ha_sen`
   - Coverage: not covered. Its carrier's keys are read by a plugin trait, so a plugin must say whether it changes them.
   - Source: none
   - Last covered in game: not seen
 - `yatai_set_matsuri_target_jpn_ha_sen`: Set Home Matsuri
   - Description: Set the home Matsuri for this Yatai, any Food Traders produced by the Yatai will drop-off at the Home Matsuri.
+  - Carried by: `unit_yatai_1_jpn_ha_sen`
   - Coverage: not covered. Its carrier's keys are read by a plugin trait, so a plugin must say whether it changes them.
   - Source: none
   - Last covered in game: not seen
@@ -152,241 +157,289 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
 
 - `brewery_buff_codex_dummy_jpn_ha_sen`: Brewery Buff
   - Description: Villagers near the Matsuri have increased health.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `brewery_rice_mat_manager_jpn_ha_sen`: Brewery Delivery
   - Description: When 350 Gold is collected from the Toko-Koji Mats, a Sake delivery is sent to a nearby Matsuri.
+  - Carried by: `building_landmark_age2_brewery_jpn_ha_sen`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `buddhist_conversion`: Buddhist Conversion
   - Description: Attempts to convert enemy units within range of this Buddhist Monk to your control. Upon casting Buddhist Conversion, nearby allied units gain an increase of +20% damage for 20 seconds. Cooldown: 120 Seconds.
+  - Carried by: `unit_monk_ikko_3_jpn_ha_sen`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `clan_level_hojo_0_jpn_ha_sen`: No Clan Hojo Estates
   - Description: Number of estates supporting Clan Hojo. Level 1: Melee Infantry gain +5% bonus health. Level 2: Melee Infantry gain +10% bonus health. Level 3: Daimyo Estate influence provides +1 Deflective Armor to units recruited from Barracks and Hojo Estates generate levies.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `clan_level_hojo_1_jpn_ha_sen`: clan_level_hojo_1_jpn_ha_sen
   - Description: Number of estates supporting Clan Hojo. Level 1: Melee Infantry gain +5% bonus health. Level 2: Melee Infantry gain +10% bonus health. Level 3: Daimyo Estate influence provides +1 Deflective Armor to units recruited from Barracks and Hojo Estates generate levies.
+  - Carried by: `building_unit_daimyo_estate_hojo_jpn_ha_sen`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `clan_level_hojo_2_jpn_ha_sen`: clan_level_hojo_2_jpn_ha_sen
   - Description: Number of estates supporting Clan Hojo. Level 1: Melee Infantry gain +5% bonus health. Level 2: Melee Infantry gain +10% bonus health. Level 3: Daimyo Estate influence provides +1 Deflective Armor to units recruited from Barracks and Hojo Estates generate levies.
+  - Carried by: `building_unit_daimyo_estate_hojo_jpn_ha_sen`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `clan_level_hojo_3_jpn_ha_sen`: clan_level_hojo_3_jpn_ha_sen
   - Description: Number of estates supporting Clan Hojo. Level 1: Melee Infantry gain +5% bonus health. Level 2: Melee Infantry gain +10% bonus health. Level 3: Daimyo Estate influence provides +1 Deflective Armor to units recruited from Barracks and Hojo Estates generate levies.
+  - Carried by: `building_unit_daimyo_estate_hojo_jpn_ha_sen`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `clan_level_oda_0_jpn_ha_sen`: No Clan Oda Estates
   - Description: Number of estates supporting Clan Oda. Level 1: Ranged Infantry gain +5% bonus health. Level 2: Ranged Infantry gain +10% bonus health. Level 3: Daimyo Estate influence provides +1 Deflective Armor to units recruited from Archery Ranges and Oda Estates generate levies.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `clan_level_oda_1_jpn_ha_sen`: clan_level_oda_1_jpn_ha_sen
   - Description: Number of estates supporting Clan Oda. Level 1: Ranged Infantry gain +5% bonus health. Level 2: Ranged Infantry gain +10% bonus health. Level 3: Daimyo Estate influence provides +1 Deflective Armor to units recruited from Archery Ranges and Oda Estates generate levies.
+  - Carried by: `building_unit_daimyo_estate_oda_jpn_ha_sen`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `clan_level_oda_2_jpn_ha_sen`: clan_level_oda_2_jpn_ha_sen
   - Description: Number of estates supporting Clan Oda. Level 1: Ranged Infantry gain +5% bonus health. Level 2: Ranged Infantry gain +10% bonus health. Level 3: Daimyo Estate influence provides +1 Deflective Armor to units recruited from Archery Ranges and Oda Estates generate levies.
+  - Carried by: `building_unit_daimyo_estate_oda_jpn_ha_sen`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `clan_level_oda_3_jpn_ha_sen`: clan_level_oda_3_jpn_ha_sen
   - Description: Number of estates supporting Clan Oda. Level 1: Ranged Infantry gain +5% bonus health. Level 2: Ranged Infantry gain +10% bonus health. Level 3: Daimyo Estate influence provides +1 Deflective Armor to units recruited from Archery Ranges and Oda Estates generate levies.
+  - Carried by: `building_unit_daimyo_estate_oda_jpn_ha_sen`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `clan_level_takeda_0_jpn_ha_sen`: No Clan Takeda Estates
   - Description: Number of estates supporting Clan Takeda. Level 1: Cavalry gain +5% bonus health. Level 2: Cavalry gain +10% bonus health. Level 3: Daimyo Estate influence provides +1 Deflective Armor to units recruited from Stables and Takeda Estates generate levies.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `clan_level_takeda_1_jpn_ha_sen`: clan_level_takeda_1_jpn_ha_sen
   - Description: Number of estates supporting Clan Takeda. Level 1: Cavalry gain +5% bonus health. Level 2: Cavalry gain +10% bonus health. Level 3: Daimyo Estate influence provides +1 Deflective Armor to units recruited from Stables and Takeda Estates generate levies.
+  - Carried by: `building_unit_daimyo_estate_takeda_jpn_ha_sen`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `clan_level_takeda_2_jpn_ha_sen`: clan_level_takeda_2_jpn_ha_sen
   - Description: Number of estates supporting Clan Takeda. Level 1: Cavalry gain +5% bonus health. Level 2: Cavalry gain +10% bonus health. Level 3: Daimyo Estate influence provides +1 Deflective Armor to units recruited from Stables and Takeda Estates generate levies.
+  - Carried by: `building_unit_daimyo_estate_takeda_jpn_ha_sen`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `clan_level_takeda_3_jpn_ha_sen`: clan_level_takeda_3_jpn_ha_sen
   - Description: Number of estates supporting Clan Takeda. Level 1: Cavalry gain +5% bonus health. Level 2: Cavalry gain +10% bonus health. Level 3: Daimyo Estate influence provides +1 Deflective Armor to units recruited from Stables and Takeda Estates generate levies.
+  - Carried by: `building_unit_daimyo_estate_takeda_jpn_ha_sen`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `crow_castle_siege_aura_jpn_ha_sen`: Castle of the Crow Aura
   - Description: Siege units near the Castle gain +10% damage and +1 tiles range.
+  - Carried by: `building_defense_keep_crow_discount_jpn_ha_sen`, `building_landmark_age3_crow_jpn_ha_sen`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `daimyo_aura_jpn_ha_sen`: Daimyo Aura
   - Description: Increases attack speed to nearby melee and ranged units by +10%, +15% in Age III, +20% in Age IV. Bonus lingers when the Daimyo falls in battle for 10 seconds.
+  - Carried by: `unit_daimyo_2_jpn_ha_sen`, `unit_daimyo_3_jpn_ha_sen`, `unit_daimyo_4_jpn_ha_sen`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `daimyo_estate_hojo_levies_jpn_ha_sen`: daimyo_estate_hojo_levies_jpn_ha_sen
   - Description: none in base data
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `daimyo_estate_influence_jpn_ha_sen`: Daimyo Estate Influence
   - Description: Barracks, Archery Ranges and Stables production speed increased +20% while within the influence of any Daimyo Estate.
+  - Carried by: `building_unit_daimyo_estate_hojo_jpn_ha_sen`, `building_unit_daimyo_estate_oda_jpn_ha_sen`, `building_unit_daimyo_estate_takeda_jpn_ha_sen`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `daimyo_estate_oda_levies_jpn_ha_sen`: daimyo_estate_oda_levies_jpn_ha_sen
   - Description: none in base data
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `daimyo_estate_takeda_levies_jpn_ha_sen`: daimyo_estate_takeda_levies_jpn_ha_sen
   - Description: none in base data
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `dummy_clan_level_hojo_1`: dummy_clan_level_hojo_1
   - Description: Number of estates supporting Clan Hojo. Level 1: Melee Infantry gain +5% bonus health. Level 2: Melee Infantry gain +10% bonus health. Level 3: Daimyo Estate influence provides +1 Deflective Armor to units recruited from Barracks and Hojo Estates generate levies.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `dummy_clan_level_hojo_2`: dummy_clan_level_hojo_2
   - Description: Number of estates supporting Clan Hojo. Level 1: Melee Infantry gain +5% bonus health. Level 2: Melee Infantry gain +10% bonus health. Level 3: Daimyo Estate influence provides +1 Deflective Armor to units recruited from Barracks and Hojo Estates generate levies.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `dummy_clan_level_hojo_3`: dummy_clan_level_hojo_3
   - Description: Number of estates supporting Clan Hojo. Level 1: Melee Infantry gain +5% bonus health. Level 2: Melee Infantry gain +10% bonus health. Level 3: Daimyo Estate influence provides +1 Deflective Armor to units recruited from Barracks and Hojo Estates generate levies.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `dummy_clan_level_oda_1`: dummy_clan_level_oda_1
   - Description: Number of estates supporting Clan Oda. Level 1: Ranged Infantry gain +5% bonus health. Level 2: Ranged Infantry gain +10% bonus health. Level 3: Daimyo Estate influence provides +1 Deflective Armor to units recruited from Archery Ranges and Oda Estates generate levies.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `dummy_clan_level_oda_2`: dummy_clan_level_oda_2
   - Description: Number of estates supporting Clan Oda. Level 1: Ranged Infantry gain +5% bonus health. Level 2: Ranged Infantry gain +10% bonus health. Level 3: Daimyo Estate influence provides +1 Deflective Armor to units recruited from Archery Ranges and Oda Estates generate levies.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `dummy_clan_level_oda_3`: dummy_clan_level_oda_3
   - Description: Number of estates supporting Clan Oda. Level 1: Ranged Infantry gain +5% bonus health. Level 2: Ranged Infantry gain +10% bonus health. Level 3: Daimyo Estate influence provides +1 Deflective Armor to units recruited from Archery Ranges and Oda Estates generate levies.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `dummy_clan_level_takeda_1`: dummy_clan_level_takeda_1
   - Description: Number of estates supporting Clan Takeda. Level 1: Cavalry gain +5% bonus health. Level 2: Cavalry gain +10% bonus health. Level 3: Daimyo Estate influence provides +1 Deflective Armor to units recruited from Stables and Takeda Estates generate levies.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `dummy_clan_level_takeda_2`: dummy_clan_level_takeda_2
   - Description: Number of estates supporting Clan Takeda. Level 1: Cavalry gain +5% bonus health. Level 2: Cavalry gain +10% bonus health. Level 3: Daimyo Estate influence provides +1 Deflective Armor to units recruited from Stables and Takeda Estates generate levies.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `dummy_clan_level_takeda_3`: dummy_clan_level_takeda_3
   - Description: Number of estates supporting Clan Takeda. Level 1: Cavalry gain +5% bonus health. Level 2: Cavalry gain +10% bonus health. Level 3: Daimyo Estate influence provides +1 Deflective Armor to units recruited from Stables and Takeda Estates generate levies.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `equality_temple_aura_jpn_ha_sen`: Equality Temple Gold Generation
   - Description: Buddhist Temples that are placed near a sacred site will generate 30 gold every 60 seconds.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `equality_temple_ikko_ikki_cost_reduction_jpn_ha_sen`: equality_temple_ikko_ikki_cost_reduction_jpn_ha_sen
   - Description: none in base data
+  - Carried by: `building_landmark_age2_buddhist_jpn_ha_sen`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `matsuri_aura_no_bonus_jpn_ha_sen`: Matsuri Aura
   - Description: Currently no bonus gather rate. Each Yatai trader that arrives to this Matsuri will increase the bonus gather rate provided to nearby Villagers by +5%.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `matsuri_call_yatai_jpn_ha_sen`: Redirect Yatai
   - Description: While active the Home Matsuri of all Yatai is set to this building.
+  - Carried by: `building_econ_matsuri_jpn_ha_sen`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `matsuri_call_yatai_toggle_off_jpn_ha_sen`: matsuri_call_yatai_toggle_off_jpn_ha_sen
   - Description: none in base data
+  - Carried by: `building_econ_matsuri_jpn_ha_sen`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `matsuri_sake_aura_jpn_ha_sen`: matsuri_sake_aura_jpn_ha_sen
   - Description: none in base data
+  - Carried by: `building_econ_matsuri_jpn_ha_sen`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `nehan_conversion`: Nehan Conversion
   - Description: Attempts to convert enemy units within range of this Buddhist Monk to your control. Upon casting Buddhist Nehan Conversion, nearby allied units gain an increase of +25% movement speed and +20% damage for 20 seconds. Cooldown: 90 Seconds.
+  - Carried by: `unit_monk_ikko_3_jpn_ha_sen`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `player_daimyo_level_bonuses_jpn_ha_sen`: player_daimyo_level_bonuses_jpn_ha_sen
   - Description: none in base data
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `ryokan_aura_jpn_ha_sen`: Ryokan Healing
   - Description: Nearby units gain a permanent healing buff. The healing buff will heal the unit when out of combat by 4 health every 5 seconds.
+  - Carried by: `building_landmark_age1_ryokan_jpn_ha_sen`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `samurai_bow_jpn_ha_sen`: samurai_bow_jpn_ha_sen
   - Description: none in base data
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `shinobi_attack_count_jpn_ha_sen`: Torinoko Grenades
   - Description: 3 Grenades remaining. The Grenades cause any enemies to take 40% more damage and have 25% reduced speed for 3 seconds.
+  - Carried by: `unit_shinobi_2_jpn_ha_sen`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `shinobi_spy_jpn_ha_sen`: Shinobi Scout
   - Description: Reveals a 10 tile radius for 20 seconds.
+  - Carried by: `building_landmark_age1_shinobi_jpn_ha_sen`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `spawn_shinobi_ambush_jpn_ha_sen`: Shinobi Ambush
   - Description: Target near Stealth Forest or one of your buildings to summon a group Shinobi with Torinoko Grenades that increase damage taken by 40% and slow enemies by 25% for 3 seconds. The Shinobi will escape after 45 seconds or if they used their 3 grenades.
+  - Carried by: `building_landmark_age1_shinobi_jpn_ha_sen`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `sword_hunt_bonus_jpn_ha_sen`: sword_hunt_bonus_jpn_ha_sen
   - Description: none in base data
+  - Carried by: `building_landmark_age3_statue_jpn_ha_sen`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `tanegashima_tate_ability_jpn_ha_sen`: tanegashima_tate_ability_jpn_ha_sen
   - Description: none in base data
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `toggle_retainer_production_jpn_ha_sen`: Change Retainer Production
   - Description: Change the retainer production to this Daimyo Estate. Warning this will reset the production cooldown.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `unpack_building_matsuri_jpn_ha_sen`: Unpack into Matsuri
   - Description: Unpack this Yatai to create a Matsuri. The Matsuri acts as a Market and universal resource drop-off that provides +5% gather rate bonuses to nearby Villagers. Upon completion gain +200 food.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `yari_horse_training_jpn_ha_sen`: Yari Horse Training
   - Description: Yari Cavalry have their speed increased by +30% when their health is below +50%.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
@@ -887,71 +940,85 @@ Every `veterancy` entry becomes an `on_upgrade` hook (`load_plugins`) that re-re
 
 - `upgrade_unit_archer_3_jpn`: Upgrade to Veteran
   - Description: Upgrade Yumi Ashigaru to Veteran Yumi Ashigaru.
+  - Carried by: `building_unit_ranged_jpn_ha_sen`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [sengoku.scar:30](../../../../../gamemod/aoe4ai2/assets/scar/civs/sengoku.scar#L30), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_archer_4_jpn`: Upgrade to Elite
   - Description: Upgrade Veteran Yumi Ashigaru to Elite Yumi Ashigaru.
+  - Carried by: `building_unit_ranged_jpn_ha_sen`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [sengoku.scar:31](../../../../../gamemod/aoe4ai2/assets/scar/civs/sengoku.scar#L31), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_handcannon_4_jpn_ha_sen`: Upgrade to Elite
   - Description: Upgrade Tanegashima Ashigaru to Elite Tanegashima Ashigaru
+  - Carried by: `building_unit_ranged_jpn_ha_sen`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [sengoku.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/sengoku.scar#L32), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horseman_3_jpn_ha_sen`: Upgrade to Veteran
   - Description: Upgrade Yari Cavalry to Veteran Yari Cavalry.
+  - Carried by: `building_unit_cavalry_jpn_ha_sen`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [sengoku.scar:33](../../../../../gamemod/aoe4ai2/assets/scar/civs/sengoku.scar#L33), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horseman_4_jpn_ha_sen`: Upgrade to Elite
   - Description: Upgrade Veteran Yari Cavalry to Elite Yari Cavalry.
+  - Carried by: `building_unit_cavalry_jpn_ha_sen`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [sengoku.scar:34](../../../../../gamemod/aoe4ai2/assets/scar/civs/sengoku.scar#L34), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_kanabo_3_jpn_ha_sen`: Upgrade to Veteran
   - Description: Upgrade Kanabo to Veteran Kanabo
+  - Carried by: `building_unit_infantry_jpn_ha_sen`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [sengoku.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/sengoku.scar#L35), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_kanabo_4_jpn_ha_sen`: Upgrade to Elite
   - Description: Upgrade Veteran Kanabo to Elite Kanabo
+  - Carried by: `building_unit_infantry_jpn_ha_sen`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [sengoku.scar:36](../../../../../gamemod/aoe4ai2/assets/scar/civs/sengoku.scar#L36), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_knight_4_jpn`: Upgrade to Elite
   - Description: Upgrade Mounted Samurai to Elite Mounted Samurai.
+  - Carried by: `building_unit_cavalry_jpn_ha_sen`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [sengoku.scar:37](../../../../../gamemod/aoe4ai2/assets/scar/civs/sengoku.scar#L37), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_manatarms_2_jpn`: Upgrade to Hardened
   - Description: Upgrade Samurai to Hardened Samurai.
+  - Carried by: `building_unit_infantry_jpn_ha_sen`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [sengoku.scar:38](../../../../../gamemod/aoe4ai2/assets/scar/civs/sengoku.scar#L38), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_manatarms_3_jpn`: Upgrade to Veteran
   - Description: Upgrade Hardened Samurai to Veteran Samurai.
+  - Carried by: `building_unit_infantry_jpn_ha_sen`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [sengoku.scar:39](../../../../../gamemod/aoe4ai2/assets/scar/civs/sengoku.scar#L39), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_manatarms_4_jpn`: Upgrade to Elite
   - Description: Upgrade Veteran Samurai to Elite Samurai.
+  - Carried by: `building_unit_infantry_jpn_ha_sen`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [sengoku.scar:40](../../../../../gamemod/aoe4ai2/assets/scar/civs/sengoku.scar#L40), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_2`: Upgrade to Hardened
   - Description: Upgrade Spearmen to Hardened Spearmen.
+  - Carried by: `building_unit_infantry_jpn_ha_sen`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [sengoku.scar:41](../../../../../gamemod/aoe4ai2/assets/scar/civs/sengoku.scar#L41), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_3`: Upgrade to Veteran
   - Description: Upgrade Hardened Spearmen to Veteran Spearmen.
+  - Carried by: `building_unit_infantry_jpn_ha_sen`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [sengoku.scar:42](../../../../../gamemod/aoe4ai2/assets/scar/civs/sengoku.scar#L42), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_4`: Upgrade to Elite
   - Description: Upgrade Veteran Spearmen to Elite Spearmen.
+  - Carried by: `building_unit_infantry_jpn_ha_sen`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [sengoku.scar:43](../../../../../gamemod/aoe4ai2/assets/scar/civs/sengoku.scar#L43), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen

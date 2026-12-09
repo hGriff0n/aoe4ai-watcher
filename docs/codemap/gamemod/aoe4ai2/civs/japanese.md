@@ -52,36 +52,43 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
   - Last covered in game: not seen
 - `monk_debuff_target_jpn`: Sohei's Sutra
   - Description: Reduces enemy damage by 50% for 60 seconds.
+  - Carried by: `unit_monk_buddhist_3_jpn`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `monk_shinto_deposit_sacred_object_jpn`: Place Yorishiro
   - Description: Place a Yorishiro in the following buildings to receive bonuses and increase their line of sight. Military and Docks: +125% Production speed Town Center: +30% Production speed Farmhouse: +70 Food per minute Lumber Camp: +70 Wood per minute Forge: +50 Gold per minute Wonder: +4000 Health
+  - Carried by: `unit_monk_shinto_3_jpn`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `samurai_shield_jpn`: Deflective Armor
   - Description: Deflective Armor charge can block one melee or ranged attack. Recharges while out of combat for 15 seconds.
+  - Carried by: `unit_banner_samurai_cavalry_2_jpn`, `unit_banner_samurai_cavalry_3_jpn`, `unit_banner_samurai_cavalry_4_jpn`, `unit_banner_samurai_melee_2_jpn`, `unit_banner_samurai_melee_3_jpn`, `unit_banner_samurai_melee_4_jpn`, `unit_banner_samurai_range_2_jpn`, `unit_banner_samurai_range_3_jpn`, `unit_banner_samurai_range_4_jpn`, `unit_knight_3_jpn`, `unit_knight_4_jpn`, `unit_samurai_1_jpn` and 3 more
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `shinobi_blink_jpn`: Shunshin
   - Description: Drop a smoke bomb and reappear at a selected location.
+  - Carried by: `unit_shinobi_2_jpn`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `shinobi_sabotage_jpn`: Sabotage
   - Description: Target a visible enemy building to deal 200 damage, disable its production, and set it on fire for 30 seconds.
+  - Carried by: `unit_shinobi_2_jpn`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `shinobi_spy_jpn`: Spy
   - Description: Target a visible enemy unit or structure to disguise the Shinobi as a Villager of that player.
+  - Carried by: `unit_shinobi_2_jpn`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `treasure_landmark_target_jpn`: Treasure Caravans
   - Description: Select a neutral Trade Post to periodically spawn Treasure Caravans from that location. Caravans can convert into a Trade Ship when instructed to reach Trade Posts over water.
+  - Carried by: `building_landmark_age3_treasure_jpn`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
@@ -122,46 +129,55 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
 
 - `bannerman_aura_cavalry_jpn`: Uma Bannerman Aura
   - Description: Aura that increases cavalry unit damage by +10%. Banner drops on death and lasts for 30 seconds providing the same aura.
+  - Carried by: `unit_banner_samurai_cavalry_2_jpn`, `unit_banner_samurai_cavalry_3_jpn`, `unit_banner_samurai_cavalry_4_jpn`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (meleeAttack), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `bannerman_aura_melee_jpn`: Katana Bannerman Aura
   - Description: Aura that increases melee infantry damage by +15%. Banner drops on death and lasts for 30 seconds providing the same aura.
+  - Carried by: `unit_banner_samurai_melee_2_jpn`, `unit_banner_samurai_melee_3_jpn`, `unit_banner_samurai_melee_4_jpn`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (meleeAttack), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `bannerman_aura_range_jpn`: Yumi Bannerman Aura
   - Description: Aura that increases ranged infantry damage by +15%. Banner drops on death and lasts for 30 seconds providing the same aura.
+  - Carried by: `unit_banner_samurai_range_2_jpn`, `unit_banner_samurai_range_3_jpn`, `unit_banner_samurai_range_4_jpn`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (rangedAttack), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `buddhist_conversion`: Buddhist Conversion
   - Description: Attempts to convert enemy units within range of this Buddhist Monk to your control. Upon casting Buddhist Conversion, nearby allied units gain an increase of +20% damage for 20 seconds. Cooldown: 120 Seconds.
+  - Carried by: `unit_monk_buddhist_3_jpn`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `build_trade_post_jpn`: Build Trade Post
   - Description: Deploy Trade Post at target position, consumes builder.
+  - Carried by: `unit_trade_post_builder_jpn`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `kaburya_arrow_jpn`: Kabura-ya
   - Description: Onna-Musha fire a whistling arrow when an enemy is seen, increasing move speed for 10 seconds.
+  - Carried by: `unit_horsearcher_3_jpn`, `unit_horsearcher_4_jpn`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (moveSpeed), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `monk_debuff_target_jpn_five_mountain_version`: Five Mountain Ministries
   - Description: Every 6 seconds, applies Sohei Sutra to the closest enemy. Sohei Sutra reduces the enemies damage by 50% for 60 seconds.
+  - Carried by: `building_unit_religious_buddhist_jpn`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `nehan_conversion`: Nehan Conversion
   - Description: Attempts to convert enemy units within range of this Buddhist Monk to your control. Upon casting Buddhist Nehan Conversion, nearby allied units gain an increase of +25% movement speed and +20% damage for 20 seconds. Cooldown: 90 Seconds.
+  - Carried by: `unit_monk_buddhist_3_jpn`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `shinobi_climb_wall_jpn`: Climb Wall
   - Description: Climb over the target wall
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
@@ -692,56 +708,67 @@ Every `veterancy` entry becomes an `on_upgrade` hook (`load_plugins`) that re-re
 
 - `upgrade_unit_archer_3_jpn`: Upgrade to Veteran
   - Description: Upgrade Yumi Ashigaru to Veteran Yumi Ashigaru.
+  - Carried by: `building_unit_ranged_jpn`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [japanese.scar:23](../../../../../gamemod/aoe4ai2/assets/scar/civs/japanese.scar#L23), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_archer_4_jpn`: Upgrade to Elite
   - Description: Upgrade Veteran Yumi Ashigaru to Elite Yumi Ashigaru.
+  - Carried by: `building_unit_ranged_jpn`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [japanese.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/japanese.scar#L24), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horsearcher_4_jpn`: Upgrade to Elite
   - Description: Upgrade Onna-Musha to Elite Onna-Musha.
+  - Carried by: `building_unit_ranged_jpn`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [japanese.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/japanese.scar#L25), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horseman_3`: Upgrade to Veteran
   - Description: Upgrade Horsemen to Veteran Horsemen.
+  - Carried by: `building_unit_cavalry_jpn`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [japanese.scar:26](../../../../../gamemod/aoe4ai2/assets/scar/civs/japanese.scar#L26), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horseman_4`: Upgrade to Elite
   - Description: Upgrade Veteran Horsemen to Elite Horsemen.
+  - Carried by: `building_unit_cavalry_jpn`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [japanese.scar:27](../../../../../gamemod/aoe4ai2/assets/scar/civs/japanese.scar#L27), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_knight_4_jpn`: Upgrade to Elite
   - Description: Upgrade Mounted Samurai to Elite Mounted Samurai.
+  - Carried by: `building_unit_cavalry_jpn`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [japanese.scar:28](../../../../../gamemod/aoe4ai2/assets/scar/civs/japanese.scar#L28), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_manatarms_2_jpn`: Upgrade to Hardened
   - Description: Upgrade Samurai to Hardened Samurai.
+  - Carried by: `building_unit_infantry_jpn`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [japanese.scar:29](../../../../../gamemod/aoe4ai2/assets/scar/civs/japanese.scar#L29), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_manatarms_3_jpn`: Upgrade to Veteran
   - Description: Upgrade Hardened Samurai to Veteran Samurai.
+  - Carried by: `building_unit_infantry_jpn`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [japanese.scar:30](../../../../../gamemod/aoe4ai2/assets/scar/civs/japanese.scar#L30), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_manatarms_4_jpn`: Upgrade to Elite
   - Description: Upgrade Veteran Samurai to Elite Samurai.
+  - Carried by: `building_unit_infantry_jpn`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [japanese.scar:31](../../../../../gamemod/aoe4ai2/assets/scar/civs/japanese.scar#L31), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_onna_bugeisha_3_jpn`: Upgrade to Veteran
   - Description: Upgrade Onna-Bugeisha to Veteran Onna-Bugeisha.
+  - Carried by: `building_unit_infantry_jpn`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [japanese.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/japanese.scar#L32), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_onna_bugeisha_4_jpn`: Upgrade to Elite
   - Description: Upgrade Veteran Onna-Bugeisha to Elite Onna-Bugeisha.
+  - Carried by: `building_unit_infantry_jpn`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [japanese.scar:33](../../../../../gamemod/aoe4ai2/assets/scar/civs/japanese.scar#L33), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
@@ -757,16 +784,19 @@ Every `veterancy` entry becomes an `on_upgrade` hook (`load_plugins`) that re-re
   - Last covered in game: not seen
 - `upgrade_unit_spearman_2`: Upgrade to Hardened
   - Description: Upgrade Spearmen to Hardened Spearmen.
+  - Carried by: `building_unit_infantry_jpn`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [japanese.scar:36](../../../../../gamemod/aoe4ai2/assets/scar/civs/japanese.scar#L36), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_3`: Upgrade to Veteran
   - Description: Upgrade Hardened Spearmen to Veteran Spearmen.
+  - Carried by: `building_unit_infantry_jpn`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [japanese.scar:37](../../../../../gamemod/aoe4ai2/assets/scar/civs/japanese.scar#L37), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_4`: Upgrade to Elite
   - Description: Upgrade Veteran Spearmen to Elite Spearmen.
+  - Carried by: `building_unit_infantry_jpn`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [japanese.scar:38](../../../../../gamemod/aoe4ai2/assets/scar/civs/japanese.scar#L38), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen

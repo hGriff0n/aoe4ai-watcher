@@ -46,6 +46,7 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
   - Last covered in game: not seen
 - `general_heal_self`: Fortitude
   - Description: Heals while out of combat.
+  - Carried by: `unit_joan_of_arc_cmp_fre`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
@@ -200,91 +201,109 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
 
 - `cannon_swap_fre`: Artillery Shot
   - Description: Loads this Cannon with an Artillery Shot that has an increased range of 5 tiles and 30% more damage. Can only target buildings.
+  - Carried by: `unit_cannon_4_royal_fre`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (areaOfEffect), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `deploy_pavise_fre`: Deploy Pavise
   - Description: Activate to increase weapon range by +1 tile and gain +5 ranged armor. Remains active for 30 seconds or until the Arbalétrier moves away.
+  - Carried by: `unit_crossbowman_3_fre`, `unit_crossbowman_4_fre`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (maxRange, rangedArmor), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `general_aura_combat`: Conqueror
   - Description: Nearby troops gain increased attack speed and do more damage.
+  - Carried by: `unit_charles_d_albret_cmp_fre`, `unit_duke_william_cmp_frc`, `unit_king_louis_cmp_fre`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `keep_influence_fre`: Royal Institute Influence
   - Description: Archery Ranges and Stables within influence have unit costs decreased by 20%.
+  - Carried by: `building_defense_keep_fre`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `lancer_charge_bonus_damage`: Royal Knight Charge Damage
   - Description: Gain +3 melee attack damage for 5 seconds after charging.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (meleeAttack), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `lancer_charge_bonus_fre`: lancer_charge_bonus_fre
   - Description: none in base data
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `lancer_charge_melee_boost_fre`: Melee Boost
   - Description: Royal Knight is doing +15% melee damage for 10 seconds.
+  - Carried by: `unit_knight_2_fre`, `unit_knight_3_fre`, `unit_knight_4_fre`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `leader_attack_speed_activated_lowcd`: Attack Speed
   - Description: Rallies nearby allies to increase ranged attack speed and melee attack damage for 15 seconds.
+  - Carried by: `unit_boucicaut_cmp_fre`, `unit_jean_de_beaumanoir_cmp_fre`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `leader_decay_armor_activated_lowcd`: Armor
   - Description: Rallies all nearby units to increase their melee armor by a large amount for 5 seconds, and a smaller amount for an additional 10 seconds.
+  - Carried by: `unit_yves_charruel_cmp_fre`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `leader_healing_activated`: Healing
   - Description: Rallies nearby allies to restore their health over 10 seconds.
+  - Carried by: `unit_joan_of_arc_cmp_fre`, `unit_olivier_arrel_cmp_fre`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `leader_move_speed_activated_lowcd`: Movement
   - Description: Rallies nearby allied units to increase their movement speed for 15 seconds.
+  - Carried by: `unit_geoffroy_du_blois_cmp_fre`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `leader_reduce_armor_activated_lowcd`: Sunder
   - Description: Demoralizes nearby enemies, decreasing their melee armor for 5 seconds.
+  - Carried by: `unit_caron_de_bosdegas_cmp_fre`, `unit_guy_de_rochefort_cmp_fre`, `unit_john_i_cmp_fre`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `market_passive_gold_generation_fre`: Merchant Guilds
   - Description: Active Traders generate 1 gold every 6 seconds.
+  - Carried by: `building_econ_market_control_fre`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `town_center_production_age1_fre`: Dark Age Town Center Production Speed
   - Description: Town Center production and research speed increased by +10%. Bonus increases further in later Ages.
+  - Carried by: `building_town_center_capital_fre`, `building_town_center_fre`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (productionSpeed), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `town_center_production_age2_fre`: Feudal Age Town Center Production Speed
   - Description: Town Center production and research speed increased by +15%. Bonus increases further in later Ages.
+  - Carried by: `building_town_center_capital_fre`, `building_town_center_fre`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (productionSpeed), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `town_center_production_age3_fre`: Castle Age Town Center Production Speed
   - Description: Town Center production and research speed increased by 20%.
+  - Carried by: `building_town_center_capital_fre`, `building_town_center_fre`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (productionSpeed), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `trade_resource_modifiers_fre`: trade_resource_modifiers_fre
   - Description: none in base data
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `villager_faster_with_resources_fre`: villager_faster_with_resources_fre
   - Description: none in base data
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
@@ -655,56 +674,67 @@ Every `veterancy` entry becomes an `on_upgrade` hook (`load_plugins`) that re-re
 
 - `upgrade_unit_archer_3`: Upgrade to Veteran
   - Description: Upgrade Archers to Veteran Archers.
+  - Carried by: `building_unit_ranged_control_fre`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [french.scar:26](../../../../../gamemod/aoe4ai2/assets/scar/civs/french.scar#L26), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_archer_4`: Upgrade to Elite
   - Description: Upgrade Veteran Archers to Elite Archers.
+  - Carried by: `building_unit_ranged_control_fre`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [french.scar:27](../../../../../gamemod/aoe4ai2/assets/scar/civs/french.scar#L27), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_crossbowman_4_fre`: Upgrade to Elite
   - Description: Upgrade Arbalétriers to Elite Arbalétriers.
+  - Carried by: `building_unit_ranged_control_fre`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [french.scar:28](../../../../../gamemod/aoe4ai2/assets/scar/civs/french.scar#L28), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horseman_3`: Upgrade to Veteran
   - Description: Upgrade Horsemen to Veteran Horsemen.
+  - Carried by: `building_landmark_age1_casernes_centrales_fre`, `building_unit_cavalry_control_fre`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [french.scar:29](../../../../../gamemod/aoe4ai2/assets/scar/civs/french.scar#L29), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horseman_4`: Upgrade to Elite
   - Description: Upgrade Veteran Horsemen to Elite Horsemen.
+  - Carried by: `building_landmark_age1_casernes_centrales_fre`, `building_unit_cavalry_control_fre`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [french.scar:30](../../../../../gamemod/aoe4ai2/assets/scar/civs/french.scar#L30), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_knight_3_fre`: Upgrade to Veteran
   - Description: Upgrade Royal Knights to Veteran Royal Knights.
+  - Carried by: `building_landmark_age1_casernes_centrales_fre`, `building_unit_cavalry_control_fre`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [french.scar:31](../../../../../gamemod/aoe4ai2/assets/scar/civs/french.scar#L31), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_knight_4_fre`: Upgrade to Elite
   - Description: Upgrade Veteran Royal Knights to Elite Royal Knights.
+  - Carried by: `building_landmark_age1_casernes_centrales_fre`, `building_unit_cavalry_control_fre`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [french.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/french.scar#L32), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_manatarms_4`: Upgrade to Elite
   - Description: Upgrade Men-at-Arms to Elite Men-at-Arms.
+  - Carried by: `building_unit_infantry_control_fre`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [french.scar:33](../../../../../gamemod/aoe4ai2/assets/scar/civs/french.scar#L33), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_2`: Upgrade to Hardened
   - Description: Upgrade Spearmen to Hardened Spearmen.
+  - Carried by: `building_unit_infantry_control_fre`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [french.scar:34](../../../../../gamemod/aoe4ai2/assets/scar/civs/french.scar#L34), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_3`: Upgrade to Veteran
   - Description: Upgrade Hardened Spearmen to Veteran Spearmen.
+  - Carried by: `building_unit_infantry_control_fre`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [french.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/french.scar#L35), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_4`: Upgrade to Elite
   - Description: Upgrade Veteran Spearmen to Elite Spearmen.
+  - Carried by: `building_unit_infantry_control_fre`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [french.scar:36](../../../../../gamemod/aoe4ai2/assets/scar/civs/french.scar#L36), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen

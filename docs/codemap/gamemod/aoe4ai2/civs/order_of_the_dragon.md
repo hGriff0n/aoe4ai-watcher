@@ -202,46 +202,55 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
 
 - `cant_pickup_relic_hre`: cant_pickup_relic_hre
   - Description: none in base data
+  - Carried by: `unit_monk_1_hre_ha_01`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `dragon_knight_war_horses_hre_ha_01`: Dragon War Horse
   - Description: Dragon Knights take -25% damage while charging.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `influence_auto_repair_hre`: Emergency Repairs
   - Description: Building repairs itself by 150 health every 1 second for 20 seconds.
+  - Carried by: `building_defense_keep_hre_ha_01`, `building_defense_outpost_hre_ha_01`, `building_econ_food_control_hre_ha_01`, `building_econ_market_control_hre_ha_01`, `building_econ_mining_camp_control_hre_ha_01`, `building_econ_wood_control_hre_ha_01`, `building_house_control_hre_ha_01`, `building_landmark_age1_imperial_palace_of_paderborn_hre_ha_01`, `building_landmark_age1_palantine_chapel_hre_ha_01`, `building_landmark_age2_bamberg_cathedral_hre_ha_01`, `building_landmark_age2_nuremberg_castle_hre_ha_01`, `building_landmark_age3_eltz_castle_hre_ha_01` and 12 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (repairRate), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `inspired_infantry_hre`: Inspired Warriors
   - Description: Military units deal +15% damage and gain +1 armor.
+  - Carried by: `unit_archer_2_hre_ha_01`, `unit_archer_3_hre_ha_01`, `unit_archer_4_hre_ha_01`, `unit_bombard_4_hre_ha_01`, `unit_cannon_4_hre_ha_01`, `unit_crossbowman_3_hre_ha_01`, `unit_crossbowman_4_hre_ha_01`, `unit_culverin_4_hre_ha_01`, `unit_handcannon_4_hre_ha_01`, `unit_horseman_2_hre_ha_01`, `unit_horseman_3_hre_ha_01`, `unit_horseman_4_hre_ha_01` and 20 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (fireAttack, meleeArmor, meleeAttack, rangedArmor, rangedAttack, siegeAttack), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `inspired_villager_hre_ha_01`: Inspired
   - Description: • Villagers' gathering rate +15%
+  - Carried by: `unit_villager_1_hre_ha_01`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (fireAttack, meleeArmor, meleeAttack, rangedArmor, rangedAttack, siegeAttack), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `manatarms_golden_cuirass_hre_ha_01`: Golden Cuirass
   - Description: Takes 20% less damage while below 30% health.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `monk_inspire_target_hre_ha_01`: Holy Inspiration
   - Description: Military units deal +15% damage and gain 1 armor.
+  - Carried by: `unit_monk_1_hre_ha_01`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `relic_dock_bonus_hre`: Relic Garrisoned in Docks
   - Description: Increasing attack speed of military ships by +5%.
+  - Carried by: `building_unit_naval_hre_ha_01`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (attackSpeed), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `relic_tower_keep_bonus_hre`: Relic Garrisoned in Defensive Structures
   - Description: • Armor increased by +25% • Damage increased by +25% • Sight range increased by +20% • Weapon range increased by +20%
+  - Carried by: `building_defense_keep_hre_ha_01`, `building_defense_outpost_hre_ha_01`, `building_defense_tower_hre_ha_01`, `building_landmark_age3_eltz_castle_hre_ha_01`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (fireArmor, lineOfSight, maxRange, rangedArmor, rangedAttack), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
@@ -507,61 +516,73 @@ Every `veterancy` entry becomes an `on_upgrade` hook (`load_plugins`) that re-re
 
 - `upgrade_unit_archer_3_hre_ha_01`: Upgrade to Veteran
   - Description: Upgrade Gilded Archers to Veteran Gilded Archers.
+  - Carried by: `building_unit_ranged_control_hre_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [order_of_the_dragon.scar:23](../../../../../gamemod/aoe4ai2/assets/scar/civs/order_of_the_dragon.scar#L23), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_archer_4_hre_ha_01`: Upgrade to Elite
   - Description: Upgrade Veteran Gilded Archers to Elite Gilded Archers.
+  - Carried by: `building_unit_ranged_control_hre_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [order_of_the_dragon.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/order_of_the_dragon.scar#L24), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_crossbowman_4_hre_ha_01`: Upgrade to Elite
   - Description: Upgrade Gilded Crossbowmen to Elite Gilded Crossbowmen.
+  - Carried by: `building_unit_ranged_control_hre_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [order_of_the_dragon.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/order_of_the_dragon.scar#L25), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horseman_3_hre_ha_01`: Upgrade to Veteran
   - Description: Upgrade Gilded Horsemen to Veteran Gilded Horsemen.
+  - Carried by: `building_unit_cavalry_control_hre_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [order_of_the_dragon.scar:26](../../../../../gamemod/aoe4ai2/assets/scar/civs/order_of_the_dragon.scar#L26), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horseman_4_hre_ha_01`: Upgrade to Elite
   - Description: Upgrade Veteran Gilded Horsemen to Elite Gilded Horsemen.
+  - Carried by: `building_unit_cavalry_control_hre_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [order_of_the_dragon.scar:27](../../../../../gamemod/aoe4ai2/assets/scar/civs/order_of_the_dragon.scar#L27), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_knight_4_hre_ha_01`: Upgrade to Elite
   - Description: Upgrade Gilded Knights to Elite Gilded Knights.
+  - Carried by: `building_unit_cavalry_control_hre_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [order_of_the_dragon.scar:28](../../../../../gamemod/aoe4ai2/assets/scar/civs/order_of_the_dragon.scar#L28), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_landsknecht_4_hre_ha_01`: Upgrade to Elite
   - Description: Upgrade Gilded Landsknechte to Elite Gilded Landsknechte.
+  - Carried by: `building_landmark_age2_nuremberg_castle_hre_ha_01`, `building_unit_infantry_control_hre_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [order_of_the_dragon.scar:29](../../../../../gamemod/aoe4ai2/assets/scar/civs/order_of_the_dragon.scar#L29), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_manatarms_3_hre_ha_01`: Upgrade to Man-at-Arms
   - Description: Upgrade Early Gilded Men-at-Arms to Gilded Men-at-Arms.
+  - Carried by: `building_landmark_age2_nuremberg_castle_hre_ha_01`, `building_unit_infantry_control_hre_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [order_of_the_dragon.scar:30](../../../../../gamemod/aoe4ai2/assets/scar/civs/order_of_the_dragon.scar#L30), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_manatarms_4_hre_ha_01`: Upgrade to Elite
   - Description: Upgrade Gilded Men-at-Arms to Elite Gilded Men-at-Arms.
+  - Carried by: `building_landmark_age2_nuremberg_castle_hre_ha_01`, `building_unit_infantry_control_hre_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [order_of_the_dragon.scar:31](../../../../../gamemod/aoe4ai2/assets/scar/civs/order_of_the_dragon.scar#L31), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_2_hre_ha_01`: Upgrade to Hardened
   - Description: Upgrade Gilded Spearmen to Hardened Gilded Spearmen.
+  - Carried by: `building_landmark_age2_nuremberg_castle_hre_ha_01`, `building_unit_infantry_control_hre_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [order_of_the_dragon.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/order_of_the_dragon.scar#L32), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_3_hre_ha_01`: Upgrade to Veteran
   - Description: Upgrade Hardened Gilded Spearmen to Veteran Gilded Spearmen.
+  - Carried by: `building_landmark_age2_nuremberg_castle_hre_ha_01`, `building_unit_infantry_control_hre_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [order_of_the_dragon.scar:33](../../../../../gamemod/aoe4ai2/assets/scar/civs/order_of_the_dragon.scar#L33), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_4_hre_ha_01`: Upgrade to Elite
   - Description: Upgrade Veteran Gilded Spearmen to Elite Gilded Spearmen.
+  - Carried by: `building_landmark_age2_nuremberg_castle_hre_ha_01`, `building_unit_infantry_control_hre_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [order_of_the_dragon.scar:34](../../../../../gamemod/aoe4ai2/assets/scar/civs/order_of_the_dragon.scar#L34), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen

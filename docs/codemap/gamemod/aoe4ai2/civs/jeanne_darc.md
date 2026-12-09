@@ -46,66 +46,79 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
   - Last covered in game: not seen
 - `jeanne_companion_keep_dummy_keep`: Jeanne's Companions
   - Description: Achieve level 3 with Jeanne d'Arc to select between Champions and Riders to be trained at the keep.
+  - Carried by: `building_landmark_age1_casernes_centrales_fre_ha_01`, `building_unit_cavalry_control_fre_ha_01`, `building_unit_infantry_control_fre_ha_01`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `jeanne_d_arc_aoe_damage_ability_fre_ha_01`: Holy Wrath
   - Description: Jeanne unleashes a powerful area of effect attack, striking all enemies within 1.25 tiles for 20 damage at level 2, 30 at level 3, and 50 at level 4. Cooldown: 8 Seconds. Recharge Time: 60 Seconds. Max Charges: 4.
+  - Carried by: `unit_jeanne_d_arc_2_womanatarms_fre_ha_01`, `unit_jeanne_d_arc_3_melee_knight_fre_ha_01`, `unit_jeanne_d_arc_4_melee_monarch_fre_ha_01`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `jeanne_d_arc_buff_follower_aura_fre_ha_01`: Galvanize the Righteous
   - Description: Companions close to Jeanne gain +1/1 armor and +10% damage.
+  - Carried by: no unit of this race in base data
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `jeanne_d_arc_buyback_1_fre_ha_01`: Return of the Saint
   - Description: Pay tribute and instantly return Jeanne to the battlefield.
+  - Carried by: `building_town_center_capital_fre_ha_01`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `jeanne_d_arc_buyback_2_fre_ha_01`: Return of the Saint
   - Description: Pay tribute and instantly return Jeanne to the battlefield.
+  - Carried by: `building_town_center_capital_fre_ha_01`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `jeanne_d_arc_buyback_3_fre_ha_01`: Return of the Saint
   - Description: Pay tribute and instantly return Jeanne to the battlefield.
+  - Carried by: `building_town_center_capital_fre_ha_01`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `jeanne_d_arc_buyback_4_fre_ha_01`: Return of the Saint
   - Description: Pay tribute and instantly return Jeanne to the battlefield.
+  - Carried by: `building_town_center_capital_fre_ha_01`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `jeanne_d_arc_construction_aura_fre_ha_01`: Construct the Kingdom
   - Description: Nearby Villagers construct buildings 33% faster.
+  - Carried by: `unit_jeanne_d_arc_2_archer_fre_ha_01`, `unit_jeanne_d_arc_2_womanatarms_fre_ha_01`, `unit_jeanne_d_arc_3_melee_knight_fre_ha_01`, `unit_jeanne_d_arc_3_ranged_knight_fre_ha_01`, `unit_jeanne_d_arc_4_melee_monarch_fre_ha_01`, `unit_jeanne_d_arc_4_ranged_monarch_fre_ha_01`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `jeanne_d_arc_divine_restoration_fre_ha_01`: Divine Restoration
   - Description: Jeanne and nearby allies are blessed, instantly healing for 30% of their missing health. Cooldown: 120 Seconds.
+  - Carried by: `unit_jeanne_d_arc_2_archer_fre_ha_01`, `unit_jeanne_d_arc_2_womanatarms_fre_ha_01`, `unit_jeanne_d_arc_3_melee_knight_fre_ha_01`, `unit_jeanne_d_arc_3_ranged_knight_fre_ha_01`, `unit_jeanne_d_arc_4_melee_monarch_fre_ha_01`, `unit_jeanne_d_arc_4_ranged_monarch_fre_ha_01`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `jeanne_d_arc_experience_gain_fre_ha_01`: Journey of a Hero
   - Description: Jeanne generates experience for completing tasks such as gathering resources, constructing buildings, hunting boar, capturing Sacred Sites, and participating in combat. Jeanne also gains a small trickle of experience over time. After earning sufficient experience Jeanne can level up, becoming more powerful and gaining access to unique abilities.
+  - Carried by: no unit of this race in base data
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `jeanne_d_arc_honorable_heart_fre_ha_01`: Honorable Heart
   - Description: Jeanne regenerates 1/1.5/2/2.5 health per second while out of combat based on her current level. At level 3 Jeanne takes 45% less damage from ranged attacks; at level 4 this is increased to 60%.
+  - Carried by: `unit_jeanne_d_arc_1_fre_ha_01`, `unit_jeanne_d_arc_2_archer_fre_ha_01`, `unit_jeanne_d_arc_2_womanatarms_fre_ha_01`, `unit_jeanne_d_arc_3_melee_knight_fre_ha_01`, `unit_jeanne_d_arc_3_ranged_knight_fre_ha_01`, `unit_jeanne_d_arc_4_melee_monarch_fre_ha_01`, `unit_jeanne_d_arc_4_ranged_monarch_fre_ha_01`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `jeanne_d_arc_influence_building_fre_ha_01`: Consecrate
   - Description: Jeanne consecrates a production building, reducing the Food cost of units by -25%. No Cooldown Recharge Time: 120 Seconds. Max Charges: 4.
+  - Carried by: `unit_jeanne_d_arc_2_archer_fre_ha_01`, `unit_jeanne_d_arc_2_womanatarms_fre_ha_01`, `unit_jeanne_d_arc_3_melee_knight_fre_ha_01`, `unit_jeanne_d_arc_3_ranged_knight_fre_ha_01`, `unit_jeanne_d_arc_4_melee_monarch_fre_ha_01`, `unit_jeanne_d_arc_4_ranged_monarch_fre_ha_01`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `jeanne_d_arc_inspired_ally_fre_ha_01`: Strength of Heaven
   - Description: Jeanne chooses a unit to bless, bestowing them with incredible strength and durability. The chosen warrior gains 300 health, 4 Melee and Ranged Armor, and +300% damage. Jeanne may only bless one unit at a time. Cooldown: 30 Seconds.
+  - Carried by: no unit of this race in base data
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
@@ -136,11 +149,13 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
   - Last covered in game: not seen
 - `jeanne_d_arc_rallying_call_crossbows_fre_ha_01`: Riders, Ready!
   - Description: Jeanne calls 3 Riders to her side. Cooldown: 240 Seconds.
+  - Carried by: no unit of this race in base data
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `jeanne_d_arc_rallying_call_manatarms_fre_ha_01`: To Arms, Men!
   - Description: Jeanne calls 3 Champions to her side. Cooldown: 240 Seconds.
+  - Carried by: no unit of this race in base data
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
@@ -151,16 +166,19 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
   - Last covered in game: not seen
 - `jeanne_d_arc_ranged_damage_ability_fre_ha_01`: Divine Arrow
   - Description: Jeanne targets an enemy and fires a divine projectile that deals 40 damage at level 2, 100 damage at level 3, and 150 damage at level 4. Cooldown: 8 Seconds. Recharge Time: 60 Seconds. Max Charges: 4
+  - Carried by: `unit_jeanne_d_arc_2_archer_fre_ha_01`, `unit_jeanne_d_arc_3_ranged_knight_fre_ha_01`, `unit_jeanne_d_arc_4_ranged_monarch_fre_ha_01`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `jeanne_d_arc_talented_builder_fre_ha_01`: Talented Builder
   - Description: Jeanne constructs buildings 33% faster. Upon reaching level 2, Jeanne shares her talents with nearby builders.
+  - Carried by: `unit_jeanne_d_arc_1_fre_ha_01`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
 - `jeanne_d_arc_valorous_inspiration_fre_ha_01`: Valorous Inspiration
   - Description: Increases the attack speed of all units within 4 tiles by 35% for 20 seconds. Cooldown: 60 Seconds.
+  - Carried by: no unit of this race in base data
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
@@ -310,66 +328,79 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
 
 - `cannon_swap_fre`: Artillery Shot
   - Description: Loads this Cannon with an Artillery Shot that has an increased range of 5 tiles and 30% more damage. Can only target buildings.
+  - Carried by: `unit_cannon_4_royal_fre_ha_01`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (areaOfEffect), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `deploy_pavise_fre`: Deploy Pavise
   - Description: Activate to increase weapon range by +1 tile and gain +5 ranged armor. Remains active for 30 seconds or until the Arbalétrier moves away.
+  - Carried by: `unit_crossbowman_3_fre_ha_01`, `unit_crossbowman_4_fre_ha_01`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (maxRange, rangedArmor), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `jeanne_d_arc_rallying_call_archers_fre_ha_01`: Nock your arrows!
   - Description: Jeanne calls 2/4/6 Archers to her side. Rallies 2 additional Archers if used on a Neutral Settlement.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `jeanne_d_arc_rallying_call_cannon_fre_ha_01`: Bring down the walls!
   - Description: Jeanne calls a Cannon to her side. Rallies an additional Cannon if used on a Neutral Settlement.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `jeanne_d_arc_rallying_call_knights_fre_ha_01`: Forward, companions!
   - Description: Jeanne calls 3/6 Knights to her side. Rallies 2 additional Knights if used on a Neutral Settlement.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `jeanne_d_arc_rallying_call_spearmen_fre_ha_01`: Spears up!
   - Description: Jeanne calls 2 Spearmen to her side. Awards 50 experience if activated on a Neutral Settlement or a friendly Keep or Landmark.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `jeanne_d_arc_rallying_call_units_timer_fre_ha_01`: jeanne_d_arc_rallying_call_units_timer_fre_ha_01
   - Description: none in base data
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `lancer_charge_bonus_damage`: Royal Knight Charge Damage
   - Description: Gain +3 melee attack damage for 5 seconds after charging.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (meleeAttack), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `lancer_charge_melee_boost_fre`: Melee Boost
   - Description: Royal Knight is doing +15% melee damage for 10 seconds.
+  - Carried by: `unit_jeanne_d_arc_3_melee_knight_fre_ha_01`, `unit_jeanne_d_arc_3_ranged_knight_fre_ha_01`, `unit_jeanne_d_arc_4_melee_monarch_fre_ha_01`, `unit_jeanne_d_arc_4_ranged_monarch_fre_ha_01`, `unit_knight_2_fre_ha_01`, `unit_knight_3_fre_ha_01`, `unit_knight_4_fre_ha_01`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `market_passive_gold_generation_fre`: Merchant Guilds
   - Description: Active Traders generate 1 gold every 6 seconds.
+  - Carried by: `building_econ_market_control_fre_ha_01`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `town_center_production_age1_fre`: Dark Age Town Center Production Speed
   - Description: Town Center production and research speed increased by +10%. Bonus increases further in later Ages.
+  - Carried by: `building_town_center_capital_fre_ha_01`, `building_town_center_fre_ha_01`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (productionSpeed), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `town_center_production_age2_fre`: Feudal Age Town Center Production Speed
   - Description: Town Center production and research speed increased by +15%. Bonus increases further in later Ages.
+  - Carried by: `building_town_center_capital_fre_ha_01`, `building_town_center_fre_ha_01`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (productionSpeed), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `town_center_production_age3_fre`: Castle Age Town Center Production Speed
   - Description: Town Center production and research speed increased by 20%.
+  - Carried by: `building_town_center_capital_fre_ha_01`, `building_town_center_fre_ha_01`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (productionSpeed), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
@@ -735,56 +766,67 @@ Every `veterancy` entry becomes an `on_upgrade` hook (`load_plugins`) that re-re
 
 - `upgrade_unit_archer_3`: Upgrade to Veteran
   - Description: Upgrade Archers to Veteran Archers.
+  - Carried by: `building_unit_ranged_control_fre_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [jeanne_darc.scar:29](../../../../../gamemod/aoe4ai2/assets/scar/civs/jeanne_darc.scar#L29), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_archer_4`: Upgrade to Elite
   - Description: Upgrade Veteran Archers to Elite Archers.
+  - Carried by: `building_unit_ranged_control_fre_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [jeanne_darc.scar:30](../../../../../gamemod/aoe4ai2/assets/scar/civs/jeanne_darc.scar#L30), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_crossbowman_4_fre`: Upgrade to Elite
   - Description: Upgrade Arbalétriers to Elite Arbalétriers.
+  - Carried by: `building_unit_ranged_control_fre_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [jeanne_darc.scar:31](../../../../../gamemod/aoe4ai2/assets/scar/civs/jeanne_darc.scar#L31), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horseman_3`: Upgrade to Veteran
   - Description: Upgrade Horsemen to Veteran Horsemen.
+  - Carried by: `building_landmark_age1_casernes_centrales_fre_ha_01`, `building_unit_cavalry_control_fre_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [jeanne_darc.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/jeanne_darc.scar#L32), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horseman_4`: Upgrade to Elite
   - Description: Upgrade Veteran Horsemen to Elite Horsemen.
+  - Carried by: `building_landmark_age1_casernes_centrales_fre_ha_01`, `building_unit_cavalry_control_fre_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [jeanne_darc.scar:33](../../../../../gamemod/aoe4ai2/assets/scar/civs/jeanne_darc.scar#L33), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_knight_3_fre`: Upgrade to Veteran
   - Description: Upgrade Royal Knights to Veteran Royal Knights.
+  - Carried by: `building_landmark_age1_casernes_centrales_fre_ha_01`, `building_unit_cavalry_control_fre_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [jeanne_darc.scar:34](../../../../../gamemod/aoe4ai2/assets/scar/civs/jeanne_darc.scar#L34), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_knight_4_fre`: Upgrade to Elite
   - Description: Upgrade Veteran Royal Knights to Elite Royal Knights.
+  - Carried by: `building_landmark_age1_casernes_centrales_fre_ha_01`, `building_unit_cavalry_control_fre_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [jeanne_darc.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/jeanne_darc.scar#L35), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_manatarms_4`: Upgrade to Elite
   - Description: Upgrade Men-at-Arms to Elite Men-at-Arms.
+  - Carried by: `building_unit_infantry_control_fre_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [jeanne_darc.scar:36](../../../../../gamemod/aoe4ai2/assets/scar/civs/jeanne_darc.scar#L36), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_2`: Upgrade to Hardened
   - Description: Upgrade Spearmen to Hardened Spearmen.
+  - Carried by: `building_unit_infantry_control_fre_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [jeanne_darc.scar:37](../../../../../gamemod/aoe4ai2/assets/scar/civs/jeanne_darc.scar#L37), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_3`: Upgrade to Veteran
   - Description: Upgrade Hardened Spearmen to Veteran Spearmen.
+  - Carried by: `building_unit_infantry_control_fre_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [jeanne_darc.scar:38](../../../../../gamemod/aoe4ai2/assets/scar/civs/jeanne_darc.scar#L38), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_4`: Upgrade to Elite
   - Description: Upgrade Veteran Spearmen to Elite Spearmen.
+  - Carried by: `building_unit_infantry_control_fre_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [jeanne_darc.scar:39](../../../../../gamemod/aoe4ai2/assets/scar/civs/jeanne_darc.scar#L39), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen

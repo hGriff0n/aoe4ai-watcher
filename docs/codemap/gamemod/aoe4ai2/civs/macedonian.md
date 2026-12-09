@@ -46,31 +46,37 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
   - Last covered in game: not seen
 - `passive_trait_bowman_toggle_byz_ha_mac`: Bogmaðr Production
   - Description: Toggle on to reinforce with Bogmaðr
+  - Carried by: `building_unit_varangian_warcamp_byz_ha_mac`
   - Coverage: not covered. Its carrier's keys are read by a plugin trait, so a plugin must say whether it changes them.
   - Source: none
   - Last covered in game: not seen
 - `passive_trait_knight_toggle_byz_ha_mac`: Riddari Production
   - Description: Toggle on to reinforce with Riddari
+  - Carried by: `building_unit_varangian_warcamp_byz_ha_mac`
   - Coverage: not covered. Its carrier's keys are read by a plugin trait, so a plugin must say whether it changes them.
   - Source: none
   - Last covered in game: not seen
 - `passive_trait_lodya_attack_toggle_byz_ha_mac`: Attack Ship Production
   - Description: Toggle on to reinforce with Attack Ships
+  - Carried by: `building_unit_varangian_warcamp_byz_ha_mac`
   - Coverage: not covered. Its carrier's keys are read by a plugin trait, so a plugin must say whether it changes them.
   - Source: none
   - Last covered in game: not seen
 - `passive_trait_lodya_galley_toggle_byz_ha_mac`: Galley Production
   - Description: Toggle on to reinforce with Galleys
+  - Carried by: `building_unit_varangian_warcamp_byz_ha_mac`
   - Coverage: not covered. Its carrier's keys are read by a plugin trait, so a plugin must say whether it changes them.
   - Source: none
   - Last covered in game: not seen
 - `passive_trait_spearman_toggle_byz_ha_mac`: Atgeirmaðr Production
   - Description: Toggle on to reinforce with Atgeirmaðr
+  - Carried by: `building_unit_varangian_warcamp_byz_ha_mac`
   - Coverage: not covered. Its carrier's keys are read by a plugin trait, so a plugin must say whether it changes them.
   - Source: none
   - Last covered in game: not seen
 - `passive_trait_warrior_toggle_byz_ha_mac`: Varangian Guard Production
   - Description: Toggle on to reinforce with Varangian Guards
+  - Carried by: `building_unit_varangian_warcamp_byz_ha_mac`
   - Coverage: not covered. Its carrier's keys are read by a plugin trait, so a plugin must say whether it changes them.
   - Source: none
   - Last covered in game: not seen
@@ -260,6 +266,7 @@ Some sentences of the description are covered, by a `parts` entry, and some aren
   - Last covered in game: not seen
 - `landmark_cistern_boost_byz_ha_mac`: Cistern's Favor
   - Description: Ability can be used on military production or technology buildings to increase their work rate by +150%. If used on Mining Camps, Lumber Camps, or Farms, begin generating 160 Gold, Wood, or Food over 60 seconds. Recharges every 90 seconds.
+  - Carried by: `building_landmark_age2_cistern_byz_ha_mac`
   - Coverage: 0 of 3 parts covered.
     - "Ability can be used on military production or technology buildings to increase their work rate by +150%.": not covered
     - "If used on Mining Camps, Lumber Camps, or Farms, begin generating 160 Gold, Wood, or Food over 60 seconds.": not covered
@@ -283,81 +290,97 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
 
 - `border_settlement_byz`: Border Settlement
   - Description: Line of sight increased by 7 tiles.
+  - Carried by: `building_house_control_byz_ha_mac`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (lineOfSight), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `cannon_swap_fre`: Artillery Shot
   - Description: Loads this Cannon with an Artillery Shot that has an increased range of 5 tiles and 30% more damage. Can only target buildings.
+  - Carried by: `unit_cannon_4_royal_merc_byz_ha_mac`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (areaOfEffect), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `cataphract_trample_byz`: Trample
   - Description: Charge through enemy units in your path, dealing 12 damage to each one.
+  - Carried by: `unit_cataphract_4_byz_mac_ha`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (meleeAttack), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `champion_spawner_byz_ha_mac`: champion_spawner_byz_ha_mac
   - Description: none in base data
+  - Carried by: `building_landmark_age1_hippodrome_byz_ha_mac`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `hippodrome_aura_riddari_byz_ha_mac`
   - Description: none in base data
+  - Carried by: `unit_dummy_champion_knight_byz_ha_mac`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `hippodrome_aura_scout_byz_ha_mac`: Champion's Presence
   - Description: Increases torch damage of nearby units by +25%.
+  - Carried by: `unit_dummy_champion_scout_byz_ha_mac`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `siege_setup_damage_byz_ha_mac`: Prolonged Siege
   - Description: Siege units will deal 10% additional damage for every 20 seconds they are set up - to a maximum of 50%.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `silver_influence_byz_ha_mac`: Varangian Arsenal Influence
   - Description: Supports nearby Mining Camps and Town Centers with passive Silver generation. The amount processed equals to 12% of the total amount of Silver dropped off at that mine.
+  - Carried by: `building_tech_unit_varangian_byz_ha_mac`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `varangian_berserk_2_byz`: Berserking
   - Description: Varangian Guard swap to their two-handed weapon and deal +5 damage for 30 seconds. Armor is reduced by -4.
+  - Carried by: `unit_manatarms_2_byz_ha_mac`, `unit_manatarms_3_byz_ha_mac`, `unit_manatarms_4_byz_ha_mac`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (meleeArmor, meleeAttack), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `varangian_berserk_byz`: Berserking
   - Description: Varangian Guard swap to their two-handed weapon and deal +6 damage for 30 seconds. Armor is reduced by -4.
+  - Carried by: `unit_manatarms_2_byz_ha_mac`, `unit_manatarms_3_byz_ha_mac`, `unit_manatarms_4_byz_ha_mac`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (meleeArmor, meleeAttack), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `varangian_bowman_berserk_byz_ha_mac`: Unwavering Focus
   - Description: Bogmaðr attacks ignore 2 armor, but move 50% slower for 10 seconds.
+  - Carried by: `unit_archer_2_byz_ha_mac`, `unit_archer_3_byz_ha_mac`, `unit_archer_4_byz_ha_mac`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `varangian_knight_berserk_byz_ha_mac`: Thrown Axes
   - Description: Switch to Throwing Axes, dealing 15 melee damage from 3.25 tiles range for 10 seconds.
+  - Carried by: `unit_dummy_champion_knight_byz_ha_mac`, `unit_knight_3_byz_ha_mac`, `unit_knight_4_byz_ha_mac`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `varangian_spearman_berserk_byz_ha_mac`: Stronger Together
   - Description: Atgeirmaðr are bolstered by other nearby Varangians. They gain 2% additional attack speed for each Varangian unit within 1 tiles.
+  - Carried by: `unit_spearman_1_byz_ha_mac`, `unit_spearman_2_byz_ha_mac`, `unit_spearman_3_byz_ha_mac`, `unit_spearman_4_byz_ha_mac`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `varangian_warrior_berserk_byz_ha_mac`: Beserking
   - Description: Varangian Warriors move 75% faster for 12 seconds.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `warcamp_threshold_controller_byz_ha_mac`: warcamp_threshold_controller_byz_ha_mac
   - Description: none in base data
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `winery_villager_buff_byz_ha_mac`: winery_villager_buff_byz_ha_mac
   - Description: none in base data
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
@@ -768,56 +791,67 @@ Every `veterancy` entry becomes an `on_upgrade` hook (`load_plugins`) that re-re
 
 - `upgrade_unit_archer_3_byz_ha_mac`: Upgrade to Veteran
   - Description: Upgrade Bogmaðr to Veteran Bogmaðr.
+  - Carried by: `building_unit_ranged_control_byz_ha_mac`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [macedonian.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L32), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_archer_4_byz_ha_mac`: Upgrade to Elite
   - Description: Upgrade Veteran Bogmaðr to Elite Bogmaðr.
+  - Carried by: `building_unit_ranged_control_byz_ha_mac`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [macedonian.scar:33](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L33), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_crossbowman_4`: Upgrade to Elite
   - Description: Upgrade Crossbowmen to Elite Crossbowmen.
+  - Carried by: `building_unit_ranged_control_byz_ha_mac`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [macedonian.scar:34](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L34), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horseman_3`: Upgrade to Veteran
   - Description: Upgrade Horsemen to Veteran Horsemen.
+  - Carried by: `building_landmark_age1_hippodrome_byz_ha_mac`, `building_unit_cavalry_control_byz_ha_mac`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [macedonian.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L35), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horseman_4`: Upgrade to Elite
   - Description: Upgrade Veteran Horsemen to Elite Horsemen.
+  - Carried by: `building_landmark_age1_hippodrome_byz_ha_mac`, `building_unit_cavalry_control_byz_ha_mac`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [macedonian.scar:36](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L36), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_knight_4_byz_ha_mac`: Upgrade to Elite
   - Description: Upgrade Riddari into Elite Riddari.
+  - Carried by: `building_landmark_age1_hippodrome_byz_ha_mac`, `building_unit_cavalry_control_byz_ha_mac`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [macedonian.scar:37](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L37), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_manatarms_3_byz_ha_mac`: Upgrade to Veteran
   - Description: Upgrade Early Varangian Guards to Varangian Guards.
+  - Carried by: `building_unit_passive_trait_byz_ha_mac`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [macedonian.scar:38](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L38), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_manatarms_4_byz_ha_mac`: Upgrade to Elite
   - Description: Upgrade Varangian Guards to Elite Varangian Guards.
+  - Carried by: `building_unit_passive_trait_byz_ha_mac`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [macedonian.scar:39](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L39), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_2_byz_ha_mac`: Upgrade to Hardened
   - Description: Upgrade Atgeirmaðr to Hardened Atgeirmaðr.
+  - Carried by: `building_unit_passive_trait_byz_ha_mac`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [macedonian.scar:40](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L40), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_3_byz_ha_mac`: Upgrade to Veteran
   - Description: Upgrade Hardened Atgeirmaðr to Veteran Atgeirmaðr.
+  - Carried by: `building_unit_passive_trait_byz_ha_mac`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [macedonian.scar:41](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L41), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_4_byz_ha_mac`: Upgrade to Elite
   - Description: Upgrade Veteran Atgeirmaðr to Elite Atgeirmaðr.
+  - Carried by: `building_unit_passive_trait_byz_ha_mac`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [macedonian.scar:42](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L42), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen

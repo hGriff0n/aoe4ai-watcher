@@ -21,6 +21,7 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
   - Last covered in game: not seen
 - `general_heal_self`: Fortitude
   - Description: Heals while out of combat.
+  - Carried by: `unit_baldwin_cmp_tem`, `unit_odo_cmp_tem`
   - Coverage: not covered.
   - Source: none
   - Last covered in game: not seen
@@ -101,116 +102,139 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
 
 - `aura_desert_citadels`: Desert Citadels
   - Description: Improves the range of nearby units by +15% and armor by +1/+1.
+  - Carried by: `building_defense_fortress_tem`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `condo_damage_resistanc_gunpowder_tem`: Warfare Experience
   - Description: Receiving -50% damage from enemy Gunpowder units.
+  - Carried by: `unit_condottiero_4_tem`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `confrere_buff_nearby_allies`: Knightly Brotherood
   - Description: Gains +1 Max Health for each nearby Heavy Cavalry.
+  - Carried by: `unit_chevalier_confrere_2_tem`, `unit_chevalier_confrere_3_tem`, `unit_chevalier_confrere_4_tem`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `fanaticism_tem`: Golden Cuirass
   - Description: Templar Brothers and Commanderie units gain +10% damage when below 50% health, and +30% when below 25% health.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `influence_enable_weapons_tem`: influence_enable_weapons_tem
   - Description: none in base data
+  - Carried by: `building_defense_stone_wall_gate_tem`, `building_defense_stone_wall_tem`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `inspired_infantry_hre`: Inspired Warriors
   - Description: Military units deal +15% damage and gain +1 armor.
+  - Carried by: `unit_archer_2_tem`, `unit_archer_3_tem`, `unit_archer_4_tem`, `unit_crossbowman_3_tem`, `unit_crossbowman_4_tem`, `unit_horseman_2_tem`, `unit_horseman_3_tem`, `unit_horseman_4_tem`, `unit_knight_hospitaller_2_tem`, `unit_knight_hospitaller_3_tem`, `unit_knight_hospitaller_4_tem`, `unit_manatarms_3_tem` and 11 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (fireAttack, meleeArmor, meleeAttack, rangedArmor, rangedAttack, siegeAttack), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `keep_influence_tem_buff_info`: Fortress Influence
   - Description: The Templar Headquarters and Fortresses grant Stone Walls in influence +25% health and an arrowslit emplacement.
+  - Carried by: `building_defense_fortress_tem`, `building_town_center_capital_tem`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `lancer_charge_melee_boost_fre`: Melee Boost
   - Description: Royal Knight is doing +15% melee damage for 10 seconds.
+  - Carried by: `unit_chevalier_confrere_2_tem`, `unit_chevalier_confrere_3_tem`, `unit_chevalier_confrere_4_tem`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `landscape_preservation`: Landscape Preservation
   - Description: Villagers gain 20% of wood as additional food. Villagers gather wood without needing a Lumber Camp.
+  - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `leader_knight_damage_move_speed_activated_tem`: Charge
   - Description: Rallies nearby allied Knights to increase their attack damage and movement speed for 15 seconds.
+  - Carried by: `unit_chevalier_confrere_2_tem`, `unit_chevalier_confrere_3_tem`, `unit_chevalier_confrere_4_tem`, `unit_condottiero_4_tem`, `unit_heavy_spearman_3_tem`, `unit_heavy_spearman_4_tem`, `unit_king_1_tem`, `unit_knight_hospitaller_2_tem`, `unit_knight_hospitaller_3_tem`, `unit_knight_hospitaller_4_tem`, `unit_knight_templar_3_tem`, `unit_knight_templar_4_tem` and 3 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `pilgrim_loan_large_tem`: Pilgrim Loan (Large)
   - Description: Provide a loan to Pilgrims that will be repaid at a rate of 900 gold per minute for 4 minutes
+  - Carried by: `building_market_tem`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `pilgrim_loan_medium_tem`: Pilgrim Loan (Medium)
   - Description: Provide a loan to Pilgrims that will be repaid at a rate of 600 gold per minute for 3 minutes
+  - Carried by: `building_market_tem`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `pilgrim_loan_small_tem`: Pilgrim Loan (Small)
   - Description: Provide a loan to Pilgrims that will be repaid at a rate of 300 gold per minute for 2 minutes
+  - Carried by: `building_market_tem`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `pilgrim_spawn_tem`: pilgrim_spawn_tem
   - Description: none in base data
+  - Carried by: `building_town_center_capital_tem`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `pilgrim_target_tem`: Pilgrim Destination
   - Description: Select a Sacred Site for your Pilgrims to travel to. Pilgrims cannot travel to a Sacred Site captured by an enemy.
+  - Carried by: `building_town_center_capital_tem`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `relentless_attack_cmp_tem`: Relentless Attack
   - Description: For the next 10 seconds, all attacks from nearby allied melee infantry reduce enemy armor by -1 for a duration of 6 seconds
+  - Carried by: `unit_baldwin_cmp_tem`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `rule_tenplar_tem`: Rule of Templars
   - Description: Gain +2 charge damage per nearby charging Heavy Cavalry.
+  - Carried by: `unit_knight_templar_3_tem`, `unit_knight_templar_4_tem`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `szlachta_attacking_debuff`: Bludgeoning Attacks
   - Description: Decreases enemy attack speed by 20% on hit.
+  - Carried by: `unit_szlatcha_knight_4_tem`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `templar_master_attack_speed_tem`: Templar Assault
   - Description: Nearby units gain 100% attack speed for 10 seconds.
+  - Carried by: `unit_odo_cmp_tem`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `teutonic_anti_armor_aura`: Teutonic Wrath
   - Description: Debuffs nearby enemy units with -2/2 armor.
+  - Carried by: `unit_teutonic_knight_4_tem`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `teutonic_knight_buffinfo_bag`: Battle Glory
   - Description: Permanently gains 5 health and 1 damage for each kill.
+  - Carried by: `unit_teutonic_knight_4_tem`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `the_kings_rally_cmp_tem`: The King's Rally
   - Description: For the next 10 seconds, all nearby allied infantry gain +10 armor, but lose -50% movement speed.
+  - Carried by: `unit_baldwin_cmp_tem`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 - `treasure_tower_tem`: Treasure Towers
   - Description: Increases the gold generation of Monasteries, Sacred Sites and Pilgrims by 20% within the aura of a Fortress.
+  - Carried by: `building_defense_fortress_tem`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
@@ -666,96 +690,115 @@ Every `veterancy` entry becomes an `on_upgrade` hook (`load_plugins`) that re-re
 
 - `upgrade_unit_archer_3`: Upgrade to Veteran
   - Description: Upgrade Archers to Veteran Archers.
+  - Carried by: `building_archery_range_tem`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [templar.scar:23](../../../../../gamemod/aoe4ai2/assets/scar/civs/templar.scar#L23), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_archer_4`: Upgrade to Elite
   - Description: Upgrade Veteran Archers to Elite Archers.
+  - Carried by: `building_archery_range_tem`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [templar.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/templar.scar#L24), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_confrere_3_tem`: Upgrade to Veteran
   - Description: Upgrade Chevalier Confreres to Veteran Chevalier Confreres.
+  - Carried by: `building_stable_tem`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [templar.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/templar.scar#L25), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_confrere_4_tem`: Upgrade to Elite
   - Description: Upgrade Veteran Chevalier Confreres to Elite Chevalier Confreres.
+  - Carried by: `building_stable_tem`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [templar.scar:26](../../../../../gamemod/aoe4ai2/assets/scar/civs/templar.scar#L26), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_crossbowman_4`: Upgrade to Elite
   - Description: Upgrade Crossbowmen to Elite Crossbowmen.
+  - Carried by: `building_archery_range_tem`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [templar.scar:27](../../../../../gamemod/aoe4ai2/assets/scar/civs/templar.scar#L27), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_genitour_4_tem`: Upgrade to Elite
   - Description: Upgrade Genitours to Elite Genitours.
+  - Carried by: `building_archery_range_tem`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [templar.scar:28](../../../../../gamemod/aoe4ai2/assets/scar/civs/templar.scar#L28), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_genoese_crossbow_4_tem`: Upgrade to Elite
   - Description: Upgrade Genoese Crossbowmen to Elite Genoese Crossbowmen.
+  - Carried by: `building_archery_range_tem`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [templar.scar:29](../../../../../gamemod/aoe4ai2/assets/scar/civs/templar.scar#L29), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_heavy_spearman_4_tem`: Upgrade to Elite
   - Description: Upgrade Heavy Spearmen to Elite Heavy Spearmen.
+  - Carried by: `building_barracks_tem`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [templar.scar:30](../../../../../gamemod/aoe4ai2/assets/scar/civs/templar.scar#L30), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horseman_3`: Upgrade to Veteran
   - Description: Upgrade Horsemen to Veteran Horsemen.
+  - Carried by: `building_stable_tem`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [templar.scar:31](../../../../../gamemod/aoe4ai2/assets/scar/civs/templar.scar#L31), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_horseman_4`: Upgrade to Elite
   - Description: Upgrade Veteran Horsemen to Elite Horsemen.
+  - Carried by: `building_stable_tem`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [templar.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/templar.scar#L32), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_hospitaller_3_tem`: Upgrade to Veteran
   - Description: Upgrade Hospitaller Knights to Veteran Hospitaller Knights.
+  - Carried by: `building_barracks_tem`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [templar.scar:33](../../../../../gamemod/aoe4ai2/assets/scar/civs/templar.scar#L33), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_hospitaller_4_tem`: Upgrade to Elite
   - Description: Upgrade Veteran Hospitaller Knights to Elite Hospitaller Knights.
+  - Carried by: `building_barracks_tem`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [templar.scar:34](../../../../../gamemod/aoe4ai2/assets/scar/civs/templar.scar#L34), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_knight_templar_4_tem`: Upgrade to Elite
   - Description: Upgrade Templar Brothers to Elite Templar Brothers.
+  - Carried by: `building_stable_tem`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [templar.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/templar.scar#L35), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_manatarms_4`: Upgrade to Elite
   - Description: Upgrade Men-at-Arms to Elite Men-at-Arms.
+  - Carried by: `building_barracks_tem`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [templar.scar:36](../../../../../gamemod/aoe4ai2/assets/scar/civs/templar.scar#L36), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_serjeant_3_tem`: Upgrade to Veteran
   - Description: Upgrade Serjeants to Veteran Serjeants.
+  - Carried by: `building_barracks_tem`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [templar.scar:37](../../../../../gamemod/aoe4ai2/assets/scar/civs/templar.scar#L37), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_serjeant_4_tem`: Upgrade to Elite
   - Description: Upgrade Veteran Serjeants to Elite Serjeants.
+  - Carried by: `building_barracks_tem`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [templar.scar:38](../../../../../gamemod/aoe4ai2/assets/scar/civs/templar.scar#L38), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_2`: Upgrade to Hardened
   - Description: Upgrade Spearmen to Hardened Spearmen.
+  - Carried by: `building_barracks_tem`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [templar.scar:39](../../../../../gamemod/aoe4ai2/assets/scar/civs/templar.scar#L39), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_3`: Upgrade to Veteran
   - Description: Upgrade Hardened Spearmen to Veteran Spearmen.
+  - Carried by: `building_barracks_tem`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [templar.scar:40](../../../../../gamemod/aoe4ai2/assets/scar/civs/templar.scar#L40), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
 - `upgrade_unit_spearman_4`: Upgrade to Elite
   - Description: Upgrade Veteran Spearmen to Elite Spearmen.
+  - Carried by: `building_barracks_tem`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
   - Source: [templar.scar:41](../../../../../gamemod/aoe4ai2/assets/scar/civs/templar.scar#L41), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
   - Last covered in game: not seen
