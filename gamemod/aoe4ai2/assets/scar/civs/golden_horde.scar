@@ -1,0 +1,42 @@
+-- Golden Horde (race mongol_ha_gol): what the recorder does for this civ. Slots: Civ_Register in civs/civ.scar.
+
+-----------------------------------------------------------------------
+-- Imports
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Data
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Private Implementation
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Public Interface
+-----------------------------------------------------------------------
+function GoldenHorde_Register()
+	Civ_Register("golden_horde", {
+		races = {"mongol_ha_gol"},
+		-- from base data: the civ's upgrades named upgrade_unit_<unit>_<tier 2-5>[_<civ>...]
+		veterancy = {
+			"upgrade_unit_archer_3_mon",
+			"upgrade_unit_archer_4_mon",
+			"upgrade_unit_crossbowman_4_mon",
+			"upgrade_unit_horseman_2_mon",
+			"upgrade_unit_horseman_3_mon",
+			"upgrade_unit_horseman_4_mon",
+			"upgrade_unit_kipchak_4_mon_ha_gol",
+			"upgrade_unit_knight_3_mon",
+			"upgrade_unit_knight_4_mon",
+			"upgrade_unit_manatarms_4_mon",
+			"upgrade_unit_spearman_2_mon",
+			"upgrade_unit_spearman_3_mon",
+			"upgrade_unit_spearman_4_mon",
+		},
+	})
+end
+
+-----------------------------------------------------------------------
+-- Public Implementation
+-----------------------------------------------------------------------

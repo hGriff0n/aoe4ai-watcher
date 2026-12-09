@@ -54,7 +54,8 @@ A tick's errors are a string array (`$defs/errors`) in `errors_NNNNNN.json`, nam
 
 - **A command script's errors** are prefixed with its name ([commands.md](commands.md#errors)); they go to the tick that ran it.
 - **A raise during the poll** gives its message, and that tick has no `players`, `view` or polled `entities`: their changes are sent in a later tick.
-- **An unknown currency:** a `Player_GetResources` key the recorder doesn't know gives `unknown currency <name>`, once per game. Add it to `CURRENCIES` and the schema's `allResources` to record it.
+- **An unknown currency:** a `Player_GetResources` key no civ plugin lists gives `unknown currency <name>`, once per game. Add it to a plugin's `currencies` ([civ_plugins.md](civ_plugins.md)) and the schema's `allResources` to record it.
+- **Unknown civ content:** a `GE_ConstructionComplete` of a blueprint containing `landmark` or `wonder` with no `on_built` hook gives `unknown landmark <bp>`, and a `GE_UpgradeComplete` of an upgrade shaped like veterancy (`upgrade_unit_<unit>_<tier 2-5>`, with or without a suffix) with no `on_upgrade` hook or `veterancy` entry gives `unknown upgrade <bp>`. Only the plugins of the races in the game count, and a blueprint one of them lists in `none_needed` or `parts`, claims in `mechanics`, or matches with a `traits` rule that has `keys` and a pattern with no wildcard (one naming its blueprints, such as `prefecture_chi_ha_01`) isn't reported. Each is reported once per game, in the errors of the tick after the event. It marks civ content no plugin covers yet, new in a patch or not audited; see [civ_plugins.md](civ_plugins.md#adding-a-civ-mechanic).
 
 ### Diff rules
 
@@ -99,7 +100,7 @@ Each tick reads every field of every player.
 | `visible` | all | `{<player>: boolean}` | Whether the player can see the item; teammates always share a value ([Visibility](#visibility)). A tree's key turns `true` at that team's first sighting and stays `true`: trees don't move, and the fog still shows them |
 | `selected` | squad, building, node | `{<player>: boolean}` | Whether the item is in the local player's selection. The whole selection is read once a tick (`Misc_GetSelectedSquads`/`Misc_GetSelectedEntities`); absent when it can't be read |
 | `on_screen` | squad, building, node | `{<player>: boolean}` | Whether the item is on the local player's screen (`Misc_IsSquadOnScreen`/`Misc_IsEntityOnScreen`) |
-| `resource` | squad, node, tree, farm | `{current, max}` | Resource left to gather (`Entity_GetRemainingResourceDepositAmount`, on a squad's first member), rounded to 1; 0 for a squad that isn't a deposit. A farm is a building whose blueprint contains `farm`; its food is read as a node's is (see [Resource nodes](#resource-nodes)). A herded sheep stays a squad at 0 HP as a carcass, and this is its food. `max` is the largest amount read, since no API gives a deposit's starting amount and a live sheep may read 0 first. A deposit usually only shrinks, but some gain under certain conditions: a farm refills as it is worked, Abbasid, Ayyubid and Sultanate mills and the Ayyubid Growth wings add to berry bushes, and the Ottoman Twin Minaret Medrese regrows its bushes. `current` then rises, and `max` with it when it passes the largest amount read. A herded animal's (a `gaia_` squad) is read every tick. Any other squad's never changes from its first read, so it is read only when its blueprint is ([Blueprint re-reads](#blueprint-re-reads)). A node's and a tree's only at the times in [Resource nodes](#resource-nodes) and [Trees](#trees) |
+| `resource` | squad, node, tree, farm | `{current, max}` | Resource left to gather (`Entity_GetRemainingResourceDepositAmount`, on a squad's first member), rounded to 1; 0 for a squad that isn't a deposit. A farm is a building with the `farm` [trait](#blueprint-traits); its food is read as a node's is (see [Resource nodes](#resource-nodes)). A herded sheep stays a squad at 0 HP as a carcass, and this is its food. `max` is the largest amount read, since no API gives a deposit's starting amount and a live sheep may read 0 first. A deposit usually only shrinks, but some gain under certain conditions: a farm refills as it is worked, Abbasid, Ayyubid and Sultanate mills and the Ayyubid economic wings add to berry bushes, and the Ottoman Twin Minaret Medrese regrows its bushes. `current` then rises, and `max` with it when it passes the largest amount read. The [civ plugins](civ_plugins.md)' [hooks](#civ-plugin-hooks) have the recorder re-read those. A herded animal's (a `gaia_` squad) is read every tick. Any other squad's never changes from its first read, so it is read only when its blueprint is ([Blueprint re-reads](#blueprint-re-reads)). A node's and a tree's only at the times in [Resource nodes](#resource-nodes) and [Trees](#trees) |
 | `garrison` | squad | string | ID of the building or squad (a ship, a ram) the squad is garrisoned in. Absent when it isn't |
 | `held_item` | squad | integer | Slot items carried (`Squad_GetSlotItemCount`), such as a relic |
 | `gather_target` | squad | string | ID of the node, tree or carcass the squad's first member is gathering (`Entity_GetStateTreeTargeting_EntityTarget`, slot `COMMITTED_RESOURCE_DEPOSIT`). Absent when the slot is empty. It follows a villager onto the next tree with no new order, and is absent while the villager walks to a drop-off |
@@ -140,45 +141,61 @@ Each player's `Player_GetSquads` squads are reported as squads. Each entity in `
 
 World entities are read once, at game start, into the resource nodes and the trees.
 
+### Blueprint traits
+
+What the recorder knows of a blueprint comes from its name: `TRAITS` is a list of {Lua pattern, traits} rules, and `bp_traits` merges the traits of every rule the name matches, then caches the result per blueprint. The civ plugins of the races in the game add their own rules ([civ_plugins.md](civ_plugins.md)), loaded in `AoE4AI_Start` before any blueprint's traits are read, so a rule can't be added later in the game.
+
+| Trait | Rule | Effect |
+|---|---|---|
+| `node` | Starts with `resource_`, `gaia_`, `relic`, `holy_site` or `building_trade_post`, and doesn't contain `dummy` (a minimap marker) | A world entity with it is a [resource node](#resource-nodes) |
+| `gaia` | Starts with `gaia_` | A wild or herded animal, or its carcass: its blueprint is read at every read ([Blueprint re-reads](#blueprint-re-reads)) |
+| `animal` | Starts with `gaia_huntable` or `gaia_herdable`, and doesn't contain `corpse` | A live wild animal, read on its own tick |
+| `corpse` | Contains `corpse` | A killed animal's carcass |
+| `tree` | Not a `node`, and contains none of `dummy`, `dynamic_spawn_marker`, `trade_post`, `deposit`, `_viz` | A world entity at game start with it is a [tree](#trees) |
+| `farm` | Contains `farm` | A building whose food is read as a node's is, such as a farm or a Byzantine olive grove (`building_resource_farm_byz`) |
+| `refills` | Contains `farm`; the Ottoman plugin adds `cifte_orchard` | A deposit that gains food while nobody gathers it, re-read until full |
+| `berry` | Contains `berry` or `orchard` | A bush that mills and some technologies add food to |
+| `keys` | Plugins only | The [item keys](#item-keys) read on the item |
+
+Trees share no blueprint prefix, so another map's decoration or markers can show up as trees; add a rule with `not_tree` for the name.
+
 ### Resource nodes
 
-Resource nodes are world entities whose blueprint starts with one of `NODE_PREFIXES` (`resource_`, `gaia_`, `relic`, `holy_site`, `building_trade_post`), excluding minimap `dummy` markers. A captured animal stops being a node (`null`) and appears as its new owner's squad.
+Resource nodes are the world entities at game start with the `node` trait, plus those added later as below. A captured animal stops being a node (`null`) and appears as its new owner's squad.
 
-A node spawned after game start, such as a Cifte Minareli Medrese orchard or a High Trade House deer, isn't in that list. When a squad's `gather_target` names an entity that isn't polled, is world-owned or isn't in a squad (a wild animal is a world-owned squad's member), and has a node blueprint, the recorder adds it to the polled nodes, so it appears from the next tick. Such a node can belong to a player rather than the world, so a node stays polled while it is world-owned or has no squad. One that no squad gathers is never added, except what a landmark in `SPAWNERS` spawns. No spawn event fires for those, so at each of the landmark's pulses ([Landmark pulses](#landmark-pulses)), on an `every` cadence, `AoE4AI_Landmarks` lists the world's nodes within `radius` of it whose blueprint contains `match`, and adds any not yet polled:
+A node spawned after game start, such as a Cifte Minareli Medrese orchard or a High Trade House deer, isn't among those at game start. When a squad's `gather_target` names an entity that isn't polled, is world-owned or isn't in a squad (a wild animal is a world-owned squad's member), and has a node blueprint, the recorder adds it to the polled nodes, so it appears from the next tick. Such a node can belong to a player rather than the world, so a node stays polled while it is world-owned or has no squad. One that no squad gathers is never added, except what a landmark's [spawner hook](#civ-plugin-hooks) finds: no spawn event fires for those.
 
-| Landmark | `match` | `every` | `radius` | Stops |
-|---|---|---|---|---|
-| Twin Minaret Medrese | `cifte_orchard` | 10 s | 20 | once it has found the 4 orchards it grows, one by one about 40 s apart |
-| High Trade House | `deer` | 60 s, its spawn cadence | 30 | when the landmark is gone |
+#### Deferred reads
 
-The pulse timings were measured on a Meditation Gardens. If a spawner's timer runs differently, a node is found up to one cadence late, or a deer not at all if it has wandered out of `radius` by then; a hunted one is still added as a gather target.
+A read the recorder puts off goes on a timing wheel: `schedule(id, delay)` reads the item `delay` ticks from now, or keeps the earlier time when it is already due sooner, so an ID waits for one read at most. At the start of each tick, before the poll, `due_reads` reads that tick's set: a tree's wood, a wild animal's or carcass's whole node, or another node's or farm's `resource`. What it reads is sent in that tick's file. The wheel has `WHEEL` (32) slots, so every delay must stay below 32 ticks.
 
-#### Landmark pulses
-
-A Meditation Gardens and each `SPAWNERS` landmark act on pulses, each landmark on its own cadence: Meditation Gardens 30 s, High Trade House 60 s, Twin Minaret Medrese 10 s. Counted by `World_GetGameTime` from the landmark's `GE_ConstructionComplete`, the first pulse is 0.5 s after it (`PULSE_FIRST`) and the later ones 0.375 s (`PULSE_OFFSET`) past each cadence mark: for the gardens 30.375 s, 60.375 s and so on, as measured in game_0062. The recorder acts on the first tick at or after each pulse.
-
-The gardens' pulses and the landmark searches run in the `AoE4AI_Landmarks` rule, every tick after that tick's poll, so what it reads is sent the tick after. The first Meditation Gardens or `SPAWNERS` landmark to complete starts the rule; it removes itself once no gardens, landmark or queued read is left, and `AoE4AI_OnGameOver` removes it too.
-
-Every node except a wild animal is read each tick. A node's `resource` is read only:
+Every node except a wild animal or carcass is read each tick, but its `resource` only:
 
 - at its first poll;
-- once a second (`REFRESH_TICKS`, 8 ticks), by the `AoE4AI_RefreshNodes` rule, for every node or farm that some squad, any player's, had as its `gather_target` during that second. The same rule re-reads gathered trees (see [Trees](#trees)). Each tick adds its targets to a list; the rule swaps the list for an empty one and reads the nodes in it, and the next tick sends any change;
-- at the same refresh, while nobody gathers it, for a farm, Byzantine olive grove (`building_resource_farm_byz`) or Twin Minaret Medrese orchard (`refills`) whose last read was below its `max`, until a read finds it full again. Farms and olive groves refill as they are worked; an orchard regrows to full on a 120 s cycle, gathered out or not, keeping its ID. A farm reads 0 while it is built, so its `GE_ConstructionComplete` also puts it on that list;
-- once, at the next refresh, for every berry bush and orchard after a `GE_ConstructionComplete` of a mill in `BERRY_MILLS` (Abbasid, Ayyubid and Sultanate), which adds 100 food to the bushes near it, or a `GE_UpgradeComplete` of an Ayyubid Growth economic wing in `ORCHARD_UPGRADES`, which adds food to the orchards, the berry bushes under a mill's influence that aren't gathered out (Feudal: +50, Castle: +100).
-- for the nodes and trees a Meditation Gardens (Zhu Xi's Legacy) grows, not at the refresh but on their own schedule: at each of its pulses ([Landmark pulses](#landmark-pulses), `GARDEN_PULSE` 30 s cadence), 12 times (`GARDEN_PULSES`). Each pulse adds +6% of a gold, stone or berry node's amount at completion and +2.5% of a tree's. At completion the recorder lists the world's gold, stone, berry and other non-animal nodes and trees within `GARDEN_RADIUS` (40 units: its 8-tile aura at 4 units a tile, plus the landmark's half-width) with each one's amount then. Each pulse adds them to a queue, and each tick reads up to `QUEUE_READS` (32) of it, oldest first, so a large pulse spreads over the ticks after it. A node still at its amount at completion on the second pulse's read is out of reach: it is dropped from later pulses and the scarlog shows `[AOE4AI] Meditation Gardens <id>: node <id> unchanged by its second pulse; dropped`. The first pulse's read isn't used for this: if the first boost lands before the amounts at completion are read, a node in reach matches them then too. The nodes are listed once, at completion, whatever any team can see. A tree is read only once it has been reported ([Trees](#trees)).
+- within a second (`REFRESH_TICKS`, 8 ticks) of some squad, any player's, having it as its `gather_target`. Each tick schedules every gather target 8 ticks ahead, so a node gathered all along is read once a second. Gathered farms and trees ([Trees](#trees)) are read the same way;
+- 8 ticks after a read that found a `refills` deposit below its `max`, until a read finds it full again, whether or not anyone gathers it. Farms and olive groves refill as they are worked; a Twin Minaret Medrese orchard regrows to full on a 120 s cycle, gathered out or not, keeping its ID. A farm reads 0 while it is built, so its `GE_ConstructionComplete` schedules it too;
+- when a civ plugin's hook asks for it, such as after a berry mill is built or at a Meditation Gardens pulse ([Civ plugin hooks](#civ-plugin-hooks)).
 
-A wild animal is a node whose blueprint starts with `gaia_huntable` or `gaia_herdable` and doesn't contain `corpse` (`is_animal`), such as a deer, boar, wolf or unclaimed sheep. It is read, sight check included, once every `ANIMAL_TICKS` (16 ticks, 2 s), on the ticks where its ID mod 16 equals `tick` mod 16; tick 1 reads every one. On other ticks nothing is sent for it and the reader keeps its fields, so a move, sighting or loss of sight shows up to 2 s late. Whether it is still there is part of that read, so a removal also shows up to 2 s late. A captured animal is dropped as a node as soon as it shows up as its new owner's squad's first member. A killed animal stays a node under its ID, as a carcass to gather: once a read finds it at 0 hp or with a `corpse` blueprint, it is read each tick until its blueprint is a corpse's, and from then on only on the tick after a gather refresh found it gathered, which also sends it as gone once gathered out. It is otherwise never read again, so its `visible` and `on_screen` stay as they were at that read.
+A wild animal (`animal` trait), such as a deer, boar, wolf or unclaimed sheep, is read, sight check included, at its first sight, then once every `ANIMAL_TICKS` (16 ticks, 2 s), on the ticks where its ID mod 16 equals `tick` mod 16 (`animal_delay`). On other ticks nothing is sent for it and the reader keeps its fields, so a move, sighting or loss of sight shows up to 2 s late. Whether it is still there is part of that read, so a removal also shows up to 2 s late. A captured animal is dropped as a node as soon as it shows up as its new owner's squad's first member.
+
+A killed animal stays a node under its ID, as a carcass to gather: once a read finds it at 0 hp or with a `corpse` blueprint, it is read each tick until its blueprint is a corpse's, and from then on only within a second of a squad gathering it, which also sends it as gone once gathered out. It is otherwise never read again, so its `visible` and `on_screen` stay as they were at that read.
+
+#### Pulses
+
+A civ plugin's hook can act on a landmark's pulses (`pulse_add`, the hooks' [`api.pulse`](#civ-plugin-hooks)), each on its own cadence. Counted by `World_GetGameTime` from the hook's call at the landmark's `GE_ConstructionComplete`, the first pulse is 0.5 s after it (`PULSE_FIRST`) and the later ones 0.375 s (`PULSE_OFFSET`) past each cadence mark: on a 30 s cadence 30.375 s, 60.375 s and so on. These timings were measured on a Meditation Gardens.
+
+The `AoE4AI_Pulses` rule runs every tick after that tick's poll and acts on the first tick at or after each pulse. A pulse's reads are scheduled on the wheel and a node it adds is polled from the next tick, so what it finds is sent in a later tick. The first `pulse_add` starts the rule. A landmark's pulses stop after their count, when the hook says it is done, or once the landmark is gone (`Entity_IsValid`); the rule removes itself once no pulses are left, and `AoE4AI_OnGameOver` removes it too.
 
 ### Trees
 
-Any world entity at game start that isn't a node and whose blueprint contains none of `NOT_TREES` (`dummy`, `dynamic_spawn_marker`, `trade_post`, `deposit`, `_viz`) counts as a tree (`is_tree`). Trees share no blueprint prefix, so another map's decoration or markers can show up as trees; add the name to `NOT_TREES`.
+Any world entity at game start with the `tree` [trait](#blueprint-traits) counts as a tree.
 
 There are too many trees to check every tick, so the trees some team hasn't seen yet are checked in 8 slices (`TREE_SLICES`), one pass per second, with `Player_CanSeeEntity` on each team's `rep` for only the teams that haven't seen that tree (`sight_tree`, which keeps the teams that have in `tree_vis`). A tree leaves the pass once every team has seen it, or once it is felled or gone.
 
 - **First sighting by any team, or first gather by any squad, whichever comes first:** sent in full with `blueprint`, `position`, `resource` and `visible` for every player: `true` for the teams that see it then, `false` for the rest.
 - **A later team's first sighting:** `{"visible": {"<its players>": true}}`.
 
-A reported tree is re-read only while some squad has it as its `gather_target`: `AoE4AI_RefreshNodes` reads it once a second and sends any change in `resource.current`. A tree that is no longer valid or spawned, or whose `resource` is 0, is sent as `null`, whoever chopped it: a chopped-out tree can stay spawned. A felled tree isn't reported again even if a squad keeps targeting it.
+A reported tree is re-read only on the [wheel](#deferred-reads): within a second of a squad gathering it, or when a plugin's hook asks; any change in `resource.current` is sent. A tree that is no longer valid or spawned, or whose `resource` is 0, is sent as `null`, whoever chopped it: a chopped-out tree can stay spawned. A felled tree isn't reported again even if a squad keeps targeting it. A tree not yet reported isn't read by the wheel.
 
 Trees are never polled and never enter `sent`, so the diff rules don't apply to them.
 
@@ -187,7 +204,7 @@ Trees are never polled and never enter `sent`, so the diff rules don't apply to 
 A squad or entity can change blueprint in place, keeping its ID (veterancy, wall to gate, Mongol unpacking, Jeanne d'Arc's levels). `blueprint` is cached and read again only:
 
 - when the item is first read,
-- for every item of the upgrading player, for 4 ticks (`REREAD_TICKS`) after a `GE_UpgradeComplete` for a veterancy upgrade: one named `upgrade_unit_<unit>_<tier>`, tier 2 to 5, with or without a civ suffix (`upgrade_unit_spearman_3`, `upgrade_unit_hospitaller_3_tem`). The player is the event's `executer`, or the owner of the building or squad it names; with none found, every item is re-read and the scarlog shows `[AOE4AI] no owner for <upgrade>; re-reading every blueprint`. A few techs that aren't veterancy match the name too (`upgrade_unit_religious_piety_4`) and only cost a re-read. Other upgrades re-read nothing,
+- for every item of the upgrading player, for 4 ticks (`REREAD_TICKS`) after a `GE_UpgradeComplete` for a veterancy upgrade: one in the `veterancy` list of a civ plugin of the races in the game ([civ_plugins.md](civ_plugins.md)), whichever player researched it. The player is the event's `executer`, or the owner of the building or squad it names; with none found, every item is re-read and the scarlog shows `[AOE4AI] no owner for <upgrade>; re-reading every blueprint`. Other upgrades re-read nothing,
 - for every item of the constructing player, for 4 ticks after a `GE_ConstructionComplete`: its `player` field (`executer_owner`; the event has no `executer`); with no player, every item is re-read and the scarlog shows `[AOE4AI] no owner for GE_ConstructionComplete; re-reading every blueprint`,
 - for an ability's executer, and its squad when the executer is an entity, for 4 ticks after `GE_AbilityExecuted`. Jeanne's levels 2 and 4 fire only this.
 
@@ -197,7 +214,7 @@ The triggers come from the event listeners, before the spam rules, so these thre
 
 ### Civ state
 
-Some civs keep bars, counters and flags in a state model, on the player or on their buildings and units, not in `Player_GetResources`. Each key has a kind, which picks the getter (`STATE_MODEL`) and how the value is sent:
+Some civs keep bars, counters and flags in a state model, on the player or on their buildings and units, not in `Player_GetResources`. The keys read come from the [civ plugins](civ_plugins.md): `player_keys` on players, and `keys` [traits](#blueprint-traits) on items. Each key has a kind, which picks the getter (`STATE_MODEL`) and how the value is sent:
 
 | Kind | Getter | Sent as |
 |---|---|---|
@@ -205,11 +222,11 @@ Some civs keep bars, counters and flags in a state model, on the player or on th
 | `bool` | `*_GetStateModelBool` | 1 or 0 |
 | `player`, `entity`, `squad` | `*_GetStateModelPlayerTarget`/`EntityTarget`/`SquadTarget` | The target's ID |
 
-The engine has no string getter, so a string key can't be added. A key that can't be read (the getter raises or returns nil) is omitted. Keys come from the official HUD (`hudresources.xaml`) or official SCAR; `civ_audit.py` (in aoe4-ai) lists the official ones the recorder doesn't read and checks recorded games against these tables.
+The engine has no string getter, so a string key can't be added. A key that can't be read (the getter raises or returns nil) is omitted. Keys come from the official HUD (`hudresources.xaml`) or official SCAR; the [civ audit](../../scripts/civ-audit.md) checks recorded games against the plugins.
 
 #### Player keys
 
-For each player the recorder merges `PROGRESS_ALL` with its own race's entry in `PROGRESS` at its first read, and reads those keys each tick, sent in that player's `resources.progress_bars` by the state-model key. Race variants (`abbasid_ha_01`, `chinese_ha_01`, `hre_ha_01`, `mongol_ha_gol`, `sultanate_ha_tug` and the rest) have no entry, so only `PROGRESS_ALL` is read for them; whether they share the base civ's keys is unconfirmed.
+At a player's first read the recorder merges the `player_keys` of every plugin for that player's race, `common.scar`'s included, and reads those keys each tick, sent in that player's `resources.progress_bars` by the state-model key. A race variant (`abbasid_ha_01`, `chinese_ha_01` and the rest) has its own plugin and shares no keys with its base civ's.
 
 | Race | Key | Kind | Meaning |
 |---|---|---|---|
@@ -242,26 +259,34 @@ For each player the recorder merges `PROGRESS_ALL` with its own race's entry in 
 
 A bar's maximum isn't read unless listed. A point a bar has earned and not yet spent is a resource, so it arrives with the other `Player_GetResources` keys: the Ottoman vizier point is `command`, 1 while a point waits and 0 once spent. The vizier picked is a `GE_UpgradeComplete` whose `executer` is the player, such as `upgrade_imperial_mehter_drums_ott`.
 
+Currencies are not per race: every player's `Player_GetResources` holds every civ's, so the recorder sends every plugin's `currencies` for every player, whatever the races in the game.
+
 #### Item keys
 
-`ITEM_KEYS` lists {Lua pattern on the blueprint name, key → kind}. An item reads the keys of every pattern its `blueprint` matches, each sent under the item's `state_model`, such as `entities["123"].state_model.cistern_network_level_byz`, and diffed like any other field. A squad reads on its first member entity, the HUD's `Leader`; an entity reads on itself. Every polled item is read, whatever its owner's race. Patterns come from base-data blueprint names; those marked inferred are guesses from base data about which blueprint carries the key.
+A plugin's `traits` rule with `keys`, {Lua pattern on the blueprint name, {keys = key → kind}}, gives the keys an item reads when its `blueprint` matches; the keys of every matching rule are read, each sent under the item's `state_model`, such as `entities["123"].state_model.cistern_network_level_byz`, and diffed like any other field. A squad reads on its first member entity, the HUD's `Leader`; an entity reads on itself. Only the plugins of the races in the game add rules, but a rule applies to every polled item it matches, whatever its owner's race. Patterns come from base-data blueprint names; those marked inferred are guesses from base data about which blueprint carries the key.
 
-| Pattern | Key | Kind | Meaning |
-|---|---|---|---|
-| `^building_` | `Relic_Count` | float | Relics garrisoned in the building |
-| `^building_` | `UI_Progress` | float | Fill of the building's HUD progress bar, 0 to 1 |
-| `^building_` | `show_self_repairing_ui` | float | Nonzero while the HUD shows the building repairing itself |
-| `^building_` | `entity_state_gather_stone` | bool | Whether the HUD shows the building gathering stone |
-| `^building_` | `healing_count` | int | Above 0 while the building heals nearby units (the HUD's heal buff). Units that heal aren't read |
-| `cistern` | `cistern_network_level_byz` | int | Cistern network level |
-| `varangian_warcamp` | `varangian_warcamp_spawning`, `_spawning_timer`, `_unit_index` | bool, float, int | Whether the Varangian warcamp is spawning, its timer, and the unit it spawns |
-| `guild_hall` | `guild_hall_resource_bank_fre`, `guild_hall_resource_type_fre` | float | The guild hall's banked amount and the resource it banks |
-| `prefecture_chi_ha_01` | `jiangnan_tower_unit_index` | int | The index the HUD switches a Jiangnan tower's display on, read on the Zhu Xi prefecture landmark (inferred) |
-| `outpost_mal`, `landmarka_mal` | `tolls_max` | float | Toll cap of a Malian toll outpost; the HUD shows the tolls panel only when it is set (inferred) |
-| `^unit_official` | `additional_carry_gold_amount` | float | Tax gold the official carries |
-| `^building_.*_chi` | `additional_carry_gold_amount` | float | Tax gold the Chinese building holds (official `chinesetrainingconditions.scar` reads it on buildings) |
-| `^unit_yatai` | `yatai_berry_count` … `yatai_sheep_count` (berry, boar, deer, farm, fish, sheep) | int | Food sources counted around the yatai |
-| `^unit_yatai` | `yatai_current_generation_rate` | float | The yatai's current generation rate |
+| Races | Pattern | Key | Kind | Meaning |
+|---|---|---|---|---|
+| every race | `^building_` | `Relic_Count` | float | Relics garrisoned in the building |
+| every race | `^building_` | `UI_Progress` | float | Fill of the building's HUD progress bar, 0 to 1 |
+| every race | `^building_` | `show_self_repairing_ui` | float | Nonzero while the HUD shows the building repairing itself |
+| every race | `^building_` | `entity_state_gather_stone` | bool | Whether the HUD shows the building gathering stone |
+| every race | `^building_` | `healing_count` | int | Above 0 while the building heals nearby units (the HUD's heal buff). Units that heal aren't read |
+| `byzantine`, `byzantine_ha_mac` | `cistern` | `cistern_network_level_byz` | int | Cistern network level |
+| `byzantine_ha_mac` | `varangian_warcamp` | `varangian_warcamp_spawning`, `_spawning_timer`, `_unit_index` | bool, float, int | Whether the Varangian warcamp is spawning, its timer, and the unit it spawns |
+| `french`, `french_ha_01` | `guild_hall` | `guild_hall_resource_bank_fre`, `guild_hall_resource_type_fre` | float | The guild hall's banked amount and the resource it banks |
+| `chinese_ha_01` | `prefecture_chi_ha_01` | `jiangnan_tower_unit_index` | int | The index the HUD switches a Jiangnan tower's display on, read on the Zhu Xi prefecture landmark (inferred) |
+| `malian` | `outpost_mal`, `landmarka_mal` | `tolls_max` | float | Toll cap of a Malian toll outpost; the HUD shows the tolls panel only when it is set (inferred) |
+| `chinese`, `chinese_ha_01` | `^unit_official` | `additional_carry_gold_amount` | float | Tax gold the official carries |
+| `chinese`, `chinese_ha_01` | `^building_.*_chi` | `additional_carry_gold_amount` | float | Tax gold the Chinese building holds (official `chinesetrainingconditions.scar` reads it on buildings) |
+| `japanese_ha_sen` | `^unit_yatai` | `yatai_berry_count` … `yatai_sheep_count` (berry, boar, deer, farm, fish, sheep) | int | Food sources counted around the yatai |
+| `japanese_ha_sen` | `^unit_yatai` | `yatai_current_generation_rate` | float | The yatai's current generation rate |
+
+### Civ plugin hooks
+
+A [civ plugin](civ_plugins.md)'s `on_built` and `on_upgrade` hooks run at that blueprint's `GE_ConstructionComplete` or `GE_UpgradeComplete`, for any player (`run_hooks`), as `hook(ctx, api)`: `ctx` is `{id, h, bp, owner}` for `on_built` and `{bp, owner}` for `on_upgrade`. Hooks are keyed by function value, so one function several plugins in the game list for a blueprint runs once per event. `api` (`local api`) is all a hook can do to the recorder's state, each function commented there: `refresh` and `recheck` schedule reads on the [timing wheel](#deferred-reads), `reread_owner` is a [blueprint re-read](#blueprint-re-reads), `pulse` runs on a landmark's [pulses](#pulses), and `near`, `add_node` and `deposit` find, poll and read nodes.
+
+The hook makers the plugins share, `Civ_RecheckTrait`, `Civ_BerryMill`, `Civ_Spawner` and `Civ_Booster`, are in `civs/civ.scar`, documented there; each civ's page ([Civs](civ_plugins.md#civs)) groups its blueprints under the maker that handles them. A `Civ_Booster` node still at its first amount at the landmark's second pulse is out of reach, and the scarlog shows `[AOE4AI] <bp> <id>: node <id> unchanged by its second pulse; dropped`.
 
 ### Rally points
 

@@ -1,0 +1,55 @@
+-- Sengoku Daimyo (race japanese_ha_sen): what the recorder does for this civ. Slots: Civ_Register in civs/civ.scar.
+
+-----------------------------------------------------------------------
+-- Imports
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Data
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Private Implementation
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Public Interface
+-----------------------------------------------------------------------
+function Sengoku_Register()
+	Civ_Register("sengoku", {
+		races = {"japanese_ha_sen"},
+		traits = {
+			{"^unit_yatai", {keys = {
+				yatai_berry_count = "int", yatai_boar_count = "int", yatai_deer_count = "int",
+				yatai_farm_count = "int", yatai_fish_count = "int", yatai_sheep_count = "int",
+				yatai_current_generation_rate = "float",
+			}}},
+		},
+		-- from base data: the civ's upgrades named upgrade_unit_<unit>_<tier 2-5>[_<civ>...]
+		veterancy = {
+			"upgrade_unit_archer_3_jpn",
+			"upgrade_unit_archer_4_jpn",
+			"upgrade_unit_handcannon_4_jpn_ha_sen",
+			"upgrade_unit_horseman_3_jpn_ha_sen",
+			"upgrade_unit_horseman_4_jpn_ha_sen",
+			"upgrade_unit_kanabo_3_jpn_ha_sen",
+			"upgrade_unit_kanabo_4_jpn_ha_sen",
+			"upgrade_unit_knight_4_jpn",
+			"upgrade_unit_manatarms_2_jpn",
+			"upgrade_unit_manatarms_3_jpn",
+			"upgrade_unit_manatarms_4_jpn",
+			"upgrade_unit_spearman_2",
+			"upgrade_unit_spearman_3",
+			"upgrade_unit_spearman_4",
+		},
+		-- from base data: technologies shaped like veterancy that change no blueprint
+		none_needed = {
+			upgrade_unit_town_center_wheelbarrow_2_jpn = "Takezaiku: a technology, not a unit upgrade",
+			upgrade_unit_town_center_wheelbarrow_3_jpn = "Fudasashi: a technology, not a unit upgrade",
+		},
+	})
+end
+
+-----------------------------------------------------------------------
+-- Public Implementation
+-----------------------------------------------------------------------

@@ -1,0 +1,36 @@
+-- Jin Dynasty (race jin_dynasty): what the recorder does for this civ. Slots: Civ_Register in civs/civ.scar.
+
+-----------------------------------------------------------------------
+-- Imports
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Data
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Private Implementation
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Public Interface
+-----------------------------------------------------------------------
+function JinDynasty_Register()
+	Civ_Register("jin_dynasty", {
+		races = {"jin_dynasty"},
+		player_keys = {
+			emissary_count_jin = "int",
+			mengan_mouke_active_count_jin = "int",
+			total_mengan_mouke_emplacement_count_jin = "int",
+			total_horse_count_jin = "int",
+			mountain_gate_constructed_jin = "bool",
+			mountain_gate_karma_activation = "bool",
+			mountain_gate_karma_count = "float",
+			mountain_gate_karma_cap = "float",
+		},
+	})
+end
+
+-----------------------------------------------------------------------
+-- Public Implementation
+-----------------------------------------------------------------------

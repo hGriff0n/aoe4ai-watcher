@@ -15,6 +15,7 @@ Source code documentation is in `docs/codemap/`, following the source's folder s
 - Recorder mod and engine data dump mod: [codemap/gamemod/](codemap/gamemod/readme.md)
 - The `aoe4ai` package (Watcher, Game backend, IPC, TickProvider, CommandSender, Gameshim, Traces): [codemap/aoe4ai/](codemap/aoe4ai/readme.md)
 - Mod test runner: [codemap/modtest-framework/](codemap/modtest-framework/readme.md)
+- Scripts: the civ coverage audit, [codemap/scripts/civ-audit.md](codemap/scripts/civ-audit.md)
 - The tick and lobby file format: [schemas/tick.schema.json](../schemas/tick.schema.json)
 
 ### Style Guides
@@ -28,7 +29,7 @@ For definitions of project terms, read [glossary.md](./glossary.md).
 ### Build, run and test
 
 - One-time setup after cloning: [setup.md](./setup.md)
-- Building the mods, the package and the Mod test runner, and running the Watcher: `docs/building.md`
+- Building the mods, the package and the Mod test runner, running the Watcher, and running `scripts/`: `docs/building.md`
 - Running and writing tests: [testing.md](./testing.md)
 - Tool and shell quirks: [tooling.md](./tooling.md)
 

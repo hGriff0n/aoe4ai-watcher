@@ -1,0 +1,43 @@
+-- Every civ: what the recorder reads for any race. Slots: Civ_Register in civs/civ.scar.
+
+-----------------------------------------------------------------------
+-- Imports
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Data
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Private Implementation
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Public Interface
+-----------------------------------------------------------------------
+function Common_Register()
+	Civ_Register("common", {
+		-- seen for HRE and Templar; revisit once games show which races have it
+		player_keys = {total_keep_count = "int"},
+		-- never changed in game_0029
+		currencies = {action = true},
+		-- keys the HUD binds on any selected building
+		traits = {
+			{"^building_", {keys = {
+				Relic_Count = "float", UI_Progress = "float", show_self_repairing_ui = "float",
+				entity_state_gather_stone = "bool", healing_count = "int",
+			}}},
+		},
+		-- from base data: technologies most races have that are shaped like veterancy and change no
+		-- blueprint. A civ's own variants (a suffix such as _hre) are in its file
+		none_needed = {
+			upgrade_unit_religious_herbal_medicine_4 = "Herbal Medicine: a technology, not a unit upgrade",
+			upgrade_unit_religious_piety_4 = "Piety: a technology, not a unit upgrade",
+			upgrade_unit_religious_tithe_barn_4 = "Tithe Barns: a technology, not a unit upgrade",
+		},
+	})
+end
+
+-----------------------------------------------------------------------
+-- Public Implementation
+-----------------------------------------------------------------------

@@ -1,0 +1,1145 @@
+# Mongol (`mongol`)
+
+Written by the [civ audit](../../../scripts/civ-audit.md) from [`mongol.scar`](../../../../../gamemod/aoe4ai2/assets/scar/civs/mongol.scar), base data and the game logs; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).
+
+Every blueprint base data gives this race and fewer than half the races, under the code that handles it: Unaccounted 30, Veterancy 14, Nothing to record 5, Core: units 67, Core: buildings 14, Core: abilities 33, Core: stat technologies 47.
+
+## Unaccounted
+
+Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core rule must.
+
+- `building_wonder_age1_deer_stones_mon`: Deer Stones
+  - Description: Deer Stones grant access to the Khan's Hunter at the Archery Range. Instantly researches the Yam Network technology.
+  - Evidence: no influences; no effects; HUD keys sharing a word: `yatai_deer_count`
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `building_wonder_age1_kurultai_mon`: Kurultai
+  - Description: Nearby units within its aura heal +1 health every 1 second and gain an additional +20% damage.
+  - Evidence: no influences; no effects; no HUD key shares a word
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `building_wonder_age2_karakorum_mon`: The Silver Tree
+  - Description: Acts as a Market. Production speed of Traders increased by +40% with a -40% reduced Gold cost.
+  - Evidence: influences: Buildings within the influence of the Ovoo can spend Stone on improved production items: - Unit production produces two units instead of one.; no effects; no HUD key shares a word
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `building_wonder_age2_khara_khoto_mon`: Steppe Redoubt
+  - Description: Acts as a Ger. Gold dropped off at this Landmark is increased by +50%.
+  - Evidence: influences: Buildings within the influence of the Ovoo can spend Stone on improved production items: - Researches have improved effect.; no effects; no HUD key shares a word
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `building_wonder_age3_khanbaliq_mon`: Khaganate Palace
+  - Description: Automatically spawns diverse armies from across the Mongol Empire and its dominions.
+  - Evidence: no influences; no effects; no HUD key shares a word
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `building_wonder_age3_stupa_mon`: The White Stupa
+  - Description: Acts as an Ovoo and produces 240 Stone per minute without a Stone Outcropping. Decreases the Stone cost of double unit production by -50%.
+  - Evidence: influences: Buildings within the influence of the Ovoo can spend Stone on improved production items: - Unit production produces two units instead of one. - Researches have improved effect. - Pastures produce sheep faster.; no effects; no HUD key shares a word
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `building_wonder_age4_final_wonder_mon`: Monument of the Great Khan
+  - Description: Build and defend a Wonder to secure victory. Rival civilizations will be aware of its construction and seek to destroy it.
+  - Evidence: no influences; no effects; no HUD key shares a word
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_econ_resource_gold_harvest_rate_3_improved_mon`: Shaft Mining (Improved)
+  - Description: Increase Villagers' gathering rate for Gold by 22.5%. If Acid Distillation has already been researched, increase it by 7.5% instead.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_econ_resource_gold_harvest_rate_3_mon`: Shaft Mining
+  - Description: Increase Villagers' gathering rate for Gold by 15%.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_econ_resource_wood_fell_rate_1_improved_mon`: Forestry (Improved)
+  - Description: Villagers fell trees in a single chop. Wood carry capacity increased by +2.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_econ_resource_wood_fell_rate_1_mon`: Forestry
+  - Description: Double the rate at which Villagers chop down trees.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_improved_siege_engineers_mon`: Siege Engineering (Improved)
+  - Description: Melee and ranged infantry can construct Siege Towers and Battering Rams in the field. Improved Siege Engineering allows for the construction of Mangonels, Springalds and Trebuchets as well.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_khan_signal_arrow_improved_mon`: Whistling Arrows (Improved)
+  - Description: Increase the Khan's Signal Arrow duration by +7 seconds and range by +3 tiles. If Whistling Arrows has already been researched, increase the Khan's Signal Arrow duration by +2 seconds and range by +1 tile.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_khan_signal_arrow_mon`: Whistling Arrows
+  - Description: Increase the Khan's Signal Arrow duration by +5 seconds and range by +2 tiles.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_naval_piracy_mon`: Piracy
+  - Description: Gain +25 Wood and +25 Gold when sinking an enemy ship.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_ortoo_all_units_mon`: Yam Network
+  - Description: Yam speed aura applies to all units instead of just Traders and cavalry units. Does not apply to siege engines.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_outpost_arrowslits_mon`: Arrowslits
+  - Description: Add defensive arrowslits to this structure and increase garrison arrow range by +1. Only one weapon emplacement can be added.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_outpost_cannon_mon`: Cannon Emplacement
+  - Description: Add a defensive cannon emplacement to this structure. Only one weapon emplacement can be added.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_outpost_springald_mon`: Springald Emplacement
+  - Description: Add a defensive springald emplacement to this structure. Only one weapon emplacement can be added.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_raid_bounty_improved_mon`: Raid Bounty (Improved)
+  - Description: Increase the raid income for igniting a building to +75 Food and Gold. If Raid Bounty has already been researched, increase the raid income for igniting a building by +25 Food and Gold.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_raid_bounty_mon`: Raid Bounty
+  - Description: Increase the raid income for igniting a building to +50 Food and Gold.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_raid_stone_bounty_improved_mon`: Stone Bounty (Improved)
+  - Description: Add +75 Stone to the raid income for igniting a building. If Stone Bounty has already been researched, add +25 Stone to the raid income for igniting a building.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_raid_stone_bounty_mon`: Stone Bounty
+  - Description: Add +50 Stone to the raid income for igniting a building.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_ranged_archer_silkstring_mon`: Silk Bowstrings
+  - Description: Stringing bows with silk grants Archers +1 range and Mounted Archers +0.5 range.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_ranged_leadshot_mon`: Serpentine Powder
+  - Description: With new gunpowder, Handcannoneers gain +5 damage against melee infantry and gain a brief increase to their movement speed after firing their weapon.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_religious_monastery_ovoo_mon`: Monastic Shrines
+  - Description: Prayer Tents allow Improved Production within their influence even without an Ovoo.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_trader_silkroad_stone_improved_mon`: Stone Commerce (Improved)
+  - Description: Traders supply +20% Stone to their trades. If Stone Commerce has already been researched, supply +10% Stone instead.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_trader_silkroad_stone_mon`: Stone Commerce
+  - Description: Traders supply +10% Stone to their trades.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_unit_town_center_faster_packing_1_improved_mon`: Superior Mobility (Improved)
+  - Description: Packed buildings move +70% faster and pack/unpack +50% faster. If Superior Mobility has already been researched, increase speed by +20% instead.
+  - Carried by: `building_stone_deposit_ovoo_mon`, `building_wonder_age3_stupa_mon`
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_unit_town_center_faster_packing_1_mon`: Superior Mobility
+  - Description: Packed buildings move and pack/unpack 50% faster.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+
+## Core: abilities
+
+Every ability event re-reads its executer's blueprint. Abilities with an effect base data can't name, or on a unit or building a plugin trait reads keys on, are left to plugins. Code: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318).
+
+- `buff_spec_monastery_ovoo_bonus_mon`: buff_spec_monastery_ovoo_bonus_mon
+  - Description: Prayer Tents allow Improved Production within their influence even without an Ovoo.
+  - Carried by: `building_unit_religious_mon`
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `deploy_campfire_eng`: Setup Camp
+  - Description: Place a Campfire which increases sight range of nearby units by +30% and Villager gather rate for huntable animals by +10%. A maximum of 5 Campfires can be lit at any one time. Placing an additional Campfire extinguishes an older one.
+  - Carried by: `unit_manatarms_3_mon`, `unit_manatarms_4_mon`, `unit_militia_cmp_mon`, `unit_scout_female_mon`
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (lineOfSight), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `dummy_wonder_relics_buff_0_mon`: dummy_wonder_relics_buff_0_mon
+  - Description: none in base data
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `dummy_wonder_relics_buff_1_mon`: dummy_wonder_relics_buff_1_mon
+  - Description: none in base data
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `dummy_wonder_relics_buff_2_mon`: dummy_wonder_relics_buff_2_mon
+  - Description: none in base data
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `dummy_wonder_relics_buff_3_mon`: dummy_wonder_relics_buff_3_mon
+  - Description: none in base data
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `khan_drop_off_all_at_entity`: khan_drop_off_all_at_entity
+  - Description: none in base data
+  - Carried by: `unit_baidar_cmp_mon`, `unit_batu_khan_cmp_mon`, `unit_khan_1_mon`, `unit_khan_2_mon`, `unit_khan_3_mon`, `unit_khan_4_mon`, `unit_orda_khan_cmp_mon`
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `khan_drop_off_herd_at_entity`: Herd Sheep to Building
+  - Description: Any Sheep following the Scout will wait at the targeted building or follow the targeted Scout. Villagers can harvest Sheep for Food.
+  - Carried by: `unit_baidar_cmp_mon`, `unit_batu_khan_cmp_mon`, `unit_khan_1_mon`, `unit_khan_2_mon`, `unit_khan_3_mon`, `unit_khan_4_mon`, `unit_orda_khan_cmp_mon`
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `khan_hunter_deer_range_aura_mon`: Khan's Hunter Range Aura
+  - Description: Khan's Hunters increase the range of nearby ranged units by +0.5/+%2AMOUNT:.2%/+1 in Feudal/Castle/Imperial Age. Cavalry Archers gain an additional+0.5.
+  - Carried by: `unit_khan_hunter_deer_2_mon`, `unit_khan_hunter_deer_3_mon`, `unit_khan_hunter_deer_4_mon`
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `khan_signal_arrow_range_mon`: khan_signal_arrow_range_mon
+  - Description: none in base data
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `kurultai_healing_aura_mon`: Kurultai Aura
+  - Description: Nearby units within its aura heal +1 health every 1 second and gain an additional +20% damage.
+  - Carried by: `building_wonder_age1_kurultai_mon`
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (fireAttack, healingRate, meleeAttack, rangedAttack, siegeAttack), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `kurultai_khan_aura_mon`: kurultai_khan_aura_mon
+  - Description: none in base data
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `lancer_healing_mon`: Keshik Healing
+  - Description: Heals after every attack performed.
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (healingRate), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `leader_construction_activated`: Construction
+  - Description: Rallies nearby villagers to construct buildings and move faster for 15 seconds.
+  - Carried by: `unit_liu_zheng_cmp_mon`
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `leader_falcon_sight`: Imperial Falcon
+  - Description: Releases a specially trained falcon that provides vision in a great area for 120 seconds.
+  - Carried by: `unit_ismail_cmp_mon`
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `leader_improved_armor_maneuver_arrow`: Charge Arrow
+  - Description: Fires a Signal Arrow that increases the armor of nearby units (including the Khan) by 3 and boosts their speed for 15 seconds.
+  - Carried by: `unit_genghis_khan_cmp_mon`
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `leader_improved_incendiary_attack_speed_arrow`: Raiding Arrow
+  - Description: Fires a signal arrow that makes buildings catch fire faster and increases the attack speed of nearby ranged units (including the Khan) by 50% for 15 seconds.
+  - Carried by: `unit_genghis_khan_cmp_mon`
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `leader_production_mon_activated`: Production
+  - Description: Rallies nearby allied buildings to produce units and research technology faster for 15 seconds.
+  - Carried by: `unit_mongke_khan_cmp_mon`
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `mangudai_movement_manager`: mangudai_movement_manager
+  - Description: none in base data
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `market_silk_road_passive_ui_mon`: Silk Road
+  - Description: The types of resources you earn from each Trader is improved based on your total number of active Traders. 5+ Traders: +10% Food 10+ Traders: +10% Food, +10% Wood
+  - Carried by: `building_econ_market_mon`, `building_wonder_age2_karakorum_mon`
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `ortoo_outpost_speed_aura_mon`: Yam
+  - Description: Cavalry and Traders near an Outpost get +15% speed for 10 seconds.
+  - Carried by: `building_defense_outpost_mon`, `building_wonder_age1_deer_stones_mon`
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (moveSpeed), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `outpost_speed_improved_mon`: Yam Network (Improved)
+  - Description: Yam speed aura applies to all units instead of just Traders and cavalry units. Does not apply to siege engines.
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (moveSpeed), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `ovoo_influence_mon`: Ovoo Influence
+  - Description: Buildings within influence have access to double production and improved technology. Pastures within influence produce Sheep at a faster rate.
+  - Carried by: `building_stone_deposit_ovoo_mon`
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `pack_landmark_mon`: Pack Up
+  - Description: Allows this structure to move to another location.
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `pasture_sheep_spawn`: Sheep Breeding
+  - Description: Automatically produces a gatherable Sheep every 90 seconds. Will eventually stop producing if too many Sheep are produced and not gathered.
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `saints_blessing_mon`: Saint's Blessing
+  - Description: After striking an enemy, the Warrior Monk increases the armor and damage of nearby allied Rus military units for a duration.
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (fireAttack, meleeArmor, meleeAttack, rangedArmor, rangedAttack, siegeAttack), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `scout_falcon_sight_mon`: Scouting Falcon
+  - Description: Release a Falcon that provides vision in the targeted area for 30 seconds.
+  - Carried by: `unit_baidar_cmp_mon`, `unit_batu_khan_cmp_mon`, `unit_khan_1_mon`, `unit_khan_2_mon`, `unit_khan_3_mon`, `unit_khan_4_mon`, `unit_khan_hunter_deer_2_mon`, `unit_khan_hunter_deer_3_mon`, `unit_khan_hunter_deer_4_mon`, `unit_orda_khan_cmp_mon`, `unit_scout_female_mon`
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `subutai_attack_speed_signal_arrow_mon`: Attack Speed Arrow
+  - Description: Fires a Signal Arrow that increases the attack speed of nearby ranged units (including the Khan) by +50% for 5 seconds.
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (attackSpeed), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `subutai_defensive_signal_arrow_mon`: Defense Arrow
+  - Description: Fires a Signal Arrow that increases the armor of nearby units (including the Khan) by +2 for 5 seconds.
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (meleeArmor, rangedArmor), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `subutai_maneuver_signal_arrow_mon`: Maneuver Arrow
+  - Description: Fire a Signal Arrow that increases the movement speed of nearby units (including the Khan) by +33% for 5 seconds. Does not affect Villagers.
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (moveSpeed), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `unpack_building_wonder_age3_stupa_mon`: Unpack
+  - Description: Unpack this structure in an appropriate location
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `villager_cannot_mine_stone_mon`: villager_cannot_mine_stone_mon
+  - Description: none in base data
+  - Carried by: `unit_villager_1_mon`
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `wonder_relics_buff_mon`: Collection of Relics
+  - Description: Monks can place Relics into the Khaganate Palace. Each Relic grants +1 Armor Penetration to your military units (up to a max of three).
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+
+## Core: buildings
+
+Every player's buildings are read in full every tick, and a finished construction re-reads its owner's blueprints. Landmarks and wonders are left to plugins. Code: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305).
+
+- `building_defense_outpost_mon`: Outpost
+  - Description: Light garrison and defensible position. Extensive line of sight and detects units stealth or disguises. Can be upgraded with weaponry. Yam: Increases the speed of nearby Cavalry and Traders.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_econ_market_mon`: Market
+  - Description: Allows the buying and selling of resources and produces the Trader.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_house_mon`: Ger
+  - Description: Villagers can drop off Food, Wood, and Gold at this building. Houses technologies to improve resource gathering. Stone is gathered through Ovoos.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_pasture_mon`: Pasture
+  - Description: Automatically produces a gatherable Sheep every 140 seconds. Will eventually stop producing if too many Sheep are produced and not gathered.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_stone_deposit_ovoo_mon`: Ovoo
+  - Description: Must be built on a Stone Outcropping. Harvests 70/100/130/160 Stone per minute by Age. Houses unique Mongol technologies. Constructing a new Ovoo will destroy the prior one.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_tech_unit_infantry_mon`: Blacksmith
+  - Description: Houses technology to improve infantry and cavalry.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_town_center_capital_mon`: Capital Town Center
+  - Description: All Resources can be dropped off here. Produces Villagers and Scouts. Adds additional attacks while garrisoned. Capital Town Centers can detect units stealth or disguises.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_town_center_mon`: Town Center
+  - Description: All Resources can be dropped off here. Produces Villagers and Scouts. Adds additional attacks while garrisoned. Non-Capital Town Centers can't detect stealth or disguises
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_unit_cavalry_mon`: Stable
+  - Description: Produces cavalry military units.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_unit_infantry_mon`: Barracks
+  - Description: Produces melee infantry units.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_unit_naval_mon`: Dock
+  - Description: Produces naval units. Automatically repairs nearby damaged naval units. Capable of holding up to three Fishing Ships.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_unit_ranged_mon`: Archery Range
+  - Description: Produces ranged infantry units.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_unit_religious_mon`: Prayer Tent
+  - Description: Produces religious units and houses religious technologies. Starting in the Castle Age (III), religious units can pick up Relics and place them in this building to generate Gold.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_unit_siege_mon`: Siege Workshop
+  - Description: Produces siege engines and powerful gunpowder units.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+
+## Core: units
+
+Every player's squads are read in full every tick. Code: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889).
+
+- `unit_archer_2_mon`: Archer
+  - Description: Cheap ranged infantry with good damage vs. unarmored targets. + High rate of fire - Weak against high ranged armor targets - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_archer_3_mon`: Veteran Archer
+  - Description: Cheap ranged infantry with good damage vs. unarmored targets. + High rate of fire - Weak against high ranged armor targets - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_archer_4_mon`: Elite Archer
+  - Description: Cheap ranged infantry with good damage vs. unarmored targets. + High rate of fire - Weak against high ranged armor targets - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_baidar_cmp_mon`: Baidar
+  - Description: A Mongol general and grandson of Genghis Khan. Can fire Signal Arrows to improve the combat capabilities of nearby military units.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_batu_khan_cmp_mon`: Batu Khan
+  - Description: Ranged Cavalry Leader able to use Signal Arrows to enhance nearby military units. Reappears at a Town Center if killed. + Vision and herding of a Scout + Automatically improves with each Age - Only one Khan per Mongol player
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_bombard_4_mon`: Bombard
+  - Description: Intimidating siege gun excellent against buildings or any stubborn targets. + High damage - Must be set up to fire
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_cannon_4_mon`: Cannon
+  - Description: Most powerful siege cannon. Excellent against buildings or any stubborn targets. + Bonus damage to buildings
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_crossbowman_3_mon`: Crossbowman
+  - Description: High damage ranged unit best against heavy targets. + Anti-heavy specialist - Low health - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_crossbowman_4_mon`: Elite Crossbowman
+  - Description: High damage ranged unit best against heavy targets. + Anti-heavy specialist - Low health - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_culverin_4_mon`: Culverin
+  - Description: Long-range mobile cannon with bonus vs buildings. + Effective against Defenses + Does not require setup to fire
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_genghis_khan_cmp_mon`: Genghis Khan
+  - Description: The Great Khan. A fierce warrior who enhances those around him. + Can fire Signal Arrows to improve nearby military units
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_great_trebuchet_cmp_mon`: Huihui Pao
+  - Description: Massive siege engine with incredible range, extra effective at destroying walls and towers. + Extremely long range - Must be set up to fire
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_handcannon_4_mon`: Handcannoneer
+  - Description: Powerful all-purpose ranged infantry. + High damage - High cost - Slow movement speed - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_horsearcher_2_mon`: Mangudai
+  - Description: Confounding mobile ranged cavalry that can fire at a slower rate while moving. + High rate of fire - Low weapon range
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_horsearcher_3_mon`: Veteran Mangudai
+  - Description: Confounding mobile ranged cavalry that can fire at a slower rate while moving. + High rate of fire - Low weapon range
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_horsearcher_4_mon`: Elite Mangudai
+  - Description: Confounding mobile ranged cavalry that can fire at a slower rate while moving. + High rate of fire - Low weapon range
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_horseman_1_mon`: Early Horseman
+  - Description: Fast cavalry effective at raiding, flanking, and countering ranged units. + High movement speed - Weak against melee units - Countered by Spearmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_horseman_2_mon`: Horseman
+  - Description: Fast cavalry effective at raiding, flanking, and countering ranged units. + High movement speed - Weak against melee units - Countered by Spearmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_horseman_3_mon`: Veteran Horseman
+  - Description: Fast cavalry effective at raiding, flanking, and countering ranged units. + High movement speed - Weak against melee units - Countered by Spearmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_horseman_4_mon`: Elite Horseman
+  - Description: Fast cavalry effective at raiding, flanking, and countering ranged units. + High movement speed - Weak against melee units - Countered by Spearmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_ismail_cmp_mon`: Ismail
+  - Description: Expert in siege warfare. + Able to construct siege engines in the field, including the mighty Huihui Pao + Nearby siege engines move and fire more quickly
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_kadan_cmp_mon`: Kadan
+  - Description: Ranged cavalry leader able to use Signal Arrows to enhance nearby military units. Reappears at a Town Center if killed. + High utility in large armies + Automatically improves with each Age
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_khan_1_mon`: Khan
+  - Description: Ranged Cavalry Leader able to use Signal Arrows to enhance nearby military units. Reappears at a Town Center if killed. + Vision and herding of a Scout + Automatically improves with each Age - Only one Khan per Mongol player
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_khan_2_mon`: Hardened Khan
+  - Description: Ranged Cavalry Leader able to use Signal Arrows to enhance nearby military units. Reappears at a Town Center if killed. + Vision and herding of a Scout + Automatically improves with each Age - Only one Khan per Mongol player
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_khan_3_mon`: Veteran Khan
+  - Description: Ranged Cavalry Leader able to use Signal Arrows to enhance nearby military units. Reappears at a Town Center if killed. + Vision and herding of a Scout + Automatically improves with each Age - Only one Khan per Mongol player
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_khan_4_mon`: Elite Khan
+  - Description: Ranged Cavalry Leader able to use Signal Arrows to enhance nearby military units. Reappears at a Town Center if killed. + Vision and herding of a Scout + Automatically improves with each Age - Only one Khan per Mongol player
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_khan_hunter_deer_2_mon`: Khan's Hunter
+  - Description: Supporting Cavalry Archer that can fire while moving. Has the Khan's Hunter Aura that improves the range of nearby ranged units. +High Mobility +Excellent Vision -Low Health
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_khan_hunter_deer_3_mon`: Veteran Khan's Hunter
+  - Description: Supporting Cavalry Archer that can fire while moving. Has the Khan's Hunter Aura that improves the range of nearby ranged units. +High Mobility +Excellent Vision -Low Health
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_khan_hunter_deer_4_mon`: Elite Khan's Hunter
+  - Description: Supporting Cavalry Archer that can fire while moving. Has the Khan's Hunter Aura that improves the range of nearby ranged units. +High Mobility +Excellent Vision -Low Health
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_king_1_mon`: King
+  - Description: Must be protected at all costs, civilization depends on it.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_kitbuqa_cmp_mon`: Kitbuqa
+  - Description: Confounding mobile ranged cavalry that can fire at a slower rate while moving. + High rate of fire - Low weapon range
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_knight_2_mon`: Keshik
+  - Description: Expensive cavalry with high damage and a powerful charge attack. Effective against most units. + Heavy armor + Strong in melee combat + Restores health after every attack - Less health than Lancers - Countered by Spearmen and Crossbowmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_knight_3_cmp_mon`: Lancer
+  - Description: Expensive cavalry with high damage and melee armor. Effective against melee units. + Heavy armor + Strong in melee combat - Countered by Spearmen and Crossbowmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_knight_3_mon`: Veteran Keshik
+  - Description: Expensive cavalry with high damage and a powerful charge attack. Effective against most units. + Heavy armor + Strong in melee combat + Restores health after every attack - Less health than Lancers - Countered by Spearmen and Crossbowmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_knight_4_mon`: Elite Keshik
+  - Description: Expensive cavalry with high damage and a powerful charge attack. Effective against most units. + Heavy armor + Strong in melee combat + Restores health after every attack - Less health than Lancers - Countered by Spearmen and Crossbowmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_liu_zheng_cmp_mon`: Liu Zheng
+  - Description: Chinese general fighting alongside the Mongols. Effective against most units. + Heavy armor + Strong in melee combat - Countered by Spearmen and Crossbowmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_manatarms_3_mon`: Man-at-Arms
+  - Description: Tough infantry with good damage. + High armor - Slow movement - Countered by Knights, Lancers, and Crossbowmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_manatarms_4_mon`: Elite Man-at-Arms
+  - Description: Tough infantry with good damage. + High armor - Slow movement - Countered by Knights, Lancers, and Crossbowmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_mangonel_3_mon`: Mangonel
+  - Description: Fires multiple projectiles dealing damage in an area. + Effective against massed units - Must be set up to fire
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_militia_cmp_mon`: Militia
+  - Description: Infantry with low damage and survivability.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_mongke_khan_cmp_mon`: Mongke Khan
+  - Description: A fierce khan who enhances the warriors around him. + Can fire Signal Arrows to improve nearby military units
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_monk_3_mon`: Shaman
+  - Description: Support unit with no combat capability. Can pick up Relics, convert enemy units, and capture Sacred Sites. + Heals friendly units - Slow movement speed
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_combat_ship_2_mon`: War Junk
+  - Description: Ship equipped with broadside ballistae. + Strong against Arrow Ships - Lower maneuverability
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_combat_warship_4_mon`: Baochuan
+  - Description: Large sailed war vessel armed with broadside cannons. + Anti-structure specialist - Low movement speed
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_fireship_3_mon`: Explosive Junk
+  - Description: Small ship packed with explosives. Detonates when killed, damaging any units in the area. - Damage is reduced further from the explosion center - No weapons other than self-destruction
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_fishing_boat_2_mon`: Fishing Boat
+  - Description: Small boat that gathers Food from either Deep Water Fish or Shoreline Fish. Drops off gathered resources at the Dock. + Can repair - No combat
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_light_junk_2_mon`: Light Junk
+  - Description: Light war vessel armed with a crew of archers. + Increased maneuverability and speed. + Benefits from ranged damage Blacksmith technology
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_scout_2_mon`: Scout Ship
+  - Description: Unarmed ship effective at exploring the seas and shores. - No combat
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_trade_ship_3_mon`: Trade Ship
+  - Description: Trade Ships generate Gold and Wood when assigned to a trade route with a Coastal Trade Post or another player's Dock. - No combat
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_transport_ship_2_mon`: Transport Ship
+  - Description: Large oared vessel able to transport land units across water. + Can be garrisoned by any unit + Uses sight range of units in garrison - No combat
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_orda_khan_cmp_mon`: Orda Khan
+  - Description: Ranged Cavalry Leader able to use Signal Arrows to enhance nearby military units. Reappears at a Town Center if killed. + Vision and herding of a Scout + Automatically improves with each Age - Only one Khan per Mongol player
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_ram_cru`: Battering Ram
+  - Description: Durable infantry transport effective against buildings and walls. + High ranged armor + High health - Takes bonus damage from melee attacks - Can only attack buildings - Slow movement speed
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_ribauldequin_4_mon`: Ribauldequin
+  - Description: Five-barreled gunpowder weapon effective against massed units. Deals little damage to buildings. + Can hit multiple targets in a single volley - Short range - Low ranged armor
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_scout_female_mon`: Scout
+  - Description: Lightly armed cavalry effective at exploring the world, hunting wildlife, and herding Sheep. + Able to see into Stealth Forests + Health regeneration + High movement speed - Very weak in combat
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_siege_tower_3_mon`: Siege Tower
+  - Description: Tall infantry transport with no combat capability. Allows garrisoned infantry to be unloaded directly onto Stone Walls. + High ranged armor - Cannot attack - Slow movement speed
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_spearman_1_mon`: Spearman
+  - Description: Infantry best used against mounted units. + Anti-cavalry specialist + Additional damage against Elephants - Weak against heavy infantry - Countered by Archers
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_spearman_2_mon`: Hardened Spearman
+  - Description: Infantry best used against mounted units. + Anti-cavalry specialist + Additional damage against Elephants - Weak against heavy infantry - Countered by Archers
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_spearman_3_mon`: Veteran Spearman
+  - Description: Infantry best used against mounted units. + Anti-cavalry specialist + Additional damage against Elephants - Weak against heavy infantry - Countered by Archers
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_spearman_4_mon`: Elite Spearman
+  - Description: Infantry best used against mounted units. + Anti-cavalry specialist + Additional damage against Elephants - Weak against heavy infantry - Countered by Archers
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_springald_3_mon`: Springald
+  - Description: Anti-unit siege weapon. Fires bolts that pierce multiple units. + Does not require setup to fire + Bonus damage vs. melee infantry - Trivial damage vs. buildings
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_subutai_1_cmp_mon`: General Subutai
+  - Description: Great Mongol general who enhances the warriors around him. + Can fire Signal Arrows to improve nearby military units + Improved line of sight + Signal Arrows recharge rapidly
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_subutai_3_cmp_mon`: General Subutai
+  - Description: Great Mongol general who enhances the warriors around him. + Can fire Signal Arrows to improve nearby military units + Improved line of sight + Signal Arrows recharge rapidly
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_trade_cart_mon`: Trader
+  - Description: Traders generate Gold by travelling between their Home Market and a Trade Post or another player's Market. Greater distances between the Home Market and trade destination will generate higher amounts of Gold. The Home Market or Trade destination may be changed at any time.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_trebuchet_4_cw_mon`: Counterweight Trebuchet
+  - Description: Powerful siege engine effective at destroying buildings and walls over a great distance. + Bonus damage vs buildings - Must be set up to fire - Inaccurate against units
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_trebuchet_4_tr_field_construct_mon`: Traction Trebuchet
+  - Description: Powerful siege engine effective at destroying buildings and walls over a long distance. + Bonus damage vs buildings + High mobility - Must be set up to fire - Inaccurate against units
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_trebuchet_4_tr_mon`: Traction Trebuchet
+  - Description: Powerful siege engine effective at destroying buildings and walls over a long distance. + Bonus damage vs buildings + High mobility - Must be set up to fire - Inaccurate against units
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_villager_1_mon`: Villager
+  - Description: Gathers Wood, Food, and Gold. Builds and repairs buildings and can repair siege engines and naval units. - Weak in combat - Unable to gather Stone (build an Ovoo to gather Stone)
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+
+## Core: stat technologies
+
+Base data names every effect, and each is a stat: hp (`hitpoints`) and resources (`goldGeneration`) are read every tick, the rest isn't recorded. Code: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629), [recorder.scar:1038](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1038).
+
+- `upgrade_econ_resource_food_harvest_rate_2_improved_mon`: Horticulture (Improved)
+  - Description: Increase Villagers' gathering rate for Food by 30%. Does not apply to hunted meat. If Horticulture has already been researched, increase it by 20% instead.
+  - Coverage: Base data says it changes only stats (foodGatherRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_econ_resource_food_harvest_rate_3_improved_mon`: Fertilization (Improved)
+  - Description: Increase Villagers' gathering rate for Food by 15%. Does not apply to hunted meat. If Fertilization has already been researched, increase it by 5% instead.
+  - Coverage: Base data says it changes only stats (foodGatherRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_econ_resource_food_harvest_rate_4_improved_mon`: Precision Cross-Breeding (Improved)
+  - Description: Increase Villagers' gathering rate for Food by 15%. Does not apply to hunted meat. If Precision Cross-Breeding has already been researched, increase it by 5% instead.
+  - Coverage: Base data says it changes only stats (foodGatherRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_econ_resource_gold_harvest_rate_2_improved_mon`: Specialized Pick (Improved)
+  - Description: Increase Villagers' gathering rate for Gold by 35%. If Specialized Pick has already been researched, increase it by 20% instead.
+  - Coverage: Base data says it changes only stats (goldGatherRate, stoneGatherRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_econ_resource_gold_harvest_rate_2_mon`: Specialized Pick
+  - Description: Increase Villagers' gathering rate for Gold by 15%.
+  - Coverage: Base data says it changes only stats (goldGatherRate, stoneGatherRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_econ_resource_gold_harvest_rate_4_improved_mon`: Cupellation (Improved)
+  - Description: Gold gatherers drop off 22.5% more resources. If Cupellation has already been researched, increase it by 7.5% instead.
+  - Coverage: Base data says it changes only stats (goldGatherRate, stoneGatherRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_econ_resource_gold_harvest_rate_4_mon`: Cupellation
+  - Description: Gold gatherers drop off 15% more resources.
+  - Coverage: Base data says it changes only stats (goldGatherRate, stoneGatherRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_econ_resource_wood_harvest_rate_2_improved_mon`: Double Broadax (Improved)
+  - Description: Increase Villagers' gathering rate for Wood by 35%. If Double Broadax has already been researched, increase it by 20% instead.
+  - Coverage: Base data says it changes only stats (woodGatherRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_econ_resource_wood_harvest_rate_3_improved_mon`: Lumber Preservation (Improved)
+  - Description: Increase Villagers' gathering rate for Wood by 22.5%. If Lumber Preservation has already been researched, increase it by 7.5% instead.
+  - Coverage: Base data says it changes only stats (woodGatherRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_econ_resource_wood_harvest_rate_4_improved_mon`: Crosscut Saw (Improved)
+  - Description: Increase Villagers' gathering rate for Wood by 22.5% and Wood gatherers carry capacity by +5. If Crosscut Saw has already been researched, increase it by 7.5% instead.
+  - Coverage: Base data says it changes only stats (woodGatherRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_econ_villager_hunting_gear_1_improved_mon`: Survival Techniques (Improved)
+  - Description: Increase Villagers' hunted meat gather rate by +25%. If Survival Techniques has already been researched, increase hunted meat gather rate by +10% instead.
+  - Coverage: Base data says it changes only stats (huntGatherRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_econ_villager_hunting_gear_1_mon`: Survival Techniques
+  - Description: Increase Villagers' hunted meat gather rate by +15%.
+  - Coverage: Base data says it changes only stats (huntGatherRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_lancer_healing_improved_mon`: Steppe Lancers (Improved)
+  - Description: Increase Keshik healing by +2 Health per attack and attack speed by +20%. If Steppe Lancers has already been researched, increase Keshik healing by +1 Health per attack and attack speed by +10%.
+  - Coverage: Base data says it changes only stats (attackSpeed, healingRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_lancer_healing_mon`: Steppe Lancers
+  - Description: Increase Keshik healing by +1 Health per attack and attack speed by +10%.
+  - Coverage: Base data says it changes only stats (attackSpeed, healingRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_manatarms_elite_army_tactics_improved_mon`: Elite Army Tactics (Improved)
+  - Description: Training elite infantry leads to improved prowess in battle. Melee Infantry gain +20% damage and +20% health. If Elite Army Tactics has already been researched, increases damage by +5% and health by +5% instead.
+  - Coverage: Base data says it changes only stats (hitpoints, meleeAttack); hp are read every tick.
+  - Source: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629)
+  - Last covered in game: not seen
+- `upgrade_manatarms_elite_army_tactics_mon`: Elite Army Tactics
+  - Description: Training elite infantry leads to improved prowess in battle. Melee Infantry gain +15% damage and +15% health.
+  - Coverage: Base data says it changes only stats (hitpoints, meleeAttack); hp are read every tick.
+  - Source: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629)
+  - Last covered in game: not seen
+- `upgrade_mangudai_weapon_damage_improved_mon`: Siha Bow Limbs (Improved)
+  - Description: Increase the ranged damage of Mangudai and the Khan by +2. If Siha Bow Limbs has already been researched, increase the ranged damage of Mangudai and the Khan by +1.
+  - Coverage: Base data says it changes only stats (rangedAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_mangudai_weapon_damage_mon`: Siha Bow Limbs
+  - Description: Increase the ranged damage of Mangudai and the Khan by +1.
+  - Coverage: Base data says it changes only stats (rangedAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_melee_armor_iii_mon`: Master Smiths
+  - Description: Increase the melee armor of all non-siege units by +1.
+  - Coverage: Base data says it changes only stats (meleeArmor), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_melee_damage_iii_mon`: Damascus Steel
+  - Description: Increase the melee damage of all non-siege units by +1.
+  - Coverage: Base data says it changes only stats (meleeAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_ortoo_all_units_improved_mon`: Yam Network (Improved)
+  - Description: Yam speed aura applies to all units instead of just Traders and cavalry units. Does not apply to siege engines. Improved Yam Network allows Traders to regenerate 1 health every 2 seconds while in Yam's aura.
+  - Coverage: Base data says it changes only stats (healingRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_outpost_stone_mon`: Pax Mongolica
+  - Description: Add +300 health and +3 fire armor to all Outposts.
+  - Coverage: Base data says it changes only stats (fireArmor, hitpoints); hp are read every tick.
+  - Source: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629)
+  - Last covered in game: not seen
+- `upgrade_ram_scaling_improved_mon`: Lightweight Beams (Improved)
+  - Description: Increase Battering Ram attack speed by +30% and reduce their field construction time by -75%. If Lightweight Beams has already been researched, increase attack speed by +10% and reduce field construction time by -25% instead.
+  - Coverage: Base data says it changes only stats (attackSpeed, buildTime), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_ram_scaling_mon`: Lightweight Beams
+  - Description: Increase Battering Ram attack speed by +20% and reduce their field construction time by -50%.
+  - Coverage: Base data says it changes only stats (attackSpeed, buildTime), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_ranged_armor_iii_mon`: Angled Surfaces
+  - Description: Increase the ranged armor of all non-siege units by +1.
+  - Coverage: Base data says it changes only stats (rangedArmor), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_ranged_damage_iii_mon`: Platecutter Point
+  - Description: Increase the ranged damage of all arrows and bolts by +1.
+  - Coverage: Base data says it changes only stats (rangedAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_ranged_incendiary_mon`: Incendiary Arrows
+  - Description: Flammable munitions grant non-gunpowder ranged units a siege arrow or bolt when attacking buildings and increase their damage by +20%.
+  - Coverage: Base data says it changes only stats (rangedAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_scout_forester_improved_mon`: Professional Scouts (Improved)
+  - Description: Scouts gain the ability to carry animal carcasses and +200% damage against wild animals. Scouts move -55% slower while carrying a carcass and cannot pick up Boar. If Professional Scouts has already been researched, increase damage by +100% instead.
+  - Coverage: Base data says it changes only stats (huntCarryCapacity, rangedAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_scout_forester_mon`: Professional Scouts
+  - Description: Scouts gain the ability to carry animal carcasses and +100% damage against wild animals. Scouts move -55% slower while carrying and cannot pick up Boar. Deer slowly decay while being carried.
+  - Coverage: Base data says it changes only stats (huntCarryCapacity, rangedAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_siege_adjustable_crossbar_mon`: Adjustable Crossbars
+  - Description: Increases Mangonel range by +1, blast radius by +75%, and adds +1 projectile to attacks.
+  - Coverage: Base data says it changes only stats (attackSpeed), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_siege_chemistry_mon`: Chemistry
+  - Description: Advancements in alchemical research increase the bonus damage of all gunpowder siege weapons by +25%.
+  - Coverage: Base data says it changes only stats (rangedAttack, siegeAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_siege_mathematics_improved_mon`: Geometry (Improved)
+  - Description: Increase damage of Trebuchets by +30%. If Geometry has already been researched, increase their damage by +10% instead.
+  - Coverage: Base data says it changes only stats (rangedAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_siege_mathematics_mon`: Geometry
+  - Description: Increase damage of Trebuchets by +20%.
+  - Coverage: Base data says it changes only stats (siegeAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_siege_roller_trigger_improved_mon`: Roller Shutter Triggers (Improved)
+  - Description: Increases Springald attack speed by +35%, grants +10% Ranged Resistance, and increases health by +10. If Roller Shutter Triggers has already been researched, increase attack speed by 10% and health by +10 instead.
+  - Coverage: Base data says it changes only stats (attackSpeed, maxRange), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_siege_roller_trigger_mon`: Roller Shutter Triggers
+  - Description: Increases Springald attack speed by +30% and grants +10% Ranged Resistance.
+  - Coverage: Base data says it changes only stats (attackSpeed, maxRange), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_siege_weapon_speed_improved_mon`: Greased Axles (Improved)
+  - Description: Increase the movement speed of siege engines by +25%. If Greased Axles has already been researched, increase it by +10% instead.
+  - Coverage: Base data says it changes only stats (moveSpeed), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_siege_weapon_speed_mon`: Greased Axles
+  - Description: Increase the movement speed of siege engines by +15%.
+  - Coverage: Base data says it changes only stats (moveSpeed), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_siege_works_improved_mon`: Siege Works (Improved)
+  - Description: New carpentry techniques increase the health of siege engines by +30%. If Siege Works has already been researched, increase their health by +10% instead.
+  - Coverage: Base data says it changes only stats (hitpoints, rangedArmor); hp are read every tick.
+  - Source: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629)
+  - Last covered in game: not seen
+- `upgrade_siege_works_mon`: Siege Works
+  - Description: New carpentry techniques increase the health of siege units by +20%.
+  - Coverage: Base data says it changes only stats (hitpoints, rangedArmor); hp are read every tick.
+  - Source: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629)
+  - Last covered in game: not seen
+- `upgrade_tech_military_academy_improved_mon`: Military Academy (Improved)
+  - Description: Increase the production speed of military and transport units at buildings by 53%. Does not affect religious or other support units. If Military Academy has already been researched, increase production speed by 20% instead.
+  - Coverage: Base data says it changes only stats (buildTime), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_tech_university_biology_improved_mon`: Biology (Improved)
+  - Description: Investing in natural sciences increases the health of all cavalry by +35%. If Biology has already been researched, increase it by +10% instead.
+  - Coverage: Base data says it changes only stats (hitpoints); hp are read every tick.
+  - Source: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629)
+  - Last covered in game: not seen
+- `upgrade_tech_university_biology_mon`: Biology
+  - Description: Investing in natural sciences increases the health of all cavalry by +25%.
+  - Coverage: Base data says it changes only stats (hitpoints); hp are read every tick.
+  - Source: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629)
+  - Last covered in game: not seen
+- `upgrade_unit_town_center_wheelbarrow_1_mon`: Wheelbarrow
+  - Description: Increase the carry capacity of Villagers by +5 and their movement speed by +15%.
+  - Coverage: Base data says it changes only stats (carryCapacity, moveSpeed), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_unit_wheelbarrow_1_improved_mon`: Wheelbarrow (Improved)
+  - Description: Increase Villagers' resource carry capacity by +9 and movement speed by +15%. If Wheelbarrow has already been researched, increase carry capacity by +4 instead.
+  - Coverage: Base data says it changes only stats (carryCapacity), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_villager_health_improved_mon`: Textiles (Improved)
+  - Description: Increase Villagers' health by +50%. If Textiles has already been researched, increase health by +100% instead.
+  - Coverage: Base data says it changes only stats (hitpoints); hp are read every tick.
+  - Source: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629)
+  - Last covered in game: not seen
+- `upgrade_weapon_fire_damage_improved_mon`: Additional Torches (Improved)
+  - Description: Increase the torch damage of all infantry and cavalry by +5. If Additional Torches has already been researched, increase the torch damage from all infantry and cavalry by +2.
+  - Coverage: Base data says it changes only stats (fireAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_weapon_fire_damage_mon`: Additional Torches
+  - Description: Increase the torch damage of all infantry and cavalry by +3.
+  - Coverage: Base data says it changes only stats (fireAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+
+## Veterancy
+
+Every `veterancy` entry becomes an `on_upgrade` hook (`load_plugins`) that re-reads every blueprint of the upgrade's owner for a few ticks. Code: [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244), [recorder.scar:1263](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1263).
+
+- `upgrade_unit_archer_3_mon`: Upgrade to Veteran
+  - Description: Upgrade Archers to Veteran Archers.
+  - Carried by: `building_unit_ranged_mon`
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [mongol.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/mongol.scar#L32), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_archer_4_mon`: Upgrade to Elite
+  - Description: Upgrade Veteran Archers to Elite Archers.
+  - Carried by: `building_unit_ranged_mon`
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [mongol.scar:33](../../../../../gamemod/aoe4ai2/assets/scar/civs/mongol.scar#L33), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_crossbowman_4_mon`: Upgrade to Elite
+  - Description: Upgrade Crossbowmen to Elite Crossbowmen.
+  - Carried by: `building_unit_ranged_mon`
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [mongol.scar:34](../../../../../gamemod/aoe4ai2/assets/scar/civs/mongol.scar#L34), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_horsearcher_3_mon`: Upgrade to Veteran
+  - Description: Upgrade Mangudai to Veteran Mangudai.
+  - Carried by: `building_unit_ranged_mon`
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [mongol.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/mongol.scar#L35), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_horsearcher_4_mon`: Upgrade to Elite
+  - Description: Upgrade Veteran Mangudai to Elite Mangudai.
+  - Carried by: `building_unit_ranged_mon`
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [mongol.scar:36](../../../../../gamemod/aoe4ai2/assets/scar/civs/mongol.scar#L36), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_horseman_2_mon`: Upgrade to Horseman
+  - Description: Upgrade Early Horsemen to Horsemen.
+  - Carried by: `building_unit_cavalry_mon`
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [mongol.scar:37](../../../../../gamemod/aoe4ai2/assets/scar/civs/mongol.scar#L37), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_horseman_3_mon`: Upgrade to Veteran
+  - Description: Upgrade Horsemen to Veteran Horsemen.
+  - Carried by: `building_unit_cavalry_mon`
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [mongol.scar:38](../../../../../gamemod/aoe4ai2/assets/scar/civs/mongol.scar#L38), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_horseman_4_mon`: Upgrade to Elite
+  - Description: Upgrade Veteran Horsemen to Elite Horsemen.
+  - Carried by: `building_unit_cavalry_mon`
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [mongol.scar:39](../../../../../gamemod/aoe4ai2/assets/scar/civs/mongol.scar#L39), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_knight_3_mon`: Upgrade to Veteran
+  - Description: Upgrade Keshiks to Veteran Keshiks.
+  - Carried by: `building_unit_cavalry_mon`
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [mongol.scar:40](../../../../../gamemod/aoe4ai2/assets/scar/civs/mongol.scar#L40), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_knight_4_mon`: Upgrade to Elite
+  - Description: Upgrade Veteran Keshiks to Elite Keshiks.
+  - Carried by: `building_unit_cavalry_mon`
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [mongol.scar:41](../../../../../gamemod/aoe4ai2/assets/scar/civs/mongol.scar#L41), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_manatarms_4_mon`: Upgrade to Elite
+  - Description: Upgrade Men-at-Arms to Elite Men-at-Arms.
+  - Carried by: `building_unit_infantry_mon`
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [mongol.scar:42](../../../../../gamemod/aoe4ai2/assets/scar/civs/mongol.scar#L42), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_spearman_2_mon`: Upgrade to Hardened
+  - Description: Upgrade Spearmen to Hardened Spearmen.
+  - Carried by: `building_unit_infantry_mon`
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [mongol.scar:43](../../../../../gamemod/aoe4ai2/assets/scar/civs/mongol.scar#L43), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_spearman_3_mon`: Upgrade to Veteran
+  - Description: Upgrade Hardened Spearmen to Veteran Spearmen.
+  - Carried by: `building_unit_infantry_mon`
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [mongol.scar:44](../../../../../gamemod/aoe4ai2/assets/scar/civs/mongol.scar#L44), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_spearman_4_mon`: Upgrade to Elite
+  - Description: Upgrade Veteran Spearmen to Elite Spearmen.
+  - Carried by: `building_unit_infantry_mon`
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [mongol.scar:45](../../../../../gamemod/aoe4ai2/assets/scar/civs/mongol.scar#L45), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+
+## Nothing to record
+
+Listed in `none_needed`, each with why; the recorder doesn't report them as unknown civ content (`check_known`). Code: [recorder.scar:1253](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1253).
+
+- `upgrade_unit_religious_herbal_medicine_4_improved_mon`: Herbal Medicine (Improved)
+  - Description: Increase the healing rate of religious units by +90%. If Herbal Medicine has already been researched, increase it by +30% instead.
+  - Coverage: Needs nothing from the recorder: Herbal Medicine (Improved): a technology, not a unit upgrade.
+  - Source: [mongol.scar:49](../../../../../gamemod/aoe4ai2/assets/scar/civs/mongol.scar#L49), [recorder.scar:1253](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1253)
+  - Last covered in game: not seen
+- `upgrade_unit_religious_piety_4_improved_mon`: Piety (Improved)
+  - Description: Increase all Shamans' health by +60. If Piety has already been researched, increase it by +20 instead.
+  - Coverage: Needs nothing from the recorder: Piety (Improved): a technology, not a unit upgrade.
+  - Source: [mongol.scar:50](../../../../../gamemod/aoe4ai2/assets/scar/civs/mongol.scar#L50), [recorder.scar:1253](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1253)
+  - Last covered in game: not seen
+- `upgrade_unit_religious_piety_4_mon`: Piety
+  - Description: Increase the health of religious units and healers by +40.
+  - Coverage: Needs nothing from the recorder: Piety: a technology, not a unit upgrade.
+  - Source: [mongol.scar:51](../../../../../gamemod/aoe4ai2/assets/scar/civs/mongol.scar#L51), [recorder.scar:1253](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1253)
+  - Last covered in game: not seen
+- `upgrade_unit_religious_tithe_barn_4_improved_mon`: Tithe Barns (Improved)
+  - Description: Relics placed in a Prayer Tent provide an income of +60 Food, +60 Wood, and +15 Stone every minute. If Tithe Barns has already been researched, increase the income of Food and Wood by +20 and Stone by +5 instead.
+  - Coverage: Needs nothing from the recorder: Tithe Barns (Improved): a technology, not a unit upgrade.
+  - Source: [mongol.scar:52](../../../../../gamemod/aoe4ai2/assets/scar/civs/mongol.scar#L52), [recorder.scar:1253](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1253)
+  - Last covered in game: not seen
+- `upgrade_unit_religious_tithe_barn_4_mon`: Tithe Barns
+  - Description: Relics placed in a Prayer Tent provide an income of +40 Food, +40 Wood, and +10 Stone every minute.
+  - Coverage: Needs nothing from the recorder: Tithe Barns: a technology, not a unit upgrade.
+  - Source: [mongol.scar:53](../../../../../gamemod/aoe4ai2/assets/scar/civs/mongol.scar#L53), [recorder.scar:1253](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1253)
+  - Last covered in game: not seen

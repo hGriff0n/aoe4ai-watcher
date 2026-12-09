@@ -1,0 +1,79 @@
+-- Ayyubids (race abbasid_ha_01): what the recorder does for this civ. Slots: Civ_Register in civs/civ.scar.
+
+-----------------------------------------------------------------------
+-- Imports
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Data
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Private Implementation
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Public Interface
+-----------------------------------------------------------------------
+local WING = {"Constructs the Economic Wing", "core: buildings"}
+
+function Ayyubid_Register()
+	Civ_Register("ayyubid", {
+		races = {"abbasid_ha_01"},
+		on_built = {
+			-- adds 100 food to the berry bushes near it when built
+			building_econ_food_control_abb_ha_01 = Civ_BerryMill,
+		},
+		-- Economic wings: the wing taken at any age-up offers a choice between options, one of which
+		-- adds food to orchards, the berry bushes under a mill's influence not yet gathered out. Each
+		-- wing has one blueprint per age it is taken in (dark: the Feudal age-up, feudal: Castle,
+		-- castle: Imperial, imperial: the bonus wing) and per option (a, b). Every economic wing re-reads
+		-- every bush, a superset that can't miss the orchard option, whichever blueprint it is.
+		on_upgrade = {
+			upgrade_add_economy_wing_dark_a_abb_ha_01 = Civ_RecheckTrait("berry"),
+			upgrade_add_economy_wing_dark_b_abb_ha_01 = Civ_RecheckTrait("berry"),
+			upgrade_add_economy_wing_feudal_a_abb_ha_01 = Civ_RecheckTrait("berry"),
+			upgrade_add_economy_wing_feudal_b_abb_ha_01 = Civ_RecheckTrait("berry"),
+			upgrade_add_economy_wing_castle_a_abb_ha_01 = Civ_RecheckTrait("berry"),
+			upgrade_add_economy_wing_castle_b_abb_ha_01 = Civ_RecheckTrait("berry"),
+			upgrade_add_economy_wing_imperial_a_abb_ha_01 = Civ_RecheckTrait("berry"),
+			upgrade_add_economy_wing_imperial_b_abb_ha_01 = Civ_RecheckTrait("berry"),
+		},
+		-- what each economic wing does: the wing is built onto the House of Wisdom, villagers and
+		-- resources it grants are polled and read every tick, its rates are stats, and the orchard
+		-- option's food is the berry re-read above
+		parts = {
+			upgrade_add_economy_wing_dark_a_abb_ha_01 = {WING, {"grants 3 Villagers", "core: units"}, {"Orchards gain", "on_upgrade"}},
+			upgrade_add_economy_wing_dark_b_abb_ha_01 = {WING, {"awards 400 Wood", "core: resources"}, {"construct buildings", "core: stats"}},
+			upgrade_add_economy_wing_feudal_a_abb_ha_01 = {WING, {"grants 7 Villagers", "core: units"}, {"Orchards gain", "on_upgrade"}},
+			upgrade_add_economy_wing_feudal_b_abb_ha_01 = {WING, {"awards 900 Wood", "core: resources"}, {"construct buildings", "core: stats"}},
+			upgrade_add_economy_wing_castle_a_abb_ha_01 = {WING, {"grants 10 Villagers", "core: units"}, {"work +10% faster", "core: stats"}},
+			upgrade_add_economy_wing_castle_b_abb_ha_01 = {WING, {"awards 2000 Wood", "core: resources"}, {"construct buildings", "core: stats"}},
+			upgrade_add_economy_wing_imperial_a_abb_ha_01 = {WING, {"grants 10 Villagers", "core: units"}, {"work +10% faster", "core: stats"}},
+			upgrade_add_economy_wing_imperial_b_abb_ha_01 = {WING, {"awards 2800 Wood", "core: resources"}, {"construct buildings", "core: stats"}},
+		},
+		-- from base data: the civ's upgrades named upgrade_unit_<unit>_<tier 2-5>[_<civ>...]
+		veterancy = {
+			"upgrade_unit_archer_3",
+			"upgrade_unit_archer_4",
+			"upgrade_unit_camel_lancer_4_abb_ha_01",
+			"upgrade_unit_crossbowman_4",
+			"upgrade_unit_horseman_3",
+			"upgrade_unit_horseman_4",
+			"upgrade_unit_mamluk_3_abb_ha_01",
+			"upgrade_unit_mamluk_4_abb_ha_01",
+			"upgrade_unit_manatarms_4_abb",
+			"upgrade_unit_spearman_2",
+			"upgrade_unit_spearman_3",
+			"upgrade_unit_spearman_4",
+		},
+		-- from base data: technologies shaped like veterancy that change no blueprint
+		none_needed = {
+			upgrade_unit_religious_tithe_barn_4_abb = "Tithe Barns: a technology, not a unit upgrade",
+		},
+	})
+end
+
+-----------------------------------------------------------------------
+-- Public Implementation
+-----------------------------------------------------------------------

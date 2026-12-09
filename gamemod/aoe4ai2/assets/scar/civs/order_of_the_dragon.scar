@@ -1,0 +1,46 @@
+-- Order of the Dragon (race hre_ha_01): what the recorder does for this civ. Slots: Civ_Register in civs/civ.scar.
+
+-----------------------------------------------------------------------
+-- Imports
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Data
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Private Implementation
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Public Interface
+-----------------------------------------------------------------------
+function OrderOfTheDragon_Register()
+	Civ_Register("order_of_the_dragon", {
+		races = {"hre_ha_01"},
+		-- from base data: the civ's upgrades named upgrade_unit_<unit>_<tier 2-5>[_<civ>...]
+		veterancy = {
+			"upgrade_unit_archer_3_hre_ha_01",
+			"upgrade_unit_archer_4_hre_ha_01",
+			"upgrade_unit_crossbowman_4_hre_ha_01",
+			"upgrade_unit_horseman_3_hre_ha_01",
+			"upgrade_unit_horseman_4_hre_ha_01",
+			"upgrade_unit_knight_4_hre_ha_01",
+			"upgrade_unit_landsknecht_4_hre_ha_01",
+			"upgrade_unit_manatarms_3_hre_ha_01",
+			"upgrade_unit_manatarms_4_hre_ha_01",
+			"upgrade_unit_spearman_2_hre_ha_01",
+			"upgrade_unit_spearman_3_hre_ha_01",
+			"upgrade_unit_spearman_4_hre_ha_01",
+		},
+		-- from base data: technologies shaped like veterancy that change no blueprint
+		none_needed = {
+			upgrade_unit_religious_herbal_medicine_4_hre = "Herbal Medicine: a technology, not a unit upgrade",
+			upgrade_unit_religious_piety_4_hre = "Piety: a technology, not a unit upgrade",
+		},
+	})
+end
+
+-----------------------------------------------------------------------
+-- Public Implementation
+-----------------------------------------------------------------------

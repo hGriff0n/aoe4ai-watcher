@@ -1,0 +1,197 @@
+-- Civ plugins: everything the recorder does for one civ is in that civ's file, civs/<civ>.scar, one
+-- per race, and what it does for every civ is in civs/common.scar. The recorder takes only the
+-- plugins of the races in the game, every player's, not just the local one: an opponent's
+-- landmark spawns nodes everyone sees. A blueprint hook fires only when its blueprint's event
+-- comes, so a landmark's hook runs only once that landmark is built.
+
+-----------------------------------------------------------------------
+-- Imports
+-----------------------------------------------------------------------
+
+import("civs/common.scar")
+import("civs/abbasid.scar")
+import("civs/ayyubid.scar")
+import("civs/byzantine.scar")
+import("civs/macedonian.scar")
+import("civs/chinese.scar")
+import("civs/zhu_xi.scar")
+import("civs/english.scar")
+import("civs/french.scar")
+import("civs/jeanne_darc.scar")
+import("civs/hre.scar")
+import("civs/order_of_the_dragon.scar")
+import("civs/japanese.scar")
+import("civs/sengoku.scar")
+import("civs/jin_dynasty.scar")
+import("civs/lancaster.scar")
+import("civs/malian.scar")
+import("civs/mongol.scar")
+import("civs/golden_horde.scar")
+import("civs/ottoman.scar")
+import("civs/rus.scar")
+import("civs/sultanate.scar")
+import("civs/tughlaq.scar")
+import("civs/templar.scar")
+
+-----------------------------------------------------------------------
+-- Data
+-----------------------------------------------------------------------
+
+local _plugins = {}  -- name -> plugin, filled by Civ_RegisterAll
+local _registered = false
+local _rechecks = {}  -- trait -> its Civ_RecheckTrait hook
+
+-----------------------------------------------------------------------
+-- Private Implementation
+-----------------------------------------------------------------------
+
+local function _ForRace(plugin, races)
+	if plugin.races == nil then return true end
+	for _, race in ipairs(plugin.races) do
+		if races[race] then return true end
+	end
+	return false
+end
+
+-----------------------------------------------------------------------
+-- Public Interface
+-----------------------------------------------------------------------
+
+-- Adds a civ's plugin under name. Every slot is optional (nil):
+--   races: the Player_GetRaceName names it applies to; nil for every race (common.scar)
+--   player_keys: player state-model key -> kind (STATE_MODEL in recorder.scar), read on the
+--     players of those races and sent under resources.progress_bars: the civ's bars and counters,
+--     the keys the official HUD (hudresources.xaml) or official SCAR reads
+--   currencies: Player_GetResources key -> true, sent under resources. Points a bar has earned
+--     but not spent are a currency (the Ottoman vizier point is `command`). Every player's
+--     Player_GetResources holds every civ's, so every plugin's are sent, whatever the races
+--   traits: {Lua pattern, traits} blueprint rules added to the recorder's TRAITS, keys included
+--   veterancy: upgrade blueprints that change their owner's units' blueprints, which are re-read
+--   on_built: building blueprint -> hook(ctx, api) at its GE_ConstructionComplete,
+--     ctx {id, h, bp, owner}
+--   on_upgrade: upgrade blueprint -> hook(ctx, api) at its GE_UpgradeComplete, ctx {bp, owner}.
+--     A hook maker that takes a table also takes covers: other blueprints the hook handles, such as
+--     a landmark's aura ability, which only scripts/civ_audit.py reads
+--   none_needed: blueprint -> why it needs nothing from the recorder, with the game that showed it.
+--     The audit (scripts/civ_audit.py) counts these as covered, and the recorder doesn't report
+--     them as unknown in errors
+--   parts: blueprint -> list of {phrase, handler}: which code covers each sentence of its base-data
+--     description, the sentence the one containing phrase. A blueprint no core rule of the recorder
+--     covers is covered only when every sentence is. handler: a core rule ("core: units",
+--     "core: buildings", "core: abilities", "core: resources", "core: stats"), "mechanic: <name>",
+--     "trait: <pattern>", "on_built" or "on_upgrade" (its hook), or "none: <why>". Only
+--     scripts/civ_audit.py reads these; the recorder doesn't report these blueprints as unknown
+--   mechanics: a list of {name, how, blueprints, by, keys}: a civ mechanic the other slots and the
+--     recorder's own rules don't show handled, and where the code that handles it is. blueprints are
+--     exact names, or Lua patterns when they start with ^; by lists that code as "<file under scar/>:
+--     <function or table key>"; keys lists the state-model keys, read in player_keys or a trait,
+--     that record it. scripts/civ_audit.py checks every blueprint of the race has a claim and every
+--     by and key resolves; the recorder doesn't report these blueprints as unknown in errors
+-- api is what a hook can do to the recorder's state; recorder.scar documents it.
+function Civ_Register(name, plugin)
+	_plugins[name] = plugin
+end
+
+-- Registers every plugin, once
+function Civ_RegisterAll()
+	if _registered then return end
+	_registered = true
+	Common_Register()
+	Abbasid_Register()
+	Ayyubid_Register()
+	Byzantine_Register()
+	Macedonian_Register()
+	Chinese_Register()
+	ZhuXi_Register()
+	English_Register()
+	French_Register()
+	JeanneDArc_Register()
+	Hre_Register()
+	OrderOfTheDragon_Register()
+	Japanese_Register()
+	Sengoku_Register()
+	JinDynasty_Register()
+	Lancaster_Register()
+	Malian_Register()
+	Mongol_Register()
+	GoldenHorde_Register()
+	Ottoman_Register()
+	Rus_Register()
+	Sultanate_Register()
+	Tughlaq_Register()
+	Templar_Register()
+end
+
+-- The plugins for any of races (race name -> true), and those for every race; all of them when
+-- races is nil
+function Civ_Plugins(races)
+	local out = {}
+	for _, plugin in pairs(_plugins) do
+		if races == nil or _ForRace(plugin, races) then out[#out + 1] = plugin end
+	end
+	return out
+end
+
+-- Hook makers for the plugins. A hook that is one function value runs once per event however many
+-- civs in the game add it.
+
+-- A hook that re-reads, within a second, every polled node with that trait
+function Civ_RecheckTrait(trait)
+	_rechecks[trait] = _rechecks[trait] or function(_, api) api.recheck(trait) end
+	return _rechecks[trait]
+end
+
+-- A mill that adds food to the berry bushes near it when built: every bush is re-read, a superset
+function Civ_BerryMill(ctx, api)
+	return Civ_RecheckTrait("berry")(ctx, api)
+end
+
+-- A landmark that spawns world-owned nodes no spawn event reports (2026-12-02): the ground within
+-- k.radius is searched at its pulses, every k.every s, for node blueprints containing k.match,
+-- adding the ones not yet polled, until k.want are found (nil: while it stands).
+-- ponytail: pulse timings measured on a Meditation Gardens; if a spawner's run from elsewhere, a
+-- node is found up to a cadence late, or a deer missed if it has wandered off by then.
+function Civ_Spawner(k)
+	return function(ctx, api)
+		local function keep(_, bp) return bp:find(k.match, 1, true) and api.traits(bp).node end
+		api.pulse{id = ctx.id, every = k.every, on_pulse = function()
+			local n = 0
+			for id, bp in pairs(api.near(ctx.h, k.radius, keep)) do
+				n = n + 1
+				api.add_node(id, bp)
+			end
+			return k.want and n >= k.want
+		end}
+	end
+end
+
+-- A landmark that adds to the nodes and trees within k.radius every k.every s, k.count times. They
+-- don't move, so they're found once, with their amounts; each pulse reads them within a second.
+-- A node still at its first amount at the second pulse is out of reach: dropped. Not at the first,
+-- which matches that amount too if the first boost landed before it was read.
+function Civ_Booster(k)
+	return function(ctx, api)
+		local function keep(_, bp)
+			local t = api.traits(bp)
+			return (t.node and not t.animal) or t.tree
+		end
+		local base = {}
+		for id in pairs(api.near(ctx.h, k.radius, keep)) do base[id] = api.deposit(id) end
+		api.pulse{id = ctx.id, every = k.every, count = k.count, on_pulse = function(_, n)
+			local i = 0
+			for id, amount in pairs(base) do
+				if n == 1 and api.deposit(id) == amount then
+					base[id] = nil
+					api.log(ctx.bp .. " " .. tostring(ctx.id) .. ": node " .. tostring(id) .. " unchanged by its second pulse; dropped")
+				else
+					api.refresh(id, i)
+					i = i + 1
+				end
+			end
+		end}
+	end
+end
+
+-----------------------------------------------------------------------
+-- Public Implementation
+-----------------------------------------------------------------------

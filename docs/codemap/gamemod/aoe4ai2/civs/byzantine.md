@@ -1,0 +1,1054 @@
+# Byzantine (`byzantine`)
+
+Written by the [civ audit](../../../scripts/civ-audit.md) from [`byzantine.scar`](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar), base data and the game logs; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).
+
+Every blueprint base data gives this race and fewer than half the races, under the code that handles it: Unaccounted 25, Partly covered 5, Traits: `cistern` 3, Veterancy 12, Core: units 85, Core: buildings 25, Core: abilities 23, Core: stat technologies 11.
+
+## Unaccounted
+
+Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core rule must.
+
+- `activate_stealth_mal`: Activate Stealth
+  - Description: Enter Stealth for 30 seconds. While in Stealth, units are invisible until they are revealed by enemy Scouts, Outposts, Landmark Town Centers, or they engage in combat.
+  - Carried by: `unit_gbeto_2_merc_byz`, `unit_gbeto_3_merc_byz`, `unit_gbeto_4_merc_byz`
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `building_landmark_age1_hippodrome_byz`: Imperial Hippodrome
+  - Description: Acts as a Stable. Contains the Triumph ability that can be activated with Supply Points to increase cavalry melee damage, move speed, and health regeneration. Comes with 10 Supply Points and generates one every 25 seconds. Earn more points by defeating enemy units.
+  - Evidence: influences: Building output is improved while within the influence of a Cistern.; no effects; no HUD key shares a word
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `building_landmark_age1_winery_byz`: Grand Winery
+  - Description: Acts as a Mill and Monastery. Nearby Villagers gather +60% Olive Oil from Berry Bushes and Olive Groves. Relics garrisoned generate Olive Oil instead of Gold.
+  - Evidence: influences: Building output is improved while within the influence of a Cistern.; no effects; no HUD key shares a word
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `building_landmark_age2_galata_tower_byz`: Golden Horn Tower
+  - Description: Periodically produces unlocked Mercenary Units for free.
+  - Evidence: no influences; no effects; HUD keys sharing a word: `jiangnan_tower_unit_index`
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `building_landmark_age3_eastern_merc_house_byz`: Foreign Engineering Company
+  - Description: Allows production of Nest of Bees, Huihui Pao, and Royal Cannons with Olive Oil. Mercenaries receive various unique technologies from their original civilization.
+  - Evidence: influences: Building output is improved while within the influence of a Cistern.; no effects; no HUD key shares a word
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `building_landmark_age3_western_merc_house_byz`: Palatine School
+  - Description: When training Limitanei, Varangian Guards, Cataphracts, or Cheirosiphons there is a 30% chance to also spawn one at this Landmark.
+  - Evidence: influences: Building output is improved while within the influence of a Cistern.; no effects; no HUD key shares a word
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `building_wonder_age4_hagia_sophia_byz`: Cathedral of Divine Wisdom
+  - Description: Build and defend a Wonder to secure victory. Rival civilizations will be aware of its construction and seek to destroy it.
+  - Evidence: no influences; no effects; no HUD key shares a word
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `field_stone_buff_info_byz`: Field Stones
+  - Description: Earn various amounts of Stone from every building constructed.
+  - Carried by: `unit_villager_1_byz`
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `landmark_activate_akritoi_byz`: Akritoi Defense
+  - Description: Arm nearby Villagers with stronger weapons and increase their armor by +2 for 30 seconds. +1 damage in Dark Age +1 damage in Feudal Age +1 damage in Castle Age +2 damage in Imperial Age
+  - Carried by: `building_cistern_byz`
+  - Coverage: not covered. Its carrier's keys are read by a plugin trait, so a plugin must say whether it changes them.
+  - Source: none
+  - Last covered in game: not seen
+- `mamluk_swap_to_bow_weapon`: Desert Raider Bow
+  - Description: Swap to a ranged Bow weapon.
+  - Carried by: `unit_mamluk_2_merc_byz`, `unit_mamluk_3_merc_byz`, `unit_mamluk_4_merc_byz`
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `mamluk_swap_to_sword_weapon`: Desert Raider Blade
+  - Description: Swap to a melee Sword weapon.
+  - Carried by: `unit_mamluk_2_merc_byz`, `unit_mamluk_3_merc_byz`, `unit_mamluk_4_merc_byz`
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `merc_contract_01_byz`: Eastern Mercenary Contract
+  - Description: Unlocks production of Keshik, Ghulam, and Tower Elephant mercenaries. Keshik: Feudal Age Ghulam: Veteran contract Tower Elephant: Elite contract
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `merc_contract_02_byz`: Western Mercenary Contract
+  - Description: Unlocks production of Longbowman, Landsknecht, and Streltsy mercenaries. Longbowman: Feudal Age Landsknecht: Veteran contract Streltsy: Elite contract
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `merc_contract_03_byz`: Silk Road Mercenary Contract
+  - Description: Unlocks production of Javelin Thrower, Camel Rider, and Grenadier mercenaries. Javelin Thrower: Feudal Age Camel Rider: Veteran contract Grenadier: Elite contract
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `naval_transport_movespeed_unload_byz`: Naval Deployment
+  - Description: Increased movement speed after unloading from a Transport Ship.
+  - Carried by: no unit of this race in base data
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `oil_villager_fish_dropoff_byz`: Oil Commerce
+  - Description: Traders provide +20% Olive Oil on trades.
+  - Carried by: no unit of this race in base data
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `pilgrim_flask_byz`: Pilgrim Flask
+  - Description: Activate to drink, rapidly increasing health regeneration by 25 per second for 6 seconds.
+  - Carried by: `unit_archer_2_byz`, `unit_archer_3_byz`, `unit_archer_4_byz`, `unit_camel_archer_2_merc_byz`, `unit_camel_archer_3_merc_byz`, `unit_camel_archer_4_merc_byz`, `unit_camel_rider_3_merc_byz`, `unit_camel_rider_4_merc_byz`, `unit_crossbowman_3_byz`, `unit_crossbowman_3_merc_byz`, `unit_crossbowman_4_byz`, `unit_crossbowman_4_merc_byz` and 49 more
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `sipahi_stamina_ott`: Fortitude
+  - Description: Gain +40% attack speed and receive +50% damage from melee weapons for 10 seconds.
+  - Carried by: `unit_sipahi_2_byz`, `unit_sipahi_3_byz`, `unit_sipahi_4_byz`
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `toggle_automatic_flask_byz`: Automatic Pilgrim Flask
+  - Description: Toggle on to activate automatic drinking when low health, rapidly increasing health regeneration by 60 per second for 10 seconds.
+  - Carried by: no unit of this race in base data
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_fireship_liquid_explosives_byz`: Liquid Explosives
+  - Description: Incendiary Ships deal full damage to all enemies in their explosion radius.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_heavy_dromon_byz`: Heavy Dromon
+  - Description: Increases range of Dromons by 0.5 and their damage by 1. Upgrades all Dromons to leave Greek Fire on the surface or ground where they attack.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_hippodrome_cataphract_byz`: Numeri
+  - Description: Enemy units hit by Trample become vulnerable and receive +15% increased damage for 12 seconds.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_hippodrome_scout_byz`: Trapezites
+  - Description: Scouts enhance the torch damage of nearby units by 25%
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_keep_mangonel_byz`: Mangonel Emplacement
+  - Description: Add a defensive mangonel emplacement to this structure.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `winery_food_dropoff_imp_byz`: Synergistic Crops
+  - Description: Farmers and Foragers generate +60% Olive Oil around the Grand Winery.
+  - Carried by: no unit of this race in base data
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+
+## Partly covered
+
+Some sentences of the description are covered, by a `parts` entry, and some aren't: each part says which.
+
+- `building_landmark_age2_cistern_byz`: Cistern of the First Hill
+  - Description: Acts as a Cistern. Unlocks the Pilgrim Flask ability on non-siege military units, which can be activated to increase health regeneration by 25 per second for 6 seconds. Flasks refill every 30 seconds to a maximum of 20 active flasks.
+  - Evidence: no influences; no effects; HUD keys sharing a word: `cistern_network_level_byz`
+  - Coverage: 0 of 3 parts covered.
+    - "Acts as a Cistern.": not covered
+    - "Unlocks the Pilgrim Flask ability on non-siege military units, which can be activated to increase health regeneration by 25 per second for 6 seconds.": not covered
+    - "Flasks refill every 30 seconds to a maximum of 20 active flasks.": not covered
+  - Source: [byzantine.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L24), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: not seen
+- `cistern_influence_gathering_bonus_1_byz`: Irrigated
+  - Description: Villager gathering rate increased by 5/10/15/20/25% (depening on water level)
+  - Carried by: no unit of this race in base data
+  - Coverage: 0 of 1 parts covered.
+    - "Villager gathering rate increased by 5/10/15/20/25% (depening on water level)": not covered
+  - Source: [byzantine.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L24), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: not seen
+- `toggle_landmark_cistern_influence_2_byz`: Conscriptio
+  - Description: Military unit production rate increased +20%/+40%/+60%/+80%/+100% by Water Level while within the influence of a Cistern.
+  - Carried by: `building_landmark_age2_cistern_byz`
+  - Coverage: 0 of 1 parts covered.
+    - "Military unit production rate increased +20%/+40%/+60%/+80%/+100% by Water Level while within the influence of a Cistern.": not covered
+  - Source: [byzantine.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L24), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: not seen
+- `toggle_landmark_cistern_influence_3_byz`: Dialecticus
+  - Description: Research rate increased +30%/+60%/+90%/+120%/+150% by Water Level while within the influence of a Cistern.
+  - Carried by: `building_landmark_age2_cistern_byz`
+  - Coverage: 0 of 1 parts covered.
+    - "Research rate increased +30%/+60%/+90%/+120%/+150% by Water Level while within the influence of a Cistern.": not covered
+  - Source: [byzantine.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L24), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: not seen
+- `toggle_landmark_cistern_influence_4_byz`: Praesidium
+  - Description: Building damage taken decreased by -5%/-10%/-15%/-20%/-25% by Water Level while within the influence of a Cistern.
+  - Carried by: `building_landmark_age2_cistern_byz`
+  - Coverage: 0 of 1 parts covered.
+    - "Building damage taken decreased by -5%/-10%/-15%/-20%/-25% by Water Level while within the influence of a Cistern.": not covered
+  - Source: [byzantine.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L24), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: not seen
+
+## Traits: `cistern`
+
+Every item whose blueprint matches `cistern` has `cistern_network_level_byz` read from its state model every tick (`add_item_keys`). Code: [byzantine.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L24), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593).
+
+- `building_cistern_byz`: Cistern
+  - Description: Improves the gather rate of nearby villagers by +10/14/18/22/26% depending on network level. Generates influence that boosts production, research or defense. Can activate Arkitoi Defense to briefly arm nearby Villagers. Connect Cisterns with Aqueducts to enhance their influence and villager gather rate aura.
+  - Coverage: Polled every tick (`poll_all`), with `cistern_network_level_byz` read from its state model by the trait `cistern` (`add_item_keys`).
+  - Source: [byzantine.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L24), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: not seen
+- `cistern_villager_buff_byz`: cistern_villager_buff_byz
+  - Description: none in base data
+  - Carried by: no unit of this race in base data
+  - Coverage: Polled every tick (`poll_all`), with `cistern_network_level_byz` read from its state model by the trait `cistern` (`add_item_keys`).
+  - Source: [byzantine.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L24), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: not seen
+- `toggle_landmark_cistern_influence_1_byz`: Gathering
+  - Description: Villager gathering rate increased +10% by a nearby Cistern.
+  - Carried by: no unit of this race in base data
+  - Coverage: Polled every tick (`poll_all`), with `cistern_network_level_byz` read from its state model by the trait `cistern` (`add_item_keys`).
+  - Source: [byzantine.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L24), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: not seen
+
+## Core: abilities
+
+Every ability event re-reads its executer's blueprint. Abilities with an effect base data can't name, or on a unit or building a plugin trait reads keys on, are left to plugins. Code: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318).
+
+- `auto_pilgrim_flask_byz`: auto_pilgrim_flask_byz
+  - Description: none in base data
+  - Carried by: `unit_archer_2_byz`, `unit_archer_3_byz`, `unit_archer_4_byz`, `unit_camel_archer_2_merc_byz`, `unit_camel_archer_3_merc_byz`, `unit_camel_archer_4_merc_byz`, `unit_camel_rider_3_merc_byz`, `unit_camel_rider_4_merc_byz`, `unit_crossbowman_3_byz`, `unit_crossbowman_3_merc_byz`, `unit_crossbowman_4_byz`, `unit_crossbowman_4_merc_byz` and 49 more
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `border_settlement_byz`: Border Settlement
+  - Description: Line of sight increased by 7 tiles.
+  - Carried by: `building_house_control_byz`
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (lineOfSight), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `cannon_swap_byz`: Artillery Shot
+  - Description: Loads this Cannon with an Artillery Shot, reducing damage in exchange for area of effect damage. No bonus damage against buildings.
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (areaOfEffect), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `cataphract_trample_byz`: Trample
+  - Description: Charge through enemy units in your path, dealing 12 damage to each one.
+  - Carried by: `unit_knight_3_byz`, `unit_knight_4_byz`
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (meleeAttack), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `deploy_palings`: Place Palings
+  - Description: Enemy cavalry are stunned for 2.5 seconds and take 19 damage.
+  - Carried by: `unit_longbowman_2_merc_byz`, `unit_longbowman_3_merc_byz`, `unit_longbowman_4_merc_byz`
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (meleeAttack), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `deploy_pavise_fre`: Deploy Pavise
+  - Description: Activate to increase weapon range by +1 tile and gain +5 ranged armor. Remains active for 30 seconds or until the Arbalétrier moves away.
+  - Carried by: `unit_crossbowman_3_byz`, `unit_crossbowman_3_merc_byz`, `unit_crossbowman_4_byz`, `unit_crossbowman_4_merc_byz`
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (maxRange, rangedArmor), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `hippodrome_scout_torch_byz`: Improved Torch
+  - Description: Torch damage improved by a nearby Scout.
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (fireAttack), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `hippodrome_triumph_byz`: Triumph
+  - Description: Consume all Supply Points to increase cavalry damage by +4, move speed by +10%, and health regeneration by +2. Each Supply Point increases Triumph's duration by 1 seconds. A maximum of 45 Supply Points can be collected.
+  - Carried by: `building_landmark_age1_hippodrome_byz`
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (healingRate, meleeAttack, moveSpeed), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `horse_archer_mounted_training_gallop_rus`: Gallop
+  - Description: Activate to move at maximum speed with +2 tile weapon range for 8 seconds.
+  - Carried by: `unit_horsearcher_3_merc_byz`, `unit_horsearcher_4_merc_byz`
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (maxRange, moveSpeed), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `inspired_infantry_hre`: Inspired Warriors
+  - Description: Military units deal +15% damage and gain +1 armor.
+  - Carried by: `unit_archer_2_byz`, `unit_archer_3_byz`, `unit_archer_4_byz`, `unit_bombard_4_byz`, `unit_cannon_4_byz`, `unit_crossbowman_3_byz`, `unit_crossbowman_4_byz`, `unit_culverin_4_byz`, `unit_handcannon_4_byz`, `unit_horseman_2_byz`, `unit_horseman_3_byz`, `unit_horseman_4_byz` and 8 more
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (fireAttack, meleeArmor, meleeAttack, rangedArmor, rangedAttack, siegeAttack), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `lancer_charge_bonus_damage`: Royal Knight Charge Damage
+  - Description: Gain +3 melee attack damage for 5 seconds after charging.
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (meleeAttack), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `lancer_charge_melee_boost_fre`: Melee Boost
+  - Description: Royal Knight is doing +15% melee damage for 10 seconds.
+  - Carried by: `unit_royal_knight_2_merc_byz`, `unit_royal_knight_3_merc_byz`, `unit_royal_knight_4_merc_byz`
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `longbow_rate_of_fire_ability`: Arrow Volley
+  - Description: Reduce Longbowman's time to attack by +1 second for a duration of 6 seconds.
+  - Carried by: `unit_archer_2_byz`, `unit_archer_3_byz`, `unit_archer_4_byz`, `unit_longbowman_2_merc_byz`, `unit_longbowman_3_merc_byz`, `unit_longbowman_4_merc_byz`
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (attackSpeed), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `longbow_set_up_camp`: Setup Camp
+  - Description: Have the Longbowman Setup Camp. Longbowmen around the Camp regenerate health over time and see further.
+  - Carried by: `unit_archer_2_byz`, `unit_archer_3_byz`, `unit_archer_4_byz`, `unit_longbowman_2_merc_byz`, `unit_longbowman_3_merc_byz`, `unit_longbowman_4_merc_byz`
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (lineOfSight), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `oil_farm_dropoff_byz`: Olive Harvest
+  - Description: Villagers generate Olive Oil equal to 20% of Food gathered when farming.
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `ram_greek_fire_shot_byz`: Greek Fire
+  - Description: Fire a burst of Greek Fire.
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `streltsy_static_deployment_ability_rus`: Static Deployment
+  - Description: Streltsy gain +30% attack speed after remaining stationary for 10 seconds.
+  - Carried by: `unit_streltsy_4_merc_byz`
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (attackSpeed), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `toggle_spearman_shield_wall_off_byz`: Leave Shield Wall
+  - Description: Leave defensive stance.
+  - Carried by: `unit_spearman_1_byz`, `unit_spearman_2_byz`, `unit_spearman_3_byz`, `unit_spearman_4_byz`
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `toggle_spearman_shield_wall_on_byz`: Shield Wall
+  - Description: Enter a defensive stance, decreasing move speed by -25%, attack speed by -25%, and ranged damage taken by -30%.
+  - Carried by: `unit_spearman_1_byz`, `unit_spearman_2_byz`, `unit_spearman_3_byz`, `unit_spearman_4_byz`
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (attackSpeed, moveSpeed, rangedArmor), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `varangian_berserk_byz`: Berserking
+  - Description: Varangian Guard swap to their two-handed weapon and deal +6 damage for 30 seconds. Armor is reduced by -4.
+  - Carried by: `unit_manatarms_3_byz`, `unit_manatarms_4_byz`
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (meleeArmor, meleeAttack), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `varangian_berserking_byz`: Varangian Berserking
+  - Description: Damage increased by +6 and armor decreased by -4.
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `varangian_landmark_armor_aura_byz`: Emperor's Guard
+  - Description: Armor increased by +3 while near allied Wonders.
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `winery_villager_buff_byz`: winery_villager_buff_byz
+  - Description: none in base data
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+
+## Core: buildings
+
+Every player's buildings are read in full every tick, and a finished construction re-reads its owner's blueprints. Landmarks and wonders are left to plugins. Code: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305).
+
+- `building_aqueduct_bastion_byz`: Aqueduct
+  - Description: Stone infrastructure to connect water between Cisterns to improve the Water Level of all connected Cisterns. Can be connected to Stone Walls.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_defense_keep_byz`: Keep
+  - Description: Heavy garrison and defensible position. Can be upgraded with weaponry. Adds additional attacks while garrisoned.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_defense_outpost_byz`: Outpost
+  - Description: Offers extensive line of sight and detects units stealth or disguises. Can be upgraded with weaponry and fortifications. Attacks while garrisoned.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_defense_palisade_byz`: Palisade
+  - Description: Light defensive wall for quickly fortifying an area.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_defense_palisade_gate_byz`: Palisade Gate
+  - Description: Light defensive gate. Must be built on a Palisade Wall segment.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_defense_tower_byz`: Stone Wall Tower
+  - Description: Heavy defensive tower that fires a mangonel. Must be built on a Stone Wall. Can be used to access the top of walls.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_defense_wall_byz`: Stone Wall
+  - Description: Sturdy wall that cannot be attacked by torches. Units on walls take 25% less damage from ranged attacks, 50% less damage from siege attacks, and their range is increased by +1.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_defense_wall_gate_byz`: Stone Wall Gate
+  - Description: Heavy defensive gate. Must be built on a Stone Wall segment. Infantry can use the gate to access the top of the walls.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_econ_food_control_byz`: Mill
+  - Description: Villagers can drop off Food at this building. Houses technologies to improve Food gathering. Byzantine Villagers generate Olive Oil equal to 50% of Food from Berry Bushes, 10% from Fish, and 20% from Olive Groves.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_econ_market_control_byz`: Market
+  - Description: Allows the buying and selling of resources and produces the Trader. Byzantine Traders generate +20% Olive Oil on successful trades.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_econ_mining_camp_control_byz`: Mining Camp
+  - Description: Villagers can drop off Stone and Gold at this building. Houses technologies to improve mining.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_econ_wood_control_byz`: Lumber Camp
+  - Description: Villagers can drop off Wood at this building. Houses technologies to improve Wood gathering.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_house_control_byz`: House
+  - Description: Increases your maximum Population. Contains the unique Border Settlements technology.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_resource_farm_byz`: Olive Grove
+  - Description: Harvestable Food source. Use a Villager to gather Food from the Olive Grove. Only one Villager can work each Olive Grove. Byzantine Villagers gather Olive Oil equal to 20% of Food gathered.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_tech_unit_infantry_control_byz`: Blacksmith
+  - Description: Houses technology to improve infantry and cavalry.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_tech_university_control_byz`: University
+  - Description: Houses advanced technology that benefit the civilization.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_town_center_byz`: Town Center
+  - Description: All Resources can be dropped off here. Produces Villagers, Scouts, and increases your maximum Population. Adds additional attacks while garrisoned. Non-Capital Town Centers can't detect stealth or disguises.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_town_center_capital_byz`: Capital Town Center
+  - Description: All Resources can be dropped off here. Produces Villagers, Scouts, and increases your maximum Population. Adds additional attacks while garrisoned. Capital Town Centers can detect units stealth or disguises.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_unit_cavalry_control_byz`: Stable
+  - Description: Produces cavalry military units.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_unit_infantry_control_byz`: Barracks
+  - Description: Produces melee infantry units.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_unit_mercenary_house_byz`: Mercenary House
+  - Description: Produces Mercenary units for Olive Oil after purchasing a Mercenary Contract. One contract can be purchased. Unlock another set of Mercenaries with +50% production speed by placing this building near a Trade Post.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_unit_naval_byz`: Dock
+  - Description: Produces naval units. Automatically repairs nearby damaged naval units. Capable of holding up to three Fishing Ships.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_unit_ranged_control_byz`: Archery Range
+  - Description: Produces ranged infantry units.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_unit_religious_control_byz`: Monastery
+  - Description: Produces religious units and houses religious technologies. Starting in the Castle Age (III), religious units can pick up Relics and place them in this building to generate Gold.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_unit_siege_control_byz`: Siege Workshop
+  - Description: Produces siege engines and powerful gunpowder units.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+
+## Core: units
+
+Every player's squads are read in full every tick. Code: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889).
+
+- `unit_archer_2_byz`: Archer
+  - Description: Cheap ranged infantry with good damage vs. unarmored targets. + High rate of fire - Weak against high ranged armor targets - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_archer_3_byz`: Veteran Archer
+  - Description: Cheap ranged infantry with good damage vs. unarmored targets. + High rate of fire - Weak against high ranged armor targets - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_archer_4_byz`: Elite Archer
+  - Description: Cheap ranged infantry with good damage vs. unarmored targets. + High rate of fire - Weak against high ranged armor targets - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_bombard_4_byz`: Bombard
+  - Description: Intimidating siege gun excellent against buildings or any stubborn targets. + High damage - Must be set up to fire
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_camel_archer_2_merc_byz`: Camel Archer
+  - Description: Highly mobile and durable ranged unit. +Bonus damage vs Spearmen -High cost Mercenary that can be purchased per 2 units for a total of 440 Olive Oil. This Mercenary can only be purchased on Mercenary Houses built near a neutral Trade Post that list this unit. The chance of this unit being available on a Trade Post is 20%.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_camel_archer_3_merc_byz`: Veteran Camel Archer
+  - Description: Highly mobile and durable ranged unit. +Bonus damage vs Spearmen -High cost Mercenary that can be purchased per 2 units for a total of 440 Olive Oil. This Mercenary can only be purchased on Mercenary Houses built near a neutral Trade Post that list this unit. The chance of this unit being available on a Trade Post is 20%.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_camel_archer_4_merc_byz`: Elite Camel Archer
+  - Description: Highly mobile and durable ranged unit. +Bonus damage vs Spearmen -High cost Mercenary that can be purchased per 2 units for a total of 440 Olive Oil. This Mercenary can only be purchased on Mercenary Houses built near a neutral Trade Post that list this unit. The chance of this unit being available on a Trade Post is 20%.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_camel_rider_3_merc_byz`: Camel Rider
+  - Description: Highly mobile and durable melee unit effective against all cavalry. +Bonus damage to cavalry +Causes enemy cavalry to deal less damage -High cost Mercenary that can be purchased per 2 units for a total of 480 Olive Oil. Requires the Silk Road Contract.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_camel_rider_4_merc_byz`: Elite Camel Rider
+  - Description: Highly mobile and durable melee unit effective against all cavalry. +Bonus damage to cavalry +Causes enemy cavalry to deal less damage -High cost Mercenary that can be purchased per 2 units for a total of 480 Olive Oil. Requires the Silk Road Contract.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_cannon_4_byz`: Cannon
+  - Description: Most powerful siege cannon. Excellent against buildings or any stubborn targets. + Bonus damage to buildings
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_cannon_4_royal_merc_byz`: Royal Cannon
+  - Description: Most powerful siege cannon. Excellent against buildings or any stubborn targets. + Bonus damage to buildings Mercenary that can be purchased for 900 Olive Oil.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_crossbowman_3_byz`: Crossbowman
+  - Description: High damage ranged unit best against heavy targets. + Anti-heavy specialist - Low health - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_crossbowman_3_merc_byz`: Arbalétrier
+  - Description: High damage ranged unit with a defensive pavise shield. Best used when supported by others. + Anti-heavy specialist + Comes with melee armor - Low health - Countered by Horsemen Mercenary that can be purchased per 4 units for a total of 440 Olive Oil. This Mercenary can only be purchased on Mercenary Houses built near a neutral Trade Post that list this unit. The chance of this unit being available on a Trade Post is 20%.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_crossbowman_4_byz`: Elite Crossbowman
+  - Description: High damage ranged unit best against heavy targets. + Anti-heavy specialist - Low health - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_crossbowman_4_merc_byz`: Elite Arbalétrier
+  - Description: High damage ranged unit with a defensive pavise shield. Best used when supported by others. + Anti-heavy specialist + Comes with melee armor - Low health - Countered by Horsemen Mercenary that can be purchased per 4 units for a total of 440 Olive Oil. This Mercenary can only be purchased on Mercenary Houses built near a neutral Trade Post that list this unit. The chance of this unit being available on a Trade Post is 20%.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_culverin_4_byz`: Culverin
+  - Description: Long-range mobile cannon with bonus vs buildings. + Effective against Defenses + Does not require setup to fire
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_gbeto_2_merc_byz`: Musofadi Warrior
+  - Description: Infantry effective at ambush attacks and countering heavy targets. + Can enter stealth + Anti-heavy specialist - Low health - Countered by Archers - Capital Town Centers, Outposts, and Scouts can spot stealth Mercenary that can be purchased per 5 units for a total of 360 Olive Oil. This Mercenary can only be purchased on Mercenary Houses built near a neutral Trade Post that list this unit. The chance of this unit being available on a Trade Post is 20%.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_gbeto_3_merc_byz`: Veteran Musofadi Warrior
+  - Description: Infantry effective at ambush attacks and countering heavy targets. + Can enter stealth + Anti-heavy specialist - Low health - Countered by Archers - Capital Town Centers, Outposts, and Scouts can spot stealth Mercenary that can be purchased per 5 units for a total of 360 Olive Oil. This Mercenary can only be purchased on Mercenary Houses built near a neutral Trade Post that list this unit. The chance of this unit being available on a Trade Post is 20%.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_gbeto_4_merc_byz`: Elite Musofadi Warrior
+  - Description: Infantry effective at ambush attacks and countering heavy targets. + Can enter stealth + Anti-heavy specialist - Low health - Countered by Archers - Capital Town Centers, Outposts, and Scouts can spot stealth Mercenary that can be purchased per 5 units for a total of 360 Olive Oil. This Mercenary can only be purchased on Mercenary Houses built near a neutral Trade Post that list this unit. The chance of this unit being available on a Trade Post is 20%.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_ghulam_3_merc_byz`: Ghulam
+  - Description: Tough infantry that deal two attacks in rapid succession. + High armor + Higher attack damage on charge - Lower base attack damage than a Man-at-Arms - Can build Mangonels and Springalds on the field without requiring Siege Engineers - Slow movement - Countered by Knights, Lancers, and Crossbowmen Mercenary that can be purchased per 3 units for a total of 420 Olive Oil. Requires the Eastern Mercenary Contract.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_ghulam_4_merc_byz`: Elite Ghulam
+  - Description: Tough infantry that deal two attacks in rapid succession. + High armor + Higher attack damage on charge - Lower base attack damage than a Man-at-Arms - Can build Mangonels and Springalds on the field without requiring Siege Engineers - Slow movement - Countered by Knights, Lancers, and Crossbowmen Mercenary that can be purchased per 3 units for a total of 420 Olive Oil. Requires the Eastern Mercenary Contract.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_grenadier_4_merc_byz`: Grenadier
+  - Description: Advanced ranged infantry with thrown explosive canisters that deal damage in a small area. + Deals area damage - Low single target damage - Slow movement speed Mercenary that can be purchased per 2 units for a total of 480 Olive Oil. Requires the Silk Road Contract.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_handcannon_4_byz`: Handcannoneer
+  - Description: Powerful all-purpose ranged infantry. + High damage - High cost - Slow movement speed - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_horsearcher_3_merc_byz`: Horse Archer
+  - Description: Highly mobile ranged cavalry effective against slower melee units. + High mobility - Weak vs ranged units Mercenary that can be purchased per 3 units for a total of 330 Olive Oil. This Mercenary can only be purchased on Mercenary Houses built near a neutral Trade Post that list this unit. The chance of this unit being available on a Trade Post is 20%.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_horsearcher_4_merc_byz`: Elite Horse Archer
+  - Description: Highly mobile ranged cavalry effective against slower melee units. + High mobility - Weak vs ranged units Mercenary that can be purchased per 3 units for a total of 330 Olive Oil. This Mercenary can only be purchased on Mercenary Houses built near a neutral Trade Post that list this unit. The chance of this unit being available on a Trade Post is 20%.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_horseman_2_byz`: Horseman
+  - Description: Fast cavalry effective at raiding, flanking, and countering ranged units. + High movement speed - Weak against melee units - Countered by Spearmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_horseman_3_byz`: Veteran Horseman
+  - Description: Fast cavalry effective at raiding, flanking, and countering ranged units. + High movement speed - Weak against melee units - Countered by Spearmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_horseman_4_byz`: Elite Horseman
+  - Description: Fast cavalry effective at raiding, flanking, and countering ranged units. + High movement speed - Weak against melee units - Countered by Spearmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_javelin_2_merc_byz`: Javelin Thrower
+  - Description: Ranged infantry effective against other ranged units. + Anti-ranged specialist + Increased weapon range + Comes with ranged armor - Low health - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_javelin_3_merc_byz`: Veteran Javelin Thrower
+  - Description: Ranged infantry effective against other ranged units. + Anti-ranged specialist + Increased weapon range + Comes with ranged armor - Low health - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_javelin_4_merc_byz`: Elite Javelin Thrower
+  - Description: Ranged infantry effective against other ranged units. + Anti-ranged specialist + Increased weapon range + Comes with ranged armor - Low health - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_keshik_2_merc_byz`: Keshik
+  - Description: Expensive cavalry with high damage and a powerful charge attack. Effective against most units. + Heavy armor + Strong in melee combat + Restores health after every attack - Less health than Lancers - Countered by Spearmen and Crossbowmen Mercenary that can be purchased per 2 units for a total of 380 Olive Oil. Requires the Eastern Mercenary Contract.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_keshik_3_merc_byz`: Veteran Keshik
+  - Description: Expensive cavalry with high damage and a powerful charge attack. Effective against most units. + Heavy armor + Strong in melee combat + Restores health after every attack - Less health than Lancers - Countered by Spearmen and Crossbowmen Mercenary that can be purchased per 2 units for a total of 380 Olive Oil. Requires the Eastern Mercenary Contract.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_keshik_4_merc_byz`: Elite Keshik
+  - Description: Expensive cavalry with high damage and a powerful charge attack. Effective against most units. + Heavy armor + Strong in melee combat + Restores health after every attack - Less health than Lancers - Countered by Spearmen and Crossbowmen Mercenary that can be purchased per 2 units for a total of 380 Olive Oil. Requires the Eastern Mercenary Contract.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_king_1_byz`: King
+  - Description: Must be protected at all costs, civilization depends on it.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_knight_3_byz`: Cataphract
+  - Description: Expensive cavalry with high damage and a powerful Trample ability that charges through enemies. + Heavy armor + Trample deals area damage - No base charge attack - Slower move speed - Countered by Spearmen and Crossbowmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_knight_4_byz`: Elite Cataphract
+  - Description: Expensive cavalry with high damage and a powerful Trample ability that charges through enemies. + Heavy armor + Trample deals area damage - No base charge attack - Slower move speed - Countered by Spearmen and Crossbowmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_landsknecht_3_merc_byz`: Landsknecht
+  - Description: Brave unarmored infantry with an enormous two-handed sword, effective in mixed armies. + Melee attack deals area damage - Low health - Countered by Archers Mercenary that can be purchased per 3 units for a total of 480 Olive Oil. Requires the Western Mercenary Contract.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_landsknecht_4_merc_byz`: Elite Landsknecht
+  - Description: Brave unarmored infantry with an enormous two-handed sword, effective in mixed armies. + Melee attack deals area damage - Low health - Countered by Archers Mercenary that can be purchased per 3 units for a total of 480 Olive Oil. Requires the Western Mercenary Contract.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_longbowman_2_merc_byz`: Longbowman
+  - Description: Cheap long-ranged infantry with good damage vs. unarmored targets. + Long range + Can construct Palings to fend off cavalry charges - Slow movement speed - Countered by Horsemen Mercenary that can be purchased per 5 units for a total of 525 Olive Oil. Requires the Western Mercenary Contract.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_longbowman_3_merc_byz`: Veteran Longbowman
+  - Description: Cheap long-ranged infantry with good damage vs. unarmored targets. + Long range + Can construct Palings to fend off cavalry charges - Slow movement speed - Countered by Horsemen Mercenary that can be purchased per 5 units for a total of 525 Olive Oil. Requires the Western Mercenary Contract.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_longbowman_4_merc_byz`: Elite Longbowman
+  - Description: Cheap long-ranged infantry with good damage vs. unarmored targets. + Long range + Can construct Palings to fend off cavalry charges - Slow movement speed - Countered by Horsemen Mercenary that can be purchased per 5 units for a total of 525 Olive Oil. Requires the Western Mercenary Contract.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_mamluk_2_merc_byz`: Desert Raider
+  - Description: Versatile Cavalry unit that can swap between ranged and melee attacks with a toggle. + Effective against Light Infantry in Ranged Mode + Effective against Cavalry in Melee Mode - High cost - Weak to Ranged units Mercenary that can be purchased per 3 units for a total of 495 Olive Oil. This Mercenary can only be purchased on Mercenary Houses built near a neutral Trade Post that list this unit. The chance of this unit being available on a Trade Post is 20%.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_mamluk_3_merc_byz`: Veteran Desert Raider
+  - Description: Versatile Cavalry unit that can swap between ranged and melee attacks with a toggle. + Effective against Light Infantry in Ranged Mode + Effective against Cavalry in Melee Mode - High cost - Weak to Ranged units Mercenary that can be purchased per 3 units for a total of 495 Olive Oil. This Mercenary can only be purchased on Mercenary Houses built near a neutral Trade Post that list this unit. The chance of this unit being available on a Trade Post is 20%.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_mamluk_4_merc_byz`: Elite Desert Raider
+  - Description: Versatile Cavalry unit that can swap between ranged and melee attacks with a toggle. + Effective against Light Infantry in Ranged Mode + Effective against Cavalry in Melee Mode - High cost - Weak to Ranged units Mercenary that can be purchased per 3 units for a total of 495 Olive Oil. This Mercenary can only be purchased on Mercenary Houses built near a neutral Trade Post that list this unit. The chance of this unit being available on a Trade Post is 20%.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_manatarms_3_byz`: Varangian Guard
+  - Description: Tough infantry with good damage. Can use Berserking to increase damage for reduced armor. + Heavy armor + Increases armor of Transports + Disembarking from Transport Ships grants move speed + Increased armor near allied Wonders - Slow move speed - Countered by Crossbowmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_manatarms_4_byz`: Elite Varangian Guard
+  - Description: Tough infantry with good damage. Can use Berserking to increase damage for reduced armor. + Heavy armor + Increases armor of Transports + Disembarking from Transport Ships grants move speed + Increased armor near allied Wonders - Slow move speed - Countered by Crossbowmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_mangonel_3_byz`: Mangonel
+  - Description: Fires multiple projectiles dealing damage in an area. + Effective against massed units - Must be set up to fire
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_mangudai_2_merc_byz`: Mangudai
+  - Description: Confounding mobile ranged cavalry that can fire at a slower rate while moving. + High rate of fire - Low weapon range Mercenary that can be purchased per 3 units for a total of 435 Olive Oil. This Mercenary can only be purchased on Mercenary Houses built near a neutral Trade Post that list this unit. The chance of this unit being available on a Trade Post is 20%.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_mangudai_3_merc_byz`: Veteran Mangudai
+  - Description: Confounding mobile ranged cavalry that can fire at a slower rate while moving. + High rate of fire - Low weapon range Mercenary that can be purchased per 3 units for a total of 435 Olive Oil. This Mercenary can only be purchased on Mercenary Houses built near a neutral Trade Post that list this unit. The chance of this unit being available on a Trade Post is 20%.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_mangudai_4_merc_byz`: Elite Mangudai
+  - Description: Confounding mobile ranged cavalry that can fire at a slower rate while moving. + High rate of fire - Low weapon range Mercenary that can be purchased per 3 units for a total of 435 Olive Oil. This Mercenary can only be purchased on Mercenary Houses built near a neutral Trade Post that list this unit. The chance of this unit being available on a Trade Post is 20%.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_monk_2_byz`: Monk
+  - Description: Support unit with no combat capability. Can pick up Relics, convert enemy units, and capture Sacred Sites starting in the Castle Age (III). + Heals friendly units - Slow movement speed
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_combat_ship_2_byz`: Dromon
+  - Description: Military ship equipped a flamethrower that can be upgraded to use Greek Fire. + Strong against Arrow Ships - Low weapon range - Countered by Demolition Ships
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_combat_warship_4_byz`: Carrack
+  - Description: Large sailed war vessel armed with broadside cannons. + Anti-structure specialist - Low movement speed
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_fireship_3_byz`: Demolition Ship
+  - Description: Small ship packed with explosives. Detonates when killed, damaging any units in the area. - Damage is reduced further from the explosion center - No weapons other than self-destruction
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_fishing_boat_2_byz`: Fishing Boat
+  - Description: Small boat that gathers Food from either Deep Water Fish or Shoreline Fish. Drops off gathered resources at the Dock. + Can repair - No combat
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_scout_2_byz`: Scout Ship
+  - Description: Unarmed ship effective at exploring the seas and shores. - No combat
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_trade_ship_3_byz`: Trade Ship
+  - Description: Trade Ships generate Gold and Wood when assigned to a trade route with a Coastal Trade Post or another player's Dock. - No combat
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_transport_ship_field_construct_2_byz`: Transport Ship
+  - Description: Large oared vessel able to transport land units across water. + Can be garrisoned by any unit + Uses sight range of units in garrison - No combat
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_war_galley_3_byz`: Galley
+  - Description: Oared war vessel armed with a crew of archers. + Increased maneuverability + Benefits from ranged damage Blacksmith technology
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_nest_of_bees_4_merc_byz`: Nest of Bees
+  - Description: Innovative field weapon capable of firing a barrage of rockets to damage defensive positions and clumped enemy troops. + Good area of effect damage against most targets - Slowest movement speed - Weak if surrounded Mercenary that can be purchased for 600 Olive Oil.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_ram_fire_3_byz`: Cheirosiphon
+  - Description: Durable infantry transport equipped with Greek Fire, effective against Buildings and Walls. + Greek Fire persists on ground + High ranged armor + High health - Only attacks buildings - Slow move speed
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_repeater_crossbowman_2_merc_byz`: Zhuge Nu
+  - Description: Fires bolts with a ferocious damage potential against enemy units. + High rate of fire - Ineffective vs high ranged armor targets - Countered by Horsemen Mercenary that can be purchased per 5 units for a total of 360 Olive Oil. This Mercenary can only be purchased on Mercenary Houses built near a neutral Trade Post that list this unit. The chance of this unit being available on a Trade Post is 20%.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_repeater_crossbowman_3_merc_byz`: Veteran Zhuge Nu
+  - Description: Fires bolts with a ferocious damage potential against enemy units. + High rate of fire - Ineffective vs high ranged armor targets - Countered by Horsemen Mercenary that can be purchased per 5 units for a total of 360 Olive Oil. This Mercenary can only be purchased on Mercenary Houses built near a neutral Trade Post that list this unit. The chance of this unit being available on a Trade Post is 20%.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_repeater_crossbowman_4_merc_byz`: Elite Zhuge Nu
+  - Description: Fires bolts with a ferocious damage potential against enemy units. + High rate of fire - Ineffective vs high ranged armor targets - Countered by Horsemen Mercenary that can be purchased per 5 units for a total of 360 Olive Oil. This Mercenary can only be purchased on Mercenary Houses built near a neutral Trade Post that list this unit. The chance of this unit being available on a Trade Post is 20%.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_ribauldequin_4_byz`: Ribauldequin
+  - Description: Five-barreled gunpowder weapon effective against massed units. Deals little damage to buildings. + Can hit multiple targets in a single volley - Short range - Low ranged armor
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_royal_knight_2_merc_byz`: Royal Knight
+  - Description: Gain bonus damage for 5 seconds after charging. Effective against most units. + Heavy armor + Strong in melee combat - Countered by Spearmen and Crossbowmen Mercenary that can be purchased per 2 units for a total of 460 Olive Oil. This Mercenary can only be purchased on Mercenary Houses built near a neutral Trade Post that list this unit. The chance of this unit being available on a Trade Post is 20%.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_royal_knight_3_merc_byz`: Veteran Royal Knight
+  - Description: Gain bonus damage for 5 seconds after charging. Effective against most units. + Heavy armor + Strong in melee combat - Countered by Spearmen and Crossbowmen Mercenary that can be purchased per 2 units for a total of 460 Olive Oil. This Mercenary can only be purchased on Mercenary Houses built near a neutral Trade Post that list this unit. The chance of this unit being available on a Trade Post is 20%.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_royal_knight_4_merc_byz`: Elite Royal Knight
+  - Description: Gain bonus damage for 5 seconds after charging. Effective against most units. + Heavy armor + Strong in melee combat - Countered by Spearmen and Crossbowmen Mercenary that can be purchased per 2 units for a total of 460 Olive Oil. This Mercenary can only be purchased on Mercenary Houses built near a neutral Trade Post that list this unit. The chance of this unit being available on a Trade Post is 20%.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_scout_1_byz`: Scout
+  - Description: Lightly armed cavalry effective at exploring the world, hunting wildlife, and herding Sheep. + Able to see into Stealth Forests + Health regeneration + High movement speed - Very weak in combat
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_siege_tower_3_byz`: Siege Tower
+  - Description: Tall infantry transport with no combat capability. Allows garrisoned infantry to be unloaded directly onto Stone Walls. + High ranged armor - Cannot attack - Slow movement speed
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_sipahi_2_byz`: Sipahi
+  - Description: Fast cavalry effective at raiding, flanking, and countering ranged units. Can gain attack speed at the cost of melee defense. + High movement speed + Strong against ranged units - Weak against melee units - Countered by Spearmen Mercenary that can be purchased per 3 units for a total of 450 Olive Oil. This Mercenary can only be purchased on Mercenary Houses built near a neutral Trade Post that list this unit. The chance of this unit being available on a Trade Post is 20%.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_sipahi_3_byz`: Veteran Sipahi
+  - Description: Fast cavalry effective at raiding, flanking, and countering ranged units. Can gain attack speed at the cost of melee defense. + High movement speed + Strong against ranged units - Weak against melee units - Countered by Spearmen Mercenary that can be purchased per 3 units for a total of 450 Olive Oil. This Mercenary can only be purchased on Mercenary Houses built near a neutral Trade Post that list this unit. The chance of this unit being available on a Trade Post is 20%.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_sipahi_4_byz`: Elite Sipahi
+  - Description: Fast cavalry effective at raiding, flanking, and countering ranged units. Can gain attack speed at the cost of melee defense. + High movement speed + Strong against ranged units - Weak against melee units - Countered by Spearmen Mercenary that can be purchased per 3 units for a total of 450 Olive Oil. This Mercenary can only be purchased on Mercenary Houses built near a neutral Trade Post that list this unit. The chance of this unit being available on a Trade Post is 20%.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_spearman_1_byz`: Limitanei
+  - Description: Infantry best used against cavalry. Can enter Shield Wall to take reduced ranged damage. + Anti-cavalry specialist + Additional damage against Elephants + Increased health - Shield Wall reduces move speed - Weak vs heavy infantry - Countered by Archers
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_spearman_2_byz`: Hardened Limitanei
+  - Description: Infantry best used against cavalry. Can enter Shield Wall to take reduced ranged damage. + Anti-cavalry specialist + Additional damage against Elephants + Increased health - Shield Wall reduces move speed - Weak vs heavy infantry - Countered by Archers
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_spearman_3_byz`: Veteran Limitanei
+  - Description: Infantry best used against cavalry. Can enter Shield Wall to take reduced ranged damage. + Anti-cavalry specialist + Additional damage against Elephants + Increased health - Shield Wall reduces move speed - Weak vs heavy infantry - Countered by Archers
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_spearman_4_byz`: Elite Limitanei
+  - Description: Infantry best used against cavalry. Can enter Shield Wall to take reduced ranged damage. + Anti-cavalry specialist + Additional damage against Elephants + Increased health - Shield Wall reduces move speed - Weak vs heavy infantry - Countered by Archers
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_springald_3_byz`: Springald
+  - Description: Anti-unit siege weapon. Fires bolts that pierce multiple units. + Does not require setup to fire + Bonus damage vs. melee infantry - Trivial damage vs. buildings
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_streltsy_4_merc_byz`: Streltsy
+  - Description: Most powerful ranged infantry with reasonable melee capabilities. Increased attack speed while stationary. + High damage + Lower cost than Handcannoneer - Slow movement speed Mercenary that can be purchased per 3 units for a total of 720 Olive Oil. Requires the Western Mercenary Contract.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_trade_cart_byz`: Trader
+  - Description: Traders generate Gold by travelling between their Home Market and a Trade Post or another player's Market. Greater distances between the Home Market and trade destination will generate higher amounts of Gold. The Home Market or Trade destination may be changed at any time.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_trebuchet_4_cw_byz`: Counterweight Trebuchet
+  - Description: Powerful siege engine effective at destroying buildings and walls over a great distance. + Bonus damage vs buildings - Must be set up to fire - Inaccurate against units
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_villager_1_byz`: Villager
+  - Description: Gathers Wood, Food, Stone, and Gold. Builds and repairs buildings and can repair siege engines and naval units. - Weak in combat
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_war_elephant_3_merc_byz`: War Elephant
+  - Description: Heavy cavalry effective against cavalry, siege engines, walls, and buildings. + High health and armor + Mounted with an advanced Spearman + Capable of attacking Stone Walls - Slow movement speed Mercenary that can be purchased for 680 Olive Oil. This Mercenary can only be purchased on Mercenary Houses built near a neutral Trade Post that list this unit. The chance of this unit being available on a Trade Post is 20%.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_war_elephant_tower_4_merc_byz`: Tower Elephant
+  - Description: Powerful ranged cavalry that can fire while moving. + High health + Mounted with powerful Archers + Capable of attacking Stone Walls - Slow movement speed Mercenary that can be purchased for 1000 Olive Oil. Requires the Eastern Mercenary Contract.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+
+## Core: stat technologies
+
+Base data names every effect, and each is a stat: hp (`hitpoints`) and resources (`goldGeneration`) are read every tick, the rest isn't recorded. Code: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629), [recorder.scar:1038](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1038).
+
+- `upgrade_econ_resource_food_harvest_rate_2_byz`: Horticulture
+  - Description: Increase Villagers' gathering rate for Food by 10%. Does not apply to hunted meat.
+  - Coverage: Base data says it changes only stats (foodGatherRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_econ_resource_food_harvest_rate_3_byz`: Fertilization
+  - Description: Increase Villagers' gathering rate for Food by 10%. Does not apply to hunted meat.
+  - Coverage: Base data says it changes only stats (foodGatherRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_econ_resource_food_harvest_rate_4_byz`: Precision Cross-Breeding
+  - Description: Increase Villagers' gathering rate for Food by 10%. Does not apply to hunted meat.
+  - Coverage: Base data says it changes only stats (foodGatherRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_econ_villager_hunting_gear_1_byz`: Survival Techniques
+  - Description: Increase Villagers' hunted meat gather rate by +15%.
+  - Coverage: Base data says it changes only stats (huntGatherRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_greek_fire_trebuchet_byz`: Greek Fire Projectiles
+  - Description: Counterweight Trebuchets deal +30% increased damage and engulf their target with Greek Fire, dealing area damage. Greek Fire does not stack with other patches.
+  - Coverage: Base data says it changes only stats (siegeAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_hippodrome_horseman_byz`: Expilatores
+  - Description: Horseman damage vs. Workers increased by +2. Workers eliminated by your Horsemen reward +30 Gold.
+  - Coverage: Base data says it changes only stats (meleeAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_house_vision_byz`: Border Settlements
+  - Description: Increase House line of sight by 7 tiles and improve their construction speed by 500%.
+  - Coverage: Base data says it changes only stats (lineOfSight), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_scout_forester_byz`: Professional Scouts
+  - Description: Scouts gain the ability to carry animal carcasses and +100% damage against wild animals. Scouts move -55% slower while carrying and cannot pick up Boar. Deer slowly decay while being carried.
+  - Coverage: Base data says it changes only stats (huntCarryCapacity, rangedAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_teardrop_shields_byz`: Teardrop Shields
+  - Description: Increase the armor of Cataphracts by +1, move speed of Limitanei by +15%, and attack speed of Varangian Guard by +15%.
+  - Coverage: Base data says it changes only stats (attackSpeed, meleeArmor, moveSpeed), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_unit_town_center_wheelbarrow_byz`: Wheelbarrow
+  - Description: Increase the carry capacity of Villagers by +5 and their movement speed by +15%.
+  - Coverage: Base data says it changes only stats (carryCapacity, moveSpeed), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_varangian_berserk_speed_byz`: Ferocious Speed
+  - Description: Varangian Guard increase their move speed by +30% when activating Berserking.
+  - Coverage: Base data says it changes only stats (moveSpeed), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+
+## Veterancy
+
+Every `veterancy` entry becomes an `on_upgrade` hook (`load_plugins`) that re-reads every blueprint of the upgrade's owner for a few ticks. Code: [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244), [recorder.scar:1263](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1263).
+
+- `upgrade_unit_archer_3`: Upgrade to Veteran
+  - Description: Upgrade Archers to Veteran Archers.
+  - Carried by: `building_unit_ranged_control_byz`
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [byzantine.scar:28](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L28), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_archer_4`: Upgrade to Elite
+  - Description: Upgrade Veteran Archers to Elite Archers.
+  - Carried by: `building_unit_ranged_control_byz`
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [byzantine.scar:29](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L29), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_crossbowman_4`: Upgrade to Elite
+  - Description: Upgrade Crossbowmen to Elite Crossbowmen.
+  - Carried by: `building_unit_ranged_control_byz`
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [byzantine.scar:30](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L30), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_horseman_3`: Upgrade to Veteran
+  - Description: Upgrade Horsemen to Veteran Horsemen.
+  - Carried by: `building_landmark_age1_hippodrome_byz`, `building_unit_cavalry_control_byz`
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [byzantine.scar:31](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L31), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_horseman_4`: Upgrade to Elite
+  - Description: Upgrade Veteran Horsemen to Elite Horsemen.
+  - Carried by: `building_landmark_age1_hippodrome_byz`, `building_unit_cavalry_control_byz`
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [byzantine.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L32), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_knight_4_byz`: Upgrade to Elite
+  - Description: Upgrade Cataphracts to Elite Cataphracts
+  - Carried by: `building_landmark_age1_hippodrome_byz`, `building_unit_cavalry_control_byz`
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [byzantine.scar:33](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L33), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_manatarms_4_byz`: Upgrade to Elite
+  - Description: Upgrade Varangian Guard to Elite Varangian Guard
+  - Carried by: `building_unit_infantry_control_byz`
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [byzantine.scar:34](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L34), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_mercenary_3_tower_alt_byz`: Veteran Contract
+  - Description: Upgrade Hardened Mercenaries to Veteran Mercenaries.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [byzantine.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L35), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_mercenary_4_tower_alt_byz`: Elite Contract
+  - Description: Upgrade Veteran Mercenaries to Elite Mercenaries.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [byzantine.scar:36](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L36), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_spearman_2_byz`: Upgrade to Hardened
+  - Description: Upgrade Limitanei to Hardened Limitanei
+  - Carried by: `building_unit_infantry_control_byz`
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [byzantine.scar:37](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L37), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_spearman_3_byz`: Upgrade to Veteran
+  - Description: Upgrade Hardened Limitanei to Veteran Limitanei
+  - Carried by: `building_unit_infantry_control_byz`
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [byzantine.scar:38](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L38), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_spearman_4_byz`: Upgrade to Elite
+  - Description: Upgrade Veteran Limitanei to Elite Limitanei
+  - Carried by: `building_unit_infantry_control_byz`
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [byzantine.scar:39](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L39), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen

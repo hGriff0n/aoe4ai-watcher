@@ -1,0 +1,64 @@
+-- Chinese (race chinese): what the recorder does for this civ. Slots: Civ_Register in civs/civ.scar.
+
+-----------------------------------------------------------------------
+-- Imports
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Data
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Private Implementation
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Public Interface
+-----------------------------------------------------------------------
+function Chinese_Register()
+	Civ_Register("chinese", {
+		races = {"chinese"},
+		player_keys = {
+			current_dynasty_chi = "float",
+			age1_wonders_built_chi = "float",
+			district_spec_permanent_dynasty_bonuses_chi = "bool",
+			dynasty_1_was_completed_chi = "bool",
+			dynasty_2_was_completed_chi = "bool",
+			dynasty_3_was_completed_chi = "bool",
+		},
+		-- tax collected: officials carry it, and official SCAR reads it on every Chinese building
+		traits = {
+			{"^unit_official", {keys = {additional_carry_gold_amount = "float"}}},
+			{"^building_.*_chi", {keys = {additional_carry_gold_amount = "float"}}},
+		},
+		mechanics = {
+			{name = "Tax", blueprints = {"^official_.*tax"}, keys = {"additional_carry_gold_amount"},
+			 how = "Officials collect tax from buildings and carry it to a drop-off: the gold an official carries and a building's uncollected tax are their additional_carry_gold_amount, read every tick by the traits"},
+		},
+		parts = {
+			official_auto_collect_tax_toggle_chi = {{"collect taxes", "mechanic: Tax"}},
+			official_collect_tax_target_chi = {{"collect from a building", "mechanic: Tax"}},
+			official_drop_off_tax_target_chi = {{"Drop off tax", "mechanic: Tax"}},
+		},
+		-- from base data: the civ's upgrades named upgrade_unit_<unit>_<tier 2-5>[_<civ>...]
+		veterancy = {
+			"upgrade_unit_archer_3",
+			"upgrade_unit_archer_4",
+			"upgrade_unit_crossbowman_4",
+			"upgrade_unit_firelancer_4_chi",
+			"upgrade_unit_horseman_3",
+			"upgrade_unit_horseman_4",
+			"upgrade_unit_knight_4",
+			"upgrade_unit_manatarms_4_chi",
+			"upgrade_unit_repeater_crossbow_3_chi",
+			"upgrade_unit_repeater_crossbow_4_chi",
+			"upgrade_unit_spearman_2",
+			"upgrade_unit_spearman_3",
+			"upgrade_unit_spearman_4",
+		},
+	})
+end
+
+-----------------------------------------------------------------------
+-- Public Implementation
+-----------------------------------------------------------------------

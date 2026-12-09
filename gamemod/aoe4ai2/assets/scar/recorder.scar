@@ -4,6 +4,7 @@
 -- schemas/tick.schema.json.
 
 import("commands.scar")
+import("civs/civ.scar")
 
 local TAG = "[AOE4AI] "
 local TICK = 0.125  -- 8 sim ticks per game second
@@ -61,21 +62,63 @@ local function loc_text(v)
 	return tostring(v)
 end
 
+-- The ID the state reports an entity under, by poll_all's rule: an entity in a player's squad, such
+-- as a herded carcass, a ship or a packed building, is under its squad's, and a world-owned animal
+-- (deer, boar, wild sheep) is a node under its entity ID. A herded carcass's entity is world-owned
+-- while its squad is the player's (game_0035), so this goes by the squad's owner.
+local function entity_item_id(e)
+	local s = try("Entity_GetSquad", Entity_GetSquad, e)
+	if s and World_OwnsSquad(s) then s = nil end
+	return sid(s and Squad_GetID(s) or Entity_GetID(e))
+end
+
 -- Players, squads and entities reach the mod as tables with a per-kind metatable (metatables.json
 -- in the dump), and an event payload may name one by a bare ID table such as {EntityID = n}. Each
 -- kind reads its ID from a handle, whether table or userdata, or from the bare table's field.
 -- A list per kind, not a table keyed by ST_*: scartype results compare with ==, not by identity.
+-- Per kind, from a live handle h: owner(h), its owning player's ID; item_id(h, id), the ID the state
+-- reports it under; pos(h); copy(id, h), what an event payload holds in its place (h is nil once
+-- the item is gone): its ID, plus blueprint and squad while it is still in the game. prefix names
+-- its Squad_*/Entity_* getters (accessors).
 local HANDLES = {
 	player = {st = {ST_PLAYER, ST_CONSTPLAYER}, field = "PlayerID",
 		id = function(h) return Player_GetID(h) end,
-		from = function(id) return Player_FromId(id) end},
-	squad = {st = {ST_SQUAD, ST_CONSTSQUAD}, field = "SquadID",
+		from = function(id) return Player_FromId(id) end,
+		owner = function(h) return sid(Player_GetID(h)) end,
+		copy = function(id) return {player = sid(id)} end},
+	squad = {st = {ST_SQUAD, ST_CONSTSQUAD}, field = "SquadID", prefix = "Squad",
 		id = function(h) return Squad_GetID(h) end,
-		from = function(id) return Squad_IsValid(id) and Squad_FromID(id) or nil end},
-	entity = {st = {ST_ENTITY, ST_CONSTENTITY}, field = "EntityID",
+		from = function(id) return Squad_IsValid(id) and Squad_FromID(id) or nil end,
+		owner = function(h) return sid(Player_GetID(Squad_GetPlayerOwner(h))) end,
+		-- a world-owned squad (a deer) is a node under its entity ID
+		item_id = function(h, id) return World_OwnsSquad(h) and entity_item_id(Squad_GetFirstEntity(h)) or sid(id) end,
+		pos = function(h) return Squad_GetPosition(h) end,
+		copy = function(id, s)
+			local out = {squad = sid(id)}
+			if s then out.bp = try("squad blueprint", function() return BP_GetName(Squad_GetBlueprint(s)) end) end
+			return out
+		end},
+	entity = {st = {ST_ENTITY, ST_CONSTENTITY}, field = "EntityID", prefix = "Entity",
 		id = function(h) return Entity_GetID(h) end,
-		from = function(id) return Entity_IsValid(id) and Entity_FromID(id) or nil end},
+		from = function(id) return Entity_IsValid(id) and Entity_FromID(id) or nil end,
+		owner = function(h) return sid(Player_GetID(Entity_GetPlayerOwner(h))) end,
+		item_id = function(h) return entity_item_id(h) end,
+		pos = function(h) return Entity_GetPosition(h) end,
+		copy = function(id, e)
+			local out = {entity = sid(id)}
+			if not e then return out end
+			out.bp = try("entity blueprint", function() return BP_GetName(Entity_GetBlueprint(e)) end)
+			-- joins a member's events to the squads in the state; absent for buildings
+			out.squad = sid(try("entity squad id", function()
+				local s = Entity_GetSquad(e)
+				return s and Squad_GetID(s)
+			end))
+			return out
+		end},
 }
+
+-- An entity by ID, or nil once it is gone
+local entity_of = HANDLES.entity.from
 
 local function id_field(v, name) return type(v) == "table" and rawget(v, name) or nil end
 
@@ -101,27 +144,6 @@ local function as_handle(v)
 	return kind, id, try("HANDLES.from", HANDLES[kind].from, id)
 end
 
--- Each kind is replaced by its ID, plus blueprint and squad while the item is still in the game
-local COPY = {
-	player = function(id) return {player = sid(id)} end,
-	squad = function(id, s)
-		local out = {squad = sid(id)}
-		if s then out.bp = try("squad blueprint", function() return BP_GetName(Squad_GetBlueprint(s)) end) end
-		return out
-	end,
-	entity = function(id, e)
-		local out = {entity = sid(id)}
-		if not e then return out end
-		out.bp = try("entity blueprint", function() return BP_GetName(Entity_GetBlueprint(e)) end)
-		-- joins a member's events to the squads in the state; absent for buildings
-		out.squad = sid(try("entity squad id", function()
-			local s = Entity_GetSquad(e)
-			return s and Squad_GetID(s)
-		end))
-		return out
-	end,
-}
-
 -- Other engine values, each replaced by what identifies it
 local VALUES = {
 	{ST_SCARPOS, function(v) return {x = v.x, y = v.y, z = v.z} end},
@@ -138,7 +160,7 @@ copy = function(v, seen)
 	if t ~= "table" and t ~= "userdata" then return v end
 	if try("scartype_tostring", scartype_tostring, v) == "LOCSTRING" then return loc_text(v) end
 	local kind, id, h = as_handle(v)
-	if kind then return COPY[kind](id, h) end
+	if kind then return HANDLES[kind].copy(id, h) end
 	local st = try("scartype", scartype, v)
 	for _, pair in ipairs(VALUES) do
 		if st ~= nil and st == pair[1] then
@@ -231,20 +253,30 @@ local function lobby_player(p)
 	}
 end
 
--- Every world entity, through fog: it seeds the node and tree lists.
-local function world_entities()
-	local eg = EGroup_Create("aoe4ai_world")
-	World_GetAllEntities(eg)
+-- The entities fill(eg) puts in an egroup that keep(e, bp) accepts: ID -> blueprint
+local function find_entities(fill, keep)
+	local eg = EGroup_Create("aoe4ai_find")
+	fill(eg)
 	local out = {}
 	for i = 1, EGroup_Count(eg) do
 		local e = EGroup_GetEntityAt(eg, i)
-		if Entity_IsSpawned(e) and World_OwnsEntity(e) then
-			local p = Entity_GetPosition(e)
-			out[#out + 1] = {id = Entity_GetID(e), bp = BP_GetName(Entity_GetBlueprint(e)), pos = {x = p.x, y = p.y, z = p.z}}
-		end
+		local bp = BP_GetName(Entity_GetBlueprint(e))
+		if keep(e, bp) then out[Entity_GetID(e)] = bp end
 	end
 	EGroup_Destroy(eg)
 	return out
+end
+
+-- The world-owned entities within radius of entity h that keep(e, bp) accepts: ID -> blueprint
+local function entities_near(h, radius, keep)
+	return find_entities(function(eg)
+		World_GetEntitiesNearPoint(Entity_GetPlayerOwner(h), eg, Entity_GetPosition(h), radius, OT_Neutral)
+	end, keep)
+end
+
+-- Every world entity, through fog: it seeds the node and tree lists.
+local function world_entities()
+	return find_entities(World_GetAllEntities, function(e) return Entity_IsSpawned(e) and World_OwnsEntity(e) end)
 end
 
 -- OnInit: just enough for the agent to start planning before the game starts. Players arrive
@@ -268,18 +300,13 @@ local PRECISION = 0.1
 -- Misc_Is*OnScreen share of the screen around its centre. The API docs give 1 as all of it, and
 -- recordings fit that scale rather than designerlib.scar's 100.
 local SCREEN_SHARE = 1
--- Blueprint prefixes of world entities polled each tick
-local NODE_PREFIXES = {"resource_", "gaia_", "relic", "holy_site", "building_trade_post"}
--- World entities that are neither nodes nor trees: markers, trade posts, deposits and visuals
-local NOT_TREES = {"dummy", "dynamic_spawn_marker", "trade_post", "deposit", "_viz"}
 -- Too many trees to check every tick (795 in game_0002), so a pass over the unseen ones takes this many ticks: 1 s
 local TREE_SLICES = 8
 -- Ticks of re-reading blueprints after an event that can change them; hp follows up to 0.375 s later
 local REREAD_TICKS = 4
--- Player_GetResources keys sent under resources besides food, wood, gold and stone. merc_byz is
--- olive oil for the Byzantines and silver for the Macedonians; command is the Ottoman count of
--- waiting vizier points; action and militia_hre never changed in game_0029.
-local CURRENCIES = {merc_byz = true, command = true, action = true, militia_hre = true}
+-- Player_GetResources keys sent under resources besides food, wood, gold and stone: every plugin's
+-- currencies (load_plugins), whatever the races in the game, since every player has them all
+local currencies = {}
 local BASIC = {food = RT_Food, wood = RT_Wood, gold = RT_Gold, stone = RT_Stone}
 
 local tick = 0
@@ -292,62 +319,42 @@ local nodes = {}
 local ANIMAL_TICKS = 16
 local animals = {}  -- node ID -> true for wild animals
 -- A killed animal stays a node under its ID, as a carcass. Only gathering changes it from then on,
--- so it is read only on the poll after a gather refresh that found it gathered (due).
+-- so it is read only when the wheel says so: once a second while gathered.
 local carcasses = {}  -- node ID -> true
-local due = {}  -- carcass ID -> true when the next poll reads it
+local due = {}  -- animal or carcass ID -> true when this tick's poll reads it, set from the wheel
 
-local function is_animal(bp)
-	local kind = bp:sub(1, 13)
-	return (kind == "gaia_huntable" or kind == "gaia_herdable") and not bp:find("corpse", 1, true)
-end
 -- A node's res is read at its first poll, and once a second while a squad gathers from it:
 -- reading every node every tick is the recorder's largest cost.
 local REFRESH_TICKS = 8
-local gathered = {}  -- node or tree ID -> true for gather targets since the last refresh
-local fresh_res = {}  -- node or farm ID -> res read at the last refresh, for the next poll to send
--- Deposits that gain food: AoE4AI_RefreshNodes reads them though nobody gathers them
-local refilling = {}  -- farm, olive grove or Medrese orchard ID -> true while below its max
-local recheck = {}  -- node ID -> true to read once at the next refresh
-local berries = {}  -- berry bush or orchard ID -> true
+local fresh_res = {}  -- node or farm ID -> res read from the wheel, for this tick's poll to send
+-- Deferred reads: a ring of WHEEL sets of IDs, one per tick. schedule(id, delay) reads id delay
+-- ticks from now, or keeps it sooner if it is already due sooner, so an ID is in one set at most:
+-- a gather target seen every tick is read once a second. Each tick reads its set before the poll
+-- (due_reads): a tree's wood, an animal's or carcass's whole node, any other deposit's amount.
+local WHEEL = 32  -- more ticks than the longest delay
+local wheel = {}  -- tick % WHEEL -> ID -> true
+for i = 0, WHEEL - 1 do wheel[i] = {} end
+local wheel_at = {}  -- ID -> tick it is read on
+
+local function schedule(id, delay)
+	local at = tick + delay
+	local was = wheel_at[id]
+	if was and was <= at then return end
+	if was then wheel[was % WHEEL][id] = nil end
+	wheel_at[id] = at
+	wheel[at % WHEEL][id] = true
+end
+
+-- Delay to an animal's next own tick: 1 to ANIMAL_TICKS, by ID, so animals spread over the ticks
+local function animal_delay(id) return 1 + (id - tick - 1) % ANIMAL_TICKS end
 -- A landmark that acts on a cadence pulses 0.5 game seconds after its GE_ConstructionComplete, then
 -- 0.375 s past each cadence mark from it (a Meditation Gardens, game_0062). The recorder acts on
 -- the first tick at or after each pulse.
 local PULSE_FIRST = 0.5  -- game seconds from completion to the first pulse
 local PULSE_OFFSET = 0.375  -- game seconds past each cadence mark of the later pulses
 local function pulse_time(done, n, every) return n == 0 and done + PULSE_FIRST or done + n * every + PULSE_OFFSET end
--- Meditation Gardens (Zhu Xi's Legacy) add to the gold, stone, berries and trees within 8 tiles on
--- a 30 s cadence, 12 times. Each pulse queues those nodes, and each tick reads up to QUEUE_READS
--- of the queue, so a pulse spreads over the ticks after it.
-local GARDEN_RADIUS = 40  -- 8 tiles of 4 units plus the landmark's half-width; too wide is pruned
-local GARDEN_PULSE = 30  -- game seconds
-local GARDEN_PULSES = 12
-local QUEUE_READS = 32
-local gardens = {}  -- {key, done, base, next, left} per Meditation Gardens; done: completion's
--- game time; base: node ID -> amount at completion
-local queue = {}  -- {g, id, prune} reads waiting, oldest first
--- Ayyubid Growth economic wings: orchards, the berry bushes under a mill's influence not yet
--- gathered out, gain 50 (Feudal) or 100 (Castle) food. Every bush is re-read, a superset.
-local ORCHARD_UPGRADES = {
-	upgrade_add_economy_wing_dark_a_abb_ha_01 = true, upgrade_add_economy_wing_feudal_a_abb_ha_01 = true,
-}
--- Mills that add 100 food to the berry bushes near them when built
-local BERRY_MILLS = {
-	building_econ_food_control_abb = true, building_econ_food_control_abb_ha_01 = true,
-	building_econ_food_ayy = true, building_econ_food_control_sul = true,
-}
--- Landmarks that spawn world-owned nodes no spawn event reports (2026-12-02). The ground near each
--- is searched at its pulses, on an `every` s cadence, for blueprints containing `match`, adding the
--- ones not yet polled, until `want` are found.
--- ponytail: pulse timings measured on a Meditation Gardens; if a spawner's run from elsewhere, a
--- node is found up to a cadence late, or a deer missed if it has wandered off by then.
-local SPAWNERS = {
-	-- grows 4 orchards (berry bushes) one by one, about 40 s apart
-	building_landmark_age1_cifte_minareli_medrese_ott = {match = "cifte_orchard", every = 10, radius = 20, want = 4},
-	-- a huntable deer every 60 s
-	building_landmark_age2_muscovy_trade_company_control_rus = {match = "deer", every = 60, radius = 30},
-}
-local spawners = {}  -- {id, h, kind, done, n, next} per spawning landmark built; n: pulses so far
-local landmarks_on = false  -- whether AoE4AI_Landmarks is running
+local pulses = {}  -- the pulse_add entries still running
+local pulses_on = false  -- whether AoE4AI_Pulses is running
 local res_max = {}  -- item ID (string) -> largest res read: no API gives a deposit's starting amount
 local unseen_trees = {}  -- entity IDs of trees not yet seen by every team
 local tree_vis = {}  -- tree ID -> teams entry -> true for the teams that have seen it
@@ -359,7 +366,8 @@ local reread_all = 0  -- last tick on which every blueprint is re-read
 local reread = {}  -- item ID -> last tick on which its blueprint is re-read
 local reread_owner = {}  -- player ID (string) -> last tick on which its items' blueprints are re-read
 local rallies = {}  -- building ID (string) -> {target, position} from its last CMD_RallyPoint event
-local reported = {}  -- unknown Player_GetResources keys already written to errors
+local reported = {}  -- unknown Player_GetResources keys and blueprints already written to errors
+local unknown = {}  -- unknown blueprints from events since the last tick, for its errors
 
 local function round(v, step) return math.floor(v / step + 0.5) * step end
 
@@ -435,23 +443,6 @@ end
 
 local function see_squad(p, s) return Player_CanSeeSquad(p, s, false) end
 
-local function is_node(bp)
-	if bp:find("dummy", 1, true) then return false end
-	for _, prefix in ipairs(NODE_PREFIXES) do
-		if bp:sub(1, #prefix) == prefix then return true end
-	end
-	return false
-end
-
--- ponytail: trees share no blueprint prefix, so anything left that isn't a known non-tree.
--- Add to NOT_TREES when a recording shows another; switch to a type check if the list keeps growing.
-local function is_tree(bp)
-	for _, s in ipairs(NOT_TREES) do
-		if bp:find(s, 1, true) then return false end
-	end
-	return true
-end
-
 -- Food, wood, gold or stone left to gather, such as in a node or a carcass
 local function deposit(e)
 	local v = Entity_GetRemainingResourceDepositAmount(e)
@@ -475,25 +466,15 @@ end
 -- (game_0029), unlike SCMD_Gather events, and is empty while the villager walks to a drop-off.
 local GATHER_SLOT = {"statetree_commited_target_type", "COMMITTED_RESOURCE_DEPOSIT"}
 
--- The ID the state reports an entity under, by poll_all's rule: an entity in a player's squad, such
--- as a herded carcass, a ship or a packed building, is under its squad's, and a world-owned animal
--- (deer, boar, wild sheep) is a node under its entity ID. A herded carcass's entity is world-owned
--- while its squad is the player's (game_0035), so this goes by the squad's owner.
-local function item_id(e)
-	local s = try("Entity_GetSquad", Entity_GetSquad, e)
-	if s and World_OwnsSquad(s) then s = nil end
-	return sid(s and Squad_GetID(s) or Entity_GetID(e))
-end
-
 local function garrisoned_in(s)
-	return Squad_IsInHoldEntity(s) and item_id(Squad_GetHoldEntity(s)) or NULL
+	return Squad_IsInHoldEntity(s) and entity_item_id(Squad_GetHoldEntity(s)) or NULL
 end
 
 -- e is the gatherer's squad's first entity
 local function gather_target(e)
 	local t = Entity_GetStateTreeTargeting_EntityTarget(e, GATHER_SLOT[1], GATHER_SLOT[2])
-	local _, id, h = as_handle(t)
-	if h then return item_id(h) end
+	local kind, id, h = as_handle(t)
+	if h and HANDLES[kind].item_id then return HANDLES[kind].item_id(h, id) end
 	return sid(id) or NULL
 end
 
@@ -533,48 +514,59 @@ local function read_keys(scope, target, keys, step, into)
 	return out
 end
 
--- Civ state read on the items it belongs to: {Lua pattern on the blueprint name, key -> kind}. An
--- item reads the keys of every pattern its blueprint matches, as fields of its own. A squad reads on
--- its first member (the HUD's Leader). Patterns come from base-data blueprint names; keys the HUD
--- binds on any selected building match every building.
-local ITEM_KEYS = {
-	{"^building_", {
-		Relic_Count = "float", UI_Progress = "float", show_self_repairing_ui = "float",
-		entity_state_gather_stone = "bool", healing_count = "int",
-	}},
-	{"cistern", {cistern_network_level_byz = "int"}},
-	{"varangian_warcamp", {
-		varangian_warcamp_spawning = "bool", varangian_warcamp_spawning_timer = "float",
-		varangian_warcamp_unit_index = "int",
-	}},
-	{"guild_hall", {guild_hall_resource_bank_fre = "float", guild_hall_resource_type_fre = "float"}},
-	{"prefecture_chi_ha_01", {jiangnan_tower_unit_index = "int"}},
-	{"outpost_mal", {tolls_max = "float"}},
-	{"landmarka_mal", {tolls_max = "float"}},
-	-- tax collected: officials carry it, and official SCAR reads it on every Chinese building
-	{"^unit_official", {additional_carry_gold_amount = "float"}},
-	{"^building_.*_chi", {additional_carry_gold_amount = "float"}},
-	{"^unit_yatai", {
-		yatai_berry_count = "int", yatai_boar_count = "int", yatai_deer_count = "int",
-		yatai_farm_count = "int", yatai_fish_count = "int", yatai_sheep_count = "int",
-		yatai_current_generation_rate = "float",
-	}},
+-- What the recorder knows of a blueprint, by Lua pattern on its name: each rule whose pattern the
+-- name matches adds its traits, and its keys merge with the others'. Then an animal is never a
+-- corpse, a node never a dummy, and a tree is anything left that is neither a node nor a not_tree.
+--   node: a world entity polled each tick (Resource nodes); gaia: a world animal or herded one,
+--   whose blueprint changes with no event; animal: a live one, read on its own tick; corpse: a
+--   killed one; farm: a building holding a food deposit, read like a node's; refills: a deposit
+--   that gains food while nobody gathers it; berry: a bush some technologies and landmarks add to
+--   keys: state-model keys read on the item, key -> kind (see STATE_MODEL), as fields of its own.
+--   A squad reads on its first member (the HUD's Leader). Only plugins add keys.
+-- These are every civ's; the civ plugins of the races in the game add their own (civ_traits).
+local TRAITS = {
+	{"^resource_", {node = true}}, {"^gaia_", {node = true, gaia = true}}, {"^relic", {node = true}},
+	{"^holy_site", {node = true}}, {"^building_trade_post", {node = true}},
+	{"^gaia_huntable", {animal = true}}, {"^gaia_herdable", {animal = true}},
+	{"corpse", {corpse = true}},
+	-- markers, trade posts, deposits and visuals
+	{"dummy", {dummy = true, not_tree = true}}, {"dynamic_spawn_marker", {not_tree = true}},
+	{"trade_post", {not_tree = true}}, {"deposit", {not_tree = true}}, {"_viz", {not_tree = true}},
+	-- farms and Byzantine olive groves (building_resource_farm_byz) refill as they're worked
+	{"farm", {farm = true, refills = true}},
+	{"berry", {berry = true}}, {"orchard", {berry = true}},
 }
-local ITEM_STEP = 0.01  -- UI_Progress and the like are fractions
-local bp_keys = {}  -- blueprint name -> merged ITEM_KEYS keys, found at first sight
+-- ponytail: trees share no blueprint prefix, so anything left that isn't a known non-tree. Add a
+-- not_tree rule when a recording shows another; switch to a type check if the list keeps growing.
+local traits = {}  -- blueprint name -> its traits, found at first sight
 
-local function item_keys(bp)
-	if not bp_keys[bp] then
-		local keys = {}
-		for _, entry in ipairs(ITEM_KEYS) do
-			if bp:find(entry[1]) then
-				for key, kind in pairs(entry[2]) do keys[key] = kind end
+local civ_traits = {}  -- the traits rules of the plugins of the races in the game (load_plugins)
+
+local function bp_traits(bp)
+	local t = traits[bp]
+	if t then return t end
+	t = {}
+	for _, rules in ipairs({TRAITS, civ_traits}) do
+		for _, rule in ipairs(rules) do
+			if bp:find(rule[1]) then
+				for k, v in pairs(rule[2]) do
+					if k == "keys" then
+						t.keys = t.keys or {}
+						for key, kind in pairs(v) do t.keys[key] = kind end
+					else
+						t[k] = v
+					end
+				end
 			end
 		end
-		bp_keys[bp] = keys
 	end
-	return bp_keys[bp]
+	t.animal = t.animal and not t.corpse
+	t.node = t.node and not t.dummy
+	t.tree = not t.node and not t.not_tree
+	traits[bp] = t
+	return t
 end
+local ITEM_STEP = 0.01  -- UI_Progress and the like are fractions
 
 -----------------------------------------------------------------------
 -- Item fields. Each tick refills the same tables per item ID (scratch) instead of building new
@@ -599,7 +591,7 @@ local function parts(id)
 end
 
 local function add_item_keys(f, e, P)
-	f.state_model = read_keys("Entity", e, item_keys(f.blueprint), ITEM_STEP, P.state_model)
+	f.state_model = read_keys("Entity", e, bp_traits(f.blueprint).keys, ITEM_STEP, P.state_model)
 	return f
 end
 
@@ -607,33 +599,58 @@ local function round_or_nil(v) return type(v) == "number" and round(v, 1) or nil
 
 -- The local player's selection, read once a tick (read_selection): squad or entity ID -> true, or
 -- nil when it can't be read
-local selected_squads, selected_entities
+local selected = {}  -- kind (squad, entity) -> set
 local selection = {squads = {}, entities = {}}  -- the sets, refilled; groups is added on first read
 
 local function selected_in(set, id)
 	if set then return set[id] == true end
 end
 
--- Herded animals are the only squads whose deposit changes; every unit's reads 0 from first sight
-local function is_gaia(bp) return bp:sub(1, 5) == "gaia_" end
-
 local function drop_node(id)
-	nodes[id], animals[id], carcasses[id], due[id] = nil, nil, nil, nil
+	nodes[id], animals[id], carcasses[id] = nil, nil, nil
 end
 
 -- id is the squad's ID as a string. Its first member stands for it, and is its only one named in
 -- members (Player_GetEntities adds members of packed squads in poll_all). bp is set when the
 -- blueprint the reader has still holds (keeps_bp); then known is what the reader has.
-local function squad_fields(s, owner, bp, known, P, id)
-	local f, e = P.f, try("Squad_GetFirstEntity", Squad_GetFirstEntity, s)
+-- A kind's <Prefix>_* getters and its Misc_Is<Prefix>OnScreen, looked up on first use
+local function accessors(kind)
+	local k = HANDLES[kind]
+	if not k.get then
+		local p = k.prefix
+		k.get = {bp = _G[p .. "_GetBlueprint"], pos = _G[p .. "_GetPosition"], health = _G[p .. "_GetHealth"],
+			health_max = _G[p .. "_GetHealthMax"], on_screen = _G["Misc_Is" .. p .. "OnScreen"]}
+	end
+	return k.get
+end
+
+-- The fields squads and entities share. keep_pos is set for an item that never moves (a building)
+-- whose blueprint still holds: it keeps the position the reader has.
+local function common_fields(kind, h, owner, bp, known, P, id, keep_pos)
+	local f, get = P.f, accessors(kind)
 	f.owner = owner
-	f.blueprint = bp or BP_GetName(Squad_GetBlueprint(s))
-	f.position = pos2(Squad_GetPosition(s), P.position)
-	P.hp.current, P.hp.max = round(Squad_GetHealth(s), 1), round_or_nil(try("Squad_GetHealthMax", Squad_GetHealthMax, s))
+	f.blueprint = bp or BP_GetName(get.bp(h))
+	if keep_pos and known.position then
+		P.position.x, P.position.z = known.position.x, known.position.z
+		f.position = P.position
+	else
+		f.position = pos2(get.pos(h), P.position)
+	end
+	P.hp.current, P.hp.max = round(get.health(h), 1), round_or_nil(try("GetHealthMax", get.health_max, h))
 	f.hp = P.hp
+	P.selected[lpk] = selected_in(selected[kind], id)
+	f.selected = P.selected
+	P.on_screen[lpk] = try("Misc_IsOnScreen", get.on_screen, h, SCREEN_SHARE)
+	f.on_screen = P.on_screen
+	return f
+end
+
+local function squad_fields(s, owner, bp, known, P, id)
+	local f, e = common_fields("squad", s, owner, bp, known, P, id), try("Squad_GetFirstEntity", Squad_GetFirstEntity, s)
 	f.garrison = try("garrisoned_in", garrisoned_in, s)
 	f.held_item = try("Squad_GetSlotItemCount", Squad_GetSlotItemCount, s)
-	if bp and not is_gaia(bp) then
+	-- herded animals are the only squads whose deposit changes; every unit's reads 0 from first sight
+	if bp and not bp_traits(bp).gaia then
 		-- a unit's deposit doesn't change, so it keeps what was read at first sight
 		local r = known.resource
 		if r then P.resource.current, P.resource.max = r.current, r.max end
@@ -643,10 +660,6 @@ local function squad_fields(s, owner, bp, known, P, id)
 		f.resource = resource(id, try("deposit", deposit, e), P.resource)
 	end
 	f.gather_target = try("gather_target", gather_target, e)
-	P.selected[lpk] = selected_in(selected_squads, id)
-	f.selected = P.selected
-	P.on_screen[lpk] = try("Misc_IsSquadOnScreen", Misc_IsSquadOnScreen, s, SCREEN_SHARE)
-	f.on_screen = P.on_screen
 	-- ponytail: one member per squad; most squads have one, add the rest if a getter turns up
 	if e then
 		local eid = Entity_GetID(e)
@@ -660,22 +673,7 @@ end
 
 -- fixed is set for buildings, which never move: one whose blueprint still holds keeps its position
 local function entity_fields(e, owner, bp, known, P, id, fixed)
-	local f = P.f
-	f.owner = owner
-	f.blueprint = bp or BP_GetName(Entity_GetBlueprint(e))
-	if fixed and bp and known.position then
-		P.position.x, P.position.z = known.position.x, known.position.z
-		f.position = P.position
-	else
-		f.position = pos2(Entity_GetPosition(e), P.position)
-	end
-	P.hp.current, P.hp.max = round(Entity_GetHealth(e), 1), round_or_nil(try("Entity_GetHealthMax", Entity_GetHealthMax, e))
-	f.hp = P.hp
-	P.selected[lpk] = selected_in(selected_entities, id)
-	f.selected = P.selected
-	P.on_screen[lpk] = try("Misc_IsEntityOnScreen", Misc_IsEntityOnScreen, e, SCREEN_SHARE)
-	f.on_screen = P.on_screen
-	return add_item_keys(f, e, P)
+	return add_item_keys(common_fields("entity", e, owner, bp, known, P, id, fixed and bp), e, P)
 end
 
 -- No getter returns a rally target's ID, so it comes from the last CMD_RallyPoint event. A rally
@@ -707,13 +705,6 @@ local function rally(e)
 end
 
 -- known is what the reader holds: a deposit already sent keeps its res until a refresh reads it
--- A farm, or a Byzantine olive grove (building_resource_farm_byz), is a player's building holding a
--- food deposit that refills as it's worked, read like a node's
-local function is_farm(bp) return bp:find("farm", 1, true) ~= nil end
-
--- Farms and olive groves refill as they're worked; a Twin Minaret Medrese orchard regrows to full on
--- a 120 s cycle, gathered out or not. Other berry bushes don't refill.
-local function refills(bp) return is_farm(bp) or bp:find("cifte_orchard", 1, true) ~= nil end
 
 local function deposit_fields(f, e, known, P)
 	local id = Entity_GetID(e)
@@ -728,15 +719,15 @@ local function deposit_fields(f, e, known, P)
 	end
 	f.resource = resource(id, res, P.resource)
 	local r = f.resource
-	-- read until it is full again; while gathered it is read as a gather target anyway
-	if read and r and f.blueprint and refills(f.blueprint) then refilling[id] = r.current < r.max or nil end
+	-- read until it is full again
+	if read and r and f.blueprint and bp_traits(f.blueprint).refills and r.current < r.max then schedule(id, REFRESH_TICKS) end
 	return f
 end
 
 local function building_fields(e, owner, bp, known, P, id)
 	local f = entity_fields(e, owner, bp, known, P, id, true)
 	f.rally = try("rally", rally, e)
-	if is_farm(f.blueprint) then deposit_fields(f, e, known, P) end
+	if bp_traits(f.blueprint).farm then deposit_fields(f, e, known, P) end
 	return f
 end
 
@@ -744,11 +735,11 @@ local function node_fields(e, owner, bp, known, P, id)
 	return deposit_fields(entity_fields(e, owner, bp, known, P, id), e, known, P)
 end
 
--- A blueprint only changes in place after certain events (see mark_reread). An animal's turns
+-- A blueprint only changes in place after certain events (see EVENT_HOOKS). An animal's turns
 -- into a corpse's with no event, so a gaia_ item reads it whenever it is read.
 local function keeps_bp(id, k, owner)
 	return k ~= nil and k.blueprint ~= nil
-		and not is_gaia(k.blueprint)
+		and not bp_traits(k.blueprint).gaia
 		and tick > reread_all
 		and tick > (reread[id] or 0)
 		and tick > (owner and reread_owner[owner] or 0)
@@ -814,25 +805,24 @@ local function report_tree(id, e, bp, new)
 	trees[id] = res or 0
 end
 
--- Every gather target is queued for the next refresh. One that isn't polled is either a node spawned
+-- Every gather target is read within a second (schedule). One that isn't polled is either a node spawned
 -- after the start, such as a landmark's orchard (game_0030) or a High Trade House deer (game_0051),
 -- polled from the next tick, or a tree no team's sight pass has reached yet, sent in full now with
 -- every team's sight of it. A wild animal is a world-owned squad's member, so it counts as a node.
 local function add_node(id, bp)
 	nodes[id] = true
-	animals[id] = is_animal(bp) or nil
-	berries[id] = (bp:find("berry", 1, true) or bp:find("orchard", 1, true)) and true
+	animals[id] = bp_traits(bp).animal or nil
 end
 
 local function track_targets(cur)
 	for _, f in pairs(cur) do
 		local key = f.gather_target
 		local id = type(key) == "string" and math.tointeger(tonumber(key))
-		if id then gathered[id] = true end
+		if id then schedule(id, REFRESH_TICKS) end
 		if id and not nodes[id] and trees[id] == nil and not cur[key] then
-			local e = Entity_IsValid(id) and Entity_FromID(id)
+			local e = entity_of(id)
 			local bp = e and (World_OwnsEntity(e) or not packed_squad(e)) and BP_GetName(Entity_GetBlueprint(e))
-			if bp and is_node(bp) then
+			if bp and bp_traits(bp).node then
 				add_node(id, bp)
 			elseif bp then
 				sight_tree(id, e)
@@ -850,7 +840,7 @@ local function spot_trees()
 		if #unseen_trees == 0 then return end
 		if tree_pass.at > #unseen_trees then tree_pass.at = 1 end
 		local id = unseen_trees[tree_pass.at]
-		local e = trees[id] ~= false and Entity_IsValid(id) and Entity_FromID(id)
+		local e = trees[id] ~= false and entity_of(id)
 		local new = e and sight_tree(id, e)
 		if new then report_tree(id, e, BP_GetName(Entity_GetBlueprint(e)), new) end
 		if e and not tree_seen_by_all(id) then
@@ -887,9 +877,9 @@ local function read_selection()
 		g = {squads = try("SGroup_Create", SGroup_Create, "aoe4ai_selected"), entities = try("EGroup_Create", EGroup_Create, "aoe4ai_selected")}
 		selection.groups = g
 	end
-	selected_squads = read_set(Misc_GetSelectedSquads, g.squads, SGroup_CountSpawned, SGroup_GetSpawnedSquadAt,
+	selected.squad = read_set(Misc_GetSelectedSquads, g.squads, SGroup_CountSpawned, SGroup_GetSpawnedSquadAt,
 		Squad_GetID, selection.squads)
-	selected_entities = read_set(Misc_GetSelectedEntities, g.entities, EGroup_Count, EGroup_GetEntityAt,
+	selected.entity = read_set(Misc_GetSelectedEntities, g.entities, EGroup_Count, EGroup_GetEntityAt,
 		Entity_GetID, selection.entities)
 end
 
@@ -925,9 +915,9 @@ local function poll_all()
 		end
 	end
 	for id, h in pairs(nodes) do
-		-- a wild animal is read, presence included, on its own tick; a carcass once gathered
-		local skip = (carcasses[id] and not due[id])
-			or (animals[id] and tick > 1 and id % ANIMAL_TICKS ~= tick % ANIMAL_TICKS)
+		-- a wild animal is read, presence included, on its own tick, and a carcass when due; both at
+		-- their first sight
+		local skip = (animals[id] or carcasses[id]) and not due[id] and sent.entities[tostring(id)] ~= nil
 		due[id] = nil
 		local e = not skip and Entity_IsValid(id) and node_handle(id, h)
 		-- a captured animal leaves the world player and shows up in its owner's squads; a node a
@@ -937,11 +927,12 @@ local function poll_all()
 		elseif e and (World_OwnsEntity(e) or not packed_squad(e)) then
 			look(out, sent.entities, id, e, nil, Player_CanSeeEntity, node_fields)
 			local f = out[tostring(id)]
-			if animals[id] and f.hp and (f.hp.current == 0 or f.blueprint:find("corpse", 1, true)) then
+			if animals[id] and f.hp and (f.hp.current == 0 or bp_traits(f.blueprint).corpse) then
 				animals[id], carcasses[id] = nil, true
 			end
+			if animals[id] then schedule(id, animal_delay(id)) end
 			-- read each tick until its blueprint is a corpse's, which may come after its hp reads 0
-			if carcasses[id] and f.blueprint and not f.blueprint:find("corpse", 1, true) then due[id] = true end
+			if carcasses[id] and f.blueprint and not bp_traits(f.blueprint).corpse then schedule(id, 1) end
 		else
 			drop_node(id)
 		end
@@ -956,7 +947,7 @@ end
 -- A gathered tree's wood goes straight to spotted. A chopped tree can stay spawned (game_0028), so
 -- one with no wood left counts as felled, like one that's gone.
 local function check_tree(id)
-	local e = Entity_IsValid(id) and Entity_FromID(id)
+	local e = entity_of(id) or false
 	local res = e and Entity_IsSpawned(e) and try("deposit", deposit, e)
 	local key = tostring(id)
 	if res == false or res == 0 then
@@ -972,175 +963,68 @@ local function check_tree(id)
 	end
 end
 
--- Reads the res of every node and tree gathered from since the last refresh: nodes for the next
--- poll, trees straight into spotted
-function AoE4AI_RefreshNodes()
-	local ids = gathered
-	gathered = {}
-	for id in pairs(ids) do
-		if trees[id] then
-			check_tree(id)
-		else
-			-- read on the next poll, which also sends it as gone once gathered out
-			if carcasses[id] then due[id] = true end
-			-- a node, or a farm (a building, not in nodes)
-			local e = Entity_IsValid(id) and Entity_FromID(id)
+-- Reads this tick's set of the wheel: a tree's wood straight into spotted, an animal or carcass
+-- whole on this poll (which also sends it as gone), and a node's or farm's amount for this poll to
+-- send. A tree not yet reported is read in full when it is.
+local function due_reads()
+	local set = wheel[tick % WHEEL]
+	for id in pairs(set) do
+		set[id], wheel_at[id] = nil, nil
+		if trees[id] ~= nil then
+			if trees[id] then check_tree(id) end
+		elseif animals[id] or carcasses[id] then
+			due[id] = true
+		elseif nodes[id] or bp_traits((sent.entities[tostring(id)] or NONE).blueprint or "").farm then
+			local e = entity_of(id)
 			if e then fresh_res[id] = try("deposit", deposit, e) end
 		end
 	end
-	-- deposits that gain food while nobody gathers them, then the one-off re-reads
-	for _, set in ipairs({refilling, recheck}) do
-		for id in pairs(set) do
-			local e = not ids[id] and Entity_IsValid(id) and Entity_FromID(id)
-			if e then fresh_res[id] = try("deposit", deposit, e) elseif not ids[id] then refilling[id] = nil end
-		end
-	end
-	recheck = {}
 end
 
--- Queues each Meditation Gardens' nodes at its pulses, then reads this tick's share of the queue.
--- A node still at the amount read at completion at the second pulse is out of its reach: dropped.
--- Not at the first, which matches that amount too if the first boost landed before it was read.
-local function pulse_gardens(now)
-	for i = #gardens, 1, -1 do
-		local g = gardens[i]
-		if now >= g.next then
-			local prune = g.left == GARDEN_PULSES - 1
-			for id in pairs(g.base) do queue[#queue + 1] = {g = g, id = id, prune = prune} end
-			g.left = g.left - 1
-			g.next = pulse_time(g.done, GARDEN_PULSES - g.left, GARDEN_PULSE)
-			if g.left == 0 then table.remove(gardens, i) end
-		end
-	end
-	for _ = 1, math.min(QUEUE_READS, #queue) do
-		local q = table.remove(queue, 1)
-		local e = Entity_IsValid(q.id) and Entity_FromID(q.id)
-		local res = e and try("deposit", deposit, e)
-		if q.prune and res == q.g.base[q.id] then
-			q.g.base[q.id] = nil
-			log("Meditation Gardens " .. q.g.key .. ": node " .. q.id .. " unchanged by its second pulse; dropped")
-		elseif res then
-			-- read in this tick's poll; a tree not yet reported is read in full when it is
-			if nodes[q.id] then fresh_res[q.id] = res elseif type(trees[q.id]) == "number" then check_tree(q.id) end
-		end
-	end
-end
-
--- The nodes near a spawning landmark that it spawns: ID -> blueprint
-local function spawned_near(s)
-	local eg = EGroup_Create("aoe4ai_spawner")
-	World_GetEntitiesNearPoint(Entity_GetPlayerOwner(s.h), eg, Entity_GetPosition(s.h), s.kind.radius, OT_Neutral)
-	local found = {}
-	for j = 1, EGroup_Count(eg) do
-		local e = EGroup_GetEntityAt(eg, j)
-		local bp = BP_GetName(Entity_GetBlueprint(e))
-		if bp:find(s.kind.match, 1, true) and is_node(bp) then found[Entity_GetID(e)] = bp end
-	end
-	EGroup_Destroy(eg)
-	return found
-end
-
--- Adds the nodes each spawning landmark has spawned, polled from the next tick
-local function scan_spawners(now)
-	for i = #spawners, 1, -1 do
-		local s, k = spawners[i], spawners[i].kind
-		if not Entity_IsValid(s.id) then
-			table.remove(spawners, i)
-		else
-			if now >= s.next then
-				s.n = s.n + 1
-				s.next = pulse_time(s.done, s.n, k.every)
-				local n = 0
-				for id, bp in pairs(spawned_near(s)) do
-					n = n + 1
-					if not nodes[id] then add_node(id, bp) end
-				end
-				if k.want and n >= k.want then table.remove(spawners, i) end
-			end
-		end
-	end
-end
-
--- Runs each tick from the first Meditation Gardens or spawning landmark completed until none needs it
-function AoE4AI_Landmarks()
+-- Runs each pulse due, from the first pulse_add until none is left
+function AoE4AI_Pulses()
 	local now = World_GetGameTime()
-	try("pulse_gardens", pulse_gardens, now)
-	try("scan_spawners", scan_spawners, now)
-	if #gardens + #queue + #spawners == 0 then
-		landmarks_on = false
+	for i = #pulses, 1, -1 do
+		local p = pulses[i]
+		if not Entity_IsValid(p.id) then
+			table.remove(pulses, i)
+		elseif now >= p.next then
+			local finished = try("on_pulse", p.on_pulse, p, p.n)
+			p.n = p.n + 1
+			p.next = pulse_time(p.done, p.n, p.every)
+			if finished or (p.count and p.n >= p.count) then table.remove(pulses, i) end
+		end
+	end
+	if #pulses == 0 then
+		pulses_on = false
 		Rule_RemoveMe()
 	end
 end
 
-local function start_landmarks()
-	if landmarks_on then return end
-	landmarks_on = true
-	Rule_AddInterval(AoE4AI_Landmarks, TICK)
+-- Pulses p.on_pulse(p, n) on entity p.id's cadence (pulse_time), from now: every p.every game
+-- seconds, p.count times or until it returns true, and while the entity is in the game. n counts
+-- from 0. AoE4AI_Pulses runs after each tick's poll, so what a pulse reads is sent the tick after.
+local function pulse_add(p)
+	local now = World_GetGameTime()
+	p.done, p.n, p.next = now, 0, pulse_time(now, 0)
+	pulses[#pulses + 1] = p
+	if pulses_on then return end
+	pulses_on = true
+	Rule_AddInterval(AoE4AI_Pulses, TICK)
 end
 
 -- Civ bars and counters, which the game keeps in the player's state model rather than as a resource:
--- race -> state-model key -> kind (see STATE_MODEL). Keys are those the official HUD
--- (hudresources.xaml) or official SCAR reads; scripts/civ_audit.py lists them. Points a bar has earned
--- but not spent are a resource, so they arrive with the Player_GetResources keys (the Ottoman vizier
--- point is `command`).
+-- the player_keys of the plugins of the player's race.
 -- TODO: some landmarks are thought to add a bar for their owner. Which ones, and what keys? Once
 -- known, add them per landmark blueprint and turn them on at its GE_ConstructionComplete.
-local PROGRESS = {
-	abbasid = {golden_age_level_abb = "float"},
-	chinese = {
-		current_dynasty_chi = "float",
-		age1_wonders_built_chi = "float",
-		district_spec_permanent_dynasty_bonuses_chi = "bool",
-		dynasty_1_was_completed_chi = "bool",
-		dynasty_2_was_completed_chi = "bool",
-		dynasty_3_was_completed_chi = "bool",
-	},
-	french_ha_01 = {jeanne_d_arc_total_experience = "float"},
-	hre = {black_rider_count = "int"},
-	jin_dynasty = {
-		emissary_count_jin = "int",
-		mengan_mouke_active_count_jin = "int",
-		total_mengan_mouke_emplacement_count_jin = "int",
-		total_horse_count_jin = "int",
-		mountain_gate_constructed_jin = "bool",
-		mountain_gate_karma_activation = "bool",
-		mountain_gate_karma_count = "float",
-		mountain_gate_karma_cap = "float",
-	},
-	lancaster = {total_manor_count_lan = "int"},
-	mongol = {
-		silk_road_tier_1_food_bonus_mon = "float",
-		silk_road_requirement_tier_1_mon = "int",
-		silk_road_requirement_tier_2_mon = "int",
-		silk_road_requirement_tier_3_mon = "int",
-		-- target keys: official SCAR reads them with Player_GetStateModelPlayerTarget/EntityTarget
-		khan_mon = "player",
-		khan_active_spawner_mon = "entity",
-	},
-	ottoman = {imperial_council_exp_ott = "float", imperial_council_level_ott = "float"},
-	rus = {
-		master_hunter_bounty_total_rus = "float",
-		-- the bounty each level needs; the HUD binds these as floats
-		master_hunter_bounty_level_1_rus = "float",
-		master_hunter_bounty_level_2_rus = "float",
-		master_hunter_bounty_level_3_rus = "float",
-	},
-	sultanate = {
-		scholar_count_sul = "int",
-		scholar_availability_level_sul = "int",
-		buildings_researching_sul = "int",
-		khilji_mosque_tier_2_sul = "bool",
-	},
-}
--- Read for every race. total_keep_count is seen for HRE and Templar; revisit once games show which
--- races have it.
-local PROGRESS_ALL = {total_keep_count = "int"}
-local progress = {}  -- player ID -> PROGRESS_ALL plus its race's PROGRESS entry, chosen at start
+local progress = {}  -- player ID -> state-model key -> kind, chosen at its first read
 
 local function progress_keys(p)
 	local keys = {}
-	for key, kind in pairs(PROGRESS_ALL) do keys[key] = kind end
-	for key, kind in pairs(PROGRESS[try("Player_GetRaceName", Player_GetRaceName, p)] or {}) do keys[key] = kind end
+	local race = try("Player_GetRaceName", Player_GetRaceName, p)
+	for _, plugin in ipairs(Civ_Plugins(race and {[race] = true} or {})) do
+		for key, kind in pairs(plugin.player_keys or NONE) do keys[key] = kind end
+	end
 	return keys
 end
 
@@ -1160,7 +1044,7 @@ local function read_resources(p, id, errors)
 	local all = try("Player_GetResources", Player_GetResources, p)
 	for name, v in pairs(type(all) == "table" and all or {}) do
 		if type(name) == "string" and type(v) == "number" and not BASIC[name] and name ~= "popcap" then
-			if CURRENCIES[name] then
+			if currencies[name] then
 				res[name] = round(v, 1)
 			elseif not reported[name] then
 				reported[name] = true
@@ -1255,8 +1139,7 @@ end
 function AoE4AI_OnPing(ctx) receive(events, "GE_Ping", ctx) end
 function AoE4AI_OnBroadcast(ctx) receive(events, "GE_BroadcastMessage", ctx) end
 
-local function no_income(name, ctx)
-	if name ~= "GE_PlayerAddResource" then return false end
+local function no_income(ctx)
 	for _, v in pairs(ctx.resources) do
 		if v ~= 0 then return false end
 	end
@@ -1285,39 +1168,22 @@ local function ability_key(ctx)
 	return table.concat(fields, ";")
 end
 
-local function ability_spam(name, ctx)
-	if name ~= "GE_AbilityExecuted" then return false end
+local function ability_spam(ctx)
 	local text, gt = ability_key(ctx), World_GetGameTime()
 	local last = ability_seen[text]
 	ability_seen[text] = gt
 	return last and gt - last <= ABILITY_REPEAT
 end
 
--- A veterancy upgrade, upgrade_unit_<unit>_<tier 2-5>[_<civ>...], changes its owner's units'
--- blueprints. No other upgrade changed one in game_0046. A few non-veterancy techs match too
--- (upgrade_unit_religious_piety_4, upgrade_unit_town_center_wheelbarrow_2_jpn); they cost one re-read.
-local function is_veterancy(bp)
-	return bp:find("^upgrade_unit_.+_[2-5]$") ~= nil or bp:find("^upgrade_unit_.+_[2-5]_") ~= nil
-end
-
 -- The player behind an event's executer: the player itself, or the building or squad's owner
 local function executer_owner(executer)
-	local kind, id, h = as_handle(executer)
-	if kind == "player" then return sid(id) end
-	if kind == "entity" and h then return sid(Player_GetID(Entity_GetPlayerOwner(h))) end
-	if kind == "squad" and h then return sid(Player_GetID(Squad_GetPlayerOwner(h))) end
+	local kind, _, h = as_handle(executer)
+	if h then return HANDLES[kind].owner(h) end
 end
 
--- Veterancy re-reads its owner's items. Constructions (gates, Mongol unpacking) change their
--- owner's items, so they re-read those too. Abilities change their executer's: Jeanne d'Arc's
--- levels are an SCMD_Ability, then a jeanne_d_arc_journey_of_a_hero_* ability on her entity, with
--- no upgrade event on levels 2 and 4.
--- TODO: veterancy re-reads every item of its owner, though it changes one unit line. Which line
--- an upgrade changes isn't in its name (upgrade_unit_hospitaller_3_tem changes
--- unit_knight_hospitaller_*, upgrade_unit_knight_4_sul_ha_tug knights and lancers).
--- what names the event in the log line when its executer has no owner
-local function reread_owner_of(what, executer)
-	local owner = try("executer_owner", executer_owner, executer)
+-- Re-reads every blueprint owner (a player ID) has for the next REREAD_TICKS ticks, or every
+-- player's when owner is nil; what names the event in that case's log line
+local function reread_owner_of(owner, what)
 	if owner then
 		reread_owner[owner] = tick + REREAD_TICKS
 	else
@@ -1326,85 +1192,173 @@ local function reread_owner_of(what, executer)
 	end
 end
 
--- The nodes and trees a Meditation Gardens grows; they don't move, so they're found once
-local function garden_nodes(h)
-	local eg = EGroup_Create("aoe4ai_garden")
-	World_GetEntitiesNearPoint(Entity_GetPlayerOwner(h), eg, Entity_GetPosition(h), GARDEN_RADIUS, OT_Neutral)
-	local base = {}
-	for i = 1, EGroup_Count(eg) do
-		local e = EGroup_GetEntityAt(eg, i)
-		local bp = BP_GetName(Entity_GetBlueprint(e))
-		if (is_node(bp) and not is_animal(bp)) or is_tree(bp) then base[Entity_GetID(e)] = try("deposit", deposit, e) end
-	end
-	EGroup_Destroy(eg)
-	return base
+-- What a civ plugin's hook (civs/civ.scar) can do to the recorder's state, changed in place
+local api = {
+	-- logs a line to the scarlog
+	log = log,
+	-- a blueprint's traits (TRAITS)
+	traits = function(bp) return bp_traits(bp) end,
+	-- reads id within the next REFRESH_TICKS ticks, by i to spread many over them, or at the last
+	refresh = function(id, i) schedule(id, i and 1 + i % REFRESH_TICKS or REFRESH_TICKS) end,
+	-- re-reads, within a second, every polled node with that trait
+	recheck = function(trait)
+		for id in pairs(nodes) do
+			local k = sent.entities[tostring(id)]
+			if k and k.blueprint and bp_traits(k.blueprint)[trait] then schedule(id, REFRESH_TICKS) end
+		end
+	end,
+	-- re-reads every blueprint of owner (a player ID), or every player's when nil; what names the event
+	reread_owner = function(owner, what) reread_owner_of(owner, what) end,
+	-- pulses p.on_pulse on entity p.id's cadence (pulse_add)
+	pulse = function(p) pulse_add(p) end,
+	-- the world-owned entities within radius of entity h that keep(e, bp) accepts: ID -> blueprint
+	near = function(h, radius, keep) return entities_near(h, radius, keep) end,
+	-- polls a node from the next tick, if it isn't already
+	add_node = function(id, bp) if not nodes[id] then add_node(id, bp) end end,
+	-- the food, wood, gold or stone left in entity id, or nil once it is gone
+	deposit = function(id)
+		local e = entity_of(id)
+		return e and try("deposit", deposit, e)
+	end,
+}
+
+-- Hooks: slot -> blueprint -> set of functions, each called as f(ctx, api) when that blueprint's
+-- event comes, for any player. on_built: GE_ConstructionComplete, ctx {id, h, bp, owner};
+-- on_upgrade: GE_UpgradeComplete, ctx {bp, owner}, owner nil when the executer has none.
+local hooks = {on_built = {}, on_upgrade = {}}
+
+local function run_hooks(slot, ctx)
+	for f in pairs(hooks[slot][ctx.bp] or NONE) do try(slot .. " " .. ctx.bp, f, ctx, api) end
 end
 
-local function mark_reread(name, ctx)
-	if name == "GE_UpgradeComplete" then
-		local upgrade = try("upgrade blueprint", BP_GetName, ctx.upgrade)
-		if upgrade and is_veterancy(upgrade) then reread_owner_of(upgrade, ctx.executer) end
-		if upgrade and ORCHARD_UPGRADES[upgrade] then
-			for b in pairs(berries) do recheck[b] = true end
+local function add_hook(slot, bp, f)
+	hooks[slot][bp] = hooks[slot][bp] or {}
+	hooks[slot][bp][f] = true
+end
+
+-- A veterancy upgrade changes its owner's units' blueprints. One function value, so an upgrade
+-- several civs in the game list is re-read once.
+-- TODO: veterancy re-reads every item of its owner, though it changes one unit line. Which line
+-- an upgrade changes isn't in its name (upgrade_unit_hospitaller_3_tem changes
+-- unit_knight_hospitaller_*, upgrade_unit_knight_4_sul_ha_tug knights and lancers).
+local function reread_owner_hook(ctx, a) a.reread_owner(ctx.owner, ctx.bp) end
+
+local none_needed = {}  -- blueprint -> true for those the plugins say need nothing
+local claimed = {}  -- Lua patterns of the plugins' mechanics and naming key traits: known civ content
+
+-- A landmark or wonder with no on_built hook, or an upgrade shaped like veterancy
+-- (upgrade_unit_<unit>_<tier 2-5>[_<civ>...]) with no on_upgrade hook, that no plugin of the races
+-- in the game says needs nothing: new or unaudited civ content (scripts/civ_audit.py). Reported
+-- once per game in errors as "unknown <kind> <blueprint>".
+local function check_known(slot, kind, bp)
+	if hooks[slot][bp] or none_needed[bp] or reported[bp] then return end
+	reported[bp] = true
+	for _, pattern in ipairs(claimed) do
+		if bp:find(pattern) then return end
+	end
+	unknown[#unknown + 1] = "unknown " .. kind .. " " .. bp
+end
+
+-- Takes the plugins (civs/civ.scar) of the races in the game, every player's
+local function load_plugins()
+	Civ_RegisterAll()
+	local races = {}
+	for i = 1, World_GetPlayerCount() do
+		local race = try("Player_GetRaceName", Player_GetRaceName, World_GetPlayerAt(i))
+		if race then races[race] = true end
+	end
+	for _, plugin in ipairs(Civ_Plugins()) do
+		for name in pairs(plugin.currencies or NONE) do currencies[name] = true end
+	end
+	for _, plugin in ipairs(Civ_Plugins(races)) do
+		for _, rule in ipairs(plugin.traits or NONE) do
+			civ_traits[#civ_traits + 1] = rule
+			-- a civ's key trait with no wildcard names its blueprints, a landmark's included: they are known
+			if plugin.races and rule[2].keys and not rule[1]:find("[%.%*%+%-%?%%%[]") then claimed[#claimed + 1] = rule[1] end
 		end
-	elseif name == "GE_ConstructionComplete" then
-		reread_owner_of(name, ctx.player)
-		local _, id, h = as_handle(ctx.entity)
-		local bp = h and try("built blueprint", function() return BP_GetName(Entity_GetBlueprint(h)) end)
-		-- a farm reads 0 while it is built
-		if bp and refills(bp) then refilling[id] = true end
-		if bp and BERRY_MILLS[bp] then
-			for b in pairs(berries) do recheck[b] = true end
-		end
-		if bp and bp:find("meditation_gardens", 1, true) then
-			local base = try("garden nodes", garden_nodes, h)
-			if base then
-				local now = World_GetGameTime()
-				gardens[#gardens + 1] = {key = id, done = now, base = base, next = pulse_time(now, 0), left = GARDEN_PULSES}
-				start_landmarks()
+		for _, bp in ipairs(plugin.veterancy or NONE) do add_hook("on_upgrade", bp, reread_owner_hook) end
+		for bp, f in pairs(plugin.on_built or NONE) do add_hook("on_built", bp, f) end
+		for bp, f in pairs(plugin.on_upgrade or NONE) do add_hook("on_upgrade", bp, f) end
+		for bp in pairs(plugin.none_needed or NONE) do none_needed[bp] = true end
+		for bp in pairs(plugin.parts or NONE) do none_needed[bp] = true end
+		for _, m in ipairs(plugin.mechanics or NONE) do
+			for _, bp in ipairs(m.blueprints) do
+				if bp:sub(1, 1) == "^" then claimed[#claimed + 1] = bp else none_needed[bp] = true end
 			end
 		end
-		if bp and SPAWNERS[bp] then
-			local now = World_GetGameTime()
-			spawners[#spawners + 1] = {id = id, h = h, kind = SPAWNERS[bp], done = now, n = 0, next = pulse_time(now, 0)}
-			start_landmarks()
-		end
-	elseif name == "GE_AbilityExecuted" then
-		local kind, id, h = as_handle(ctx.executer)
-		if id == nil then return end
-		reread[tostring(id)] = tick + REREAD_TICKS
-		local s = kind == "entity" and h and try("Entity_GetSquad", Entity_GetSquad, h)
-		if s then reread[tostring(Squad_GetID(s))] = tick + REREAD_TICKS end
 	end
+end
+
+-- Constructions (gates, Mongol unpacking) change their owner's items, so they re-read those.
+-- Abilities change their executer's: Jeanne d'Arc's levels are an SCMD_Ability, then a
+-- jeanne_d_arc_journey_of_a_hero_* ability on her entity, with no upgrade event on levels 2 and 4.
+local function upgrade_complete(ctx)
+	local upgrade = try("upgrade blueprint", BP_GetName, ctx.upgrade)
+	if not upgrade then return end
+	local owner = try("executer_owner", executer_owner, ctx.executer)
+	run_hooks("on_upgrade", {bp = upgrade, owner = owner})
+	if upgrade:find("^upgrade_unit_.+_[2-5]$") or upgrade:find("^upgrade_unit_.+_[2-5]_") then
+		check_known("on_upgrade", "upgrade", upgrade)
+	end
+end
+
+local function construction_complete(ctx)
+	reread_owner_of(try("executer_owner", executer_owner, ctx.player), "GE_ConstructionComplete")
+	local _, id, h = as_handle(ctx.entity)
+	local bp = h and try("built blueprint", function() return BP_GetName(Entity_GetBlueprint(h)) end)
+	if not bp then return end
+	-- a farm reads 0 while it is built
+	if bp_traits(bp).refills then schedule(id, REFRESH_TICKS) end
+	run_hooks("on_built", {id = id, h = h, bp = bp, owner = HANDLES.entity.owner(h)})
+	if bp:find("landmark", 1, true) or bp:find("wonder", 1, true) then check_known("on_built", "landmark", bp) end
+end
+
+-- ponytail: re-reads the executer of every ability, since which abilities change a blueprint isn't
+-- known; an on_ability plugin slot can replace it (docs/plans/civ-plugins.md)
+local function ability_executed(ctx)
+	local kind, id, h = as_handle(ctx.executer)
+	if id == nil then return end
+	reread[tostring(id)] = tick + REREAD_TICKS
+	local s = kind == "entity" and h and try("Entity_GetSquad", Entity_GetSquad, h)
+	if s then reread[tostring(Squad_GetID(s))] = tick + REREAD_TICKS end
 end
 
 -- A building's rally, kept for its rally field: the position, and the target's ID when the order
 -- names a live squad or entity, under the ID the state reports it by (item_id). A group order
 -- fires one event per building.
-local function note_rally(name, ctx)
-	if name ~= "GE_EntityCommandIssued" or ctx.command ~= CMD_RallyPoint then return end
+local function note_rally(ctx)
+	if ctx.command ~= CMD_RallyPoint then return end
 	local _, building = as_handle(ctx.entity)
 	if building == nil then return end
 	local kind, id, h = as_handle(ctx.target)
-	if kind == "entity" and h then
-		rallies[sid(building)] = {target = item_id(h), position = pos2(Entity_GetPosition(h))}
-	elseif kind == "squad" and h then
-		-- a world-owned squad (a deer) is a node under its entity ID
-		local target = World_OwnsSquad(h) and item_id(Squad_GetFirstEntity(h)) or sid(id)
-		rallies[sid(building)] = {target = target, position = pos2(Squad_GetPosition(h))}
+	local k = HANDLES[kind]
+	if h and k.item_id then
+		rallies[sid(building)] = {target = k.item_id(h, id), position = pos2(k.pos(h))}
 	elseif kind == nil then
 		rallies[sid(building)] = {position = pos2(ctx.target)}
 	end
 end
 
 -- Rule_AddGlobalEvent needs a named global, hence _G[fname]
+-- What each event does besides being sent, by GE name: on, functions of the event run first;
+-- drop, functions that return true when the event isn't worth sending. Spam is judged on the raw
+-- event, so it costs no copy. An event with no entry is just sent.
+local EVENT_HOOKS = {
+	GE_UpgradeComplete = {on = {upgrade_complete}},
+	GE_ConstructionComplete = {on = {construction_complete}},
+	GE_AbilityExecuted = {on = {ability_executed}, drop = {ability_spam}},
+	GE_EntityCommandIssued = {on = {note_rally}},
+	GE_PlayerAddResource = {drop = {no_income}},
+}
+
 local function listener(k)
 	local fname = "AoE4AI_ev_" .. k
+	local h = EVENT_HOOKS[k] or NONE
 	_G[fname] = function(ctx)
-		try("mark_reread", mark_reread, k, ctx)
-		try("note_rally", note_rally, k, ctx)
-		-- spam is judged on the raw event, so it costs no copy
-		if try("no_income", no_income, k, ctx) or try("ability_spam", ability_spam, k, ctx) then return end
+		for _, f in ipairs(h.on or NONE) do try(k, f, ctx) end
+		for _, f in ipairs(h.drop or NONE) do
+			if try(k, f, ctx) then return end
+		end
 		receive(events, k, ctx)
 	end
 	return _G[fname]
@@ -1429,9 +1383,12 @@ function AoE4AI_Tick()
 	prune_abilities(World_GetGameTime())
 	local errors = {}
 	-- before the poll, so a script's errors land in this tick's errors file
+	for _, e in ipairs(unknown) do errors[#errors + 1] = e end
+	unknown = {}
 	local run_ok, run_error = pcall(AoE4AICommands_RunNext, game_dir, errors, executed)
 	if not run_ok then errors[#errors + 1] = tostring(run_error) end
 	local ok, patch = pcall(function()
+		due_reads()
 		local cur = poll_all()
 		spot_trees()
 		return {entities = diff(sent.entities, cur), players = changed(sent.players, poll_players(errors)),
@@ -1510,21 +1467,24 @@ function AoE4AI_Start()
 		t.keys[#t.keys + 1] = key
 		team_of[key] = t
 	end
+	-- before any blueprint's traits are read and cached
+	try("load_plugins", load_plugins)
 	ring = try("read_ring", read_ring) or RING_DEFAULT
 	log("recording to " .. game_dir .. ", " .. subscribe_events() .. " events subscribed, ring " .. tostring(ring))
-	local world = try("world_entities", world_entities) or {}
-	for _, e in ipairs(world) do
-		if is_node(e.bp) then
-			add_node(e.id, e.bp)
-		elseif is_tree(e.bp) then
-			unseen_trees[#unseen_trees + 1] = e.id
+	local world, count = try("world_entities", world_entities) or {}, 0
+	for id, bp in pairs(world) do
+		count = count + 1
+		local t = bp_traits(bp)
+		if t.node then
+			add_node(id, bp)
+		elseif t.tree then
+			unseen_trees[#unseen_trees + 1] = id
 		end
 	end
-	log("world entities=" .. tostring(#world) .. " trees=" .. tostring(#unseen_trees))
+	log("world entities=" .. tostring(count) .. " trees=" .. tostring(#unseen_trees))
 	Rule_AddGlobalEvent(AoE4AI_OnPing, GE_Ping)
 	Rule_AddGlobalEvent(AoE4AI_OnBroadcast, GE_BroadcastMessage)
 	Rule_AddInterval(AoE4AI_Tick, TICK)
-	Rule_AddInterval(AoE4AI_RefreshNodes, REFRESH_TICKS * TICK)
 end
 
 -- The win condition calls this at victory, seconds before the game stops. One last tick sends
@@ -1533,6 +1493,5 @@ function AoE4AI_OnGameOver()
 	if not game_dir then return end
 	AoE4AI_Tick()
 	Rule_Remove(AoE4AI_Tick)
-	Rule_Remove(AoE4AI_RefreshNodes)
-	if landmarks_on then Rule_Remove(AoE4AI_Landmarks) end
+	if pulses_on then Rule_Remove(AoE4AI_Pulses) end
 end

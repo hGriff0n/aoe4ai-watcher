@@ -1,0 +1,534 @@
+# Common (every race)
+
+Written by the [civ audit](../../../scripts/civ-audit.md) from [`common.scar`](../../../../../gamemod/aoe4ai2/assets/scar/civs/common.scar), base data and the game logs; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).
+
+Every blueprint at least half the races share, under the code that handles it: Unaccounted 13, Nothing to record 3, Core: abilities 31, Core: stat technologies 48.
+
+## Unaccounted
+
+Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core rule must.
+
+- `fireship_self_detonate`: Detonate
+  - Description: Detonate the ship.
+  - Carried by: `unit_naval_demo_lan`, `unit_naval_demolition_ship_cru`, `unit_naval_demoship_song_cmp`, `unit_naval_explosive_dhow_ayy`, `unit_naval_fireship_2_jin`, `unit_naval_fireship_3_abb`, `unit_naval_fireship_3_abb_ha_01`, `unit_naval_fireship_3_byz`, `unit_naval_fireship_3_byz_ha_mac`, `unit_naval_fireship_3_chi`, `unit_naval_fireship_3_chi_ha_01`, `unit_naval_fireship_3_eng` and 14 more
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `monk_conversion`: Conversion
+  - Description: Attempts to convert enemy units within range of this Monk to your control. Cooldown: 120 Seconds.
+  - Carried by: `unit_monk_1_hre`, `unit_monk_1_hre_ha_01`, `unit_monk_2_byz`, `unit_monk_2_byz_ha_mac`, `unit_monk_2_sul`, `unit_monk_2_sul_ha_tug`, `unit_monk_3_abb`, `unit_monk_3_cambulance_abb_ha_01`, `unit_monk_3_chi`, `unit_monk_3_chi_ha_01`, `unit_monk_3_eng`, `unit_monk_3_fre` and 15 more
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `town_center_town_bell`: Ring the Town Bell
+  - Description: Alerts and orders all nearby Villagers to automatically seek shelter in the nearest garrisonable building.
+  - Carried by: `building_defense_keep_ayy`, `building_defense_keep_byz`, `building_defense_keep_byz_ha_mac`, `building_defense_keep_chi`, `building_defense_keep_chi_ha_01`, `building_defense_keep_control_abb`, `building_defense_keep_control_abb_ha_01`, `building_defense_keep_control_rus`, `building_defense_keep_control_sul`, `building_defense_keep_cru`, `building_defense_keep_eng`, `building_defense_keep_fre` and 63 more
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_econ_resource_gold_harvest_rate_3`: Shaft Mining
+  - Description: Increase Villagers' gathering rate for Gold and Stone by 15%.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_econ_resource_wood_fell_rate_1`: Forestry
+  - Description: Double the rate at which Villagers chop down trees.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_keep_cannon`: Cannon Emplacement
+  - Description: Add a defensive cannon emplacement to this structure.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_keep_springald`: Springald Emplacement
+  - Description: Add a defensive springald emplacement to this structure.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_naval_arrowslits`: Naval Arrowslits
+  - Description: Add a defensive arrowslit to this Dock which only attacks ships.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_outpost_arrowslits`: Arrowslits
+  - Description: Add defensive arrowslits to this structure and increase garrison arrow range by +1. Only one weapon emplacement can be added.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_ranged_archer_silkstring`: Silk Bowstrings
+  - Description: Stringing bows with silk grants Archers +1 range and Mounted Archers +0.5 range.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_ranged_leadshot`: Serpentine Powder
+  - Description: With new gunpowder, Handcannoneers gain +5 damage against melee infantry and gain a brief increase to their movement speed after firing their weapon.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_siege_engineers`: Siege Engineering
+  - Description: Melee and ranged infantry can construct Siege Towers and Battering Rams in the field.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_tech_university_murder_holes_4`: Boiling Oil
+  - Description: Towers and Keeps gain a boiling oil attack against nearby units that deals 30 damage.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+
+## Core: abilities
+
+Every ability event re-reads its executer's blueprint. Abilities with an effect base data can't name, or on a unit or building a plugin trait reads keys on, are left to plugins. Code: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318).
+
+- `capture_farm`: capture_farm
+  - Description: none in base data
+  - Carried by: `unit_jeanne_d_arc_1_fre_ha_01`, `unit_mounted_villager_1_jin`, `unit_villager_1_abb`, `unit_villager_1_abb_ha_01`, `unit_villager_1_byz`, `unit_villager_1_byz_ha_mac`, `unit_villager_1_chi`, `unit_villager_1_chi_ha_01`, `unit_villager_1_fre`, `unit_villager_1_fre_ha_01`, `unit_villager_1_hre`, `unit_villager_1_hre_ha_01` and 16 more
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `core_xbox_siege_deploy`: Unpack
+  - Description: Command Siege to Unpack at the current location.
+  - Carried by: `unit_bandit_trebuchet_song_cmp`, `unit_bedcrossbow_2_jin`, `unit_bedcrossbow_3_clocktower_song_cmp`, `unit_bedcrossbow_3_jin`, `unit_bedcrossbow_3_song_cmp`, `unit_bedcrossbow_4_clocktower_song_cmp`, `unit_bedcrossbow_4_jin`, `unit_bedcrossbow_4_song_cmp`, `unit_bombard_4_abb`, `unit_bombard_4_abb_ha_01`, `unit_bombard_4_byz`, `unit_bombard_4_byz_ha_mac` and 204 more
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `drop_attached_entity`: Drop Carcass
+  - Description: Orders the Scout to drop any held animal carcass at the targeted location or building. Villagers can gather Food from carcasses.
+  - Carried by: `unit_dummy_champion_scout_byz_ha_mac`, `unit_scout_1_abb`, `unit_scout_1_abb_ha_01`, `unit_scout_1_byz`, `unit_scout_1_byz_ha_mac`, `unit_scout_1_chi`, `unit_scout_1_eng`, `unit_scout_1_fre`, `unit_scout_1_fre_ha_01`, `unit_scout_1_hre`, `unit_scout_1_hre_ha_01`, `unit_scout_1_jin_grassland` and 17 more
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `force_dropoff`: Drop Off
+  - Description: Orders the Villager to automatically drop off their held resources at the nearest point and then return to their current action.
+  - Carried by: `unit_jeanne_d_arc_1_fre_ha_01`, `unit_mounted_villager_1_jin`, `unit_naval_fishing_boat_1_jin`, `unit_naval_fishing_boat_2_abb`, `unit_naval_fishing_boat_2_abb_ha_01`, `unit_naval_fishing_boat_2_byz`, `unit_naval_fishing_boat_2_byz_ha_mac`, `unit_naval_fishing_boat_2_chi`, `unit_naval_fishing_boat_2_chi_ha_01`, `unit_naval_fishing_boat_2_eng`, `unit_naval_fishing_boat_2_fre`, `unit_naval_fishing_boat_2_fre_ha_01` and 45 more
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: 2026-12-09/15-28-01
+- `melee_vulnerability_ram`: melee_vulnerability_ram
+  - Description: none in base data
+  - Carried by: `unit_ram_3_clocktower_chi`, `unit_ram_3_clocktower_song_cmp`, `unit_ram_ayy`, `unit_ram_cru`, `unit_ram_fire_3_byz`, `unit_ram_fire_3_byz_ha_mac`, `unit_ram_fire_byz_boss_rogue`, `unit_ram_tower_cru`, `unit_siege_ram_3_lan`, `unit_supa_ram_rogue`, `unit_workshop_ram_2_jin`, `unit_workshop_ram_3_abb` and 18 more
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `military_charge`: Charge
+  - Description: This unit automatically makes charge attacks against enemies. There is a short cooldown before it can charge again.
+  - Carried by: `unit_abbey_king_2`, `unit_abbey_king_2_lan`, `unit_amir_warrior_sul_ha_tug`, `unit_baidar_cmp_mon`, `unit_baldwin_cmp_tem`, `unit_bandit_axeman_rogue`, `unit_bandit_common_rogue`, `unit_bandit_horseman_rogue`, `unit_bandit_swordsman_rogue`, `unit_banner_samurai_cavalry_2_jpn`, `unit_banner_samurai_cavalry_3_jpn`, `unit_banner_samurai_cavalry_4_jpn` and 520 more
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `military_spearwall`: Spearwall
+  - Description: Spearmen automatically form spearwalls to brace against incoming charges.
+  - Carried by: `unit_heavy_spearman_3_tem`, `unit_heavy_spearman_4_tem`, `unit_militia_2_kremlin_levy_all_codex_dummy_rus`, `unit_militia_2_kremlin_levy_codex_dummy_rus`, `unit_spearman_1_abb`, `unit_spearman_1_abb_ha_01`, `unit_spearman_1_ayy`, `unit_spearman_1_chi`, `unit_spearman_1_chi_ha_01`, `unit_spearman_1_cru`, `unit_spearman_1_fre`, `unit_spearman_1_fre_ha_01` and 81 more
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `monk_capture_holy_site`: monk_capture_holy_site
+  - Description: none in base data
+  - Carried by: `unit_monk_1_hre`, `unit_monk_1_hre_ha_01`, `unit_monk_2_byz`, `unit_monk_2_byz_ha_mac`, `unit_monk_2_sul`, `unit_monk_2_sul_ha_tug`, `unit_monk_3_abb`, `unit_monk_3_cambulance_abb_ha_01`, `unit_monk_3_chi`, `unit_monk_3_chi_ha_01`, `unit_monk_3_eng`, `unit_monk_3_fre` and 19 more
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `monk_heal_target`: Heal
+  - Description: Heals the target unit to full health. Targets in combat are healed 50% slower.
+  - Carried by: `unit_knight_hospitaller_2_tem`, `unit_knight_hospitaller_3_tem`, `unit_knight_hospitaller_4_tem`, `unit_monk_1_hre`, `unit_monk_1_hre_ha_01`, `unit_monk_2_byz`, `unit_monk_2_byz_ha_mac`, `unit_monk_2_sul`, `unit_monk_2_sul_ha_tug`, `unit_monk_3_abb`, `unit_monk_3_cambulance_abb_ha_01`, `unit_monk_3_chi` and 18 more
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `monk_remove_relic`: monk_remove_relic
+  - Description: none in base data
+  - Carried by: `unit_monk_1_hre`, `unit_monk_1_hre_ha_01`, `unit_monk_2_byz`, `unit_monk_2_byz_ha_mac`, `unit_monk_2_sul`, `unit_monk_2_sul_ha_tug`, `unit_monk_3_abb`, `unit_monk_3_cambulance_abb_ha_01`, `unit_monk_3_chi`, `unit_monk_3_chi_ha_01`, `unit_monk_3_eng`, `unit_monk_3_fre` and 17 more
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `monk_statetree_deposit_relic`: Place Relic
+  - Description: Places the Relic in a Religious Building to generate Gold.
+  - Carried by: `unit_monk_1_hre`, `unit_monk_1_hre_ha_01`, `unit_monk_2_byz`, `unit_monk_2_byz_ha_mac`, `unit_monk_2_sul`, `unit_monk_2_sul_ha_tug`, `unit_monk_3_abb`, `unit_monk_3_cambulance_abb_ha_01`, `unit_monk_3_chi`, `unit_monk_3_chi_ha_01`, `unit_monk_3_eng`, `unit_monk_3_fre` and 17 more
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `monk_statetree_drop_relic`: Drop Relic
+  - Description: Drops the held Relic at the target.
+  - Carried by: `unit_monk_1_hre`, `unit_monk_1_hre_ha_01`, `unit_monk_2_byz`, `unit_monk_2_byz_ha_mac`, `unit_monk_2_sul`, `unit_monk_2_sul_ha_tug`, `unit_monk_3_abb`, `unit_monk_3_cambulance_abb_ha_01`, `unit_monk_3_chi`, `unit_monk_3_chi_ha_01`, `unit_monk_3_eng`, `unit_monk_3_fre` and 17 more
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `naval_chain_shot`: Chain Shot
+  - Description: Load chain shot into the cannons for the next volley, enemies hit with chain shot are briefly slowed.
+  - Carried by: `unit_naval_baochuan_4_jin`, `unit_naval_baochuan_song_cmp`, `unit_naval_carrack_4_eng`, `unit_naval_carrack_cru`, `unit_naval_carrack_lan`, `unit_naval_combat_warship_4_abb`, `unit_naval_combat_warship_4_abb_ha_01`, `unit_naval_combat_warship_4_byz`, `unit_naval_combat_warship_4_byz_ha_mac`, `unit_naval_combat_warship_4_chi`, `unit_naval_combat_warship_4_chi_ha_01`, `unit_naval_combat_warship_4_fre` and 14 more
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `naval_formation_column`: Column Formation (Off)
+  - Description: Form into a Column Formation.
+  - Carried by: `unit_leader_reynald_cru`, `unit_naval_baghlah_ayy`, `unit_naval_baochuan_4_jin`, `unit_naval_baochuan_song_cmp`, `unit_naval_carrack_4_eng`, `unit_naval_carrack_cru`, `unit_naval_carrack_lan`, `unit_naval_combat_ship_2_abb`, `unit_naval_combat_ship_2_abb_ha_01`, `unit_naval_combat_ship_2_byz`, `unit_naval_combat_ship_2_byz_ha_mac`, `unit_naval_combat_ship_2_chi` and 143 more
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `naval_formation_line`: Line Formation (Off)
+  - Description: Form into a wide Line Formation.
+  - Carried by: `unit_leader_reynald_cru`, `unit_naval_baghlah_ayy`, `unit_naval_baochuan_4_jin`, `unit_naval_baochuan_song_cmp`, `unit_naval_carrack_4_eng`, `unit_naval_carrack_cru`, `unit_naval_carrack_lan`, `unit_naval_combat_ship_2_abb`, `unit_naval_combat_ship_2_abb_ha_01`, `unit_naval_combat_ship_2_byz`, `unit_naval_combat_ship_2_byz_ha_mac`, `unit_naval_combat_ship_2_chi` and 143 more
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `naval_formation_spread`: Staggered Formation (Off)
+  - Description: Form into a spread-out Staggered Formation.
+  - Carried by: `unit_leader_reynald_cru`, `unit_naval_baghlah_ayy`, `unit_naval_baochuan_4_jin`, `unit_naval_baochuan_song_cmp`, `unit_naval_carrack_4_eng`, `unit_naval_carrack_cru`, `unit_naval_carrack_lan`, `unit_naval_combat_ship_2_abb`, `unit_naval_combat_ship_2_abb_ha_01`, `unit_naval_combat_ship_2_byz`, `unit_naval_combat_ship_2_byz_ha_mac`, `unit_naval_combat_ship_2_chi` and 143 more
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `naval_man_the_sails`: Man The Sails
+  - Description: Activate to move 40% faster for 10 seconds, deactivates early when dealing damage.
+  - Carried by: `unit_leader_reynald_cru`, `unit_naval_baghlah_ayy`, `unit_naval_combat_ship_2_abb`, `unit_naval_combat_ship_2_abb_ha_01`, `unit_naval_combat_ship_2_byz`, `unit_naval_combat_ship_2_byz_ha_mac`, `unit_naval_combat_ship_2_chi`, `unit_naval_combat_ship_2_chi_ha_01`, `unit_naval_combat_ship_2_eng`, `unit_naval_combat_ship_2_fre`, `unit_naval_combat_ship_2_fre_ha_01`, `unit_naval_combat_ship_2_hre` and 18 more
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (moveSpeed), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `naval_repair`: Naval Repair
+  - Description: Repair damaged naval units.
+  - Carried by: `unit_naval_fishing_boat_1_jin`, `unit_naval_fishing_boat_2_abb`, `unit_naval_fishing_boat_2_abb_ha_01`, `unit_naval_fishing_boat_2_byz`, `unit_naval_fishing_boat_2_byz_ha_mac`, `unit_naval_fishing_boat_2_chi`, `unit_naval_fishing_boat_2_chi_ha_01`, `unit_naval_fishing_boat_2_eng`, `unit_naval_fishing_boat_2_fre`, `unit_naval_fishing_boat_2_fre_ha_01`, `unit_naval_fishing_boat_2_hre`, `unit_naval_fishing_boat_2_hre_ha_01` and 14 more
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `pickup_carcass`: pickup_carcass
+  - Description: none in base data
+  - Carried by: `unit_dummy_champion_scout_byz_ha_mac`, `unit_scout_1_abb`, `unit_scout_1_abb_ha_01`, `unit_scout_1_byz`, `unit_scout_1_byz_ha_mac`, `unit_scout_1_chi`, `unit_scout_1_eng`, `unit_scout_1_fre`, `unit_scout_1_fre_ha_01`, `unit_scout_1_hre`, `unit_scout_1_hre_ha_01`, `unit_scout_1_jin_grassland` and 17 more
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `pickup_carcass_no_boar`: pickup_carcass_no_boar
+  - Description: none in base data
+  - Carried by: `unit_dummy_champion_scout_byz_ha_mac`, `unit_scout_1_abb`, `unit_scout_1_abb_ha_01`, `unit_scout_1_byz`, `unit_scout_1_byz_ha_mac`, `unit_scout_1_chi`, `unit_scout_1_eng`, `unit_scout_1_fre`, `unit_scout_1_fre_ha_01`, `unit_scout_1_hre`, `unit_scout_1_hre_ha_01`, `unit_scout_1_jin_grassland` and 17 more
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `pickup_relic`: pickup_relic
+  - Description: none in base data
+  - Carried by: `unit_monk_1_hre`, `unit_monk_1_hre_ha_01`, `unit_monk_2_byz`, `unit_monk_2_byz_ha_mac`, `unit_monk_2_sul`, `unit_monk_2_sul_ha_tug`, `unit_monk_3_abb`, `unit_monk_3_cambulance_abb_ha_01`, `unit_monk_3_chi`, `unit_monk_3_chi_ha_01`, `unit_monk_3_eng`, `unit_monk_3_fre` and 17 more
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: 2026-12-09/15-28-01
+- `regicide_king_sprint`: Sprint
+  - Description: Temporarily move faster to escape danger.
+  - Carried by: `unit_abbey_king_2`, `unit_king_1_abb`, `unit_king_1_abb_ha_01`, `unit_king_1_byz`, `unit_king_1_byz_ha_mac`, `unit_king_1_chi`, `unit_king_1_chi_ha_01`, `unit_king_1_eng`, `unit_king_1_fre`, `unit_king_1_fre_ha_01`, `unit_king_1_hre`, `unit_king_1_hre_ha_01` and 13 more
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `regicide_king_treason`: Treason
+  - Description: Temporarily reveals the locations of all living Kings
+  - Carried by: `unit_abbey_king_2`, `unit_king_1_abb`, `unit_king_1_abb_ha_01`, `unit_king_1_byz`, `unit_king_1_byz_ha_mac`, `unit_king_1_chi`, `unit_king_1_chi_ha_01`, `unit_king_1_eng`, `unit_king_1_fre`, `unit_king_1_fre_ha_01`, `unit_king_1_hre`, `unit_king_1_hre_ha_01` and 13 more
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `scout_drop_off_all_at_entity`: scout_drop_off_all_at_entity
+  - Description: none in base data
+  - Carried by: `unit_dummy_champion_scout_byz_ha_mac`, `unit_scout_1_abb`, `unit_scout_1_abb_ha_01`, `unit_scout_1_byz`, `unit_scout_1_byz_ha_mac`, `unit_scout_1_chi`, `unit_scout_1_eng`, `unit_scout_1_fre`, `unit_scout_1_fre_ha_01`, `unit_scout_1_hre`, `unit_scout_1_hre_ha_01`, `unit_scout_1_jin_grassland` and 17 more
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `scout_drop_off_herd_at_entity`: Herd Sheep to Building
+  - Description: Any Sheep following the Scout will wait at the targeted building or follow the targeted Scout. Villagers can harvest Sheep for Food.
+  - Carried by: `unit_dummy_champion_scout_byz_ha_mac`, `unit_scout_1_abb`, `unit_scout_1_abb_ha_01`, `unit_scout_1_byz`, `unit_scout_1_byz_ha_mac`, `unit_scout_1_chi`, `unit_scout_1_eng`, `unit_scout_1_fre`, `unit_scout_1_fre_ha_01`, `unit_scout_1_hre`, `unit_scout_1_hre_ha_01`, `unit_scout_1_jin_grassland` and 17 more
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `scout_set_dropoff_target`: Set Automatic Dropoff Target
+  - Description: Choose a building where carried carcasses should be dropped when using the Scout to hunt.
+  - Carried by: `unit_dummy_champion_scout_byz_ha_mac`, `unit_scout_1_abb`, `unit_scout_1_abb_ha_01`, `unit_scout_1_byz`, `unit_scout_1_byz_ha_mac`, `unit_scout_1_chi`, `unit_scout_1_eng`, `unit_scout_1_fre`, `unit_scout_1_fre_ha_01`, `unit_scout_1_hre`, `unit_scout_1_hre_ha_01`, `unit_scout_1_jin_grassland` and 17 more
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `siege_tower_hold_unload`: Unload Garrison
+  - Description: Unloads all squads in garrison at target position.
+  - Carried by: `unit_ram_ayy`, `unit_ram_cru`, `unit_ram_tower_construct_cru`, `unit_siege_ram_3_lan`, `unit_siege_tower_3`, `unit_siege_tower_3_byz`, `unit_siege_tower_3_byz_ha_mac`, `unit_siege_tower_3_chi`, `unit_siege_tower_3_chi_ha_01`, `unit_siege_tower_3_fre`, `unit_siege_tower_3_fre_ha_01`, `unit_siege_tower_3_hre` and 36 more
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `siege_tower_unload_on_wall`: siege_tower_unload_on_wall
+  - Description: none in base data
+  - Carried by: `unit_ram_ayy`, `unit_ram_cru`, `unit_ram_tower_construct_cru`, `unit_siege_ram_3_lan`, `unit_siege_tower_3`, `unit_siege_tower_3_byz`, `unit_siege_tower_3_byz_ha_mac`, `unit_siege_tower_3_chi`, `unit_siege_tower_3_chi_ha_01`, `unit_siege_tower_3_fre`, `unit_siege_tower_3_fre_ha_01`, `unit_siege_tower_3_hre` and 153 more
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `spearman_spearwall`: spearman_spearwall
+  - Description: none in base data
+  - Carried by: `unit_heavy_spearman_3_tem`, `unit_heavy_spearman_4_tem`, `unit_merc_spearman_rogue`, `unit_militia_2_kremlin_levy_all_codex_dummy_rus`, `unit_militia_2_kremlin_levy_codex_dummy_rus`, `unit_spearman_1_abb`, `unit_spearman_1_abb_ha_01`, `unit_spearman_1_ayy`, `unit_spearman_1_byz`, `unit_spearman_1_byz_ha_mac`, `unit_spearman_1_chi`, `unit_spearman_1_chi_ha_01` and 99 more
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `villager_repair`: Repair
+  - Description: Repair damaged buildings, walls, naval units, or siege engines.
+  - Carried by: `unit_jeanne_d_arc_1_fre_ha_01`, `unit_mounted_villager_1_jin`, `unit_villager_1_abb`, `unit_villager_1_abb_ha_01`, `unit_villager_1_byz`, `unit_villager_1_byz_ha_mac`, `unit_villager_1_chi`, `unit_villager_1_chi_ha_01`, `unit_villager_1_fre`, `unit_villager_1_fre_ha_01`, `unit_villager_1_hre`, `unit_villager_1_hre_ha_01` and 16 more
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `villager_town_bell`: Seek Shelter
+  - Description: Orders the Villager to automatically seek shelter in the nearest garrisonable building.
+  - Carried by: `building_dummy_worker_elephant_sul_ha_tug`, `unit_jeanne_d_arc_1_fre_ha_01`, `unit_mounted_villager_1_jin`, `unit_official_1_chi`, `unit_official_1_chi_ha_01`, `unit_official_1_song_cmp`, `unit_villager_1_abb`, `unit_villager_1_abb_ha_01`, `unit_villager_1_byz`, `unit_villager_1_byz_ha_mac`, `unit_villager_1_chi`, `unit_villager_1_chi_ha_01` and 21 more
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+
+## Core: stat technologies
+
+Base data names every effect, and each is a stat: hp (`hitpoints`) and resources (`goldGeneration`) are read every tick, the rest isn't recorded. Code: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629), [recorder.scar:1038](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1038).
+
+- `upgrade_econ_drift_nets`: Drift Nets
+  - Description: Increase the gathering rate of Fishing Ships by +10%, carry capacity by +20 and move speed by +10%.
+  - Coverage: Base data says it changes only stats (carryCapacity, foodGatherRate, moveSpeed), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_econ_extended_lines`: Extended Lines
+  - Description: Increase the gathering rate of Fishing Ships by +15% and carry capacity by +10.
+  - Coverage: Base data says it changes only stats (carryCapacity, foodGatherRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_econ_resource_food_harvest_rate_2`: Horticulture
+  - Description: Increase Villagers' gathering rate for Food by 10%. Does not apply to hunted meat.
+  - Coverage: Base data says it changes only stats (foodGatherRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_econ_resource_food_harvest_rate_3`: Fertilization
+  - Description: Increase Villagers' gathering rate for Food by 10%. Does not apply to hunted meat.
+  - Coverage: Base data says it changes only stats (foodGatherRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_econ_resource_food_harvest_rate_4`: Precision Cross-Breeding
+  - Description: Increase Villagers' gathering rate for Food by 10%. Does not apply to hunted meat.
+  - Coverage: Base data says it changes only stats (foodGatherRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_econ_resource_gold_harvest_rate_2`: Specialized Pick
+  - Description: Increase Villagers' gathering rate for Gold and Stone by 15%.
+  - Coverage: Base data says it changes only stats (goldGatherRate, stoneGatherRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: 2026-12-09/15-28-01
+- `upgrade_econ_resource_gold_harvest_rate_4`: Cupellation
+  - Description: Gold gatherers drop off 15% more resources.
+  - Coverage: Base data says it changes only stats (goldGatherRate, stoneGatherRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_econ_resource_wood_harvest_rate_2`: Double Broadax
+  - Description: Increase Villagers' gathering rate for Wood by 15%.
+  - Coverage: Base data says it changes only stats (woodGatherRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_econ_resource_wood_harvest_rate_3`: Lumber Preservation
+  - Description: Increase Villagers' gathering rate for Wood by 15%.
+  - Coverage: Base data says it changes only stats (woodGatherRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_econ_resource_wood_harvest_rate_4`: Crosscut Saw
+  - Description: Increase Villagers' gathering rate for Wood by 15% and Wood gatherers carry capacity by +5.
+  - Coverage: Base data says it changes only stats (woodGatherRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_econ_villager_hunting_gear_1`: Survival Techniques
+  - Description: Increase Villagers' hunted meat gather rate by +15%.
+  - Coverage: Base data says it changes only stats (huntGatherRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: 2026-12-09/15-28-01
+- `upgrade_manatarms_elite_army_tactics`: Elite Army Tactics
+  - Description: Training elite infantry leads to improved prowess in battle. Melee Infantry gain +15% damage and +15% health.
+  - Coverage: Base data says it changes only stats (hitpoints, meleeAttack); hp are read every tick.
+  - Source: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629)
+  - Last covered in game: not seen
+- `upgrade_melee_armor_i`: Fitted Leatherwork
+  - Description: Increase the melee armor of all non-siege units by +1.
+  - Coverage: Base data says it changes only stats (meleeArmor), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_melee_armor_ii`: Insulated Helm
+  - Description: Increase the melee armor of all non-siege units by +1.
+  - Coverage: Base data says it changes only stats (meleeArmor), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_melee_armor_iii`: Master Smiths
+  - Description: Increase the melee armor of all non-siege units by +1.
+  - Coverage: Base data says it changes only stats (meleeArmor), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_melee_damage_i`: Bloomery
+  - Description: Increase the melee damage of all non-siege units by +1.
+  - Coverage: Base data says it changes only stats (meleeAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_melee_damage_ii`: Decarbonization
+  - Description: Increase the melee damage of all non-siege units by +1.
+  - Coverage: Base data says it changes only stats (meleeAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_melee_damage_iii`: Damascus Steel
+  - Description: Increase the melee damage of all non-siege units by +1.
+  - Coverage: Base data says it changes only stats (meleeAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_naval_armored_hull`: Armored Hull
+  - Description: Increase the health of all military ships by +20% and ranged armor by +1.
+  - Coverage: Base data says it changes only stats (hitpoints, rangedArmor); hp are read every tick.
+  - Source: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629)
+  - Last covered in game: not seen
+- `upgrade_naval_explosives`: Explosives
+  - Description: Increase the damage of Incendiary Ships by +40%.
+  - Coverage: Base data says it changes only stats (fireAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_naval_extra_hammocks`: Extra Hammocks
+  - Description: Increases the number of arrows fired by Archer Ships by +1.
+  - Coverage: Base data says it changes only stats (rangedAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_naval_heated_shot`: Heated Shot
+  - Description: Archer Ship arrows light enemy Ships on fire, dealing damage over time.
+  - Coverage: Base data says it changes only stats (rangedAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_naval_incendiaries`: Incendiaries
+  - Description: Incendiary Ships gain +20% explosion range.
+  - Coverage: Base data says it changes only stats (maxRange), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_naval_shipwrights`: Shipwrights
+  - Description: Increase the health of all military ships by +20% and ranged armor by +1.
+  - Coverage: Base data says it changes only stats (hitpoints, rangedArmor); hp are read every tick.
+  - Source: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629)
+  - Last covered in game: not seen
+- `upgrade_naval_springald_ship_upgrade_1`: Springald Crews
+  - Description: Springald Ships gain +1 range and attack 20% faster.
+  - Coverage: Base data says it changes only stats (attackSpeed, maxRange), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_naval_swivel_cannon`: Swivel Cannon
+  - Description: Springald Ships gain an additional Cannon which fires in 360 degrees.
+  - Coverage: Base data says it changes only stats (rangedAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_outpost_stone`: Fortify Outpost
+  - Description: Add +1000 health and +5 fire armor to this Outpost.
+  - Coverage: Base data says it changes only stats (fireArmor, hitpoints); hp are read every tick.
+  - Source: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629)
+  - Last covered in game: not seen
+- `upgrade_ram_scaling`: Lightweight Beams
+  - Description: Increase Battering Ram attack speed by +20% and reduce their field construction time by -50%.
+  - Coverage: Base data says it changes only stats (attackSpeed, buildTime), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_ranged_armor_i`: Iron Undermesh
+  - Description: Increase the ranged armor of all non-siege units by +1.
+  - Coverage: Base data says it changes only stats (rangedArmor), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_ranged_armor_ii`: Wedge Rivets
+  - Description: Increase the ranged armor of all non-siege units by +1.
+  - Coverage: Base data says it changes only stats (rangedArmor), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_ranged_armor_iii`: Angled Surfaces
+  - Description: Increase the ranged armor of all non-siege units by +1.
+  - Coverage: Base data says it changes only stats (rangedArmor), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_ranged_damage_i`: Steeled Arrow
+  - Description: Increase the ranged damage of all arrows and bolts by +1.
+  - Coverage: Base data says it changes only stats (rangedAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: 2026-12-09/15-28-01
+- `upgrade_ranged_damage_ii`: Balanced Projectiles
+  - Description: Increase the ranged damage of all arrows and bolts by +1.
+  - Coverage: Base data says it changes only stats (rangedAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_ranged_damage_iii`: Platecutter Point
+  - Description: Increase the ranged damage of all arrows and bolts by +1.
+  - Coverage: Base data says it changes only stats (rangedAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_ranged_incendiary`: Incendiary Arrows
+  - Description: Flammable munitions grant non-gunpowder ranged units a siege arrow or bolt when attacking buildings and increase their damage by +20%.
+  - Coverage: Base data says it changes only stats (rangedAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_scout_forester`: Professional Scouts
+  - Description: Scouts gain the ability to carry animal carcasses and +100% damage against wild animals. Scouts move -55% slower while carrying and cannot pick up Boar. Deer slowly decay while being carried.
+  - Coverage: Base data says it changes only stats (huntCarryCapacity, rangedAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_scout_los_increase`: Spyglass
+  - Description: Increase the sight radius of Scouts by 30%.
+  - Coverage: Base data says it changes only stats (lineOfSight), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_siege_adjustable_crossbar`: Adjustable Crossbars
+  - Description: Increases Mangonel range by +1, blast radius by +75%, and adds +1 projectile to attacks.
+  - Coverage: Base data says it changes only stats (attackSpeed), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_siege_chemistry`: Chemistry
+  - Description: Advancements in alchemical research increase the bonus damage of all gunpowder siege weapons by +25%.
+  - Coverage: Base data says it changes only stats (rangedAttack, siegeAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_siege_mathematics`: Geometry
+  - Description: Increase damage of Trebuchets by +20%.
+  - Coverage: Base data says it changes only stats (siegeAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_siege_roller_trigger`: Roller Shutter Triggers
+  - Description: Increases Springald attack speed by +30% and grants +10% Ranged Resistance.
+  - Coverage: Base data says it changes only stats (attackSpeed, maxRange), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_siege_weapon_speed`: Greased Axles
+  - Description: Increase the movement speed of siege engines by +15%.
+  - Coverage: Base data says it changes only stats (moveSpeed), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_siege_works`: Siege Works
+  - Description: New carpentry techniques increase the health of siege units by +20%.
+  - Coverage: Base data says it changes only stats (hitpoints, rangedArmor); hp are read every tick.
+  - Source: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629)
+  - Last covered in game: not seen
+- `upgrade_tech_military_academy`: Military Academy
+  - Description: Increase the production speed of infantry, cavalry, siege, and transport units at buildings by 33%. Does not affect religious units or other support units.
+  - Coverage: Base data says it changes only stats (buildTime), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_tech_university_architecture_4`: Court Architects
+  - Description: Patronage of the finest builders increases all building health by +30%.
+  - Coverage: Base data says it changes only stats (hitpoints); hp are read every tick.
+  - Source: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629)
+  - Last covered in game: not seen
+- `upgrade_tech_university_biology`: Biology
+  - Description: Investing in natural sciences increases the health of all cavalry by +25%.
+  - Coverage: Base data says it changes only stats (hitpoints); hp are read every tick.
+  - Source: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629)
+  - Last covered in game: not seen
+- `upgrade_unit_town_center_wheelbarrow_1`: Wheelbarrow
+  - Description: Increase the carry capacity of Villagers by +5 and their movement speed by +15%.
+  - Coverage: Base data says it changes only stats (carryCapacity, moveSpeed), none of which is recorded.
+  - Source: none
+  - Last covered in game: 2026-12-09/15-28-01
+- `upgrade_villager_health`: Textiles
+  - Description: Increase Villagers' health by +50%.
+  - Coverage: Base data says it changes only stats (hitpoints); hp are read every tick.
+  - Source: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629)
+  - Last covered in game: not seen
+
+## Nothing to record
+
+Listed in `none_needed`, each with why; the recorder doesn't report them as unknown civ content (`check_known`). Code: [recorder.scar:1253](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1253).
+
+- `upgrade_unit_religious_herbal_medicine_4`: Herbal Medicine
+  - Description: Increase the healing rate of religious units and healers by +60%.
+  - Coverage: Needs nothing from the recorder: Herbal Medicine: a technology, not a unit upgrade.
+  - Source: [common.scar:34](../../../../../gamemod/aoe4ai2/assets/scar/civs/common.scar#L34), [recorder.scar:1253](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1253)
+  - Last covered in game: not seen
+- `upgrade_unit_religious_piety_4`: Piety
+  - Description: Increase the health of religious units and healers by +40.
+  - Coverage: Needs nothing from the recorder: Piety: a technology, not a unit upgrade.
+  - Source: [common.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/common.scar#L35), [recorder.scar:1253](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1253)
+  - Last covered in game: not seen
+- `upgrade_unit_religious_tithe_barn_4`: Tithe Barns
+  - Description: Relics placed in a Monastery provide an income of +40 Food, +40 Wood, and +10 Stone every minute.
+  - Coverage: Needs nothing from the recorder: Tithe Barns: a technology, not a unit upgrade.
+  - Source: [common.scar:36](../../../../../gamemod/aoe4ai2/assets/scar/civs/common.scar#L36), [recorder.scar:1253](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1253)
+  - Last covered in game: not seen

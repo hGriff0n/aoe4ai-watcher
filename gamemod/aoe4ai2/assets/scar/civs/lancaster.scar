@@ -1,0 +1,40 @@
+-- House of Lancaster (race lancaster): what the recorder does for this civ. Slots: Civ_Register in civs/civ.scar.
+
+-----------------------------------------------------------------------
+-- Imports
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Data
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Private Implementation
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Public Interface
+-----------------------------------------------------------------------
+function Lancaster_Register()
+	Civ_Register("lancaster", {
+		races = {"lancaster"},
+		player_keys = {total_manor_count_lan = "int"},
+		-- from base data: the civ's upgrades named upgrade_unit_<unit>_<tier 2-5>[_<civ>...]
+		veterancy = {
+			"upgrade_unit_champion_4_lan",
+			"upgrade_unit_crossbowman_4",
+			"upgrade_unit_hobelar_3_lan",
+			"upgrade_unit_hobelar_4_lan",
+			"upgrade_unit_knight_4",
+			"upgrade_unit_spearman_2",
+			"upgrade_unit_spearman_3",
+			"upgrade_unit_spearman_4",
+			"upgrade_unit_yeoman_3_lan",
+			"upgrade_unit_yeoman_4_lan",
+		},
+	})
+end
+
+-----------------------------------------------------------------------
+-- Public Implementation
+-----------------------------------------------------------------------
