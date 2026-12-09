@@ -23,20 +23,12 @@ Build `gamemod/aoe4ai2/aoe4ai2.aoe4mod`. The wincondition `import`s `recorder.sc
 `uv sync` at the repo root builds it, the same way as the Mod test runner; `uv` is the only requirement. Code layout is in [codemap/aoe4ai/](codemap/aoe4ai/readme.md), running the tests in [testing.md](testing.md#package-tests).
 
 ```powershell
-uv run python -m aoe4ai --agent-script <path to agent script>
+uv run python -m aoe4ai --config <file>
 ```
 
-runs the Watcher, which launches an Agent per agent seat for each game started with the `aoe4ai2` mod. Each Agent runs as `uv run --frozen --project <script's folder> <script>`, so a script in another uv project gets that project's venv (uv looks upward from the script's folder for its `pyproject.toml`), and a standalone script gets the dependencies in its inline metadata. `--frozen` never updates the agent project's `uv.lock`; uv still syncs its venv to the lock. It can start before or after the client: it replays the log of a client session already running ([watcher.md](codemap/aoe4ai/watcher.md#tailing)), so a game loading or running when it starts still gets its Agents. The options can also come from a YAML file, `--config <file>`, with flags winning over it:
+runs the Watcher, taking arguments from a config file. It's also possible to provide arguments via flags, overriding the equivalent argument in the config if one is also provided. If a config file is provided, it's path is also provided to client agents via the `--config-file` flag. Agents can then read agent-specific args via the `aoe4ai.client.get_agent_config` function.
 
-```yaml
-agent_script: ../aoe4-ai/harness/aoe4_agent.py   # relative to this file's folder
-data_dir: ../aoe4-ai/data
-ring_size: 256
-agent:                                          # the agent script's own options; the Watcher skips them
-  silence_timeout: 90
-```
-
-The Watcher passes the file to every agent as `--config-file`, and the agent reads its `agent` section with `aoe4ai.client.get_agent_config`.
+The watcher launches an Agent per agent seat for each game started with the `aoe4ai2` mod. Each Agent runs as `uv run --frozen --project <script's folder> <script>`, so a script in another uv project gets that project's venv (uv looks upward from the script's folder for its `pyproject.toml`), and a standalone script gets the dependencies in its inline metadata. `--frozen` never updates the agent project's `uv.lock`; uv still syncs its venv to the lock. It can start before or after the client: it replays the log of a client session already running ([watcher.md](codemap/aoe4ai/watcher.md#tailing)), so a game loading or running when it starts still gets its Agents.
 
 Agent traces go to this checkout's `data/runs/` unless `--data-dir` names another `data/` folder, such as the agent repo's, so its runs land where its tools read them ([codemap/aoe4ai/](codemap/aoe4ai/readme.md#watcher-options)).
 
