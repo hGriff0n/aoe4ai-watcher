@@ -1,4 +1,5 @@
 import subprocess
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -56,3 +57,10 @@ def test_the_recorder_switches_reach_its_datastore(tmp_path: Path) -> None:
     watcher_from_args(parse_args(["--config", str(cfg), "--disable-command-scripts"])).backend.setup()
     assert "enable_tick_export=false" in path.read_text(encoding="utf-8").replace(" ", "")
     assert "process_command_scripts=false" in path.read_text(encoding="utf-8").replace(" ", "")
+
+
+def test_disabled_command_scripts_disable_the_agents_command_send(tmp_path: Path) -> None:
+    watcher = watcher_from_args(parse_args(["--agent-script", "a.py", "--documents-root", str(tmp_path),
+                                            "--disable-command-scripts"]))
+    argv = watcher._agent_args(datetime.now(), [], {}, 1, tmp_path)
+    assert "--disable-command-send" in argv

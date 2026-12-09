@@ -37,7 +37,7 @@ uv run --frozen --project <script's folder> <script> --started-at <iso> --ipc <h
 | `--game-speed <n>` | SessionState: the lobby's game speed (Simrate) |
 | `--win-conditions <a,b>` | SessionState: the enabled win conditions (`conquest`, `regicide`, `religious`, `wonder`), parsed to a list |
 | `--fog-of-war <n>` | SessionState: the lobby's fog-of-war option |
-| `--disable-command-send [true\|false]` | SessionState: the agent traces its command batches without sending them, as `disable_command_send` on its `CommandSender`. Bare, it is `true`. The Watcher passes it to every agent when started with `--disable-command-send`; a `session_state` message can change it mid-game, and the agent applies the new value to its sender |
+| `--disable-command-send [true\|false]` | SessionState: the agent traces its command batches without sending them, as `disable_command_send` on its `CommandSender`. Bare, it is `true`. The Watcher passes it to every agent when started with `--disable-command-send` or `--disable-command-scripts`; a `session_state` message can change it mid-game, and the agent applies the new value to its sender |
 
 A SessionState key the logs didn't give is left out, so every SessionState argument is optional.
 
