@@ -31,6 +31,10 @@ function Chinese_Register()
 			{"^unit_official", {keys = {additional_carry_gold_amount = "float"}}},
 			{"^building_.*_chi", {keys = {additional_carry_gold_amount = "float"}}},
 		},
+		mechanics = {
+			{name = "Tax", blueprints = {"^official_.*tax"}, keys = {"additional_carry_gold_amount"},
+			 how = "Officials collect tax from buildings and carry it to a drop-off: the gold an official carries and a building's uncollected tax are their additional_carry_gold_amount, read every tick by the traits"},
+		},
 		-- from base data: the civ's upgrades named upgrade_unit_<unit>_<tier 2-5>[_<civ>...]
 		veterancy = {
 			"upgrade_unit_archer_3",

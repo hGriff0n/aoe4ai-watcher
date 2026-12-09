@@ -1,192 +1,762 @@
 # Zhu Xi (`chinese_ha_01`)
 
-Written by the [civ audit](../../../scripts/civ-audit.md) from [`zhu_xi.scar`](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar) and base data; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).
+Written by the [civ audit](../../../scripts/civ-audit.md) from [`zhu_xi.scar`](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar), base data and the game logs; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).
 
-Every blueprint base data gives this race and fewer than half the races, under the code that handles it: Unaccounted 23, Hooks: boosters 2, Veterancy 12, Core: units 53, Core: buildings 26, Core: abilities 15, Core: stat technologies 7.
+Every blueprint base data gives this race and fewer than half the races, under the code that handles it: Unaccounted 21, Hooks: boosters 2, Traits: `^building_.*_chi` 26, Traits: `prefecture_chi_ha_01` 1, Traits: `^unit_official` 1, Mechanic: Tax 4, Mechanic: Jiangnan Tower unit selector 4, Veterancy 12, Nothing to record 1, Core: units 52, Core: abilities 7, Core: stat technologies 7.
 
 ## Unaccounted
 
-Nothing in the mod claims these: a plugin slot, a mechanic or a core rule must. Details are base data's effects.
+Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core rule must.
 
-| Blueprint | Category | Name | Base data effects |
-|---|---|---|---|
-| `building_landmark_age1_prefecture_chi_ha_01` | buildings | Jiangnan Tower | none |
-| `building_landmark_age2_shaolin_temple_control_chi_ha_01` | buildings | Shaolin Monastery | none |
-| `building_landmark_age2_white_deer_grotto_control_chi_ha_01` | buildings | Mount Lu Academy | none |
-| `building_landmark_age3_library_chi_ha_01` | buildings | Zhu Xi's Library | none |
-| `building_landmark_age3_temple_of_the_sun_control_chi_ha_01` | buildings | Temple of the Sun | none |
-| `building_wonder_age4_forbidden_control_chi_ha_01` | buildings | Enclave of the Emperor | none |
-| `official_supervise_building_target_chi` | abilities | Supervise | unknown |
-| `shaolin_monk_passive_heal_self` | abilities | Ascetic Recovery | unknown |
-| `shaolin_monk_ranged_damage_reduction` | abilities | Body of Iron | unknown |
-| `toggle_temple_of_the_sun_range_chi_ha_01` | abilities | Divine Defense | maxRange, unknown |
-| `toggle_temple_of_the_sun_regen_chi_ha_01` | abilities | Divine Vitality | healingRate, unknown |
-| `toggle_temple_of_the_sun_speed_chi_ha_01` | abilities | Divine Haste | moveSpeed, unknown |
-| `upgrade_dali_horses_chi_ha_01` | technologies | Dali Horses | none |
-| `upgrade_gunpowder_damage_chi_ha_01` | technologies | Hard Cased Bombs | none |
-| `upgrade_library_flaming_charge` | technologies | Roar of the Dragon | unknown |
-| `upgrade_library_siege_works` | technologies | Cloud of Terror | none |
-| `upgrade_library_unfailing_grit` | technologies | Dynastic Protectors | unknown |
-| `upgrade_official_limit` | technologies | Imperial Red Seals | none |
-| `upgrade_official_movement_speed` | technologies | Single Whip Reform | none |
-| `upgrade_official_supervise` | technologies | Regional Inspection | none |
-| `upgrade_official_supervise_defensive` | technologies | Military Affairs Bureau | none |
-| `upgrade_outpost_handcannonslits_chi` | technologies | Handcannon Slits | unknown |
-| `upgrade_repeater_damage_chi_ha_01` | technologies | Bolt Magazines | none |
+- `building_landmark_age2_white_deer_grotto_control_chi_ha_01`: Mount Lu Academy
+  - Description: Imperial Officials collect tax twice as often and also collect 20% of taxes as Food. Contains unique upgrades that greatly improve the Imperial Official unit.
+  - Evidence: no influences; no effects; HUD keys sharing a word: `yatai_deer_count`
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: 2026-12-09/15-28-01
+- `building_landmark_age3_library_chi_ha_01`: Zhu Xi's Library
+  - Description: Hosts a range of highly unique upgrades. Can unlock Yuan Raiders and Imperial Guards. Only 2 technologies can be researched.
+  - Evidence: no influences; no effects; no HUD key shares a word
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `building_landmark_age3_temple_of_the_sun_control_chi_ha_01`: Temple of the Sun
+  - Description: Activate powerful abilities that improve speed, damage, range, or regeneration of specific units.
+  - Evidence: no influences; no effects; no HUD key shares a word
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `building_wonder_age4_forbidden_control_chi_ha_01`: Enclave of the Emperor
+  - Description: Build and defend a Wonder to secure victory. Rival civilizations will be aware of its construction and seek to destroy it.
+  - Evidence: no influences; no effects; no HUD key shares a word
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `official_supervise_building_target_chi`: Supervise
+  - Description: Supervise a research, production, or drop-off building with an Imperial Official to make it work 150% faster. Resource drop-off buildings receive 20% more resources. Cannot be used on Landmarks, Town Centers, or Docks.
+  - Coverage: not covered. Its carrier's keys are read by a plugin trait, so a plugin must say whether it changes them.
+  - Source: none
+  - Last covered in game: 2026-12-09/15-28-01
+- `shaolin_monk_passive_heal_self`: Ascetic Recovery
+  - Description: The Shaolin Monk regains health when out of combat.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: 2026-12-09/15-28-01
+- `shaolin_monk_ranged_damage_reduction`: Body of Iron
+  - Description: The Shaolin Monk hardens his body and reduces incoming ranged damage by 50% for 15 seconds.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `toggle_temple_of_the_sun_range_chi_ha_01`: Divine Defense
+  - Description: Gunpowder units and defensive structures gain +1 range.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `toggle_temple_of_the_sun_regen_chi_ha_01`: Divine Vitality
+  - Description: Units out of combat heal 2 health per second.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `toggle_temple_of_the_sun_speed_chi_ha_01`: Divine Haste
+  - Description: Infantry units move 15% faster.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_dali_horses_chi_ha_01`: Dali Horses
+  - Description: Increase the attack speed of Cavalry units by +20%.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_gunpowder_damage_chi_ha_01`: Hard Cased Bombs
+  - Description: Enemy units receive +15% Ranged and Melee damage for 5 seconds when hit by a Grenade.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_library_flaming_charge`: Roar of the Dragon
+  - Description: Spearmen and Horsemen gain a Fire Lance when charging.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_library_siege_works`: Cloud of Terror
+  - Description: Adds area of effect damage to Bombards.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_library_unfailing_grit`: Dynastic Protectors
+  - Description: Allows production of unique cavalry units, the Imperial Guard, and the Yuan Raider.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_official_limit`: Imperial Red Seals
+  - Description: Imperial Official limit increased by +2. Grants an Imperial Official upon completion.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_official_movement_speed`: Single Whip Reform
+  - Description: Imperial Officials move 50% faster.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_official_supervise`: Regional Inspection
+  - Description: Supervision by Imperial Officials improved from 150% to 300%.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_official_supervise_defensive`: Military Affairs Bureau
+  - Description: Imperial Officials can now supervise Keeps and Outposts to reduce damage taken by 35%.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_outpost_handcannonslits_chi`: Handcannon Slits
+  - Description: Add defensive handcannon slits to this structure and increases garrison arrow range by +1. Only one weapon emplacement can be added.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_repeater_damage_chi_ha_01`: Bolt Magazines
+  - Description: More advanced magazines allow Zhuge Nu to fire piercing bolts with +0.5 range that deal +1 damage against Light Melee Infantry.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
 
 ## Hooks: boosters
 
 A landmark that adds to the nodes and trees within k.radius every k.every s, k.count times. They don't move, so they're found once, with their amounts; each pulse reads them within a second. A node still at its first amount at the second pulse is out of reach: dropped. Not at the first, which matches that amount too if the first boost landed before it was read. Code: [civ.scar:166](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L166).
 
-| Blueprint | Category | Name | Details | Entry |
-|---|---|---|---|---|
-| `building_landmark_age1_meditation_gardens_control_chi_ha_01` | buildings | Meditation Gardens | on_built `count=12, every=30, radius=40`: adds to the gold, stone, berries and trees within 8 tiles on a 30 s cadence, 12 times, through its aura ability. radius: 8 tiles of 4 units plus the landmark's half-width; too wide is pruned | [zhu_xi.scar:31](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L31) |
-| `meditation_gardens_resource_generation` | abilities | Bounty of Solitude | covered by the on_built hook of `building_landmark_age1_meditation_gardens_control_chi_ha_01` | [zhu_xi.scar:31](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L31) |
+- `building_landmark_age1_meditation_gardens_control_chi_ha_01`: Meditation Gardens
+  - Description: Increases the resource value of nearby gold veins, stone outcroppings, and berry bushes by +5% every 30 seconds up to a maximum of +60%. Trees are increased at a lesser rate of +2.5% up to +30%. After 330 seconds, generates resources equal to 5% of the current resources in those nearby deposits. Additionally generates 5% of the maximum resources of each deposit when fully gathered.
+  - Evidence: no influences; no effects; no HUD key shares a word
+  - Coverage: Runs its `on_built` hook at GE_ConstructionComplete, from `Civ_Booster` (count=12, every=30, radius=40): adds to the gold, stone, berries and trees within 8 tiles on a 30 s cadence, 12 times, through its aura ability. radius: 8 tiles of 4 units plus the landmark's half-width; too wide is pruned
+  - Source: [zhu_xi.scar:31](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L31), [civ.scar:166](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L166)
+  - Last covered in game: 2026-12-09/15-28-01
+- `meditation_gardens_resource_generation`: Bounty of Solitude
+  - Description: Increases the resource value of nearby gold veins, stone outcroppings, and berry bushes by +5% every 30 seconds up to a maximum of +60%. Trees are increased at a lesser rate of +2.5% up to +30%. After 330 seconds, generates resources equal to 5% of the current resources in those nearby deposits. Additionally generates 5% of the maximum resources of each deposit when fully gathered.
+  - Coverage: Runs the `building_landmark_age1_meditation_gardens_control_chi_ha_01` `on_built` hook at GE_ConstructionComplete, from `Civ_Booster` (count=12, every=30, radius=40): adds to the gold, stone, berries and trees within 8 tiles on a 30 s cadence, 12 times, through its aura ability. radius: 8 tiles of 4 units plus the landmark's half-width; too wide is pruned
+  - Source: [zhu_xi.scar:31](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L31), [civ.scar:166](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L166)
+  - Last covered in game: 2026-12-09/15-28-01
+
+## Traits: `^building_.*_chi`
+
+Every item whose blueprint matches `^building_.*_chi` has `additional_carry_gold_amount` read from its state model every tick (`add_item_keys`). Code: [chinese.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L32), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593).
+
+- `building_defense_keep_chi_ha_01`: Keep
+  - Description: Heavy garrison and defensible position. Can be upgraded with weaponry. Adds additional attacks while garrisoned.
+  - Coverage: Polled every tick (`poll_all`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`add_item_keys`).
+  - Source: [zhu_xi.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L25), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: not seen
+- `building_defense_outpost_chi_ha_01`: Outpost
+  - Description: Offers extensive line of sight and detects units stealth or disguises. Can be upgraded with weaponry and fortifications. Attacks while garrisoned.
+  - Coverage: Polled every tick (`poll_all`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`add_item_keys`).
+  - Source: [zhu_xi.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L25), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: 2026-12-09/15-28-01
+- `building_defense_palisade_chi_ha_01`: Palisade
+  - Description: Light defensive wall for quickly fortifying an area.
+  - Coverage: Polled every tick (`poll_all`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`add_item_keys`).
+  - Source: [zhu_xi.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L25), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: not seen
+- `building_defense_palisade_gate_chi_ha_01`: Palisade Gate
+  - Description: Light defensive gate. Must be built on a Palisade Wall segment.
+  - Coverage: Polled every tick (`poll_all`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`add_item_keys`).
+  - Source: [zhu_xi.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L25), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: not seen
+- `building_defense_tower_chi_ha_01`: Stone Wall Tower
+  - Description: Heavy defensive tower that fires a springald. Must be built on a Stone Wall segment. Infantry can use the tower to access the top of the walls.
+  - Coverage: Polled every tick (`poll_all`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`add_item_keys`).
+  - Source: [zhu_xi.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L25), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: not seen
+- `building_defense_wall_chi_ha_01`: Stone Wall
+  - Description: Sturdy wall that cannot be attacked by torches. Units on walls take 25% less damage from ranged attacks, 50% less damage from siege attacks, and their range is increased by +1.
+  - Coverage: Polled every tick (`poll_all`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`add_item_keys`).
+  - Source: [zhu_xi.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L25), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: not seen
+- `building_defense_wall_gate_chi_ha_01`: Stone Wall Gate
+  - Description: Heavy defensive gate. Must be built on a Stone Wall segment. Infantry can use the gate to access the top of the walls.
+  - Coverage: Polled every tick (`poll_all`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`add_item_keys`).
+  - Source: [zhu_xi.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L25), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: not seen
+- `building_dynasty_granary_control_chi_ha_01`: Granary
+  - Description: Villagers can drop off Food at this building. Improves the Farm gather rate of nearby Villagers by +10% (stacks with other Granaries). Generates tax each time a resource is dropped off. A maximum of 3 Granaries can be constructed.
+  - Coverage: Polled every tick (`poll_all`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`add_item_keys`).
+  - Source: [zhu_xi.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L25), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: 2026-12-09/15-28-01
+- `building_dynasty_pagoda_control_chi_ha_01`: Pagoda
+  - Description: Religious units can pick up Relics and place them in the Pagoda to generate +100 Gold, +62 Food, +62 Wood, and +25 Stone every 60 seconds. A maximum of 3 Pagodas can be constructed.
+  - Coverage: Polled every tick (`poll_all`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`add_item_keys`).
+  - Source: [zhu_xi.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L25), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: not seen
+- `building_dynasty_village_control_chi_ha_01`: Village
+  - Description: Increases maximum Population by 40. A maximum of 3 Villages can be constructed.
+  - Coverage: Polled every tick (`poll_all`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`add_item_keys`).
+  - Source: [zhu_xi.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L25), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: 2026-12-09/15-28-01
+- `building_econ_food_control_chi_ha_01`: Mill
+  - Description: Villagers can drop off Food at this building. Houses technologies to improve Food gathering. Generates tax each time a resource is dropped off.
+  - Coverage: Polled every tick (`poll_all`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`add_item_keys`).
+  - Source: [zhu_xi.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L25), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: 2026-12-09/15-28-01
+- `building_econ_market_control_chi_ha_01`: Market
+  - Description: Allows the buying and selling of resources and produces the Trader. Generates tax each time a Trader is produced.
+  - Coverage: Polled every tick (`poll_all`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`add_item_keys`).
+  - Source: [zhu_xi.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L25), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: 2026-12-09/15-28-01
+- `building_econ_mining_camp_control_chi_ha_01`: Mining Camp
+  - Description: Villagers can drop off Stone and Gold at this building. Houses technologies to improve mining. Generates tax each time a resource is dropped off.
+  - Coverage: Polled every tick (`poll_all`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`add_item_keys`).
+  - Source: [zhu_xi.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L25), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: 2026-12-09/15-28-01
+- `building_econ_wood_control_chi_ha_01`: Lumber Camp
+  - Description: Villagers can drop off Wood at this building. Houses technologies to improve Wood gathering. Generates tax each time a resource is dropped off.
+  - Coverage: Polled every tick (`poll_all`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`add_item_keys`).
+  - Source: [zhu_xi.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L25), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: 2026-12-09/15-28-01
+- `building_house_control_chi_ha_01`: House
+  - Description: Increases your maximum Population.
+  - Coverage: Polled every tick (`poll_all`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`add_item_keys`).
+  - Source: [zhu_xi.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L25), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: not seen
+- `building_resource_farm_chi_ha_01`: Farm
+  - Description: Harvestable Food source. Use a Villager to gather Food from the Farm. Only one Villager can work each Farm.
+  - Coverage: Polled every tick (`poll_all`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`add_item_keys`).
+  - Source: [zhu_xi.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L25), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: 2026-12-09/15-28-01
+- `building_tech_unit_infantry_control_chi_ha_01`: Blacksmith
+  - Description: Houses technology to improve infantry and cavalry. Generates tax each time a technology completes.
+  - Coverage: Polled every tick (`poll_all`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`add_item_keys`).
+  - Source: [zhu_xi.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L25), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: 2026-12-09/15-28-01
+- `building_tech_university_control_chi_ha_01`: University
+  - Description: Houses advanced technology that benefits the civilization. Generates tax each time a technology completes.
+  - Coverage: Polled every tick (`poll_all`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`add_item_keys`).
+  - Source: [zhu_xi.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L25), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: not seen
+- `building_town_center_capital_chi_ha_01`: Capital Town Center
+  - Description: All Resources can be dropped off here. Produces Villagers, Scouts, Officials, and increases your maximum Population. Adds additional attacks while garrisoned. Capital Town Centers can detect stealth or disguises.
+  - Coverage: Polled every tick (`poll_all`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`add_item_keys`).
+  - Source: [zhu_xi.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L25), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: 2026-12-09/15-28-01
+- `building_town_center_chi_ha_01`: Town Center
+  - Description: All Resources can be dropped off here. Produces Villagers, Scouts, Officials, and increases your maximum Population. Adds additional attacks while garrisoned. Non-Capital Town Centers can't detect stealth or disguises.
+  - Coverage: Polled every tick (`poll_all`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`add_item_keys`).
+  - Source: [zhu_xi.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L25), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: not seen
+- `building_unit_cavalry_control_chi_ha_01`: Stable
+  - Description: Produces cavalry military units. Generates tax each time a unit or research is produced.
+  - Coverage: Polled every tick (`poll_all`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`add_item_keys`).
+  - Source: [zhu_xi.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L25), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: 2026-12-09/15-28-01
+- `building_unit_infantry_control_chi_ha_01`: Barracks
+  - Description: Produces melee infantry units. Generates tax each time a unit or research is produced.
+  - Coverage: Polled every tick (`poll_all`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`add_item_keys`).
+  - Source: [zhu_xi.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L25), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: 2026-12-09/15-28-01
+- `building_unit_naval_chi_ha_01`: Dock
+  - Description: Produces naval units. Automatically repairs nearby damaged naval units. Capable of holding up to three fishing ships. Generates Tax each time a unit or research is produced.
+  - Coverage: Polled every tick (`poll_all`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`add_item_keys`).
+  - Source: [zhu_xi.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L25), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: not seen
+- `building_unit_ranged_control_chi_ha_01`: Archery Range
+  - Description: Produces ranged infantry units. Generates tax each time a unit or research is produced.
+  - Coverage: Polled every tick (`poll_all`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`add_item_keys`).
+  - Source: [zhu_xi.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L25), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: 2026-12-09/15-28-01
+- `building_unit_religious_control_chi_ha_01`: Monastery
+  - Description: Produces religious units. Generates tax each time a unit or research is produced. Starting in the Castle Age (III), religious units can pick up Relics and place them in this building to generate Gold.
+  - Coverage: Polled every tick (`poll_all`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`add_item_keys`).
+  - Source: [zhu_xi.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L25), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: not seen
+- `building_unit_siege_control_chi_ha_01`: Siege Workshop
+  - Description: Produces siege engines and powerful gunpowder units. Generates tax each time a unit is produced.
+  - Coverage: Polled every tick (`poll_all`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`add_item_keys`).
+  - Source: [zhu_xi.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L25), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: not seen
+
+## Traits: `prefecture_chi_ha_01`
+
+Every item whose blueprint matches `prefecture_chi_ha_01` has `jiangnan_tower_unit_index` read from its state model every tick (`add_item_keys`). Code: [zhu_xi.scar:22](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L22), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593).
+
+- `building_landmark_age1_prefecture_chi_ha_01`: Jiangnan Tower
+  - Description: Acts as a tax drop-off for Imperial Officials. Military Buildings and Military Units produced within influence award progress towards free armies. Each free army requires progressively more resources to be spent than the last, until 12 armies have been produced.
+  - Evidence: no influences; no effects; HUD keys sharing a word: `jiangnan_tower_unit_index`
+  - Coverage: Polled every tick (`poll_all`), with `jiangnan_tower_unit_index` read from its state model by the trait `prefecture_chi_ha_01` (`add_item_keys`).
+  - Source: [zhu_xi.scar:22](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L22), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: 2026-12-09/15-28-01
+
+## Traits: `^unit_official`
+
+Every item whose blueprint matches `^unit_official` has `additional_carry_gold_amount` read from its state model every tick (`add_item_keys`). Code: [chinese.scar:31](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L31), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593).
+
+- `unit_official_1_chi_ha_01`: Imperial Official
+  - Description: Economic support unit with no combat capability. Automatically gathers Tax (Gold) from buildings. + Can supervise buildings to improve their efficiency - Only a certain number of Officials can exist at a time
+  - Coverage: Polled every tick (`poll_all`), with `additional_carry_gold_amount` read from its state model by the trait `^unit_official` (`add_item_keys`).
+  - Source: [zhu_xi.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L24), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: 2026-12-09/15-28-01
+
+## Mechanic: Tax
+
+Officials collect tax from buildings and carry it to a drop-off: the gold an official carries and a building's uncollected tax are their additional_carry_gold_amount, read every tick by the traits. Code: [chinese.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L35).
+
+- `official_auto_collect_tax_chi`: official_auto_collect_tax_chi
+  - Description: none in base data
+  - Coverage: Officials collect tax from buildings and carry it to a drop-off: the gold an official carries and a building's uncollected tax are their additional_carry_gold_amount, read every tick by the traits. Recorded through `additional_carry_gold_amount`.
+  - Source: [zhu_xi.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L35), [zhu_xi.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L24), [zhu_xi.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L25)
+  - Last covered in game: 2026-12-09/15-28-01
+- `official_auto_collect_tax_toggle_chi`: Automatic Tax Collection (Off)
+  - Description: Orders the Imperial Official to automatically collect taxes from nearby buildings.
+  - Coverage: Officials collect tax from buildings and carry it to a drop-off: the gold an official carries and a building's uncollected tax are their additional_carry_gold_amount, read every tick by the traits. Recorded through `additional_carry_gold_amount`.
+  - Source: [zhu_xi.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L35), [zhu_xi.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L24), [zhu_xi.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L25)
+  - Last covered in game: 2026-12-09/15-28-01
+- `official_collect_tax_target_auto_chi`: Collect Tax
+  - Description: none in base data
+  - Coverage: Officials collect tax from buildings and carry it to a drop-off: the gold an official carries and a building's uncollected tax are their additional_carry_gold_amount, read every tick by the traits. Recorded through `additional_carry_gold_amount`.
+  - Source: [zhu_xi.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L35), [zhu_xi.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L24), [zhu_xi.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L25)
+  - Last covered in game: 2026-12-09/15-28-01
+- `official_drop_off_tax_target_chi`: Return Tax
+  - Description: Drop off tax Gold at a Town Center.
+  - Coverage: Officials collect tax from buildings and carry it to a drop-off: the gold an official carries and a building's uncollected tax are their additional_carry_gold_amount, read every tick by the traits. Recorded through `additional_carry_gold_amount`.
+  - Source: [zhu_xi.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L35), [zhu_xi.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L24), [zhu_xi.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L25)
+  - Last covered in game: 2026-12-09/15-28-01
+
+## Mechanic: Jiangnan Tower unit selector
+
+Each toggle picks which unit the tower's free armies are; the pick is the tower's jiangnan_tower_unit_index, read every tick by its trait. Code: [zhu_xi.scar:37](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L37).
+
+- `toggle_jiangnan_spear`: Provincial Levy
+  - Description: Spawns an army of 4 Spearman and 3 Horsemen.
+  - Coverage: Each toggle picks which unit the tower's free armies are; the pick is the tower's jiangnan_tower_unit_index, read every tick by its trait. Recorded through `jiangnan_tower_unit_index`.
+  - Source: [zhu_xi.scar:37](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L37), [zhu_xi.scar:22](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L22)
+  - Last covered in game: 2026-12-09/15-28-01
+- `toggle_jiangnan_xbow`: Ranged Specialists
+  - Description: Spawns an army of 4 Crossbowmen and 1 Grenadier.
+  - Coverage: Each toggle picks which unit the tower's free armies are; the pick is the tower's jiangnan_tower_unit_index, read every tick by its trait. Recorded through `jiangnan_tower_unit_index`.
+  - Source: [zhu_xi.scar:37](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L37), [zhu_xi.scar:22](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L22)
+  - Last covered in game: not seen
+- `toggle_jiangnan_yuan`: Imperial Retinue
+  - Description: Spawns an army of 4 Yuan Raiders and 1 Imperial Guard.
+  - Coverage: Each toggle picks which unit the tower's free armies are; the pick is the tower's jiangnan_tower_unit_index, read every tick by its trait. Recorded through `jiangnan_tower_unit_index`.
+  - Source: [zhu_xi.scar:37](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L37), [zhu_xi.scar:22](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L22)
+  - Last covered in game: not seen
+- `toggle_jiangnan_zhuge`: City Guard
+  - Description: Spawns an army of 4 Zhuge Nu and 3 Palace Guards.
+  - Coverage: Each toggle picks which unit the tower's free armies are; the pick is the tower's jiangnan_tower_unit_index, read every tick by its trait. Recorded through `jiangnan_tower_unit_index`.
+  - Source: [zhu_xi.scar:37](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L37), [zhu_xi.scar:22](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L22)
+  - Last covered in game: 2026-12-09/15-28-01
 
 ## Veterancy
 
 Every `veterancy` entry becomes an `on_upgrade` hook (`load_plugins`) that re-reads every blueprint of the upgrade's owner for a few ticks. Code: [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244), [recorder.scar:1263](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1263).
 
-| Blueprint | Category | Name | Entry |
-|---|---|---|---|
-| `upgrade_unit_crossbowman_4` | upgrades | Upgrade to Elite | [zhu_xi.scar:36](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L36) |
-| `upgrade_unit_grenadier_4_chi_ha_01` | upgrades | Upgrade to Grenadiers | [zhu_xi.scar:37](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L37) |
-| `upgrade_unit_horseman_3` | upgrades | Upgrade to Veteran | [zhu_xi.scar:38](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L38) |
-| `upgrade_unit_horseman_4` | upgrades | Upgrade to Elite | [zhu_xi.scar:39](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L39) |
-| `upgrade_unit_knight_4` | upgrades | Upgrade to Elite | [zhu_xi.scar:40](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L40) |
-| `upgrade_unit_manatarms_3_chi_ha_01` | upgrades | Upgrade to Palace Guards | [zhu_xi.scar:41](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L41) |
-| `upgrade_unit_manatarms_4_chi_ha_01` | upgrades | Upgrade to Elite | [zhu_xi.scar:42](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L42) |
-| `upgrade_unit_repeater_crossbow_3_chi_ha_01` | upgrades | Upgrade to Veteran | [zhu_xi.scar:43](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L43) |
-| `upgrade_unit_repeater_crossbow_4_chi_ha_01` | upgrades | Upgrade to Elite | [zhu_xi.scar:44](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L44) |
-| `upgrade_unit_spearman_2` | upgrades | Upgrade to Hardened | [zhu_xi.scar:45](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L45) |
-| `upgrade_unit_spearman_3` | upgrades | Upgrade to Veteran | [zhu_xi.scar:46](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L46) |
-| `upgrade_unit_spearman_4` | upgrades | Upgrade to Elite | [zhu_xi.scar:47](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L47) |
+- `upgrade_unit_crossbowman_4`: Upgrade to Elite
+  - Description: Upgrade Crossbowmen to Elite Crossbowmen.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [zhu_xi.scar:45](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L45), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_grenadier_4_chi_ha_01`: Upgrade to Grenadiers
+  - Description: Upgrade Early Grenadiers to Grenadiers.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [zhu_xi.scar:46](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L46), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_horseman_3`: Upgrade to Veteran
+  - Description: Upgrade Horsemen to Veteran Horsemen.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [zhu_xi.scar:47](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L47), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_horseman_4`: Upgrade to Elite
+  - Description: Upgrade Veteran Horsemen to Elite Horsemen.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [zhu_xi.scar:48](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L48), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_knight_4`: Upgrade to Elite
+  - Description: Upgrade Knights or Lancers to Elite Knights or Lancers.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [zhu_xi.scar:49](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L49), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_manatarms_3_chi_ha_01`: Upgrade to Palace Guards
+  - Description: Upgrade Early Palace Guards to Palace Guards.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [zhu_xi.scar:50](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L50), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_manatarms_4_chi_ha_01`: Upgrade to Elite
+  - Description: Upgrade Palace Guards to Elite Palace Guards.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [zhu_xi.scar:51](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L51), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_repeater_crossbow_3_chi_ha_01`: Upgrade to Veteran
+  - Description: Upgrade Zhuge Nu to Veteran Zhuge Nu.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [zhu_xi.scar:52](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L52), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_repeater_crossbow_4_chi_ha_01`: Upgrade to Elite
+  - Description: Upgrade Veteran Zhuge Nu to Elite Zhuge Nu.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [zhu_xi.scar:53](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L53), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_spearman_2`: Upgrade to Hardened
+  - Description: Upgrade Spearmen to Hardened Spearmen.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [zhu_xi.scar:54](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L54), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_spearman_3`: Upgrade to Veteran
+  - Description: Upgrade Hardened Spearmen to Veteran Spearmen.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [zhu_xi.scar:55](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L55), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_spearman_4`: Upgrade to Elite
+  - Description: Upgrade Veteran Spearmen to Elite Spearmen.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [zhu_xi.scar:56](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L56), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+
+## Nothing to record
+
+Listed in `none_needed`, each with why; the recorder doesn't report them as unknown civ content (`check_known`). Code: [recorder.scar:1253](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1253).
+
+- `building_landmark_age2_shaolin_temple_control_chi_ha_01`: Shaolin Monastery
+  - Description: Unique Monastery capable of producing Shaolin Monks. From the Yuan Dynasty onwards, Shaolin Monks can also be produced from Pagodas.
+  - Evidence: no influences; no effects; no HUD key shares a word
+  - Coverage: Needs nothing from the recorder: produces Shaolin Monks only; units are polled.
+  - Source: [zhu_xi.scar:41](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L41), [recorder.scar:1253](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1253)
+  - Last covered in game: 2026-12-09/15-28-01
 
 ## Core: units
 
 Every player's squads are read in full every tick. Code: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889).
 
-| Blueprint | Category | Name |
-|---|---|---|
-| `unit_archer_3_chi_ha_01` | units | Veteran Archer |
-| `unit_archer_4_chi_ha_01` | units | Elite Archer |
-| `unit_bombard_4_chi_ha_01` | units | Bombard |
-| `unit_cannon_4_chi_ha_01` | units | Cannon |
-| `unit_crossbowman_3_chi_ha_01` | units | Crossbowman |
-| `unit_crossbowman_4_chi_ha_01` | units | Elite Crossbowman |
-| `unit_culverin_4_chi_ha_01` | units | Culverin |
-| `unit_firelancer_2_chi_ha_01` | units | Early Fire Lancer |
-| `unit_firelancer_3_chi_ha_01` | units | Fire Lancer |
-| `unit_firelancer_4_chi_ha_01` | units | Elite Fire Lancer |
-| `unit_grenadier_2_chi_ha_01` | units | Archer |
-| `unit_grenadier_3_chi_ha_01` | units | Early Grenadier |
-| `unit_grenadier_4_chi_ha_01` | units | Grenadier |
-| `unit_handcannon_4_chi_ha_01` | units | Handcannoneer |
-| `unit_horseman_2_chi_ha_01` | units | Horseman |
-| `unit_horseman_3_chi_ha_01` | units | Veteran Horseman |
-| `unit_horseman_4_chi_ha_01` | units | Elite Horseman |
-| `unit_king_1_chi_ha_01` | units | King |
-| `unit_knight_3_chi_ha_01` | units | Lancer |
-| `unit_knight_4_chi_ha_01` | units | Elite Lancer |
-| `unit_manatarms_2_chi_ha_01` | units | Early Palace Guard |
-| `unit_manatarms_3_chi_ha_01` | units | Palace Guard |
-| `unit_manatarms_4_chi_ha_01` | units | Elite Palace Guard |
-| `unit_mangonel_3_chi_ha_01` | units | Mangonel |
-| `unit_ming_guard_chi_ha_01` | units | Imperial Guard |
-| `unit_monk_3_chi_ha_01` | units | Monk |
-| `unit_monk_shaolin_3_chi_ha_01` | units | Shaolin Monk |
-| `unit_naval_combat_ship_2_chi_ha_01` | units | War Junk |
-| `unit_naval_combat_warship_4_chi_ha_01` | units | Baochuan |
-| `unit_naval_fireship_3_chi_ha_01` | units | Explosive Junk |
-| `unit_naval_fishing_boat_2_chi_ha_01` | units | Fishing Boat |
-| `unit_naval_scout_2_chi_ha_01` | units | Scout Ship |
-| `unit_naval_trade_ship_3_chi_ha_01` | units | Trade Ship |
-| `unit_naval_transport_ship_2_chi_ha_01` | units | Transport Ship |
-| `unit_naval_war_galley_3_chi_ha_01` | units | Junk |
-| `unit_nest_of_bees_4_chi_ha_01` | units | Nest of Bees |
-| `unit_official_1_chi_ha_01` | units | Imperial Official |
-| `unit_repeater_crossbowman_2_chi_ha_01` | units | Zhuge Nu |
-| `unit_repeater_crossbowman_3_chi_ha_01` | units | Veteran Zhuge Nu |
-| `unit_repeater_crossbowman_4_chi_ha_01` | units | Elite Zhuge Nu |
-| `unit_scout_1_chi` | units | Scout |
-| `unit_siege_tower_3_chi_ha_01` | units | Siege Tower |
-| `unit_spearman_1_chi_ha_01` | units | Spearman |
-| `unit_spearman_2_chi_ha_01` | units | Hardened Spearman |
-| `unit_spearman_3_chi_ha_01` | units | Veteran Spearman |
-| `unit_spearman_4_chi_ha_01` | units | Elite Spearman |
-| `unit_springald_3_chi_ha_01` | units | Springald |
-| `unit_trade_cart_chi_ha_01` | units | Trader |
-| `unit_trebuchet_4_cw_chi_ha_01` | units | Counterweight Trebuchet |
-| `unit_trebuchet_4_tr_chi_ha_01` | units | Traction Trebuchet |
-| `unit_villager_1_chi_ha_01` | units | Villager |
-| `unit_workshop_ram_3_chi_ha_01` | units | Battering Ram |
-| `unit_yuan_guard_4_chi_ha_01` | units | Yuan Raider |
-
-## Core: buildings
-
-Every player's buildings are read in full every tick, and a finished construction re-reads its owner's blueprints. Landmarks and wonders are left to hooks. Code: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300).
-
-| Blueprint | Category | Name |
-|---|---|---|
-| `building_defense_keep_chi_ha_01` | buildings | Keep |
-| `building_defense_outpost_chi_ha_01` | buildings | Outpost |
-| `building_defense_palisade_chi_ha_01` | buildings | Palisade |
-| `building_defense_palisade_gate_chi_ha_01` | buildings | Palisade Gate |
-| `building_defense_tower_chi_ha_01` | buildings | Stone Wall Tower |
-| `building_defense_wall_chi_ha_01` | buildings | Stone Wall |
-| `building_defense_wall_gate_chi_ha_01` | buildings | Stone Wall Gate |
-| `building_dynasty_granary_control_chi_ha_01` | buildings | Granary |
-| `building_dynasty_pagoda_control_chi_ha_01` | buildings | Pagoda |
-| `building_dynasty_village_control_chi_ha_01` | buildings | Village |
-| `building_econ_food_control_chi_ha_01` | buildings | Mill |
-| `building_econ_market_control_chi_ha_01` | buildings | Market |
-| `building_econ_mining_camp_control_chi_ha_01` | buildings | Mining Camp |
-| `building_econ_wood_control_chi_ha_01` | buildings | Lumber Camp |
-| `building_house_control_chi_ha_01` | buildings | House |
-| `building_resource_farm_chi_ha_01` | buildings | Farm |
-| `building_tech_unit_infantry_control_chi_ha_01` | buildings | Blacksmith |
-| `building_tech_university_control_chi_ha_01` | buildings | University |
-| `building_town_center_capital_chi_ha_01` | buildings | Capital Town Center |
-| `building_town_center_chi_ha_01` | buildings | Town Center |
-| `building_unit_cavalry_control_chi_ha_01` | buildings | Stable |
-| `building_unit_infantry_control_chi_ha_01` | buildings | Barracks |
-| `building_unit_naval_chi_ha_01` | buildings | Dock |
-| `building_unit_ranged_control_chi_ha_01` | buildings | Archery Range |
-| `building_unit_religious_control_chi_ha_01` | buildings | Monastery |
-| `building_unit_siege_control_chi_ha_01` | buildings | Siege Workshop |
+- `unit_archer_3_chi_ha_01`: Veteran Archer
+  - Description: Cheap ranged infantry with good damage vs. unarmored targets. + High rate of fire - Weak against high ranged armor targets - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_archer_4_chi_ha_01`: Elite Archer
+  - Description: Cheap ranged infantry with good damage vs. unarmored targets. + High rate of fire - Weak against high ranged armor targets - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_bombard_4_chi_ha_01`: Bombard
+  - Description: Intimidating siege gun excellent against buildings or any stubborn targets. + High damage - Must be set up to fire
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_cannon_4_chi_ha_01`: Cannon
+  - Description: Most powerful siege cannon. Excellent against buildings or any stubborn targets. + Bonus damage to buildings
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_crossbowman_3_chi_ha_01`: Crossbowman
+  - Description: High damage ranged unit best against heavy targets. + Anti-heavy specialist - Low health - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_crossbowman_4_chi_ha_01`: Elite Crossbowman
+  - Description: High damage ranged unit best against heavy targets. + Anti-heavy specialist - Low health - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_culverin_4_chi_ha_01`: Culverin
+  - Description: Long-range mobile cannon with bonus vs buildings. + Effective against Defenses + Does not require setup to fire
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_firelancer_2_chi_ha_01`: Early Fire Lancer
+  - Description: Cavalry wielding explosive-tipped lances. + Charge deals area damage + Effective at raiding buildings and siege engines + Good ranged armor - Weak in melee combat - Countered by Spearmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_firelancer_3_chi_ha_01`: Fire Lancer
+  - Description: Cavalry wielding explosive-tipped lances. + Charge deals area damage + Effective at raiding buildings and siege engines + Good ranged armor - Weak in melee combat - Countered by Spearmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_firelancer_4_chi_ha_01`: Elite Fire Lancer
+  - Description: Cavalry wielding explosive-tipped lances. + Charge deals area damage + Effective at raiding buildings and siege engines + Good ranged armor - Weak in melee combat - Countered by Spearmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_grenadier_2_chi_ha_01`: Archer
+  - Description: Cheap ranged infantry with good damage vs. unarmored targets. + High rate of fire - Weak against high ranged armor targets - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_grenadier_3_chi_ha_01`: Early Grenadier
+  - Description: Advanced ranged infantry with thrown explosive canisters that deal damage in a small area. + Deals area damage - Low single target damage - Slow movement speed
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_grenadier_4_chi_ha_01`: Grenadier
+  - Description: Advanced ranged infantry with thrown explosive canisters that deal damage in a small area. + Deals area damage - Low single target damage - Slow movement speed
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_handcannon_4_chi_ha_01`: Handcannoneer
+  - Description: Powerful all-purpose ranged infantry. + High damage - High cost - Slow movement speed - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_horseman_2_chi_ha_01`: Horseman
+  - Description: Fast cavalry effective at raiding, flanking, and countering ranged units. + High movement speed - Weak against melee units - Countered by Spearmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_horseman_3_chi_ha_01`: Veteran Horseman
+  - Description: Fast cavalry effective at raiding, flanking, and countering ranged units. + High movement speed - Weak against melee units - Countered by Spearmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_horseman_4_chi_ha_01`: Elite Horseman
+  - Description: Fast cavalry effective at raiding, flanking, and countering ranged units. + High movement speed - Weak against melee units - Countered by Spearmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_king_1_chi_ha_01`: King
+  - Description: Must be protected at all costs, civilization depends on it.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_knight_3_chi_ha_01`: Lancer
+  - Description: Expensive cavalry with high damage and melee armor. Effective against melee units. + Heavy armor + Strong in melee combat - Countered by Spearmen and Crossbowmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_knight_4_chi_ha_01`: Elite Lancer
+  - Description: Expensive cavalry with high damage and melee armor. Effective against melee units. + Heavy armor + Strong in melee combat - Countered by Spearmen and Crossbowmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_manatarms_2_chi_ha_01`: Early Palace Guard
+  - Description: Tough infantry with good damage. Move faster than Men-At-Arms, but with reduced armor. + Heavy armor - Countered by Knights, Lancers, and Crossbowmen.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: 2026-12-09/15-28-01
+- `unit_manatarms_3_chi_ha_01`: Palace Guard
+  - Description: Tough infantry with good damage. Move faster than Men-At-Arms, but with reduced armor. + Heavy armor - Countered by Knights, Lancers, and Crossbowmen.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_manatarms_4_chi_ha_01`: Elite Palace Guard
+  - Description: Tough infantry with good damage. Move faster than Men-At-Arms, but with reduced armor. + Heavy armor - Countered by Knights, Lancers, and Crossbowmen.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_mangonel_3_chi_ha_01`: Mangonel
+  - Description: Fires multiple projectiles dealing damage in an area. + Effective against massed units - Must be set up to fire
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_ming_guard_chi_ha_01`: Imperial Guard
+  - Description: Expensive cavalry with high damage and melee armor. Effective against melee units. + Heavy armor + Strong in melee combat - Countered by Spearmen and Crossbowmen Requires Dynastic Protectors researched at Zhu Xi's Library.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_monk_3_chi_ha_01`: Monk
+  - Description: Support unit with no combat capability. Can pick up Relics, convert enemy units, and capture Sacred Sites. + Heals friendly units - Slow movement speed
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_monk_shaolin_3_chi_ha_01`: Shaolin Monk
+  - Description: Monk with strong combat capabilities. + Strong against ranged units + Can heal themselves - Cannot heal others
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: 2026-12-09/15-28-01
+- `unit_naval_combat_ship_2_chi_ha_01`: War Junk
+  - Description: Ship equipped with broadside ballistae. + Strong against Arrow Ships - Lower maneuverability
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_combat_warship_4_chi_ha_01`: Baochuan
+  - Description: Large sailed war vessel armed with broadside cannons. + Anti-structure specialist - Low movement speed
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_fireship_3_chi_ha_01`: Explosive Junk
+  - Description: Small ship packed with explosives. Detonates when killed, damaging any units in the area. - Damage is reduced further from the explosion center - No weapons other than self-destruction
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_fishing_boat_2_chi_ha_01`: Fishing Boat
+  - Description: Small boat that gathers Food from either Deep Water Fish or Shoreline Fish. Drops off gathered resources at the Dock. + Can repair - No combat
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_scout_2_chi_ha_01`: Scout Ship
+  - Description: Unarmed ship effective at exploring the seas and shores. - No combat
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_trade_ship_3_chi_ha_01`: Trade Ship
+  - Description: Trade Ships generate Gold and Wood when assigned to a trade route with a Coastal Trade Post or another player's Dock. - No combat
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_transport_ship_2_chi_ha_01`: Transport Ship
+  - Description: Large oared vessel able to transport land units across water. + Can be garrisoned by any unit + Uses sight range of units in garrison - No combat
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_war_galley_3_chi_ha_01`: Junk
+  - Description: Oared war vessel armed with a crew of archers. + Increased maneuverability + Benefits from ranged damage Blacksmith technology
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_nest_of_bees_4_chi_ha_01`: Nest of Bees
+  - Description: Innovative field weapon capable of firing a barrage of rockets to damage defensive positions and clumped enemy troops. + Good area of effect damage against most targets - Slowest movement speed - Weak if surrounded
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_repeater_crossbowman_2_chi_ha_01`: Zhuge Nu
+  - Description: Fires bolts with a ferocious damage potential against enemy units. + High rate of fire - Ineffective vs high ranged armor targets - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: 2026-12-09/15-28-01
+- `unit_repeater_crossbowman_3_chi_ha_01`: Veteran Zhuge Nu
+  - Description: Fires bolts with a ferocious damage potential against enemy units. + High rate of fire - Ineffective vs high ranged armor targets - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_repeater_crossbowman_4_chi_ha_01`: Elite Zhuge Nu
+  - Description: Fires bolts with a ferocious damage potential against enemy units. + High rate of fire - Ineffective vs high ranged armor targets - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_scout_1_chi`: Scout
+  - Description: Lightly armed cavalry effective at exploring the world, hunting wildlife, and herding Sheep. + Able to see into Stealth Forests + Health regeneration + High movement speed - Very weak in combat
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: 2026-12-09/15-28-01
+- `unit_siege_tower_3_chi_ha_01`: Siege Tower
+  - Description: Tall infantry transport with no combat capability. Allows garrisoned infantry to be unloaded directly onto Stone Walls. + High ranged armor - Cannot attack - Slow movement speed
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_spearman_1_chi_ha_01`: Spearman
+  - Description: Infantry best used against mounted units. + Anti-cavalry specialist + Additional damage against Elephants - Weak against heavy infantry - Countered by Archers
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_spearman_2_chi_ha_01`: Hardened Spearman
+  - Description: Infantry best used against mounted units. + Anti-cavalry specialist + Additional damage against Elephants - Weak against heavy infantry - Countered by Archers
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_spearman_3_chi_ha_01`: Veteran Spearman
+  - Description: Infantry best used against mounted units. + Anti-cavalry specialist + Additional damage against Elephants - Weak against heavy infantry - Countered by Archers
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_spearman_4_chi_ha_01`: Elite Spearman
+  - Description: Infantry best used against mounted units. + Anti-cavalry specialist + Additional damage against Elephants - Weak against heavy infantry - Countered by Archers
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_springald_3_chi_ha_01`: Springald
+  - Description: Anti-unit siege weapon. Fires bolts that pierce multiple units. + Does not require setup to fire + Bonus damage vs. melee infantry - Trivial damage vs. buildings
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_trade_cart_chi_ha_01`: Trader
+  - Description: Traders generate Gold by travelling between their Home Market and a Trade Post or another player's Market. Greater distances between the Home Market and trade destination will generate higher amounts of Gold. The Home Market or Trade destination may be changed at any time.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_trebuchet_4_cw_chi_ha_01`: Counterweight Trebuchet
+  - Description: Powerful siege engine effective at destroying buildings and walls over a great distance. + Bonus damage vs buildings - Must be set up to fire - Inaccurate against units
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_trebuchet_4_tr_chi_ha_01`: Traction Trebuchet
+  - Description: Powerful siege engine effective at destroying buildings and walls over a long distance. + Bonus damage vs buildings + High mobility - Must be set up to fire - Inaccurate against units
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_villager_1_chi_ha_01`: Villager
+  - Description: Gathers Wood, Food, Stone, and Gold. Builds and repairs buildings and can repair siege engines and naval units. - Weak in combat
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: 2026-12-09/15-28-01
+- `unit_workshop_ram_3_chi_ha_01`: Battering Ram
+  - Description: Durable infantry transport effective against buildings and walls. + High ranged armor + High health - Takes bonus damage from melee attacks - Can only attack buildings - Slow movement speed
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_yuan_guard_4_chi_ha_01`: Yuan Raider
+  - Description: Extremely swift light cavalry which deals bonus damage to economic units. + Fast move speed + Bonus damage vs Villagers - Weak in melee combat - Countered by Spearmen Requires Dynastic Protectors researched at Zhu Xi's Library.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
 
 ## Core: abilities
 
-Every ability event re-reads its executer's blueprint. Abilities with an effect base data can't name are left to plugins. Code: [recorder.scar:1313](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1313).
+Every ability event re-reads its executer's blueprint. Abilities with an effect base data can't name, or on a unit or building a plugin trait reads keys on, are left to plugins. Code: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317).
 
-| Blueprint | Category | Name |
-|---|---|---|
-| `meditation_gardens_depletion_bonus` | abilities | meditation_gardens_depletion_bonus |
-| `official_auto_collect_tax_chi` | abilities | official_auto_collect_tax_chi |
-| `official_auto_collect_tax_toggle_chi` | abilities | Automatic Tax Collection (Off) |
-| `official_collect_tax_target_auto_chi` | abilities | Collect Tax |
-| `official_drop_off_tax_target_chi` | abilities | Return Tax |
-| `shaolin_monk_passive_relic_gold` | abilities | Relic Gold Generation |
-| `swap_to_ming_dynasty` | abilities | Ming Dynasty |
-| `swap_to_song_dynasty` | abilities | Song Dynasty |
-| `swap_to_tang_dynasty` | abilities | Tang Dynasty |
-| `swap_to_yuan_dynasty` | abilities | Yuan Dynasty |
-| `toggle_jiangnan_spear` | abilities | Provincial Levy |
-| `toggle_jiangnan_xbow` | abilities | Ranged Specialists |
-| `toggle_jiangnan_yuan` | abilities | Imperial Retinue |
-| `toggle_jiangnan_zhuge` | abilities | City Guard |
-| `toggle_temple_of_the_sun_damage_chi_ha_01` | abilities | Divine Charge |
+- `meditation_gardens_depletion_bonus`: meditation_gardens_depletion_bonus
+  - Description: none in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: 2026-12-09/15-28-01
+- `shaolin_monk_passive_relic_gold`: Relic Gold Generation
+  - Description: The Shaolin Monk generates gold while holding a Relic.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `swap_to_ming_dynasty`: Ming Dynasty
+  - Description: Swap to the Ming Dynasty Unique units deal 20% extra damage.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `swap_to_song_dynasty`: Song Dynasty
+  - Description: Swap to the Song Dynasty Population and Economy buildings cost 40% less Wood to construct.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `swap_to_tang_dynasty`: Tang Dynasty
+  - Description: Swap to the Tang Dynasty Landmarks cost 15% less to construct.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `swap_to_yuan_dynasty`: Yuan Dynasty
+  - Description: Swap to the Yuan Dynasty All units cost 10% less.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `toggle_temple_of_the_sun_damage_chi_ha_01`: Divine Charge
+  - Description: Cavalry units deal +20% damage.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (meleeAttack), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
 
 ## Core: stat technologies
 
-Base data names every effect, and each is a stat: hp (`hitpoints`) and resources (`goldGeneration`) are read every tick, the rest isn't recorded. Details are the effects. Code: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629), [recorder.scar:1038](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1038).
+Base data names every effect, and each is a stat: hp (`hitpoints`) and resources (`goldGeneration`) are read every tick, the rest isn't recorded. Code: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629), [recorder.scar:1038](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1038).
 
-| Blueprint | Category | Name | Details |
-|---|---|---|---|
-| `upgrade_gunpowder_cost_chi` | technologies | Additional Barrels | burst |
-| `upgrade_library_crossbow_upgrade` | technologies | 10000 Bolts | fireAttack, meleeAttack, rangedAttack, siegeAttack |
-| `upgrade_library_improved_officials` | technologies | Advanced Administration | carryCapacity, hitpoints |
-| `upgrade_naval_explosive_techniques_chi` | technologies | Thunderclap Bombs | siegeAttack |
-| `upgrade_ranged_incendiary_chi_ha_01` | technologies | Incendiary Arrows | rangedAttack |
-| `upgrade_scout_los_increase_chi` | technologies | Spyglass | lineOfSight |
-| `upgrade_siege_chemistry_chi_ha_01` | technologies | Chemistry | rangedAttack, siegeAttack |
+- `upgrade_gunpowder_cost_chi`: Additional Barrels
+  - Description: Nest of Bees receive 3 additional Rocket Arrows.
+  - Coverage: Base data says it changes only stats (burst), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_library_crossbow_upgrade`: 10000 Bolts
+  - Description: Zhuge Nu and Crossbowmen fire an extra bolt. The additional bolt for Crossbowmen is 40% as effective as the previous bolt.
+  - Coverage: Base data says it changes only stats (fireAttack, meleeAttack, rangedAttack, siegeAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_library_improved_officials`: Advanced Administration
+  - Description: Imperial Officials gain 150 health and their maximum Gold carried is increased by +80. Imperial Official limit increased by +2.
+  - Coverage: Base data says it changes only stats (carryCapacity, hitpoints); hp are read every tick.
+  - Source: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629)
+  - Last covered in game: not seen
+- `upgrade_naval_explosive_techniques_chi`: Thunderclap Bombs
+  - Description: Warships fire a Nest of Bees attack.
+  - Coverage: Base data says it changes only stats (siegeAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_ranged_incendiary_chi_ha_01`: Incendiary Arrows
+  - Description: Flammable munitions grant non-gunpowder ranged units a siege arrow or bolt when attacking buildings and increase their damage by +20%.
+  - Coverage: Base data says it changes only stats (rangedAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_scout_los_increase_chi`: Spyglass
+  - Description: Increase the sight radius of Scouts by 30%.
+  - Coverage: Base data says it changes only stats (lineOfSight), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_siege_chemistry_chi_ha_01`: Chemistry
+  - Description: Advancements in alchemical research increase the bonus damage of all gunpowder siege weapons by +25%.
+  - Coverage: Base data says it changes only stats (rangedAttack, siegeAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen

@@ -1,200 +1,817 @@
 # Macedonian (`byzantine_ha_mac`)
 
-Written by the [civ audit](../../../scripts/civ-audit.md) from [`macedonian.scar`](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar) and base data; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).
+Written by the [civ audit](../../../scripts/civ-audit.md) from [`macedonian.scar`](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar), base data and the game logs; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).
 
-Every blueprint base data gives this race and fewer than half the races, under the code that handles it: Unaccounted 41, Veterancy 11, Core: units 45, Core: buildings 24, Core: abilities 23, Core: stat technologies 9.
+Every blueprint base data gives this race and fewer than half the races, under the code that handles it: Unaccounted 46, Traits: `cistern` 2, Traits: `varangian_warcamp` 1, Veterancy 11, Core: units 45, Core: buildings 23, Core: abilities 16, Core: stat technologies 9.
 
 ## Unaccounted
 
-Nothing in the mod claims these: a plugin slot, a mechanic or a core rule must. Details are base data's effects.
+Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core rule must.
 
-| Blueprint | Category | Name | Base data effects |
-|---|---|---|---|
-| `building_landmark_age1_hippodrome_byz_ha_mac` | buildings | Imperial Hippodrome | none |
-| `building_landmark_age1_winery_byz_ha_mac` | buildings | Grand Winery | none |
-| `building_landmark_age2_cistern_byz_ha_mac` | buildings | Cistern of the First Hill | none |
-| `building_landmark_age2_galata_tower_byz_ha_mac` | buildings | Golden Horn Tower | none |
-| `building_landmark_age3_eastern_merc_house_byz_ha_mac` | buildings | Foreign Engineering Company | none |
-| `building_landmark_age3_western_merc_house_byz_ha_mac` | buildings | Palatine School | none |
-| `building_wonder_age4_hagia_sophia_byz_ha_mac` | buildings | Cathedral of Divine Wisdom | none |
-| `upgrade_arsenal_building_survivability_2_byz_ha_mac` | technologies | Fortifications | none |
-| `upgrade_arsenal_building_survivability_4_byz_ha_mac` | technologies | Fortifications | none |
-| `upgrade_arsenal_building_survivability_6_byz_ha_mac` | technologies | Fortifications | none |
-| `upgrade_arsenal_cavalry_damage_2_byz_ha_mac` | technologies | Blade Inlaying | none |
-| `upgrade_arsenal_cavalry_damage_4_byz_ha_mac` | technologies | Blade Inlaying | none |
-| `upgrade_arsenal_cavalry_damage_6_byz_ha_mac` | technologies | Blade Inlaying | none |
-| `upgrade_arsenal_cavalry_survivability_2_byz_ha_mac` | technologies | Scale Barding | none |
-| `upgrade_arsenal_cavalry_survivability_4_byz_ha_mac` | technologies | Scale Barding | none |
-| `upgrade_arsenal_cavalry_survivability_6_byz_ha_mac` | technologies | Scale Barding | none |
-| `upgrade_arsenal_melee_infantry_damage_2_byz_ha_mac` | technologies | Pattern Welding | none |
-| `upgrade_arsenal_melee_infantry_damage_4_byz_ha_mac` | technologies | Pattern Welding | none |
-| `upgrade_arsenal_melee_infantry_damage_6_byz_ha_mac` | technologies | Pattern Welding | none |
-| `upgrade_arsenal_melee_infantry_survuvability_2_byz_ha_mac` | technologies | Butted Chainmail | none |
-| `upgrade_arsenal_melee_infantry_survuvability_4_byz_ha_mac` | technologies | Butted Chainmail | none |
-| `upgrade_arsenal_melee_infantry_survuvability_6_byz_ha_mac` | technologies | Butted Chainmail | none |
-| `upgrade_arsenal_ranged_damage_2_byz_ha_mac` | technologies | Sharpening Stones | none |
-| `upgrade_arsenal_ranged_damage_4_byz_ha_mac` | technologies | Sharpening Stones | none |
-| `upgrade_arsenal_ranged_damage_6_byz_ha_mac` | technologies | Sharpening Stones | none |
-| `upgrade_arsenal_ranged_survivability_2_byz_ha_mac` | technologies | Lamellar Armor | none |
-| `upgrade_arsenal_ranged_survivability_4_byz_ha_mac` | technologies | Lamellar Armor | none |
-| `upgrade_arsenal_ranged_survivability_6_byz_ha_mac` | technologies | Lamellar Armor | none |
-| `upgrade_arsenal_siege_survivability_2_byz_ha_mac` | technologies | Iron Fittings | none |
-| `upgrade_arsenal_siege_survivability_4_byz_ha_mac` | technologies | Iron Fittings | none |
-| `upgrade_arsenal_siege_survivability_6_byz_ha_mac` | technologies | Iron Fittings | none |
-| `upgrade_fireship_liquid_explosives_byz` | technologies | Liquid Explosives | unknown |
-| `upgrade_flaming_springald_byz_ha_mac` | technologies | Roman Fire | none |
-| `upgrade_heavy_dromon_byz` | technologies | Heavy Dromon | unknown |
-| `upgrade_keep_mangonel_byz` | technologies | Mangonel Emplacement | unknown |
-| `upgrade_palace_pillaging_byz_ha_mac` | technologies | Polutasvarf | none |
-| `upgrade_rhomphaia_byz_ha_mac` | technologies | Rhomphaia | none |
-| `upgrade_siege_engineers_byz_ha_mac` | technologies | Siege Engineering | unknown |
-| `upgrade_siege_setup_damage_byz_ha_mac` | technologies | Prolonged Siege | none |
-| `upgrade_tech_stronghold_arrows_byz_ha_mac` | technologies | Stronghold Defensive Arrowslits | none |
-| `upgrade_varangian_bowmen_blinding_byz_ha_mac` | technologies | Ruinous Blinding | none |
+- `building_landmark_age1_hippodrome_byz_ha_mac`: Imperial Hippodrome
+  - Description: Acts as a Stable. A powerful Champion Scout, Horseman, and Riddari are trained for free over time. Champions provide auras that increase damage of torches, enhance damage of cavalry, and inspire infantry to move faster.
+  - Evidence: no influences; no effects; no HUD key shares a word
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `building_landmark_age1_winery_byz_ha_mac`: Grand Winery
+  - Description: Acts as a Mill and Monastery. Villagers gather Food 30% faster when affected by its aura. Relics garrisoned generate Silver instead of Gold.
+  - Evidence: no influences; no effects; no HUD key shares a word
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `building_landmark_age2_galata_tower_byz_ha_mac`: Golden Horn Tower
+  - Description: Defensive building equipped with Crossbow emplacements and large Line of Sight. Generates batches of Crossbowman for free over time. Detects units in stealth or disguises.
+  - Evidence: no influences; no effects; HUD keys sharing a word: `jiangnan_tower_unit_index`
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `building_landmark_age3_eastern_merc_house_byz_ha_mac`: Foreign Engineering Company
+  - Description: Allows production of Nest of Bees, Huihui Pao, and Royal Cannons for Silver.
+  - Evidence: no influences; no effects; no HUD key shares a word
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `building_landmark_age3_western_merc_house_byz_ha_mac`: Palatine School
+  - Description: Elite Cataphracts can be rapidly produced in batches at this Landmark for Silver.
+  - Evidence: no influences; no effects; no HUD key shares a word
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `building_wonder_age4_hagia_sophia_byz_ha_mac`: Cathedral of Divine Wisdom
+  - Description: Build and defend a Wonder to secure victory. Rival civilizations will be aware of its construction and seek to destroy it.
+  - Evidence: no influences; no effects; no HUD key shares a word
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `passive_trait_bowman_toggle_byz_ha_mac`: Bogmaðr Production
+  - Description: Toggle on to reinforce with Bogmaðr
+  - Coverage: not covered. Its carrier's keys are read by a plugin trait, so a plugin must say whether it changes them.
+  - Source: none
+  - Last covered in game: not seen
+- `passive_trait_knight_toggle_byz_ha_mac`: Riddari Production
+  - Description: Toggle on to reinforce with Riddari
+  - Coverage: not covered. Its carrier's keys are read by a plugin trait, so a plugin must say whether it changes them.
+  - Source: none
+  - Last covered in game: not seen
+- `passive_trait_lodya_attack_toggle_byz_ha_mac`: Attack Ship Production
+  - Description: Toggle on to reinforce with Attack Ships
+  - Coverage: not covered. Its carrier's keys are read by a plugin trait, so a plugin must say whether it changes them.
+  - Source: none
+  - Last covered in game: not seen
+- `passive_trait_lodya_galley_toggle_byz_ha_mac`: Galley Production
+  - Description: Toggle on to reinforce with Galleys
+  - Coverage: not covered. Its carrier's keys are read by a plugin trait, so a plugin must say whether it changes them.
+  - Source: none
+  - Last covered in game: not seen
+- `passive_trait_spearman_toggle_byz_ha_mac`: Atgeirmaðr Production
+  - Description: Toggle on to reinforce with Atgeirmaðr
+  - Coverage: not covered. Its carrier's keys are read by a plugin trait, so a plugin must say whether it changes them.
+  - Source: none
+  - Last covered in game: not seen
+- `passive_trait_warrior_toggle_byz_ha_mac`: Varangian Guard Production
+  - Description: Toggle on to reinforce with Varangian Guards
+  - Coverage: not covered. Its carrier's keys are read by a plugin trait, so a plugin must say whether it changes them.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_arsenal_building_survivability_2_byz_ha_mac`: Fortifications
+  - Description: Increase the health of all buildings by 10%.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_arsenal_building_survivability_4_byz_ha_mac`: Fortifications
+  - Description: Increase the health of all buildings by 10%.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_arsenal_building_survivability_6_byz_ha_mac`: Fortifications
+  - Description: Increase the health of all buildings by 10%.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_arsenal_cavalry_damage_2_byz_ha_mac`: Blade Inlaying
+  - Description: Increase the damage of all Cavalry by 1.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_arsenal_cavalry_damage_4_byz_ha_mac`: Blade Inlaying
+  - Description: Increase the damage of all Cavalry by 1.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_arsenal_cavalry_damage_6_byz_ha_mac`: Blade Inlaying
+  - Description: Increase the damage of all Cavalry by 1.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_arsenal_cavalry_survivability_2_byz_ha_mac`: Scale Barding
+  - Description: Increase the armor of all Cavalry by 1 and health by 5%.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_arsenal_cavalry_survivability_4_byz_ha_mac`: Scale Barding
+  - Description: Increase the armor of all Cavalry by 1 and health by 5%.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_arsenal_cavalry_survivability_6_byz_ha_mac`: Scale Barding
+  - Description: Increase the armor of all Cavalry by 1 and health by 5%.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_arsenal_melee_infantry_damage_2_byz_ha_mac`: Pattern Welding
+  - Description: Increase the damage of all Melee Infantry by 1.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_arsenal_melee_infantry_damage_4_byz_ha_mac`: Pattern Welding
+  - Description: Increase the damage of all Melee Infantry by 1.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_arsenal_melee_infantry_damage_6_byz_ha_mac`: Pattern Welding
+  - Description: Increase the damage of all Melee Infantry by 1.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_arsenal_melee_infantry_survuvability_2_byz_ha_mac`: Butted Chainmail
+  - Description: Increase the armor of all Melee Infantry by 1 and health by 5%.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_arsenal_melee_infantry_survuvability_4_byz_ha_mac`: Butted Chainmail
+  - Description: Increase the armor of all Melee Infantry by 1 and health by 5%.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_arsenal_melee_infantry_survuvability_6_byz_ha_mac`: Butted Chainmail
+  - Description: Increase the armor of all Melee Infantry by 1 and health by 5%.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_arsenal_ranged_damage_2_byz_ha_mac`: Sharpening Stones
+  - Description: Increase the ranged damage of all arrows and bolts by +1.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_arsenal_ranged_damage_4_byz_ha_mac`: Sharpening Stones
+  - Description: Increase the ranged damage of all arrows and bolts by +1.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_arsenal_ranged_damage_6_byz_ha_mac`: Sharpening Stones
+  - Description: Increase the ranged damage of all arrows and bolts by +1.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_arsenal_ranged_survivability_2_byz_ha_mac`: Lamellar Armor
+  - Description: Increase the armor of all Ranged units by 1 and health by 5%.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_arsenal_ranged_survivability_4_byz_ha_mac`: Lamellar Armor
+  - Description: Increase the armor of all Ranged units by 1 and health by 5%.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_arsenal_ranged_survivability_6_byz_ha_mac`: Lamellar Armor
+  - Description: Increase the armor of all Ranged units by 1 and health by 5%.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_arsenal_siege_survivability_2_byz_ha_mac`: Iron Fittings
+  - Description: Increase the health of all siege units by 5%.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_arsenal_siege_survivability_4_byz_ha_mac`: Iron Fittings
+  - Description: Increase the health of all siege units by 5%.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_arsenal_siege_survivability_6_byz_ha_mac`: Iron Fittings
+  - Description: Increase the health of all siege units by 5%.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_fireship_liquid_explosives_byz`: Liquid Explosives
+  - Description: Incendiary Ships deal full damage to all enemies in their explosion radius.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_flaming_springald_byz_ha_mac`: Roman Fire
+  - Description: Springalds gain 15% attack speed and engulf their projectiles with fire, creating a patch of Greek Fire after impact.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_heavy_dromon_byz`: Heavy Dromon
+  - Description: Increases range of Dromons by 0.5 and their damage by 1. Upgrades all Dromons to leave Greek Fire on the surface or ground where they attack.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_keep_mangonel_byz`: Mangonel Emplacement
+  - Description: Add a defensive mangonel emplacement to this structure.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_palace_pillaging_byz_ha_mac`: Polutasvarf
+  - Description: Each Varangian unit that is present for the destruction of a Landmark or Town Center will award the player with a boon of Silver.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_rhomphaia_byz_ha_mac`: Rhomphaia
+  - Description: Varangian Guards and Riddari equip a powerful Rhomphaia sword, increasing light infantry damage of Guards by 3, and damage of Riddari by 3.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_siege_engineers_byz_ha_mac`: Siege Engineering
+  - Description: Melee and ranged infantry can construct Siege Towers and Battering Rams in the field.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_siege_setup_damage_byz_ha_mac`: Prolonged Siege
+  - Description: Siege units will deal 10% additional damage for every 10 seconds they are set up - to a maximum of 50%.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_tech_stronghold_arrows_byz_ha_mac`: Stronghold Defensive Arrowslits
+  - Description: Upgrades all Varangian Strongholds with default arrowslit emplacements that deal 10 damage with 6 tiles weapon range.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_varangian_bowmen_blinding_byz_ha_mac`: Ruinous Blinding
+  - Description: Varangian Arsenals craft more lethal arrows, causing units hit by Bogmaðr to have their damage reduced by 20% for 5 seconds.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+
+## Traits: `cistern`
+
+Every item whose blueprint matches `cistern` has `cistern_network_level_byz` read from its state model every tick (`add_item_keys`). Code: [byzantine.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/byzantine.scar#L24), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593).
+
+- `building_landmark_age2_cistern_byz_ha_mac`: Cistern of the First Hill
+  - Description: Charges an ability used for boosting the work rate of military and research buildings. If used on a Mining Camp, Lumber Camp, or Farm, begin earning 160 Gold, Wood, or Food over 60 seconds. Holds 9 charges.
+  - Evidence: no influences; no effects; HUD keys sharing a word: `cistern_network_level_byz`
+  - Coverage: Polled every tick (`poll_all`), with `cistern_network_level_byz` read from its state model by the trait `cistern` (`add_item_keys`).
+  - Source: [macedonian.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L24), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: not seen
+- `landmark_cistern_boost_byz_ha_mac`: Cistern's Favor
+  - Description: Ability can be used on military production or technology buildings to increase their work rate by +150%. If used on Mining Camps, Lumber Camps, or Farms, begin generating 160 Gold, Wood, or Food over 60 seconds. Recharges every 90 seconds.
+  - Coverage: Polled every tick (`poll_all`), with `cistern_network_level_byz` read from its state model by the trait `cistern` (`add_item_keys`).
+  - Source: [macedonian.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L24), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: not seen
+
+## Traits: `varangian_warcamp`
+
+Every item whose blueprint matches `varangian_warcamp` has `varangian_warcamp_spawning`, `varangian_warcamp_spawning_timer`, `varangian_warcamp_unit_index` read from its state model every tick (`add_item_keys`). Code: [macedonian.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L25), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593).
+
+- `building_unit_varangian_warcamp_byz_ha_mac`: Varangian Warcamp
+  - Description: Increases your maximum Population. As the Empire suffers casualties in war, the emperor calls forth more Varangians. Once enough troops are lost in battle, the selected Varangian is reinforced to the battlefield at no cost. If placed on shore near water, Attack Ships or Galleys become available as reinforcements. Reinforcements cost 6 times their value in fallen warriors.
+  - Coverage: Polled every tick (`poll_all`), with `varangian_warcamp_spawning`, `varangian_warcamp_spawning_timer`, `varangian_warcamp_unit_index` read from its state model by the trait `varangian_warcamp` (`add_item_keys`).
+  - Source: [macedonian.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L25), [recorder.scar:593](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L593)
+  - Last covered in game: not seen
 
 ## Veterancy
 
 Every `veterancy` entry becomes an `on_upgrade` hook (`load_plugins`) that re-reads every blueprint of the upgrade's owner for a few ticks. Code: [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244), [recorder.scar:1263](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1263).
 
-| Blueprint | Category | Name | Entry |
-|---|---|---|---|
-| `upgrade_unit_archer_3_byz_ha_mac` | upgrades | Upgrade to Veteran | [macedonian.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L32) |
-| `upgrade_unit_archer_4_byz_ha_mac` | upgrades | Upgrade to Elite | [macedonian.scar:33](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L33) |
-| `upgrade_unit_crossbowman_4` | upgrades | Upgrade to Elite | [macedonian.scar:34](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L34) |
-| `upgrade_unit_horseman_3` | upgrades | Upgrade to Veteran | [macedonian.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L35) |
-| `upgrade_unit_horseman_4` | upgrades | Upgrade to Elite | [macedonian.scar:36](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L36) |
-| `upgrade_unit_knight_4_byz_ha_mac` | upgrades | Upgrade to Elite | [macedonian.scar:37](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L37) |
-| `upgrade_unit_manatarms_3_byz_ha_mac` | upgrades | Upgrade to Veteran | [macedonian.scar:38](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L38) |
-| `upgrade_unit_manatarms_4_byz_ha_mac` | upgrades | (translation not found) (11266789) | [macedonian.scar:39](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L39) |
-| `upgrade_unit_spearman_2_byz_ha_mac` | upgrades | Upgrade to Hardened | [macedonian.scar:40](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L40) |
-| `upgrade_unit_spearman_3_byz_ha_mac` | upgrades | Upgrade to Veteran | [macedonian.scar:41](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L41) |
-| `upgrade_unit_spearman_4_byz_ha_mac` | upgrades | Upgrade to Elite | [macedonian.scar:42](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L42) |
+- `upgrade_unit_archer_3_byz_ha_mac`: Upgrade to Veteran
+  - Description: Upgrade Bogmaðr to Veteran Bogmaðr.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [macedonian.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L32), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_archer_4_byz_ha_mac`: Upgrade to Elite
+  - Description: Upgrade Veteran Bogmaðr to Elite Bogmaðr.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [macedonian.scar:33](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L33), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_crossbowman_4`: Upgrade to Elite
+  - Description: Upgrade Crossbowmen to Elite Crossbowmen.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [macedonian.scar:34](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L34), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_horseman_3`: Upgrade to Veteran
+  - Description: Upgrade Horsemen to Veteran Horsemen.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [macedonian.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L35), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_horseman_4`: Upgrade to Elite
+  - Description: Upgrade Veteran Horsemen to Elite Horsemen.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [macedonian.scar:36](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L36), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_knight_4_byz_ha_mac`: Upgrade to Elite
+  - Description: Upgrade Riddari into Elite Riddari.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [macedonian.scar:37](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L37), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_manatarms_3_byz_ha_mac`: Upgrade to Veteran
+  - Description: Upgrade Early Varangian Guards to Varangian Guards.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [macedonian.scar:38](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L38), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_manatarms_4_byz_ha_mac`: Upgrade to Elite
+  - Description: Upgrade Varangian Guards to Elite Varangian Guards.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [macedonian.scar:39](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L39), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_spearman_2_byz_ha_mac`: Upgrade to Hardened
+  - Description: Upgrade Atgeirmaðr to Hardened Atgeirmaðr.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [macedonian.scar:40](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L40), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_spearman_3_byz_ha_mac`: Upgrade to Veteran
+  - Description: Upgrade Hardened Atgeirmaðr to Veteran Atgeirmaðr.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [macedonian.scar:41](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L41), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_spearman_4_byz_ha_mac`: Upgrade to Elite
+  - Description: Upgrade Veteran Atgeirmaðr to Elite Atgeirmaðr.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [macedonian.scar:42](../../../../../gamemod/aoe4ai2/assets/scar/civs/macedonian.scar#L42), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
 
 ## Core: units
 
 Every player's squads are read in full every tick. Code: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889).
 
-| Blueprint | Category | Name |
-|---|---|---|
-| `unit_archer_2_byz_ha_mac` | units | Bogmaðr |
-| `unit_archer_3_byz_ha_mac` | units | Veteran Bogmaðr |
-| `unit_archer_4_byz_ha_mac` | units | Elite Bogmaðr |
-| `unit_bombard_4_byz_ha_mac` | units | Bombard |
-| `unit_cannon_4_royal_merc_byz_ha_mac` | units | Cannon |
-| `unit_cataphract_4_byz_mac_ha` | units | Elite Cataphract |
-| `unit_crossbowman_3_byz_ha_mac` | units | Crossbowman |
-| `unit_crossbowman_4_byz_ha_mac` | units | Elite Crossbowman |
-| `unit_culverin_4_byz_ha_mac` | units | Culverin |
-| `unit_dummy_champion_horseman_byz_ha_mac` | units | Hippodrome Horseman |
-| `unit_dummy_champion_knight_byz_ha_mac` | units | Hippodrome Riddari |
-| `unit_dummy_champion_scout_byz_ha_mac` | units | Hippodrome Scout |
-| `unit_handcannon_4_byz_ha_mac` | units | Handcannoneer |
-| `unit_horseman_2_byz_ha_mac` | units | Horseman |
-| `unit_horseman_3_byz_ha_mac` | units | Veteran Horseman |
-| `unit_horseman_4_byz_ha_mac` | units | Elite Horseman |
-| `unit_king_1_byz_ha_mac` | units | King |
-| `unit_knight_3_byz_ha_mac` | units | Riddari |
-| `unit_knight_4_byz_ha_mac` | units | Elite Riddari |
-| `unit_manatarms_2_byz_ha_mac` | units | Early Varangian Guard |
-| `unit_manatarms_3_byz_ha_mac` | units | Varangian Guard |
-| `unit_manatarms_4_byz_ha_mac` | units | Elite Varangian Guard |
-| `unit_mangonel_3_byz_ha_mac` | units | Mangonel |
-| `unit_monk_2_byz_ha_mac` | units | Monk |
-| `unit_naval_combat_ship_2_byz_ha_mac` | units | Dromon |
-| `unit_naval_combat_warship_4_byz_ha_mac` | units | Warship |
-| `unit_naval_fireship_3_byz_ha_mac` | units | Demolition Ship |
-| `unit_naval_fishing_boat_2_byz_ha_mac` | units | Fishing Boat |
-| `unit_naval_lodya_attack_byz_ha_mac` | units | Attack Ship |
-| `unit_naval_trade_ship_3_byz_ha_mac` | units | Trade Ship |
-| `unit_naval_transport_ship_field_construct_2_byz_ha_mac` | units | Transport Ship |
-| `unit_naval_war_galley_3_byz_ha_mac` | units | Galley |
-| `unit_nest_of_bees_4_merc_byz_ha_mac` | units | Nest of Bees |
-| `unit_ram_fire_3_byz_ha_mac` | units | Cheirosiphon |
-| `unit_ribauldequin_4_byz_ha_mac` | units | Ribauldequin |
-| `unit_scout_1_byz_ha_mac` | units | Scout |
-| `unit_siege_tower_3_byz_ha_mac` | units | Siege Tower |
-| `unit_spearman_1_byz_ha_mac` | units | Atgeirmaðr |
-| `unit_spearman_2_byz_ha_mac` | units | Hardened Atgeirmaðr |
-| `unit_spearman_3_byz_ha_mac` | units | Veteran Atgeirmaðr |
-| `unit_spearman_4_byz_ha_mac` | units | Elite Atgeirmaðr |
-| `unit_springald_3_byz_ha_mac` | units | Springald |
-| `unit_trade_cart_byz_ha_mac` | units | Trader |
-| `unit_trebuchet_4_cw_byz_ha_mac` | units | Counterweight Trebuchet |
-| `unit_villager_1_byz_ha_mac` | units | Villager |
+- `unit_archer_2_byz_ha_mac`: Bogmaðr
+  - Description: Ranged infantry with good damage vs. unarmored targets. Has an ability to pierce enemy armor for reduced move speed. + High rate of fire - Weak against armored targets - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_archer_3_byz_ha_mac`: Veteran Bogmaðr
+  - Description: Ranged infantry with good damage vs. unarmored targets. Has an ability to pierce enemy armor for reduced move speed. + High rate of fire - Weak against armored targets - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_archer_4_byz_ha_mac`: Elite Bogmaðr
+  - Description: Ranged infantry with good damage vs. unarmored targets. Has an ability to pierce enemy armor for reduced move speed. + High rate of fire - Weak against armored targets - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_bombard_4_byz_ha_mac`: Bombard
+  - Description: Intimidating siege gun excellent against buildings or any stubborn targets. + High damage - Must be set up to fire
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_cannon_4_royal_merc_byz_ha_mac`: Cannon
+  - Description: Most powerful siege cannon. Excellent against buildings or any stubborn targets. + Bonus damage to buildings
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_cataphract_4_byz_mac_ha`: Elite Cataphract
+  - Description: Expensive cavalry with high damage and melee armor. Effective against melee units. + Heavy armor + Strong in melee combat - Countered by Spearmen and Crossbowmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_crossbowman_3_byz_ha_mac`: Crossbowman
+  - Description: High damage ranged unit best against heavy targets. + Anti-heavy specialist - Low health - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_crossbowman_4_byz_ha_mac`: Elite Crossbowman
+  - Description: High damage ranged unit best against heavy targets. + Anti-heavy specialist - Low health - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_culverin_4_byz_ha_mac`: Culverin
+  - Description: Long-range mobile cannon with bonus vs buildings. + Effective against Defenses + Does not require setup to fire
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_dummy_champion_horseman_byz_ha_mac`: Hippodrome Horseman
+  - Description: Fast cavalry that enhances damage of nearby cavalry. + High movement speed + Health regeneration - Weak against melee units - Countered by Spearmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_dummy_champion_knight_byz_ha_mac`: Hippodrome Riddari
+  - Description: Elite varangian cavalry that can enhance the movement speed of nearby infantry. + Heavy armor + Strong in melee combat - Countered by Spearmen and Crossbowmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_dummy_champion_scout_byz_ha_mac`: Hippodrome Scout
+  - Description: Lightly armed cavalry with increased vision and damage. Comes with an aura that increases damage of torches. + Able to see into Stealth Forests + Health regeneration + High movement speed - Very weak in combat
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_handcannon_4_byz_ha_mac`: Handcannoneer
+  - Description: Powerful all-purpose ranged infantry. + High damage - High cost - Slow movement speed - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_horseman_2_byz_ha_mac`: Horseman
+  - Description: Fast cavalry effective at raiding, flanking, and countering ranged units. + High movement speed - Weak against melee units - Countered by Spearmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_horseman_3_byz_ha_mac`: Veteran Horseman
+  - Description: Fast cavalry effective at raiding, flanking, and countering ranged units. + High movement speed - Weak against melee units - Countered by Spearmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_horseman_4_byz_ha_mac`: Elite Horseman
+  - Description: Fast cavalry effective at raiding, flanking, and countering ranged units. + High movement speed - Weak against melee units - Countered by Spearmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_king_1_byz_ha_mac`: King
+  - Description: Must be protected at all costs, civilization depends on it.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_knight_3_byz_ha_mac`: Riddari
+  - Description: Cavalry with high damage and melee armor. Has an ability to throw axes from range. + Heavy armor + Strong in melee combat - Countered by Spearmen and Crossbowmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_knight_4_byz_ha_mac`: Elite Riddari
+  - Description: Cavalry with high damage and melee armor. Has an ability to throw axes from range. + Heavy armor + Strong in melee combat - Countered by Spearmen and Crossbowmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_manatarms_2_byz_ha_mac`: Early Varangian Guard
+  - Description: Tough infantry with good damage. Can use Berserking to increase damage for reduced armor. + Heavy armor + Increases armor of Transports + Disembarking from Transport Ships grants move speed + Increased armor near allied Wonders - Slow move speed - Countered by Crossbowmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_manatarms_3_byz_ha_mac`: Varangian Guard
+  - Description: Tough infantry with good damage. Can use Berserking to increase damage for reduced armor. + Heavy armor + Increases armor of Transports + Disembarking from Transport Ships grants move speed + Increased armor near allied Wonders - Slow move speed - Countered by Crossbowmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_manatarms_4_byz_ha_mac`: Elite Varangian Guard
+  - Description: Tough infantry with good damage. Can use Berserking to increase damage for reduced armor. + Heavy armor + Increases armor of Transports + Disembarking from Transport Ships grants move speed + Increased armor near allied Wonders - Slow move speed - Countered by Crossbowmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_mangonel_3_byz_ha_mac`: Mangonel
+  - Description: Fires multiple projectiles dealing damage in an area. + Effective against massed units - Must be set up to fire
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_monk_2_byz_ha_mac`: Monk
+  - Description: Support unit with no combat capability. Can pick up Relics, convert enemy units, and capture Sacred Sites. + Heals friendly units - Slow movement speed
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_combat_ship_2_byz_ha_mac`: Dromon
+  - Description: Military ship equipped a flamethrower that can be upgraded to use Greek Fire. + Strong against Arrow Ships - Low weapon range - Countered by Demolition Ships
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_combat_warship_4_byz_ha_mac`: Warship
+  - Description: Large sailed war vessel armed with broadside cannons. + Anti-structure specialist - Low movement speed
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_fireship_3_byz_ha_mac`: Demolition Ship
+  - Description: Small ship packed with explosives. Detonates when killed, damaging any units in the area. - Damage is reduced further from the explosion center - No weapons other than self-destruction
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_fishing_boat_2_byz_ha_mac`: Fishing Boat
+  - Description: Small boat that gathers Food from either Deep Water Fish or Shoreline Fish. Drops off gathered resources at the Dock. + Can repair - No combat
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_lodya_attack_byz_ha_mac`: Attack Ship
+  - Description: Ship equipped with broadside ballistae. + Strong against Arrow Ships - Lower maneuverability
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_trade_ship_3_byz_ha_mac`: Trade Ship
+  - Description: Trade Ships generate Gold and Wood when assigned to a trade route with a Coastal Trade Post or another player's Dock. - No combat
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_transport_ship_field_construct_2_byz_ha_mac`: Transport Ship
+  - Description: Large oared vessel able to transport land units across water. + Can be garrisoned by any unit + Uses sight range of units in garrison - No combat
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_war_galley_3_byz_ha_mac`: Galley
+  - Description: Oared war vessel armed with a crew of archers. + Increased maneuverability + Benefits from ranged damage Blacksmith technology
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_nest_of_bees_4_merc_byz_ha_mac`: Nest of Bees
+  - Description: Innovative field weapon capable of firing a barrage of rockets to damage defensive positions and clumped enemy troops. + Good area of effect damage against most targets - Slowest movement speed - Weak if surrounded
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_ram_fire_3_byz_ha_mac`: Cheirosiphon
+  - Description: Durable infantry transport effective against buildings and walls. + High ranged armor + High health - Takes bonus damage from melee attacks - Can only attack buildings - Slow movement speed
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_ribauldequin_4_byz_ha_mac`: Ribauldequin
+  - Description: Five-barreled gunpowder weapon effective against massed units. Deals little damage to buildings. + Can hit multiple targets in a single volley - Short range - Low ranged armor
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_scout_1_byz_ha_mac`: Scout
+  - Description: Lightly armed cavalry effective at exploring the world, hunting wildlife, and herding Sheep. + Able to see into Stealth Forests + Health regeneration + High movement speed - Very weak in combat
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_siege_tower_3_byz_ha_mac`: Siege Tower
+  - Description: Tall infantry transport with no combat capability. Allows garrisoned infantry to be unloaded directly onto Stone Walls. + High ranged armor - Cannot attack - Slow movement speed
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_spearman_1_byz_ha_mac`: Atgeirmaðr
+  - Description: Infantry best used against mounted units. Attacks faster with nearby Varangians. + Anti-cavalry specialist + Additional damage against Elephants - Weak against armored infantry - Countered by Archers
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_spearman_2_byz_ha_mac`: Hardened Atgeirmaðr
+  - Description: Infantry best used against mounted units. Attacks faster with nearby Varangians. + Anti-cavalry specialist + Additional damage against Elephants - Weak against armored infantry - Countered by Archers
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_spearman_3_byz_ha_mac`: Veteran Atgeirmaðr
+  - Description: Infantry best used against mounted units. Attacks faster with nearby Varangians. + Anti-cavalry specialist + Additional damage against Elephants - Weak against armored infantry - Countered by Archers
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_spearman_4_byz_ha_mac`: Elite Atgeirmaðr
+  - Description: Infantry best used against mounted units. Attacks faster with nearby Varangians. + Anti-cavalry specialist + Additional damage against Elephants - Weak against armored infantry - Countered by Archers
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_springald_3_byz_ha_mac`: Springald
+  - Description: Anti-unit siege weapon. Fires bolts that pierce multiple units. + Does not require setup to fire + Bonus damage vs. melee infantry - Trivial damage vs. buildings
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_trade_cart_byz_ha_mac`: Trader
+  - Description: Traders generate Gold by travelling between their Home Market and a Trade Post or another player's Market. Greater distances between the Home Market and trade destination will generate higher amounts of Gold. The Home Market or Trade destination may be changed at any time.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_trebuchet_4_cw_byz_ha_mac`: Counterweight Trebuchet
+  - Description: Powerful siege engine effective at destroying buildings and walls over a great distance. + Bonus damage vs buildings - Must be set up to fire - Inaccurate against units
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_villager_1_byz_ha_mac`: Villager
+  - Description: Gathers Wood, Food, Stone, and Gold. Builds and repairs buildings and can repair siege engines and naval units. - Weak in combat
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
 
 ## Core: buildings
 
-Every player's buildings are read in full every tick, and a finished construction re-reads its owner's blueprints. Landmarks and wonders are left to hooks. Code: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300).
+Every player's buildings are read in full every tick, and a finished construction re-reads its owner's blueprints. Landmarks and wonders are left to plugins. Code: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304).
 
-| Blueprint | Category | Name |
-|---|---|---|
-| `building_defense_keep_byz_ha_mac` | buildings | Keep |
-| `building_defense_outpost_byz_ha_mac` | buildings | Outpost |
-| `building_defense_palisade_byz_ha_mac` | buildings | Palisade |
-| `building_defense_palisade_gate_byz_ha_mac` | buildings | Palisade Gate |
-| `building_defense_tower_byz_ha_mac` | buildings | Stone Wall Tower |
-| `building_defense_wall_byz_ha_mac` | buildings | Stone Wall |
-| `building_defense_wall_gate_byz_ha_mac` | buildings | Stone Wall Gate |
-| `building_econ_food_control_byz_ha_mac` | buildings | Mill |
-| `building_econ_market_control_byz_ha_mac` | buildings | Market |
-| `building_econ_mining_camp_control_byz_ha_mac` | buildings | Mining Camp |
-| `building_econ_wood_control_byz_ha_mac` | buildings | Lumber Camp |
-| `building_house_control_byz_ha_mac` | buildings | House |
-| `building_resource_farm_byz_ha_mac` | buildings | Farm |
-| `building_tech_unit_varangian_byz_ha_mac` | buildings | (translation not found) (11270138) |
-| `building_town_center_byz_ha_mac` | buildings | Town Center |
-| `building_town_center_capital_byz_ha_mac` | buildings | Capital Town Center |
-| `building_unit_cavalry_control_byz_ha_mac` | buildings | Stable |
-| `building_unit_naval_byz_ha_mac` | buildings | Dock |
-| `building_unit_passive_trait_byz_ha_mac` | buildings | (translation not found) (11266518) |
-| `building_unit_ranged_control_byz_ha_mac` | buildings | Archery Range |
-| `building_unit_religious_control_byz_ha_mac` | buildings | Monastery |
-| `building_unit_siege_control_byz_ha_mac` | buildings | Siege Workshop |
-| `building_unit_varangian_warcamp_byz_ha_mac` | buildings | (translation not found) (11270303) |
-| `building_varangian_runestone_byz_ha_mac` | buildings | (translation not found) (11269820) |
+- `building_defense_keep_byz_ha_mac`: Keep
+  - Description: Heavy garrison and defensible position. Can be upgraded with weaponry. Adds additional attacks while garrisoned.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_defense_outpost_byz_ha_mac`: Outpost
+  - Description: Offers extensive line of sight and detects units stealth or disguises. Can be upgraded with weaponry and fortifications. Attacks while garrisoned.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_defense_palisade_byz_ha_mac`: Palisade
+  - Description: Light defensive wall for quickly fortifying an area.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_defense_palisade_gate_byz_ha_mac`: Palisade Gate
+  - Description: Light defensive gate. Must be built on a Palisade Wall segment.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_defense_tower_byz_ha_mac`: Stone Wall Tower
+  - Description: Heavy defensive tower that fires a mangonel. Must be built on a Stone Wall. Can be used to access the top of walls.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_defense_wall_byz_ha_mac`: Stone Wall
+  - Description: Sturdy wall that cannot be attacked by torches. Units on walls take 25% less damage from ranged attacks, 50% less damage from siege attacks, and their range is increased by +1.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_defense_wall_gate_byz_ha_mac`: Stone Wall Gate
+  - Description: Heavy defensive gate. Must be built on a Stone Wall segment. Infantry can use the gate to access the top of the walls.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_econ_food_control_byz_ha_mac`: Mill
+  - Description: Villagers can drop off Food at this building. Houses technologies to improve Food gathering. Byzantine Villagers generate Olive Oil equal to 50% of Food from Berry Bushes, 10% from Fish, and 20% from Olive Groves.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_econ_market_control_byz_ha_mac`: Market
+  - Description: Allows the buying and selling of resources and produces the Trader. Byzantine Traders generate +20% Olive Oil on successful trades.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_econ_mining_camp_control_byz_ha_mac`: Mining Camp
+  - Description: Villagers can drop off Stone and Gold at this building. Houses technologies to improve mining. Villagers drop off Silver in addition to Stone and Gold at Mining Camps.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_econ_wood_control_byz_ha_mac`: Lumber Camp
+  - Description: Villagers can drop off Wood at this building. Houses technologies to improve Wood gathering.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_house_control_byz_ha_mac`: House
+  - Description: Increases your maximum Population.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_resource_farm_byz_ha_mac`: Farm
+  - Description: Harvestable Food source. Use a Villager to gather Food from the Farm. Only one Villager can work each Farm.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_tech_unit_varangian_byz_ha_mac`: Varangian Arsenal
+  - Description: Houses advanced technology for the Macedonian Dynasty.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_town_center_byz_ha_mac`: Town Center
+  - Description: All Resources can be dropped off here. Produces Villagers, Scouts, and increases your maximum Population. Villagers drop off Silver in addition to Stone and Gold at Non-Capital Town Centers. Adds additional attacks while garrisoned. Non-Capital Town Centers can't detect stealth or disguises.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_town_center_capital_byz_ha_mac`: Capital Town Center
+  - Description: All Resources can be dropped off here. Produces Villagers, Scouts, and increases your maximum Population. Adds additional attacks while garrisoned. Capital Town Centers can detect units stealth or disguises.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_unit_cavalry_control_byz_ha_mac`: Stable
+  - Description: Produces cavalry military units.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_unit_naval_byz_ha_mac`: Dock
+  - Description: Produces naval units. Automatically repairs nearby damaged naval units. Capable of holding up to three Fishing Ships.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_unit_passive_trait_byz_ha_mac`: Varangian Stronghold
+  - Description: Structure capable of producing any Varangian unit.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_unit_ranged_control_byz_ha_mac`: Archery Range
+  - Description: Produces ranged infantry units.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_unit_religious_control_byz_ha_mac`: Monastery
+  - Description: Produces religious units and houses religious technologies. Starting in the Castle Age (III), religious units can pick up Relics and place them in this building to generate Gold.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_unit_siege_control_byz_ha_mac`: Siege Workshop
+  - Description: Produces siege engines and powerful gunpowder units.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_varangian_runestone_byz_ha_mac`: Runestones
+  - Description: Carve a Runestone after defeating 5 military units to celebrate honorable victories in combat, enhancing Varangian ranged weapons by 1 tile, melee damage by 1, and move speed by 15%. Lasts 150 seconds.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
 
 ## Core: abilities
 
-Every ability event re-reads its executer's blueprint. Abilities with an effect base data can't name are left to plugins. Code: [recorder.scar:1313](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1313).
+Every ability event re-reads its executer's blueprint. Abilities with an effect base data can't name, or on a unit or building a plugin trait reads keys on, are left to plugins. Code: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317).
 
-| Blueprint | Category | Name |
-|---|---|---|
-| `border_settlement_byz` | abilities | Border Settlement |
-| `cannon_swap_fre` | abilities | Artillery Shot |
-| `cataphract_trample_byz` | abilities | Trample |
-| `champion_spawner_byz_ha_mac` | abilities | champion_spawner_byz_ha_mac |
-| `hippodrome_aura_riddari_byz_ha_mac` | abilities | (translation not found) (11271014) |
-| `hippodrome_aura_scout_byz_ha_mac` | abilities | Champion's Presence |
-| `landmark_cistern_boost_byz_ha_mac` | abilities | (translation not found) (11270839) |
-| `passive_trait_bowman_toggle_byz_ha_mac` | abilities | (translation not found) (11266546) |
-| `passive_trait_knight_toggle_byz_ha_mac` | abilities | (translation not found) (11266549) |
-| `passive_trait_lodya_attack_toggle_byz_ha_mac` | abilities | (translation not found) (11270838) |
-| `passive_trait_lodya_galley_toggle_byz_ha_mac` | abilities | (translation not found) (11270832) |
-| `passive_trait_spearman_toggle_byz_ha_mac` | abilities | (translation not found) (11270157) |
-| `passive_trait_warrior_toggle_byz_ha_mac` | abilities | (translation not found) (11266554) |
-| `siege_setup_damage_byz_ha_mac` | abilities | Prolonged Siege |
-| `silver_influence_byz_ha_mac` | abilities | (translation not found) (11271412) |
-| `varangian_berserk_2_byz` | abilities | Berserking |
-| `varangian_berserk_byz` | abilities | Berserking |
-| `varangian_bowman_berserk_byz_ha_mac` | abilities | (translation not found) (11270827) |
-| `varangian_knight_berserk_byz_ha_mac` | abilities | (translation not found) (11270537) |
-| `varangian_spearman_berserk_byz_ha_mac` | abilities | (translation not found) (11270253) |
-| `varangian_warrior_berserk_byz_ha_mac` | abilities | Beserking |
-| `warcamp_threshold_controller_byz_ha_mac` | abilities | warcamp_threshold_controller_byz_ha_mac |
-| `winery_villager_buff_byz_ha_mac` | abilities | winery_villager_buff_byz_ha_mac |
+- `border_settlement_byz`: Border Settlement
+  - Description: Line of sight increased by 7 tiles.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (lineOfSight), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `cannon_swap_fre`: Artillery Shot
+  - Description: Loads this Cannon with an Artillery Shot that has an increased range of 5 tiles and 30% more damage. Can only target buildings.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (areaOfEffect), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `cataphract_trample_byz`: Trample
+  - Description: Charge through enemy units in your path, dealing 12 damage to each one.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (meleeAttack), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `champion_spawner_byz_ha_mac`: champion_spawner_byz_ha_mac
+  - Description: none in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `hippodrome_aura_riddari_byz_ha_mac`
+  - Description: none in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `hippodrome_aura_scout_byz_ha_mac`: Champion's Presence
+  - Description: Increases torch damage of nearby units by +25%.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `siege_setup_damage_byz_ha_mac`: Prolonged Siege
+  - Description: Siege units will deal 10% additional damage for every 20 seconds they are set up - to a maximum of 50%.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `silver_influence_byz_ha_mac`: Varangian Arsenal Influence
+  - Description: Supports nearby Mining Camps and Town Centers with passive Silver generation. The amount processed equals to 12% of the total amount of Silver dropped off at that mine.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `varangian_berserk_2_byz`: Berserking
+  - Description: Varangian Guard swap to their two-handed weapon and deal +5 damage for 30 seconds. Armor is reduced by -4.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (meleeArmor, meleeAttack), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `varangian_berserk_byz`: Berserking
+  - Description: Varangian Guard swap to their two-handed weapon and deal +6 damage for 30 seconds. Armor is reduced by -4.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (meleeArmor, meleeAttack), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `varangian_bowman_berserk_byz_ha_mac`: Unwavering Focus
+  - Description: Bogmaðr attacks ignore 2 armor, but move 50% slower for 10 seconds.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `varangian_knight_berserk_byz_ha_mac`: Thrown Axes
+  - Description: Switch to Throwing Axes, dealing 15 melee damage from 3.25 tiles range for 10 seconds.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `varangian_spearman_berserk_byz_ha_mac`: Stronger Together
+  - Description: Atgeirmaðr are bolstered by other nearby Varangians. They gain 2% additional attack speed for each Varangian unit within 1 tiles.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `varangian_warrior_berserk_byz_ha_mac`: Beserking
+  - Description: Varangian Warriors move 75% faster for 12 seconds.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `warcamp_threshold_controller_byz_ha_mac`: warcamp_threshold_controller_byz_ha_mac
+  - Description: none in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `winery_villager_buff_byz_ha_mac`: winery_villager_buff_byz_ha_mac
+  - Description: none in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
 
 ## Core: stat technologies
 
-Base data names every effect, and each is a stat: hp (`hitpoints`) and resources (`goldGeneration`) are read every tick, the rest isn't recorded. Details are the effects. Code: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629), [recorder.scar:1038](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1038).
+Base data names every effect, and each is a stat: hp (`hitpoints`) and resources (`goldGeneration`) are read every tick, the rest isn't recorded. Code: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629), [recorder.scar:1038](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1038).
 
-| Blueprint | Category | Name | Details |
-|---|---|---|---|
-| `upgrade_econ_resource_food_harvest_rate_2_byz` | technologies | Horticulture | foodGatherRate |
-| `upgrade_econ_resource_food_harvest_rate_3_byz` | technologies | Fertilization | as above |
-| `upgrade_econ_resource_food_harvest_rate_4_byz` | technologies | Precision Cross-Breeding | as above |
-| `upgrade_econ_villager_hunting_gear_1_byz` | technologies | Survival Techniques | huntGatherRate |
-| `upgrade_greek_fire_trebuchet_byz` | technologies | Greek Fire Projectiles | siegeAttack |
-| `upgrade_house_vision_byz` | technologies | Border Settlements | lineOfSight |
-| `upgrade_scout_forester_byz` | technologies | Professional Scouts | huntCarryCapacity, rangedAttack |
-| `upgrade_tech_military_academy_byz_ha_mac` | technologies | Military Academy | buildTime |
-| `upgrade_unit_town_center_wheelbarrow_byz` | technologies | Wheelbarrow | carryCapacity, moveSpeed |
+- `upgrade_econ_resource_food_harvest_rate_2_byz`: Horticulture
+  - Description: Increase Villagers' gathering rate for Food by 10%. Does not apply to hunted meat.
+  - Coverage: Base data says it changes only stats (foodGatherRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_econ_resource_food_harvest_rate_3_byz`: Fertilization
+  - Description: Increase Villagers' gathering rate for Food by 10%. Does not apply to hunted meat.
+  - Coverage: Base data says it changes only stats (foodGatherRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_econ_resource_food_harvest_rate_4_byz`: Precision Cross-Breeding
+  - Description: Increase Villagers' gathering rate for Food by 10%. Does not apply to hunted meat.
+  - Coverage: Base data says it changes only stats (foodGatherRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_econ_villager_hunting_gear_1_byz`: Survival Techniques
+  - Description: Increase Villagers' hunted meat gather rate by +15%.
+  - Coverage: Base data says it changes only stats (huntGatherRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_greek_fire_trebuchet_byz`: Greek Fire Projectiles
+  - Description: Counterweight Trebuchets deal +30% increased damage and engulf their target with Greek Fire, dealing area damage. Greek Fire does not stack with other patches.
+  - Coverage: Base data says it changes only stats (siegeAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_house_vision_byz`: Border Settlements
+  - Description: Increase House line of sight by 7 tiles and improve their construction speed by 500%.
+  - Coverage: Base data says it changes only stats (lineOfSight), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_scout_forester_byz`: Professional Scouts
+  - Description: Scouts gain the ability to carry animal carcasses and +100% damage against wild animals. Scouts move -55% slower while carrying and cannot pick up Boar. Deer slowly decay while being carried.
+  - Coverage: Base data says it changes only stats (huntCarryCapacity, rangedAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_tech_military_academy_byz_ha_mac`: Military Academy
+  - Description: Increase the production speed of infantry, cavalry, siege, and transport units at buildings by 33%. Does not affect religious units or other support units.
+  - Coverage: Base data says it changes only stats (buildTime), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_unit_town_center_wheelbarrow_byz`: Wheelbarrow
+  - Description: Increase the carry capacity of Villagers by +5 and their movement speed by +15%.
+  - Coverage: Base data says it changes only stats (carryCapacity, moveSpeed), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen

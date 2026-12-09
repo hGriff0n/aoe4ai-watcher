@@ -1,192 +1,707 @@
 # Ottoman (`ottoman`)
 
-Written by the [civ audit](../../../scripts/civ-audit.md) from [`ottoman.scar`](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar) and base data; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).
+Written by the [civ audit](../../../scripts/civ-audit.md) from [`ottoman.scar`](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar), base data and the game logs; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).
 
 Every blueprint base data gives this race and fewer than half the races, under the code that handles it: Unaccounted 13, Hooks: spawners 1, Veterancy 13, Nothing to record 1, Core: units 47, Core: buildings 24, Core: abilities 27, Core: stat technologies 5.
 
 ## Unaccounted
 
-Nothing in the mod claims these: a plugin slot, a mechanic or a core rule must. Details are base data's effects.
+Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core rule must.
 
-| Blueprint | Category | Name | Base data effects |
-|---|---|---|---|
-| `building_landmark_age1_han_caravanserai_ott` | buildings | Sultanhani Trade Network | none |
-| `building_landmark_age2_tophane_armory_ott` | buildings | Mehmed Imperial Armory | none |
-| `building_landmark_age2_topkapi_palace_ott` | buildings | Istanbul Imperial Palace | none |
-| `building_landmark_age3_istanbul_observatory_ott` | buildings | Istanbul Observatory | none |
-| `building_landmark_age3_kilitbahir_castle_ott` | buildings | Sea Gate Castle | none |
-| `building_wonder_age4_blue_mosque_ott` | buildings | Azure Mosque | none |
-| `sipahi_stamina_ott` | abilities | Fortitude | attackSpeed, unknown |
-| `upgrade_imperial_janissary_company_ott` | technologies | Janissary Company | none |
-| `upgrade_imperial_manned_siege_ott` | technologies | Siege Crews | none |
-| `upgrade_imperial_military_campus_ott` | technologies | Military Campus | none |
-| `upgrade_imperial_military_training_ott` | technologies | Advanced Academy | none |
-| `upgrade_imperial_trader_capacity_ott` | technologies | Trade Bags | none |
-| `upgrade_keep_great_bombard` | technologies | Great Bombard Emplacement | none |
+- `building_landmark_age1_han_caravanserai_ott`: Sultanhani Trade Network
+  - Description: Acts as a Market. Comes with 3 Traders garrisoned and generates +26 Gold per minute for each one. Up to 10 Traders can be garrisoned.
+  - Evidence: no influences; no effects; HUD keys sharing a word: `cistern_network_level_byz`
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `building_landmark_age2_tophane_armory_ott`: Mehmed Imperial Armory
+  - Description: Produces siege engines for free but with a longer train time.
+  - Evidence: influences: Military unit production rate increased +20%/+30%/+40% by Age while within the influence of a Blacksmith or University. The Istanbul Observatory increases the bonus to +85%.; no effects; no HUD key shares a word
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `building_landmark_age2_topkapi_palace_ott`: Istanbul Imperial Palace
+  - Description: Doubles Imperial Council experience gained globally and increases the Vizier Point limit by +4.
+  - Evidence: no influences; no effects; no HUD key shares a word
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `building_landmark_age3_istanbul_observatory_ott`: Istanbul Observatory
+  - Description: Acts as a University. Improves the influence provided by the University and Blacksmith and production speed of the Grand Galley to +85%.
+  - Evidence: influences: Military unit production rate increased +20%/+30%/+40% by Age while within the influence of a Blacksmith or University. The Istanbul Observatory increases the bonus to +85%.; no effects; no HUD key shares a word
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `building_landmark_age3_kilitbahir_castle_ott`: Sea Gate Castle
+  - Description: Acts as a Keep with a free Great Bombard emplacement. Defensive Strucutures deal 20% more damage. All Keeps gain an aura that increases Trader and Trade Ship movement speed by +30% and armor by +8.
+  - Evidence: no influences; no effects; no HUD key shares a word
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `building_wonder_age4_blue_mosque_ott`: Azure Mosque
+  - Description: Build and defend a Wonder to secure victory. Rival civilizations will be aware of its construction and seek to destroy it.
+  - Evidence: no influences; no effects; no HUD key shares a word
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `sipahi_stamina_ott`: Fortitude
+  - Description: Gain +40% attack speed and receive +50% damage from melee weapons for 10 seconds.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_imperial_janissary_company_ott`: Janissary Company
+  - Description: Spawn 2 Janissaries for each of your Landmark Town Center and Military Schools at the Landmark Town Center.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_imperial_manned_siege_ott`: Siege Crews
+  - Description: Allows all siege engines to be garrisoned by infantry. While garrisoned, attack and setup speed is increased by +25%.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_imperial_military_campus_ott`: Military Campus
+  - Description: Increase Military Schools that can be built by +1.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_imperial_military_training_ott`: Advanced Academy
+  - Description: Increases military production speed by +25% and outfits Military Schools with the ability to train Lancers and Janissaries.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_imperial_trader_capacity_ott`: Trade Bags
+  - Description: Increase the amount of Gold Traders collect and Income from the Sultanhani Trade Network by +40%.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_keep_great_bombard`: Great Bombard Emplacement
+  - Description: Add a defensive Great Bombard emplacement to this structure.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
 
 ## Hooks: spawners
 
 A landmark that spawns world-owned nodes no spawn event reports (2026-12-02): the ground within k.radius is searched at its pulses, every k.every s, for node blueprints containing k.match, adding the ones not yet polled, until k.want are found (nil: while it stands). Code: [civ.scar:148](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L148).
 
-| Blueprint | Category | Name | Details | Entry |
-|---|---|---|---|---|
-| `building_landmark_age1_cifte_minareli_medrese_ott` | buildings | Twin Minaret Medrese | on_built `every=10, match=cifte_orchard, radius=20, want=4`: grows 4 orchards (berry bushes) one by one, about 40 s apart | [ottoman.scar:30](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L30) |
+- `building_landmark_age1_cifte_minareli_medrese_ott`: Twin Minaret Medrese
+  - Description: Acts as a Mill. Grows 4 Berry Bushes which can be harvested +50% faster. Berry Bushes are regrown after 120 seconds if depleted.
+  - Evidence: no influences; no effects; no HUD key shares a word
+  - Coverage: Runs its `on_built` hook at GE_ConstructionComplete, from `Civ_Spawner` (every=10, match=cifte_orchard, radius=20, want=4): grows 4 orchards (berry bushes) one by one, about 40 s apart
+  - Source: [ottoman.scar:30](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L30), [civ.scar:148](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L148)
+  - Last covered in game: not seen
 
 ## Veterancy
 
 Every `veterancy` entry becomes an `on_upgrade` hook (`load_plugins`) that re-reads every blueprint of the upgrade's owner for a few ticks. Code: [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244), [recorder.scar:1263](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1263).
 
-| Blueprint | Category | Name | Entry |
-|---|---|---|---|
-| `upgrade_unit_archer_3` | upgrades | Upgrade to Veteran | [ottoman.scar:34](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L34) |
-| `upgrade_unit_archer_4` | upgrades | Upgrade to Elite | [ottoman.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L35) |
-| `upgrade_unit_crossbowman_4` | upgrades | Upgrade to Elite | [ottoman.scar:36](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L36) |
-| `upgrade_unit_handcannon_4_ott` | upgrades | Upgrade to Elite | [ottoman.scar:37](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L37) |
-| `upgrade_unit_horsearcher_3_ott` | upgrades | Upgrade to Veteran | [ottoman.scar:38](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L38) |
-| `upgrade_unit_horsearcher_4_ott` | upgrades | Upgrade to Elite | [ottoman.scar:39](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L39) |
-| `upgrade_unit_horseman_3_ott` | upgrades | Upgrade to Veteran | [ottoman.scar:40](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L40) |
-| `upgrade_unit_horseman_4_ott` | upgrades | Upgrade to Elite | [ottoman.scar:41](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L41) |
-| `upgrade_unit_knight_4` | upgrades | Upgrade to Elite | [ottoman.scar:42](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L42) |
-| `upgrade_unit_manatarms_4` | upgrades | Upgrade to Elite | [ottoman.scar:43](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L43) |
-| `upgrade_unit_spearman_2` | upgrades | Upgrade to Hardened | [ottoman.scar:44](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L44) |
-| `upgrade_unit_spearman_3` | upgrades | Upgrade to Veteran | [ottoman.scar:45](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L45) |
-| `upgrade_unit_spearman_4` | upgrades | Upgrade to Elite | [ottoman.scar:46](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L46) |
+- `upgrade_unit_archer_3`: Upgrade to Veteran
+  - Description: Upgrade Archers to Veteran Archers.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [ottoman.scar:34](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L34), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_archer_4`: Upgrade to Elite
+  - Description: Upgrade Veteran Archers to Elite Archers.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [ottoman.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L35), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_crossbowman_4`: Upgrade to Elite
+  - Description: Upgrade Crossbowmen to Elite Crossbowmen.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [ottoman.scar:36](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L36), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_handcannon_4_ott`: Upgrade to Elite
+  - Description: Upgrade Janissary to Elite Janissary.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [ottoman.scar:37](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L37), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_horsearcher_3_ott`: Upgrade to Veteran
+  - Description: Upgrade Akinji to Veteran Akinji.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [ottoman.scar:38](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L38), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_horsearcher_4_ott`: Upgrade to Elite
+  - Description: Upgrade Veteran Akinji to Elite Akinji.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [ottoman.scar:39](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L39), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_horseman_3_ott`: Upgrade to Veteran
+  - Description: Upgrade Sipahi to Veteran Sipahi.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [ottoman.scar:40](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L40), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_horseman_4_ott`: Upgrade to Elite
+  - Description: Upgrade Veteran Sipahi to Elite Sipahi.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [ottoman.scar:41](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L41), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_knight_4`: Upgrade to Elite
+  - Description: Upgrade Knights or Lancers to Elite Knights or Lancers.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [ottoman.scar:42](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L42), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_manatarms_4`: Upgrade to Elite
+  - Description: Upgrade Men-at-Arms to Elite Men-at-Arms.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [ottoman.scar:43](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L43), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_spearman_2`: Upgrade to Hardened
+  - Description: Upgrade Spearmen to Hardened Spearmen.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [ottoman.scar:44](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L44), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_spearman_3`: Upgrade to Veteran
+  - Description: Upgrade Hardened Spearmen to Veteran Spearmen.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [ottoman.scar:45](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L45), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_spearman_4`: Upgrade to Elite
+  - Description: Upgrade Veteran Spearmen to Elite Spearmen.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [ottoman.scar:46](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L46), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
 
 ## Nothing to record
 
 Listed in `none_needed`, each with why; the recorder doesn't report them as unknown civ content (`check_known`). Code: [recorder.scar:1253](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1253).
 
-| Blueprint | Category | Name | Details | Entry |
-|---|---|---|---|---|
-| `upgrade_unit_religious_tithe_barn_4_ott` | technologies | Tithe Barns | Tithe Barns: a technology, not a unit upgrade | [ottoman.scar:50](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L50) |
+- `upgrade_unit_religious_tithe_barn_4_ott`: Tithe Barns
+  - Description: Relics placed in a Mosque provide an income of +40 Food, +40 Wood, and +10 Stone every minute.
+  - Coverage: Needs nothing from the recorder: Tithe Barns: a technology, not a unit upgrade.
+  - Source: [ottoman.scar:50](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L50), [recorder.scar:1253](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1253)
+  - Last covered in game: not seen
 
 ## Core: units
 
 Every player's squads are read in full every tick. Code: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889).
 
-| Blueprint | Category | Name |
-|---|---|---|
-| `unit_archer_2_ott` | units | Archer |
-| `unit_archer_3_ott` | units | Veteran Archer |
-| `unit_archer_4_ott` | units | Elite Archer |
-| `unit_bombard_4_ott` | units | Bombard |
-| `unit_cannon_4_ott` | units | Cannon |
-| `unit_crossbowman_3_ott` | units | Crossbowman |
-| `unit_crossbowman_4_ott` | units | Elite Crossbowman |
-| `unit_culverin_4_ott` | units | Culverin |
-| `unit_great_bombard_3_ott` | units | Great Bombard |
-| `unit_great_bombard_4_ott` | units | Great Bombard |
-| `unit_handcannon_3_ott` | units | Janissary |
-| `unit_handcannon_4_ott` | units | Elite Janissary |
-| `unit_horsearcher_2_ott` | units | Akinji |
-| `unit_horsearcher_3_ott` | units | Veteran Akinji |
-| `unit_horsearcher_4_ott` | units | Elite Akinji |
-| `unit_horseman_2_ott` | units | Sipahi |
-| `unit_horseman_3_ott` | units | Veteran Sipahi |
-| `unit_horseman_4_ott` | units | Elite Sipahi |
-| `unit_king_1_ott` | units | King |
-| `unit_knight_3_ott` | units | Lancer |
-| `unit_knight_4_ott` | units | Elite Lancer |
-| `unit_manatarms_3_ott` | units | Man-at-Arms |
-| `unit_manatarms_4_ott` | units | Elite Man-at-Arms |
-| `unit_mangonel_3_ott` | units | Mangonel |
-| `unit_mehter_2_ott` | units | Mehter |
-| `unit_monk_3_ott` | units | Imam |
-| `unit_naval_combat_ship_2_ott` | units | Hulk |
-| `unit_naval_combat_warship_4_ott` | units | Carrack |
-| `unit_naval_dhow_2_ott` | units | Dhow |
-| `unit_naval_fireship_3_ott` | units | Demolition Ship |
-| `unit_naval_fishing_boat_2_ott` | units | Fishing Boat |
-| `unit_naval_galleass_4_ott` | units | Grand Galley |
-| `unit_naval_trade_ship_3_ott` | units | Trade Ship |
-| `unit_naval_transport_ship_2_ott` | units | Transport Ship |
-| `unit_ribauldequin_4_ott` | units | Ribauldequin |
-| `unit_scout_1_ott` | units | Scout |
-| `unit_siege_tower_3_ott` | units | Siege Tower |
-| `unit_spearman_1_ott` | units | Spearman |
-| `unit_spearman_2_ott` | units | Hardened Spearman |
-| `unit_spearman_3_ott` | units | Veteran Spearman |
-| `unit_spearman_4_ott` | units | Elite Spearman |
-| `unit_springald_3_ott` | units | Springald |
-| `unit_trade_cart_ott` | units | Trader |
-| `unit_trebuchet_4_cw_ott` | units | Counterweight Trebuchet |
-| `unit_trebuchet_4_tr_ott` | units | Traction Trebuchet |
-| `unit_villager_1_ott` | units | Villager |
-| `unit_workshop_ram_3_ott` | units | Battering Ram |
+- `unit_archer_2_ott`: Archer
+  - Description: Cheap ranged infantry with good damage vs. unarmored targets. + High rate of fire - Weak against high ranged armor targets - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_archer_3_ott`: Veteran Archer
+  - Description: Cheap ranged infantry with good damage vs. unarmored targets. + High rate of fire - Weak against high ranged armor targets - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_archer_4_ott`: Elite Archer
+  - Description: Cheap ranged infantry with good damage vs. unarmored targets. + High rate of fire - Weak against high ranged armor targets - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_bombard_4_ott`: Bombard
+  - Description: Intimidating siege gun excellent against buildings or any stubborn targets. + High damage - Must be set up to fire
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_cannon_4_ott`: Cannon
+  - Description: Most powerful siege cannon. Excellent against buildings or any stubborn targets. + Bonus damage to buildings
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_crossbowman_3_ott`: Crossbowman
+  - Description: High damage ranged unit best against heavy targets. + Anti-heavy specialist - Low health - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_crossbowman_4_ott`: Elite Crossbowman
+  - Description: High damage ranged unit best against heavy targets. + Anti-heavy specialist - Low health - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_culverin_4_ott`: Culverin
+  - Description: Long-range mobile cannon with bonus vs buildings. + Effective against Defenses + Does not require setup to fire
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_great_bombard_3_ott`: Great Bombard
+  - Description: Largest cannon that can be fielded. Excellent against buildings or groups of targets. + High damage + Area damage + Long Range - Must be set up to fire
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_great_bombard_4_ott`: Great Bombard
+  - Description: Largest cannon that can be fielded. Excellent against buildings or groups of targets. + High damage + Area damage + Long Range - Must be set up to fire
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_handcannon_3_ott`: Janissary
+  - Description: Powerful infantry effective against cavalry and can repair siege engines. + High damage + Bonus damage against cavalry - High cost - Slow movement speed - Receives additional damage from Archers.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_handcannon_4_ott`: Elite Janissary
+  - Description: Powerful infantry effective against cavalry and can repair siege engines. + High damage + Bonus damage against cavalry - High cost - Slow movement speed - Receives additional damage from Archers.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_horsearcher_2_ott`: Akinji
+  - Description: Highly mobile long ranged cavalry which fires two arrows in quick succession. + High mobility - Weak vs ranged units
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_horsearcher_3_ott`: Veteran Akinji
+  - Description: Highly mobile long ranged cavalry which fires two arrows in quick succession. + High mobility - Weak vs ranged units
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_horsearcher_4_ott`: Elite Akinji
+  - Description: Highly mobile long ranged cavalry which fires two arrows in quick succession. + High mobility - Weak vs ranged units
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_horseman_2_ott`: Sipahi
+  - Description: Fast cavalry effective at raiding, flanking, and countering ranged units. Can gain attack speed at the cost of melee defense. + High movement speed + Strong against ranged units - Weak against melee units - Countered by Spearmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_horseman_3_ott`: Veteran Sipahi
+  - Description: Fast cavalry effective at raiding, flanking, and countering ranged units. Can gain attack speed at the cost of melee defense. + High movement speed + Strong against ranged units - Weak against melee units - Countered by Spearmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_horseman_4_ott`: Elite Sipahi
+  - Description: Fast cavalry effective at raiding, flanking, and countering ranged units. Can gain attack speed at the cost of melee defense. + High movement speed + Strong against ranged units - Weak against melee units - Countered by Spearmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_king_1_ott`: King
+  - Description: Must be protected at all costs, civilization depends on it.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_knight_3_ott`: Lancer
+  - Description: Expensive cavalry with high damage and melee armor. Effective against melee units. + Heavy armor + Strong in melee combat - Countered by Spearmen and Crossbowmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_knight_4_ott`: Elite Lancer
+  - Description: Expensive cavalry with high damage and melee armor. Effective against melee units. + Heavy armor + Strong in melee combat - Countered by Spearmen and Crossbowmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_manatarms_3_ott`: Man-at-Arms
+  - Description: Tough infantry with good damage. + High armor - Slow movement - Countered by Knights, Lancers, and Crossbowmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_manatarms_4_ott`: Elite Man-at-Arms
+  - Description: Tough infantry with good damage. + High armor - Slow movement - Countered by Knights, Lancers, and Crossbowmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_mangonel_3_ott`: Mangonel
+  - Description: Fires multiple projectiles dealing damage in an area. + Effective against massed units - Must be set up to fire
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_mehter_2_ott`: Mehter
+  - Description: War drummer that enhances units in an area, except Villagers and Traders. + War drum military enhancements + High movement speed - No weapons
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_monk_3_ott`: Imam
+  - Description: Support unit with no combat capability. Can pick up Relics, convert enemy units, and capture Sacred Sites. + Heals friendly units - Slow movement speed
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_combat_ship_2_ott`: Hulk
+  - Description: Ship equipped with broadside ballistae. + Strong against Arrow Ships - Lower maneuverability
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_combat_warship_4_ott`: Carrack
+  - Description: Large sailed war vessel armed with broadside cannons. + Anti-structure specialist - Low movement speed
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_dhow_2_ott`: Dhow
+  - Description: Light war vessel armed with a crew of archers. + Increased maneuverability and speed. + Benefits from ranged damage Blacksmith technology
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_fireship_3_ott`: Demolition Ship
+  - Description: Small ship packed with explosives. Detonates when killed, damaging any units in the area. - Damage is reduced further from the explosion center - No weapons other than self-destruction
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_fishing_boat_2_ott`: Fishing Boat
+  - Description: Small boat that gathers Food from either Deep Water Fish or Shoreline Fish. Drops off gathered resources at the Dock. + Can repair - No combat
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_galleass_4_ott`: Grand Galley
+  - Description: Large oared vessel which can be upgraded into a naval Military School. + Large hold which can be garrisoned by any unit once upgraded into a Military School + Very long range - Lower damage
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_trade_ship_3_ott`: Trade Ship
+  - Description: Trade Ships generate Gold and Wood when assigned to a trade route with a Coastal Trade Post or another player's Dock. - No combat
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_transport_ship_2_ott`: Transport Ship
+  - Description: Large oared vessel able to transport land units across water. + Can be garrisoned by any unit + Uses sight range of units in garrison - No combat
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_ribauldequin_4_ott`: Ribauldequin
+  - Description: Five-barreled gunpowder weapon effective against massed units. Deals little damage to buildings. + Can hit multiple targets in a single volley - Short range - Low ranged armor
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_scout_1_ott`: Scout
+  - Description: Lightly armed cavalry effective at exploring the world, hunting wildlife, and herding Sheep. + Able to see into Stealth Forests + Health regeneration + High movement speed - Very weak in combat
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_siege_tower_3_ott`: Siege Tower
+  - Description: Tall infantry transport with no combat capability. Allows garrisoned infantry to be unloaded directly onto Stone Walls. + High ranged armor - Cannot attack - Slow movement speed
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_spearman_1_ott`: Spearman
+  - Description: Infantry best used against mounted units. + Anti-cavalry specialist + Additional damage against Elephants - Weak against heavy infantry - Countered by Archers
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_spearman_2_ott`: Hardened Spearman
+  - Description: Infantry best used against mounted units. + Anti-cavalry specialist + Additional damage against Elephants - Weak against heavy infantry - Countered by Archers
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_spearman_3_ott`: Veteran Spearman
+  - Description: Infantry best used against mounted units. + Anti-cavalry specialist + Additional damage against Elephants - Weak against heavy infantry - Countered by Archers
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_spearman_4_ott`: Elite Spearman
+  - Description: Infantry best used against mounted units. + Anti-cavalry specialist + Additional damage against Elephants - Weak against heavy infantry - Countered by Archers
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_springald_3_ott`: Springald
+  - Description: Anti-unit siege weapon. Fires bolts that pierce multiple units. + Does not require setup to fire + Bonus damage vs. melee infantry - Trivial damage vs. buildings
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_trade_cart_ott`: Trader
+  - Description: Traders generate Gold by travelling between their Home Market and a Trade Post or another player's Market. Greater distances between the Home Market and trade destination will generate higher amounts of Gold. The Home Market or Trade destination may be changed at any time.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_trebuchet_4_cw_ott`: Counterweight Trebuchet
+  - Description: Powerful siege engine effective at destroying buildings and walls over a great distance. + Bonus damage vs buildings - Must be set up to fire - Inaccurate against units
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_trebuchet_4_tr_ott`: Traction Trebuchet
+  - Description: Powerful siege engine effective at destroying buildings and walls over a long distance. + Bonus damage vs buildings + High mobility - Must be set up to fire - Inaccurate against units
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_villager_1_ott`: Villager
+  - Description: Gathers Wood, Food, Stone, and Gold. Builds and repairs buildings and can repair siege engines and naval units. - Weak in combat
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_workshop_ram_3_ott`: Battering Ram
+  - Description: Durable infantry transport effective against buildings and walls. + High ranged armor + High health - Takes bonus damage from melee attacks - Can only attack buildings - Slow movement speed
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
 
 ## Core: buildings
 
-Every player's buildings are read in full every tick, and a finished construction re-reads its owner's blueprints. Landmarks and wonders are left to hooks. Code: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1300](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1300).
+Every player's buildings are read in full every tick, and a finished construction re-reads its owner's blueprints. Landmarks and wonders are left to plugins. Code: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304).
 
-| Blueprint | Category | Name |
-|---|---|---|
-| `building_defense_keep_ott` | buildings | Keep |
-| `building_defense_outpost_ott` | buildings | Outpost |
-| `building_defense_palisade_gate_ott` | buildings | Palisade Gate |
-| `building_defense_palisade_ott` | buildings | Palisade |
-| `building_defense_tower_ott` | buildings | Stone Wall Tower |
-| `building_defense_wall_gate_ott` | buildings | Stone Wall Gate |
-| `building_defense_wall_ott` | buildings | Stone Wall |
-| `building_econ_food_ott` | buildings | Mill |
-| `building_econ_market_ott` | buildings | Market |
-| `building_econ_mining_camp_ott` | buildings | Mining Camp |
-| `building_econ_wood_ott` | buildings | Lumber Camp |
-| `building_house_ott` | buildings | House |
-| `building_military_school_ott` | buildings | Military School |
-| `building_resource_farm_ott` | buildings | Farm |
-| `building_tech_unit_infantry_ott` | buildings | Blacksmith |
-| `building_tech_university_ott` | buildings | University |
-| `building_town_center_capital_ott` | buildings | Capital Town Center |
-| `building_town_center_ott` | buildings | Town Center |
-| `building_unit_cavalry_ott` | buildings | Stable |
-| `building_unit_infantry_ott` | buildings | Barracks |
-| `building_unit_naval_ott` | buildings | Dock |
-| `building_unit_ranged_ott` | buildings | Archery Range |
-| `building_unit_religious_ott` | buildings | Mosque |
-| `building_unit_siege_ott` | buildings | Siege Workshop |
+- `building_defense_keep_ott`: Keep
+  - Description: Heavy garrison and defensible position. Can be upgraded with weaponry. Adds additional attacks while garrisoned.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_defense_outpost_ott`: Outpost
+  - Description: Offers extensive line of sight and detects units stealth or disguises. Can be upgraded with weaponry and fortifications. Attacks while garrisoned.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_defense_palisade_gate_ott`: Palisade Gate
+  - Description: Light defensive gate. Must be built on a Palisade Wall segment.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_defense_palisade_ott`: Palisade
+  - Description: Light defensive wall for quickly fortifying an area.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_defense_tower_ott`: Stone Wall Tower
+  - Description: Heavy defensive tower that fires a springald. Must be built on a Stone Wall segment. Infantry can use the tower to access the top of the walls.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_defense_wall_gate_ott`: Stone Wall Gate
+  - Description: Heavy defensive gate. Must be built on a Stone Wall segment. Infantry can use the gate to access the top of the walls.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_defense_wall_ott`: Stone Wall
+  - Description: Sturdy wall that cannot be attacked by torches. Units on walls take 25% less damage from ranged attacks, 50% less damage from siege attacks, and their range is increased by +1.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_econ_food_ott`: Mill
+  - Description: Villagers can drop off Food at this building. Houses technologies to improve Food gathering.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_econ_market_ott`: Market
+  - Description: Allows the buying and selling of resources and produces the Trader.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_econ_mining_camp_ott`: Mining Camp
+  - Description: Villagers can drop off Stone and Gold at this building. Houses technologies to improve mining.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_econ_wood_ott`: Lumber Camp
+  - Description: Villagers can drop off Wood at this building. Houses technologies to improve Wood gathering.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_house_ott`: House
+  - Description: Increases your maximum Population.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_military_school_ott`: Military School
+  - Description: The Military School can be assigned to produce one type of unit continuously at no cost, however they are produced at a slower rate.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_resource_farm_ott`: Farm
+  - Description: Harvestable Food source. Use a Villager to gather Food from the Farm. Only one Villager can work each Farm.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_tech_unit_infantry_ott`: Blacksmith
+  - Description: Houses technology to improve infantry and cavalry.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_tech_university_ott`: University
+  - Description: Houses advanced technology that benefit the civilization.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_town_center_capital_ott`: Capital Town Center
+  - Description: All Resources can be dropped off here. Produces Villagers, Scouts, and increases your maximum Population. Adds additional attacks while garrisoned. Capital Town Centers can detect units stealth or disguises.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_town_center_ott`: Town Center
+  - Description: All Resources can be dropped off here. Produces Villagers, Scouts, and increases your maximum Population. Adds additional attacks while garrisoned. Non-Capital Town Centers can't detect stealth or disguises.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_unit_cavalry_ott`: Stable
+  - Description: Produces cavalry military units.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_unit_infantry_ott`: Barracks
+  - Description: Produces melee infantry units.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_unit_naval_ott`: Dock
+  - Description: Produces naval units. Automatically repairs nearby damaged naval units. Capable of holding up to three Fishing Ships.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_unit_ranged_ott`: Archery Range
+  - Description: Produces ranged infantry units.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_unit_religious_ott`: Mosque
+  - Description: Produces religious units and houses religious technologies. Starting in the Castle Age (III), religious units can pick up Relics and place them in this building to generate Gold.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
+- `building_unit_siege_ott`: Siege Workshop
+  - Description: Produces siege engines and powerful gunpowder units.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
+  - Last covered in game: not seen
 
 ## Core: abilities
 
-Every ability event re-reads its executer's blueprint. Abilities with an effect base data can't name are left to plugins. Code: [recorder.scar:1313](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1313).
+Every ability event re-reads its executer's blueprint. Abilities with an effect base data can't name, or on a unit or building a plugin trait reads keys on, are left to plugins. Code: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317).
 
-| Blueprint | Category | Name |
-|---|---|---|
-| `cant_pickup_relic_sul` | abilities | (translation not found) (undefined) |
-| `galleass_production_buff_ott` | abilities | galleass_production_buff_ott |
-| `grand_galley_archer_production_ott` | abilities | Archer Training |
-| `grand_galley_crossbow_production_ott` | abilities | Crossbow Training |
-| `grand_galley_handcannon_production_ott` | abilities | Janissary Training |
-| `grand_galley_horsearcher_production_ott` | abilities | Akinji Training |
-| `grand_galley_horsemen_production_ott` | abilities | Sipahi Training |
-| `grand_galley_knight_production_ott` | abilities | Lancer Training |
-| `grand_galley_manatarms_production_ott` | abilities | Man-at-Arms Training |
-| `grand_galley_mehter_production_ott` | abilities | Mehter Training |
-| `grand_galley_spearmen_production_ott` | abilities | Spearman Training |
-| `grand_galley_weapon_activation_ott` | abilities | Man the Guns (On) |
-| `imperial_council_manager_ott` | abilities | imperial_council_manager_ott |
-| `infantry_repair` | abilities | Patch Job |
-| `janissary_formation_ott` | abilities | janissary_formation_ott |
-| `keep_trader_speed_boost_aura_ott` | abilities | Trade Protection |
-| `mehter_attack_buff_ott` | abilities | Attack Drums |
-| `mehter_default_formation_ott` | abilities | Mehter Speed Bonus |
-| `mehter_melee_armor_buff_ott` | abilities | Melee Defense Drums |
-| `mehter_ranged_armor_buff_ott` | abilities | Ranged Defense Drums |
-| `military_school_production_mod_ott` | abilities | military_school_production_mod_ott |
-| `monk_formation_heal_ott` | abilities | Field Work |
-| `sea_gate_defence_dmg_ott` | abilities | Sea Gate Castle |
-| `siege_hold_unload_ott` | abilities | Unload Garrison |
-| `siege_unload_all_ott` | abilities | Ungarrison All Units |
-| `sipahi_weapon_change_ott` | abilities | sipahi_weapon_change_ott |
-| `university_blacksmith_influence_ott` | abilities | Blacksmith and University Influence |
+- `cant_pickup_relic_sul`: cant_pickup_relic_sul
+  - Description: none in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `galleass_production_buff_ott`: galleass_production_buff_ott
+  - Description: none in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `grand_galley_archer_production_ott`: Archer Training
+  - Description: Assign the Military School to produce Archer.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `grand_galley_crossbow_production_ott`: Crossbow Training
+  - Description: Assign the Military School to produce Crossbow.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `grand_galley_handcannon_production_ott`: Janissary Training
+  - Description: Assign the Military School to produce Janissary.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `grand_galley_horsearcher_production_ott`: Akinji Training
+  - Description: Assign the Military School to produce Akinjis.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `grand_galley_horsemen_production_ott`: Sipahi Training
+  - Description: Assign the Military School to produce Sipahi.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `grand_galley_knight_production_ott`: Lancer Training
+  - Description: Assign the Military School to produce Lancer.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `grand_galley_manatarms_production_ott`: Man-at-Arms Training
+  - Description: Assign the Military School to produce Man-at-Arms.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `grand_galley_mehter_production_ott`: Mehter Training
+  - Description: Assign the Military School to produce Mehter.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `grand_galley_spearmen_production_ott`: Spearman Training
+  - Description: Assign the Military School to produce Spearman.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `grand_galley_weapon_activation_ott`: Man the Guns (On)
+  - Description: Two additional forward facing guns are activated, but the ship's speed is decreased by 90%.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `imperial_council_manager_ott`: imperial_council_manager_ott
+  - Description: none in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `infantry_repair`: Patch Job
+  - Description: Repairs damaged siege engines at half the speed of a Villager.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `janissary_formation_ott`: janissary_formation_ott
+  - Description: none in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `keep_trader_speed_boost_aura_ott`: Trade Protection
+  - Description: Traders and Trade Ships near Keeps receive +30% move speed and +8 armor for 20 seconds.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (meleeArmor, moveSpeed, rangedArmor), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `mehter_attack_buff_ott`: Attack Drums
+  - Description: Mehter drums that increase the attack speed of nearby units by +15%.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (attackSpeed), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `mehter_default_formation_ott`: Mehter Speed Bonus
+  - Description: Units move +15% faster when in formation.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (moveSpeed), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `mehter_melee_armor_buff_ott`: Melee Defense Drums
+  - Description: Mehter drums that increase the melee armor of nearby units by +2.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (meleeArmor), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `mehter_ranged_armor_buff_ott`: Ranged Defense Drums
+  - Description: Mehter drums that increase the ranged armor of nearby units by +1.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (rangedArmor), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `military_school_production_mod_ott`: military_school_production_mod_ott
+  - Description: none in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `monk_formation_heal_ott`: Field Work
+  - Description: Heals nearby allies in an area for 1 health every second. Increases to 2 health in Castle Age and 3 health in Imperial Age.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `sea_gate_defence_dmg_ott`: Sea Gate Castle
+  - Description: Increases damage of defensive structures by 20%.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `siege_hold_unload_ott`: Unload Garrison
+  - Description: Unloads all squads in garrison at target position.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `siege_unload_all_ott`: Ungarrison All Units
+  - Description: Orders all garrisoned units to exit this siege weapon.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `sipahi_weapon_change_ott`: sipahi_weapon_change_ott
+  - Description: none in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
+- `university_blacksmith_influence_ott`: Blacksmith and University Influence
+  - Description: Military unit production rate increased +20%/+30%/+40% by Age while within the influence of a Blacksmith or University. The Istanbul Observatory increases the bonus to +85%.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (productionSpeed), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
+  - Last covered in game: not seen
 
 ## Core: stat technologies
 
-Base data names every effect, and each is a stat: hp (`hitpoints`) and resources (`goldGeneration`) are read every tick, the rest isn't recorded. Details are the effects. Code: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629), [recorder.scar:1038](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1038).
+Base data names every effect, and each is a stat: hp (`hitpoints`) and resources (`goldGeneration`) are read every tick, the rest isn't recorded. Code: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629), [recorder.scar:1038](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1038).
 
-| Blueprint | Category | Name | Details |
-|---|---|---|---|
-| `upgrade_anatolian_hills_ott` | technologies | Anatolian Hills | goldGatherRate, stoneGatherRate |
-| `upgrade_imperial_mehter_drums_ott` | technologies | Mehter Drums | moveSpeed |
-| `upgrade_imperial_monk_formation_ott` | technologies | Field Work | healingRate |
-| `upgrade_naval_imperial_fleet_ott` | technologies | Imperial Fleet | moveSpeed, productionSpeed |
-| `upgrade_ranged_janissary_guns_ott` | technologies | Janissary Guns | rangedAttack |
+- `upgrade_anatolian_hills_ott`: Anatolian Hills
+  - Description: Spawn 12 sheep at the Landmark Town Center and increase Villager mining speed by +15%.
+  - Coverage: Base data says it changes only stats (goldGatherRate, stoneGatherRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_imperial_mehter_drums_ott`: Mehter Drums
+  - Description: Spawn 2 Mehter at the Landmark Town Center. Mehters increase move speed to units in the same formation by +15%.
+  - Coverage: Base data says it changes only stats (moveSpeed), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_imperial_monk_formation_ott`: Field Work
+  - Description: Spawn 2 Imams at the Landmark Town Center. Imams area heal nearby units for 1 health every second. Increases to 2 health in Castle Age and 3 health in Imperial Age.
+  - Coverage: Base data says it changes only stats (healingRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_naval_imperial_fleet_ott`: Imperial Fleet
+  - Description: Increase the production speed of Gunpowder Ships by 25% and their movement speed by 25%.
+  - Coverage: Base data says it changes only stats (moveSpeed, productionSpeed), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_ranged_janissary_guns_ott`: Janissary Guns
+  - Description: Increase Janissary gun damage by +4.
+  - Coverage: Base data says it changes only stats (rangedAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen

@@ -31,6 +31,15 @@ function ZhuXi_Register()
 			building_landmark_age1_meditation_gardens_control_chi_ha_01 = Civ_Booster{radius = 40, every = 30, count = 12,
 				covers = {"meditation_gardens_resource_generation"}},
 		},
+		mechanics = {
+			{name = "Tax", blueprints = {"^official_.*tax"}, keys = {"additional_carry_gold_amount"},
+			 how = "Officials collect tax from buildings and carry it to a drop-off: the gold an official carries and a building's uncollected tax are their additional_carry_gold_amount, read every tick by the traits"},
+			{name = "Jiangnan Tower unit selector", blueprints = {"^toggle_jiangnan_"}, keys = {"jiangnan_tower_unit_index"},
+			 how = "Each toggle picks which unit the tower's free armies are; the pick is the tower's jiangnan_tower_unit_index, read every tick by its trait"},
+		},
+		none_needed = {
+			building_landmark_age2_shaolin_temple_control_chi_ha_01 = "produces Shaolin Monks only; units are polled",
+		},
 		-- from base data: the civ's upgrades named upgrade_unit_<unit>_<tier 2-5>[_<civ>...]
 		veterancy = {
 			"upgrade_unit_crossbowman_4",

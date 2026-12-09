@@ -4,14 +4,16 @@ Every blueprint base data gives a race is accounted for by a claim with the code
 a plugin slot, a mechanic, or a core rule of the recorder. One with none is UNACCOUNTED.
 
 Sources: the civ plugin files (gamemod/aoe4ai2/assets/scar/civs/), loaded through lupa; the aoe4
-MCP index (scripts/fetch-aoe4-db.sh) for base data;
-and the game logs (gamestate.jsonl) under the runs dir. Writes data/civ_audit.txt and prints it,
-and writes one page per plugin to docs/codemap/gamemod/aoe4ai2/civs/: each race's
-ledger, from the plugin and base data alone, so a page changes only when one of those does.
+MCP index (scripts/fetch-aoe4-db.sh) for base data and official HUD bindings; and the game logs
+(gamestate.jsonl) under the runs dirs. What needs coverage comes from game data only, what covers it
+from the code only; game logs only say when an item was last seen in a game. Writes
+data/civ_audit.txt and prints it, and writes one page per plugin to
+docs/codemap/gamemod/aoe4ai2/civs/: its race's ledger.
 
-    uv run --project modtest-framework python -I scripts/civ_audit.py [runs dir]
+    uv run --project modtest-framework python -I scripts/civ_audit.py [runs dir ...]
 """
 import collections
+import dataclasses
 import functools
 import json
 import os
@@ -23,7 +25,8 @@ import lupa.lua53 as lua53
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MOD = os.path.join(REPO, "gamemod", "aoe4ai2", "assets", "scar")
-RUNS = sys.argv[1] if len(sys.argv) > 1 else os.path.join(REPO, "data", "runs")
+# runs dirs to read game logs from: each folder of Agent traces, such as another repo's data/runs
+RUNS = sys.argv[1:] or [os.path.join(REPO, "data", "runs")]
 DB = os.path.expanduser("~/.aoe4-mcp/index.sanitized.sqlite3")
 # base-data civ code -> Player_GetRaceName; codes left out are campaign or other modes' civs
 CODES = {"ab": "abbasid", "ay": "abbasid_ha_01", "by": "byzantine", "macedonian": "byzantine_ha_mac",
@@ -113,41 +116,102 @@ def for_race(plugins, race):
 SHARED = "*"
 
 
+@dataclasses.dataclass
+class Item:
+    """What base data says about one blueprint, merged over all its entries."""
+    cat: str
+    name: str = ""
+    description: str = ""
+    effects: set = dataclasses.field(default_factory=set)
+    influences: list = dataclasses.field(default_factory=list)
+    carriers: set = dataclasses.field(default_factory=set)  # for an ability: the blueprints that have it
+
+
+def clean(text):
+    """A base-data text on one line, or "" when base data has none."""
+    text = " ".join((text or "").split())
+    return "" if text.startswith("(translation not found)") else text
+
+
 def base_data(db):
-    """race -> its blueprints, as bp -> (category, effects, name), race -> veterancy upgrades, and
-    race -> every blueprint base data gives it, as bp -> category. A blueprint at least half the races
-    share, such as the town bell, is shared content, under SHARED. Base data can list a blueprint in
-    several entries, so its races are those of all of them. Race counts split cleanly: a civ and its
+    """race -> its blueprints, as bp -> Item; race -> veterancy upgrades; race -> every blueprint base
+    data gives it, as bp -> category; and bp -> Item for every blueprint. A blueprint at least half the
+    races share, such as the town bell, is shared content, under SHARED. Base data can list a blueprint
+    in several entries, so its races are those of all of them. Race counts split cleanly: a civ and its
     variants share at most 5 races, shared content 13 or more; a civ suffix would miss the civ's
-    blueprints that have none (golden_age_tier_1) and keep shared ones that do."""
+    blueprints that have none (golden_age_tier_1) and keep shared ones that do. An ability's carriers
+    are the units that list it in `abilities` and the entries its `producedBy` names by base ID."""
     specific, veterancy = collections.defaultdict(dict), collections.defaultdict(set)
-    known, names = collections.defaultdict(dict), {}
-    found = {}  # bp -> (category, races, effect properties, name)
+    known, items, races_of = collections.defaultdict(dict), {}, collections.defaultdict(set)
+    by_base, has, made_by = collections.defaultdict(set), collections.defaultdict(set), collections.defaultdict(set)
     for cat, attr, dj in db.execute("select category, attrib_name, details_json from base_data_entries"):
         if not attr:
             continue
         d = json.loads(dj)
         races = {CODES[c] for c in d.get("civs", []) if c in CODES}
         known[SHARED][attr] = cat  # the common plugin may name any blueprint
-        names.setdefault(attr, d.get("name") or "")
         for race in races:
             known[race][attr] = cat
+        item = items.setdefault(attr, Item(cat))
+        item.name = item.name or clean(d.get("name"))
+        item.description = item.description or clean(d.get("description"))
+        item.effects |= {str(e.get("property")) for e in d.get("effects") or []}
+        item.influences += [i for i in (clean(i) for i in d.get("influences") or []) if i and i not in item.influences]
+        by_base[d.get("baseId")].add(attr)
+        for ability in d.get("abilities") or []:
+            has[ability].add(attr)
+        made_by[attr].update(d.get("producedBy") or [])
         if VETERANCY.search(attr) and (cat == "upgrades" or (cat == "technologies" and VETERANCY_TECH.search(d.get("name") or ""))):
             for race in races:
                 veterancy[race].add(attr)
         elif races:
-            old = found.get(attr, (cat, set(), set(), d.get("name") or ""))
-            found[attr] = (old[0], old[1] | races, old[2] | {str(e.get("property")) for e in d.get("effects") or []}, old[3])
-    for attr, (cat, races, effects, name) in found.items():
+            races_of[attr] |= races
+    for attr, item in items.items():
+        if item.cat == "abilities":
+            item.carriers = has[attr] | {c for base in made_by[attr] for c in by_base[base]}
+    for attr, races in races_of.items():
         for race in races if len(races) < len(set(CODES.values())) / 2 else [SHARED]:
-            specific[race][attr] = (cat, effects, name)
-    return specific, veterancy, known, names
+            specific[race][attr] = items[attr]
+    return specific, veterancy, known, items
+
+
+def hud_keys(db):
+    """The keys official XAML binds on an `Entity` or `Leader` state model: the only per-item keys
+    official code names, with no word on which blueprint carries them."""
+    keys = set()
+    for (sn,) in db.execute("select snippet from code_records where source_set='official_ui' and snippet like '%StateModel.%'"):
+        keys.update(k for owner, k in re.findall(r"(\w+)\.StateModel\.\w+\[(\w+)\]", sn) if owner in ("Entity", "Leader"))
+    return keys
+
+
+# words too common in blueprint names to tie a HUD key to a landmark
+STOP = {"building", "landmark", "wonder", "control", "unit", "count", "level", "total", "with", "from", "the"}
+
+
+def words(text):
+    return {w for w in re.split(r"[^a-z]+", text.lower()) if len(w) >= 4 and w not in STOP}
+
+
+def evidence(bp, item, hud):
+    """What in game data decides a landmark: its influences and effects, and the HUD keys sharing a
+    word with its name or blueprint."""
+    mine = words(item.name) | words(bp)
+    keys = sorted(k for k in hud if words(k) & mine)
+    return "; ".join(x for x in (
+        "influences: " + " / ".join(item.influences) if item.influences else "no influences",
+        "effects: " + ", ".join(sorted(item.effects)) if item.effects else "no effects",
+        "HUD keys sharing a word: " + ", ".join(f"`{k}`" for k in keys) if keys else "no HUD key shares a word")
+        if x)
+
+
+BP = re.compile(r'"(?:bp|blueprint)": "([^"]+)"')
 
 
 def read_log(path):
     """One game log: (races by player ID, local player ID, the local player's resources and
-    progress-bar keys, the state-model keys on items it owns, the "unknown ..." errors)."""
-    races, player, items, unknown = {}, set(), set(), set()
+    progress-bar keys, the state-model keys on items it owns, the "unknown ..." errors, and every
+    blueprint in it: an item's, or an event's such as an ability or upgrade)."""
+    races, player, items, unknown, seen = {}, set(), set(), set(), set()
     owners = {}  # item ID -> owner; a merge patch sends owner only at first sight
     me = None
     with open(path, encoding="utf-8") as f:
@@ -159,6 +223,7 @@ def read_log(path):
             if n == 0:
                 me = snap.get("local_player")
                 continue
+            seen.update(BP.findall(line))
             for pid, fields in (snap.get("players") or {}).items():
                 if fields and fields.get("race"):
                     races[pid] = fields["race"]
@@ -173,18 +238,19 @@ def read_log(path):
                 if owners.get(item_id) == me:
                     items.update(fields.get("state_model") or {})
             unknown.update(e for e in snap.get("errors") or [] if isinstance(e, str) and e.startswith("unknown "))
-    return races, me, player, items, unknown
+    return races, me, player, items, unknown, seen
 
 
 def game_logs():
     """game -> read_log, newest first; a game is its trace folder's date/time."""
     logs = []
-    for root, _, files in os.walk(RUNS):
-        if "gamestate.jsonl" in files:
-            logs.append(os.path.join(root, "gamestate.jsonl"))
+    for runs in RUNS:
+        for root, _, files in os.walk(runs):
+            if "gamestate.jsonl" in files:
+                path = os.path.join(root, "gamestate.jsonl")
+                logs.append(("/".join(os.path.relpath(path, runs).replace(os.sep, "/").split("/")[:2]), path))
     games = {}
-    for path in sorted(logs, reverse=True):
-        game = "/".join(os.path.relpath(path, RUNS).replace(os.sep, "/").split("/")[:2])
+    for game, path in sorted(logs, reverse=True):
         games.setdefault(game, read_log(path))
     return games
 
@@ -203,45 +269,68 @@ STATS = set(READ_EVERY_TICK) | {
     "productionSpeed", "rangedArmor", "rangedAttack", "repairRate", "researchSpeed", "siegeAttack",
     "stoneGatherRate", "woodCost", "woodGatherRate"}
 LANDMARK = re.compile(r"landmark|wonder")
+EVENT = {"on_built": "GE_ConstructionComplete", "on_upgrade": "GE_UpgradeComplete"}
 
 
-def core(cat, bp, effects):
-    """The recorder's own rule for a blueprint, as (section, details), or None (SECTIONS says what each
-    does). A landmark or wonder gets none, since it can change the world around it (the recorder
-    reports one with no hook, check_known); nor does an ability with an effect base data can't name,
-    or a technology with no effects base data names: what it does is only in its text."""
-    if cat == "units":
-        return "core: units", ""
-    if cat == "buildings" and not LANDMARK.search(bp):
-        return "core: buildings", ""
-    if cat == "abilities" and not effects - STATS:
-        return "core: abilities", ""
-    if cat == "technologies" and effects and not effects - STATS:
-        return "core: stats", ", ".join(sorted(effects))
+def code(name):
+    return f"recorder.scar:{name}"
+
+
+def stats_clause(effects):
+    """What the recorder does with stat effects: hp and resources are read every tick, the rest isn't recorded."""
+    read = sorted(READ_EVERY_TICK[e] for e in effects & set(READ_EVERY_TICK))
+    named = ", ".join(sorted(effects))
+    return f"changes only stats ({named})" + (f"; {' and '.join(read)} are read every tick" if read else ", none of which is recorded")
+
+
+def core(bp, item, carried):
+    """The recorder's own rule for a blueprint, as (section, coverage, [refs]), or None. A landmark or
+    wonder gets none, since it can change the world around it (the recorder reports one with no hook,
+    check_known); nor does an ability with an effect base data can't name, or one whose carrier a plugin
+    trait reads keys on (carried): it may be how that carrier's keys change, so a plugin must say. A
+    technology with no effects base data names gets none: what it does is only in its text."""
+    if item.cat == "units":
+        return "core: units", "Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.", [code("poll_all")]
+    if item.cat == "buildings" and not LANDMARK.search(bp):
+        return ("core: buildings", "Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).",
+                [code("poll_all"), code("construction_complete")])
+    if item.cat == "abilities" and not item.effects - STATS and not carried:
+        what = "base data gives it no effects" if not item.effects else "base data says it " + stats_clause(item.effects)
+        return ("core: abilities", f"Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); {what}, so it changes nothing else the recorder reads.",
+                [code("ability_executed")])
+    if item.cat == "technologies" and item.effects and not item.effects - STATS:
+        return "core: stats", f"Base data says it {stats_clause(item.effects)}.", [code("common_fields")] if "hitpoints" in item.effects else []
     return None
 
 
 # section -> (title, what its code does, the code). Hook makers take theirs from the comment above
-# them in civ.scar (section_text)
+# them in civ.scar (section_text); traits and mechanics are titled by their rule
 SECTIONS = {
-    "UNACCOUNTED": ("Unaccounted", "Nothing in the mod claims these: a plugin slot, a mechanic or a core rule must. Details are base data's effects.", []),
+    "UNACCOUNTED": ("Unaccounted", "Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core rule must.", []),
     "BROKEN": ("Broken claims", "A claim whose code doesn't resolve, a plugin naming a blueprint base data doesn't give this race, or a mechanic claiming nothing.", []),
     "Civ_RecheckTrait": ("Hooks: re-read nodes by trait", None, ["civs/civ.scar:Civ_RecheckTrait"]),
     "Civ_BerryMill": ("Hooks: berry mills", None, ["civs/civ.scar:Civ_BerryMill"]),
     "Civ_Spawner": ("Hooks: spawners", None, ["civs/civ.scar:Civ_Spawner"]),
     "Civ_Booster": ("Hooks: boosters", None, ["civs/civ.scar:Civ_Booster"]),
     "custom": ("Hooks: custom", "Each runs its own function, at the entry.", []),
+    "trait": (None, None, []),
+    "mechanic": (None, None, []),
     "veterancy": ("Veterancy", "Every `veterancy` entry becomes an `on_upgrade` hook (`load_plugins`) that re-reads every blueprint of the upgrade's owner for a few ticks.",
-                  ["recorder.scar:reread_owner_hook", "recorder.scar:load_plugins"]),
-    "none_needed": ("Nothing to record", "Listed in `none_needed`, each with why; the recorder doesn't report them as unknown civ content (`check_known`).", ["recorder.scar:check_known"]),
-    "core: units": ("Core: units", "Every player's squads are read in full every tick.", ["recorder.scar:poll_all"]),
-    "core: buildings": ("Core: buildings", "Every player's buildings are read in full every tick, and a finished construction re-reads its owner's blueprints. Landmarks and wonders are left to hooks.",
-                        ["recorder.scar:poll_all", "recorder.scar:construction_complete"]),
-    "core: abilities": ("Core: abilities", "Every ability event re-reads its executer's blueprint. Abilities with an effect base data can't name are left to plugins.", ["recorder.scar:ability_executed"]),
-    "core: stats": ("Core: stat technologies", "Base data names every effect, and each is a stat: hp (`hitpoints`) and resources (`goldGeneration`) are read every tick, the rest isn't recorded. Details are the effects.",
-                    ["recorder.scar:common_fields", "recorder.scar:read_resources"]),
+                  [code("reread_owner_hook"), code("load_plugins")]),
+    "none_needed": ("Nothing to record", "Listed in `none_needed`, each with why; the recorder doesn't report them as unknown civ content (`check_known`).", [code("check_known")]),
+    "core: units": ("Core: units", "Every player's squads are read in full every tick.", [code("poll_all")]),
+    "core: buildings": ("Core: buildings", "Every player's buildings are read in full every tick, and a finished construction re-reads its owner's blueprints. Landmarks and wonders are left to plugins.",
+                        [code("poll_all"), code("construction_complete")]),
+    "core: abilities": ("Core: abilities", "Every ability event re-reads its executer's blueprint. Abilities with an effect base data can't name, or on a unit or building a plugin trait reads keys on, are left to plugins.",
+                        [code("ability_executed")]),
+    "core: stats": ("Core: stat technologies", "Base data names every effect, and each is a stat: hp (`hitpoints`) and resources (`goldGeneration`) are read every tick, the rest isn't recorded.",
+                    [code("common_fields"), code("read_resources")]),
 }
 ORDER = list(SECTIONS)
+
+
+def order(section):
+    return ORDER.index(section.split(":")[0] if section.startswith(("trait:", "mechanic:")) else section)
 
 
 @functools.cache
@@ -260,7 +349,7 @@ def section_text(maker):
 
 def line_of(path, text, definition=False):
     """The first line of path (from the repo) naming text, or None: its definition (a function, local
-    or table key) when definition is set, else any whole-word mention."""
+    or table key) when definition is set, else any mention not inside a longer name."""
     pat = re.compile(rf"function {re.escape(text)}\b|\b{re.escape(text)}\s*=" if definition else rf"(?<!\w){re.escape(text)}(?!\w)")
     with open(os.path.join(REPO, path), encoding="utf-8") as f:
         for n, line in enumerate(f, 1):
@@ -270,72 +359,97 @@ def line_of(path, text, definition=False):
 
 
 def resolve(ref):
-    """A mechanic's or core rule's "<file under scar/>:<symbol>" as (path, line), line None when the
-    file doesn't define the symbol."""
+    """A "<file under scar/>:<symbol>" reference as (path, line), line None when the file doesn't
+    define the symbol."""
     file, _, symbol = ref.partition(":")
     path = SCAR + file
     return path, line_of(path, symbol, definition=True) if os.path.exists(os.path.join(REPO, path)) else None
 
 
 def matches(entry, bp):
-    """A mechanic's blueprint entry against bp: a Lua pattern when it starts with ^, as the recorder
-    reads it, else the exact name."""
+    """A pattern entry against bp: a Lua pattern when it starts with ^, as the recorder reads it, else
+    the exact name."""
     return lua.globals().string.find(bp, entry) is not None if entry.startswith("^") else entry == bp
 
 
+# a Lua pattern with a wildcard spans many blueprints, such as every Chinese building
+WILDCARD = re.compile(r"[.*+?%\[-]")
+
+
+def key_traits(bp, plugins):
+    """The civ plugins' trait rules with keys whose pattern bp matches, as (plugin, pattern, keys).
+    The common plugin's are left out: they read the HUD's keys on every building, not a civ's. A
+    landmark or wonder counts only a rule with no wildcard (WILDCARD), one that names it: a rule over
+    every building of a civ, such as the Chinese tax, says nothing about what a landmark does. The
+    recorder's check_known uses the same rule."""
+    landmark = bool(LANDMARK.search(bp))
+    return [(p, pat, keys) for p in plugins if p["races"] is not None for pat, keys in p["traits"]
+            if keys and lua.globals().string.find(bp, pat) is not None and not (landmark and WILDCARD.search(pat))]
+
+
+def readers(key, plugins):
+    """Where plugins read a state-model key: (path, line) of each player_keys entry or trait rule."""
+    out = []
+    for p in plugins:
+        src = f"{SCAR}civs/{p['name']}.scar"
+        if key in p["player_keys"]:
+            out.append((src, line_of(src, key)))
+        out.extend((src, line_of(src, f'"{pat}"')) for pat, keys in p["traits"] if key in keys)
+    return out
+
+
 def claims(bp, plugins):
-    """What claims bp in plugins: a list of (section, details, (path, line) of the entry, [(path, line)]
-    of other code the claim names)."""
+    """What claims bp in plugins, in order: a list of (section, coverage, [(path, line)])."""
     out = []
     for p in plugins:
         src = f"{SCAR}civs/{p['name']}.scar"
         why = comments(os.path.join(REPO, src))
         for slot in ("on_built", "on_upgrade"):
             for hooked, (maker, arg, covers) in p[slot].items():
-                note = slot + (f" `{arg}`" if arg else "") + (f": {why[hooked]}" if why.get(hooked) else "")
-                if hooked == bp:
-                    out.append((maker, note, (src, line_of(src, bp)), []))
-                elif bp in covers:
-                    out.append((maker, f"covered by the {slot} hook of `{hooked}`", (src, line_of(src, hooked)), []))
+                if bp not in (hooked, *covers):
+                    continue
+                by = "its" if hooked == bp else f"the `{hooked}`"
+                text = f"Runs {by} `{slot}` hook at {EVENT[slot]}" + (f", from `{maker}`" if maker != "custom" else "") + (f" ({arg})" if arg else "")
+                text += f": {why[hooked]}" if why.get(hooked) else "."
+                maker_code = [resolve(f"civs/civ.scar:{maker}")] if maker != "custom" else []
+                out.append((maker, text, [(src, line_of(src, hooked))] + maker_code))
         if bp in p["veterancy"]:
-            out.append(("veterancy", "", (src, line_of(src, bp)), []))
+            out.append(("veterancy", "Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).",
+                        [(src, line_of(src, bp)), resolve(code("reread_owner_hook"))]))
         if bp in p["none_needed"]:
-            out.append(("none_needed", p["none_needed"][bp], (src, line_of(src, bp)), []))
+            out.append(("none_needed", f"Needs nothing from the recorder: {p['none_needed'][bp]}.", [(src, line_of(src, bp)), resolve(code("check_known"))]))
         for m in p["mechanics"]:
             if any(matches(e, bp) for e in m["blueprints"]):
-                keys = [w for k in m["keys"] for _, w in (readers(k, plugins) or [("", (src, None))])]
-                out.append((f"mechanic: {m['name']}", "", (src, line_of(src, m["name"])), [resolve(r) for r in m["by"]] + keys))
-    return out
-
-
-def readers(key, plugins):
-    """What reads a state-model key in plugins: a list of (by, (path, line)), a player_keys entry or a
-    traits rule's keys."""
-    out = []
-    for p in plugins:
+                keys = m["keys"]
+                text = m["how"].rstrip(".") + "." + (f" Recorded through {', '.join(f'`{k}`' for k in keys)}." if keys else "")
+                where = [(src, line_of(src, m["name"]))] + [resolve(r) for r in m["by"]]
+                where += [w for k in keys for w in (readers(k, plugins) or [(src, None)])]
+                out.append((f"mechanic: {m['name']}", text, where))
+    for p, pat, keys in key_traits(bp, plugins):
         src = f"{SCAR}civs/{p['name']}.scar"
-        if key in p["player_keys"]:
-            out.append(("player_keys", (src, line_of(src, key))))
-        out.extend((f"trait `{pat}`", (src, line_of(src, f'"{pat}"'))) for pat, keys in p["traits"] if key in keys)
+        out.append((f"trait: {pat}", f"Polled every tick (`poll_all`), with {', '.join(f'`{k}`' for k in sorted(keys))} read from its state model by the trait `{pat}` (`add_item_keys`).",
+                    [(src, line_of(src, f'"{pat}"')), resolve(code("add_item_keys"))]))
     return out
 
 
-def ledger_row(bp, cat, effects, plugins, in_base):
-    """(section, details, entry) for one blueprint: the first claim, a plugin's before the recorder's
-    own rule; UNACCOUNTED when nothing claims it; BROKEN when a plugin names a blueprint base data
-    doesn't give the race, or the claim names code that doesn't resolve."""
+def ledger_row(bp, item, plugins, in_base):
+    """(section, coverage, [(path, line)]) for one blueprint: the first claim, a plugin's before the
+    recorder's own rule; UNACCOUNTED when nothing claims it; BROKEN when a plugin names a blueprint base
+    data doesn't give the race, or the claim names code that doesn't resolve."""
     found = claims(bp, plugins)
-    rule = core(cat, bp, effects)
+    carried = any(key_traits(c, plugins) for c in item.carriers)
+    rule = core(bp, item, carried)
     if rule:
-        found.append((rule[0], rule[1], None, []))
+        found.append((rule[0], rule[1], [resolve(r) for r in rule[2]]))
     if not found:
-        return "UNACCOUNTED", ", ".join(sorted(effects)) or "none", None
-    section, details, entry, code = found[0]
+        why = " Its carrier's keys are read by a plugin trait, so a plugin must say whether it changes them." if carried else ""
+        return "UNACCOUNTED", "not covered." + why, []
+    section, text, where = found[0]
     if not in_base:
-        return "BROKEN", f"{section}: not in base data for this race", entry
-    if any(line is None for _, line in code + ([entry] if entry else [])):
-        return "BROKEN", f"{section}: a code reference doesn't resolve", entry
-    return section, details, entry
+        return "BROKEN", f"{text} But base data doesn't give this race the blueprint.", where
+    if any(line is None for _, line in where):
+        return "BROKEN", f"{text} But a code reference doesn't resolve.", where
+    return section, text, where
 
 
 PAGES = os.path.join(REPO, "docs", "codemap", "gamemod", "aoe4ai2", "civs")
@@ -371,45 +485,56 @@ def link(where):
     return f"[{path.rsplit('/', 1)[1]}:{line}](../../../../../{path}#L{line})" if line else f"`{path}` (not found)"
 
 
+def section_intro(section, plugins):
+    """(title, text, [(path, line)]) for a page's subsection."""
+    if section.startswith("trait: "):
+        pat = section[len("trait: "):]
+        for p in plugins.values():
+            for rpat, keys in p["traits"]:
+                if rpat == pat and keys and p["races"] is not None:
+                    src = f"{SCAR}civs/{p['name']}.scar"
+                    return (f"Traits: `{pat}`", f"Every item whose blueprint matches `{pat}` has {', '.join(f'`{k}`' for k in sorted(keys))} read from its state model every tick (`add_item_keys`).",
+                            [(src, line_of(src, f'"{pat}"')), resolve(code("add_item_keys"))])
+    if section.startswith("mechanic: "):
+        name = section[len("mechanic: "):]
+        for p in plugins.values():
+            for m in p["mechanics"]:
+                if m["name"] == name:
+                    src = f"{SCAR}civs/{p['name']}.scar"
+                    return f"Mechanic: {name}", m["how"], [(src, line_of(src, name))] + [resolve(r) for r in m["by"]]
+    title, text, refs = SECTIONS[section]
+    return title, text or section_text(section), [resolve(r) for r in refs]
+
+
 def write_pages(plugins, ledgers):
-    """One markdown page per plugin under PAGES: its race's ledger, one subsection per handler."""
+    """One markdown page per plugin under PAGES: its race's ledger, one subsection per handler, each a
+    list of its blueprints."""
     os.makedirs(PAGES, exist_ok=True)
-    mechanics = {f"mechanic: {m['name']}": m for p in plugins.values() for m in p["mechanics"]}
     for name, p in sorted(plugins.items()):
-        src = f"gamemod/aoe4ai2/assets/scar/civs/{name}.scar"
+        src = f"{SCAR}civs/{name}.scar"
         races = ", ".join(f"`{r}`" for r in p["races"]) if p["races"] else "every race"
         lines = [f"# {TITLES.get(name, name.replace('_', ' ').title())} ({races})", "",
-                 f"Written by the [civ audit](../../../scripts/civ-audit.md) from [`{name}.scar`](../../../../../{src})"
-                 " and base data; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).", ""]
+                 f"Written by the [civ audit](../../../scripts/civ-audit.md) from [`{name}.scar`](../../../../../{src}),"
+                 " base data and the game logs; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).", ""]
         if name in ledgers:
             summary, rows = ledgers[name]
             lines += [("Every blueprint at least half the races share" if p["races"] is None else "Every blueprint base data gives this race and fewer than half the races")
                       + f", under the code that handles it: {summary}.", ""]
             by_section = collections.defaultdict(list)
-            for section, bp, cat, n, details, entry in rows:
-                by_section[section].append((bp, cat, n, details, entry))
-            for section in sorted(by_section, key=lambda k: ORDER.index(k) if k in ORDER else ORDER.index("veterancy")):
-                if section in mechanics:
-                    m = mechanics[section]
-                    title, text, refs = section.replace("mechanic: ", "Mechanic: "), m["how"], m["by"]
-                else:
-                    title, text, refs = SECTIONS[section]
-                    text = text or section_text(section)
-                code = ", ".join(link(resolve(r)) for r in refs)
-                lines += [f"## {title}", "", text.rstrip(".") + "." + (f" Code: {code}." if code else ""), ""]
-                entries = by_section[section]
-                cols = [("Blueprint", lambda r: f"`{r[0]}`" if r[0] != "-" else "-"), ("Category", lambda r: r[1]), ("Name", lambda r: r[2])]
-                if any(r[3] for r in entries):
-                    cols.append(("Details" if section != "UNACCOUNTED" else "Base data effects", lambda r: r[3]))
-                if any(r[4] for r in entries):
-                    cols.append(("Entry", lambda r: link(r[4]) if r[4] else "-"))
-                lines += ["| " + " | ".join(c for c, _ in cols) + " |", "|" + "---|" * len(cols)]
-                last = None
-                for r in entries:
-                    cells = [str(f(r)).replace("|", "\\|").replace("\n", " ") for _, f in cols]
-                    if len(cols) > 3 and cols[3][0] == "Details":
-                        cells[3], last = ("as above" if r[3] and r[3] == last else cells[3]), r[3]
-                    lines.append("| " + " | ".join(cells) + " |")
+            for row in rows:
+                by_section[row[0]].append(row)
+            for section in sorted(by_section, key=order):
+                title, text, where = section_intro(section, plugins)
+                links = ", ".join(link(w) for w in where)
+                lines += [f"## {title}", "", text.rstrip(".") + "." + (f" Code: {links}." if links else ""), ""]
+                for _, bp, item, coverage, where, last, extra in by_section[section]:
+                    lines.append(f"- `{bp}`" + (f": {item.name}" if item.name else ""))
+                    lines.append(f"  - Description: {item.description or 'none in base data'}")
+                    if extra:
+                        lines.append(f"  - Evidence: {extra}")
+                    lines.append(f"  - Coverage: {coverage}")
+                    lines.append(f"  - Source: {', '.join(link(w) for w in where) or 'none'}")
+                    lines.append(f"  - Last covered in game: {last or 'not seen'}")
                 lines.append("")
         with open(os.path.join(PAGES, f"{name}.md"), "w", encoding="utf-8", newline="\n") as f:
             f.write("\n".join(lines).rstrip() + "\n")
@@ -418,18 +543,21 @@ def write_pages(plugins, ledgers):
 def main():
     db = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
     plugins = load_plugins()
-    specific, veterancy, known, names = base_data(db)
+    specific, veterancy, known, items = base_data(db)
+    hud = hud_keys(db)
     races = sorted(set(CODES.values()))
 
     emit("## Plugin keys per race against the newest game log played as that race")
     emit("(a key a game lacks may only mean the game predates it; items: state-model keys seen on the local player's items)")
     games = game_logs()
-    local, seen_in = {}, {}
-    for game, (by_player, me, player, items, _) in games.items():
+    local, seen_in, last = {}, {}, {}
+    for game, (by_player, me, player, keys, _, seen) in games.items():
+        for bp in seen:
+            last.setdefault(bp, game)
         for pid, race in by_player.items():
             seen_in.setdefault(race, game)
             if pid == me:
-                local.setdefault(race, (game, player, items))
+                local.setdefault(race, (game, player, keys))
     for race in races:
         mine = for_race(plugins, race)
         expected = {k for p in mine for k in p["player_keys"]} | {k for p in plugins.values() for k in p["currencies"]}
@@ -437,14 +565,14 @@ def main():
             note = f"opponent only, {seen_in[race]}" if race in seen_in else "no game"
             emit(f"  {race:18} {note}")
             continue
-        game, player, items = local[race]
+        game, player, keys = local[race]
         missing = ", ".join(sorted(expected - player)) or "-"
         extra = ", ".join(sorted(player - expected - BASE_FIELDS)) or "-"
-        emit(f"  {race:18} {game:20} missing: {missing}; extra: {extra}; items: {', '.join(sorted(items)) or '-'}")
+        emit(f"  {race:18} {game:20} missing: {missing}; extra: {extra}; items: {', '.join(sorted(keys)) or '-'}")
 
     emit("\n## Coverage ledger: every blueprint of each race, and what handles it")
     emit("(UNACCOUNTED: nothing claims it; BROKEN: a claim whose code doesn't resolve, a plugin naming a")
-    emit(" blueprint base data doesn't give the race, or a mechanic claiming none; ok rows are on the civ pages)")
+    emit(" blueprint base data doesn't give the race, or a mechanic claiming none; the rest are on the civ pages)")
     ledgers = {}  # plugin name -> (section counts, rows)
     for race in races + [SHARED]:
         mine = for_race(plugins, race)
@@ -454,26 +582,27 @@ def main():
         named |= {u for p in own for u in p["veterancy"]} | veterancy.get(race, set())
         named |= {e for p in own for m in p["mechanics"] for e in m["blueprints"] if not e.startswith("^")}
         for bp in named - set(bps):
-            bps[bp] = (known.get(race, {}).get(bp, "-"), set(), names.get(bp, ""))
-        counts, rows = collections.Counter(), []
-        for bp, (cat, effects, name) in sorted(bps.items()):
-            section, details, entry = ledger_row(bp, cat, effects, mine, bp in known.get(race, {}))
-            rows.append((section, bp, cat, name, details, entry))
+            bps[bp] = items.get(bp) or Item("-")
+        rows = []
+        for bp, item in sorted(bps.items()):
+            section, coverage, where = ledger_row(bp, item, mine, bp in known.get(race, {}))
+            extra = evidence(bp, item, hud) if item.cat == "buildings" and LANDMARK.search(bp) else ""
+            rows.append((section, bp, item, coverage, where, last.get(bp), extra))
         for p in own:
             for m in p["mechanics"]:
                 if not any(matches(e, bp) for e in m["blueprints"] for bp in bps):
-                    rows.append(("BROKEN", "-", "-", "", f"mechanic: {m['name']} claims no blueprint of this race", None))
-        counts.update(r[0] for r in rows)
-        summary = ", ".join(f"{SECTIONS[k][0] if k in SECTIONS else k} {v}"
-                            for k, v in sorted(counts.items(), key=lambda kv: ORDER.index(kv[0]) if kv[0] in ORDER else ORDER.index("veterancy")))
+                    rows.append(("BROKEN", m["name"], Item("mechanic"), "The mechanic claims no blueprint of this race.", [], None, ""))
+        counts = collections.Counter(r[0] for r in rows)
+        summary = ", ".join(f"{section_intro(k, plugins)[0]} {v}" for k, v in sorted(counts.items(), key=lambda kv: order(kv[0])))
         emit(f"  {race}: {summary}")
-        out.extend(f"    {s:12} {cat:15} {bp}  [{details}]" for s, bp, cat, _, details, _ in rows if s in ("UNACCOUNTED", "BROKEN"))
+        out.extend(f"    {s:12} {item.cat:15} {bp}  [{coverage}{'; ' + extra if extra else ''}]"
+                   for s, bp, item, coverage, _, _, extra in rows if s in ("UNACCOUNTED", "BROKEN"))
         for p in own:
             ledgers[p["name"]] = (summary, rows)
 
     emit("\n## Unknown blueprints and currencies the recorder reported in game logs")
     reported = collections.defaultdict(list)
-    for game, (*_, unknown) in games.items():
+    for game, (*_, unknown, _) in games.items():
         for e in unknown:
             reported[e].append(game)
     for e in sorted(reported):
