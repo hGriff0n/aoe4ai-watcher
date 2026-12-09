@@ -2,18 +2,18 @@
 -- diffing against the aoe4world-derived DB after each patch. Runs once at game start, one job
 -- per interval so no single frame does all the work. Rerunning overwrites the previous dump.
 
-local TAG = "[AOE4DUMP] "
-local ROOT = "scratch:aoe4dump/"
-local STEP = 0.125  -- seconds between jobs
+local _TAG = "[AOE4DUMP] "
+local _ROOT = "scratch:aoe4dump/"
+local _STEP = 0.125  -- seconds between jobs
 -- Misc_WriteFile's size limit is unknown, so blueprint lists are split into files of this many records
-local CHUNK = 1000
+local _CHUNK = 1000
 -- Global booleans/strings/numbers keep being sampled every STEP until this game time, after the jobs finish
-local SAMPLE_UNTIL = 60
+local _SAMPLE_UNTIL = 60
 -- Backstop for the metatable walk; the seen set already stops cycles
-local MAX_DEPTH = 16
+local _MAX_DEPTH = 16
 
 -- Getters that take a path from BP_GetPropertyBagGroupPathName. PBG types without one get path only.
-local GETTERS = {
+local _GETTERS = {
 	PBG_Ability = "BP_GetAbilityBlueprint",
 	PBG_EntityProperties = "BP_GetEntityBlueprint",
 	PBG_MoveType = "BP_GetMoveTypeBlueprint",
@@ -27,19 +27,19 @@ local GETTERS = {
 
 -- Metatable getters called with no arguments; the prefix keeps it to reads, never Destroy/Kill etc.
 -- The prefix must end the word (next char uppercase, "_" or end), so Cancel/Issue/Hash don't match.
-local READ_PREFIXES = {"Get", "get", "Is", "is", "Has", "has", "Can", "can"}
+local _READ_PREFIXES = {"Get", "get", "Is", "is", "Has", "has", "Can", "can"}
 -- Fields read directly: __index is often a function, so its keys can't be listed
-local PROBE_FIELDS = {"PropertyBagGroupID", "PropertyBagGroupModPackID", "PropertyBagGroupType", "LocString", "x", "y", "z"}
+local _PROBE_FIELDS = {"PropertyBagGroupID", "PropertyBagGroupModPackID", "PropertyBagGroupType", "LocString", "x", "y", "z"}
 
-local function log(s) print(TAG .. s) end
+local function _Log(s) print(_TAG .. s) end
 
-local function try(f, ...)
+local function _Try(f, ...)
 	local ok, r = pcall(f, ...)
 	if ok then return r end
 end
 
 -- Same encoding as recorder.scar's json(), without merge-patch null
-local function json(v)
+local function _Json(v)
 	local t = type(v)
 	if t == "string" then
 		return '"' .. v:gsub('[%c"\\]', function(c)
@@ -57,10 +57,10 @@ local function json(v)
 			if math.type(k) ~= "integer" or k < 1 or k > n then is_array = false; break end
 		end
 		if is_array then
-			for i = 1, n do parts[i] = json(v[i]) end
+			for i = 1, n do parts[i] = _Json(v[i]) end
 			return "[" .. table.concat(parts, ",") .. "]"
 		end
-		for k, x in pairs(v) do parts[#parts + 1] = json(tostring(k)) .. ":" .. json(x) end
+		for k, x in pairs(v) do parts[#parts + 1] = _Json(tostring(k)) .. ":" .. _Json(x) end
 		table.sort(parts)
 		return "{" .. table.concat(parts, ",") .. "}"
 	end
@@ -69,8 +69,8 @@ end
 
 local done = {files = {}, errors = {}}
 
-local function write(name, value)
-	local bytes = try(Misc_WriteFile, ROOT .. name, json(value)) or 0
+local function _Write(name, value)
+	local bytes = _Try(Misc_WriteFile, _ROOT .. name, _Json(value)) or 0
 	done.files[name] = bytes
 	if bytes == 0 then done.errors[#done.errors + 1] = "write failed: " .. name end
 end
@@ -79,7 +79,7 @@ end
 -- Export 2: blueprint lists, {pbgid, pbg_type, path, name} per property bag group
 -----------------------------------------------------------------------
 
-local function pbg_types()
+local function _PbgTypes()
 	local names = {}
 	for k, v in pairs(_G) do
 		if type(k) == "string" and k:sub(1, 4) == "PBG_" and type(v) == "number" then names[#names + 1] = k end
@@ -88,43 +88,43 @@ local function pbg_types()
 	return names
 end
 
-local function blueprint(getter, path)
+local function _Blueprint(getter, path)
 	if not getter then return end
 	-- documented as taking a short name, but official scripts pass the path
-	return try(getter, path) or try(getter, path:match("[^/\\]+$"))
+	return _Try(getter, path) or _Try(getter, path:match("[^/\\]+$"))
 end
 
-local function blueprint_list(type_name)
+local function _BlueprintList(type_name)
 	local kind = _G[type_name]
-	local getter = _G[GETTERS[type_name] or ""]
+	local getter = _G[_GETTERS[type_name] or ""]
 	local records = {}
 	for i = 0, BP_GetPropertyBagGroupCount(kind) - 1 do
 		local path = BP_GetPropertyBagGroupPathName(kind, i)
-		local pbg = blueprint(getter, path)
+		local pbg = _Blueprint(getter, path)
 		records[#records + 1] = {
 			pbg_type = type_name,
 			path = path,
-			pbgid = pbg and try(function() return pbg.PropertyBagGroupID end),
-			name = pbg and try(BP_GetName, pbg),
+			pbgid = pbg and _Try(function() return pbg.PropertyBagGroupID end),
+			name = pbg and _Try(BP_GetName, pbg),
 			source = "static",
 		}
 	end
-	for c = 1, math.max(1, math.ceil(#records / CHUNK)) do
-		write(string.format("blueprints/%s_%02d.json", type_name, c), table.move(records, (c - 1) * CHUNK + 1, c * CHUNK, 1, {}))
+	for c = 1, math.max(1, math.ceil(#records / _CHUNK)) do
+		_Write(string.format("blueprints/%s_%02d.json", type_name, c), table.move(records, (c - 1) * _CHUNK + 1, c * _CHUNK, 1, {}))
 	end
-	log(string.format("%s: %d", type_name, #records))
+	_Log(string.format("%s: %d", type_name, #records))
 end
 
 -----------------------------------------------------------------------
 -- Export 4: enums, every userdata global NAME -> tostring(value)
 -----------------------------------------------------------------------
 
-local function enums()
+local function _Enums()
 	local out = {}
 	for k, v in pairs(_G) do
 		if type(v) == "userdata" then out[tostring(k)] = tostring(v) end
 	end
-	write("enums.json", out)
+	_Write("enums.json", out)
 end
 
 -----------------------------------------------------------------------
@@ -133,7 +133,7 @@ end
 
 local values = {}
 
-local function sample_globals()
+local function _SampleGlobals()
 	for k, v in pairs(_G) do
 		local t = type(v)
 		-- v == v drops NaN, which would never match an earlier sample
@@ -156,21 +156,21 @@ end
 -- Export 6: global functions, sorted names. Lua can't reflect arguments or return types.
 -----------------------------------------------------------------------
 
-local function functions()
+local function _Functions()
 	local names = {}
 	for k, v in pairs(_G) do
 		if type(k) == "string" and type(v) == "function" then names[#names + 1] = k end
 	end
 	table.sort(names)
-	write("functions.json", names)
+	_Write("functions.json", names)
 end
 
 -----------------------------------------------------------------------
 -- Export 1: metatable walk over one sample of each engine object kind
 -----------------------------------------------------------------------
 
-local function is_read(name)
-	for _, prefix in ipairs(READ_PREFIXES) do
+local function _IsRead(name)
+	for _, prefix in ipairs(_READ_PREFIXES) do
 		if name:sub(1, #prefix) == prefix and name:sub(#prefix + 1, #prefix + 1):match("^[%u_]?$") then return true end
 	end
 	return false
@@ -179,32 +179,32 @@ end
 -- Walks v and everything reachable from it: table entries, probed fields, metatables (and theirs),
 -- and read-getter results. Anything already visited is written as {ref}. _G is pre-seen so a path
 -- back to the globals doesn't dump the whole environment.
-local function walk(v, seen, depth)
+local function _Walk(v, seen, depth)
 	local t = type(v)
 	if t == "function" or t == "thread" then return tostring(v) end
 	if t ~= "table" and t ~= "userdata" then return v end
 	if seen[v] then return {ref = tostring(v)} end
 	seen[v] = true
 	if depth <= 0 then return {truncated = tostring(v)} end
-	local out = {type = t, scartype = try(scartype_tostring, v), str = tostring(v), fields = {}}
+	local out = {type = t, scartype = _Try(scartype_tostring, v), str = tostring(v), fields = {}}
 	if t == "table" then
 		out.entries = {}
-		for k, x in pairs(v) do out.entries[tostring(k)] = walk(x, seen, depth - 1) end
+		for k, x in pairs(v) do out.entries[tostring(k)] = _Walk(x, seen, depth - 1) end
 	end
-	for _, k in ipairs(PROBE_FIELDS) do
+	for _, k in ipairs(_PROBE_FIELDS) do
 		local ok, r = pcall(function() return v[k] end)
-		if ok and r ~= nil then out.fields[k] = walk(r, seen, depth - 1) end
+		if ok and r ~= nil then out.fields[k] = _Walk(r, seen, depth - 1) end
 	end
 	local ok, mt = pcall(getmetatable, v)
 	if not ok or mt == nil then return out end
-	out.metatable = walk(mt, seen, depth - 1)
+	out.metatable = _Walk(mt, seen, depth - 1)
 	local index = type(mt) == "table" and rawget(mt, "__index")
 	if type(index) == "table" then
 		out.getters = {}
 		for k, f in pairs(index) do
-			if type(k) == "string" and type(f) == "function" and is_read(k) then
+			if type(k) == "string" and type(f) == "function" and _IsRead(k) then
 				local got, r = pcall(f, v)
-				out.getters[k] = got and walk(r, seen, depth - 1) or {error = tostring(r)}
+				out.getters[k] = got and _Walk(r, seen, depth - 1) or {error = tostring(r)}
 			end
 		end
 	end
@@ -215,7 +215,7 @@ end
 -- Export 7: global tables, one file each, walked like the metatable samples
 -----------------------------------------------------------------------
 
-local function table_names()
+local function _TableNames()
 	local names = {}
 	for k, v in pairs(_G) do
 		if type(k) == "string" and type(v) == "table" and v ~= _G then names[#names + 1] = k end
@@ -224,72 +224,72 @@ local function table_names()
 	return names
 end
 
-local function table_dump(name)
-	write("tables/" .. name .. ".json", walk(_G[name], {[_G] = true}, MAX_DEPTH))
+local function _TableDump(name)
+	_Write("tables/" .. name .. ".json", _Walk(_G[name], {[_G] = true}, _MAX_DEPTH))
 end
 
-local function first(count, at, group)
+local function _First(count, at, group)
 	return count(group) > 0 and at(group, 1) or nil
 end
 
 -- The first world entity whose blueprint starts with resource_, such as a gold deposit
-local function resource_node()
+local function _ResourceNode()
 	local eg = EGroup_Create("aoe4dump_world")
 	World_GetAllEntities(eg)
 	local node
 	for i = 1, EGroup_Count(eg) do
 		local e = EGroup_GetEntityAt(eg, i)
-		local bp = try(function() return BP_GetName(Entity_GetBlueprint(e)) end)
+		local bp = _Try(function() return BP_GetName(Entity_GetBlueprint(e)) end)
 		if bp and bp:sub(1, 9) == "resource_" then node = e; break end
 	end
 	EGroup_Destroy(eg)
 	return node
 end
 
-local function samples()
+local function _Samples()
 	local p = World_GetPlayerAt(1)
 	local sg, eg = Player_GetSquads(p), Player_GetEntities(p)
-	local s = try(first, SGroup_Count, SGroup_GetSpawnedSquadAt, sg)
-	local e = try(first, EGroup_Count, EGroup_GetEntityAt, eg)
-	local weapon_path = try(BP_GetPropertyBagGroupPathName, PBG_Weapon, 0)
+	local s = _Try(_First, SGroup_Count, SGroup_GetSpawnedSquadAt, sg)
+	local e = _Try(_First, EGroup_Count, EGroup_GetEntityAt, eg)
+	local weapon_path = _Try(BP_GetPropertyBagGroupPathName, PBG_Weapon, 0)
 	return {
 		player = p,
 		squad = s,
 		entity = e,
-		squad_blueprint = s and try(Squad_GetBlueprint, s),
-		entity_blueprint = e and try(Entity_GetBlueprint, e),
-		weapon_blueprint = weapon_path and blueprint(BP_GetWeaponBlueprint, weapon_path),
-		race_blueprint = try(Player_GetRace, p),
-		loc_string = try(Player_GetDisplayName, p),
-		position = try(Player_GetStartingPosition, p),
+		squad_blueprint = s and _Try(Squad_GetBlueprint, s),
+		entity_blueprint = e and _Try(Entity_GetBlueprint, e),
+		weapon_blueprint = weapon_path and _Blueprint(BP_GetWeaponBlueprint, weapon_path),
+		race_blueprint = _Try(Player_GetRace, p),
+		loc_string = _Try(Player_GetDisplayName, p),
+		position = _Try(Player_GetStartingPosition, p),
 		sgroup = sg,
 		egroup = eg,
-		resource_node = try(resource_node),
+		resource_node = _Try(_ResourceNode),
 	}
 end
 
-local function metatables()
+local function _Metatables()
 	local out = {}
-	local s = samples()
+	local s = _Samples()
 	for kind, v in pairs(s) do
-		local ok, r = pcall(walk, v, {[_G] = true}, MAX_DEPTH)
+		local ok, r = pcall(_Walk, v, {[_G] = true}, _MAX_DEPTH)
 		out[kind] = ok and r or {error = tostring(r)}
 	end
 	-- the amount left isn't on the metatable; Entity_GetResource reads what an entity carries instead
 	if out.resource_node and not out.resource_node.error then
-		out.resource_node.remaining = try(Entity_GetRemainingResourceDepositAmount, s.resource_node)
+		out.resource_node.remaining = _Try(Entity_GetRemainingResourceDepositAmount, s.resource_node)
 	end
-	write("metatables.json", out)
+	_Write("metatables.json", out)
 end
 
 -----------------------------------------------------------------------
 -- Events: every GE_* at every registration scope, for the whole game, one file per tick that has any
 -----------------------------------------------------------------------
 
-local EVENTS_ROOT = ROOT .. "events/"
-local TICK = 0.125  -- 8 sim ticks per game second
+local _EVENTS_ROOT = _ROOT .. "events/"
+local _TICK = 0.125  -- 8 sim ticks per game second
 -- An ability event identical to one this recent is spam: always-on abilities repeat every tick or second
-local ABILITY_REPEAT = 1.125
+local _ABILITY_REPEAT = 1.125
 
 local events_dir
 local event_tick = 0
@@ -298,28 +298,28 @@ local events = {}  -- GE_* name -> payloads since the last successful write
 -- Payload handles become what identifies them, unlike walk(): events are joined to the state by ID.
 -- Players, squads and entities are tables with a per-kind metatable (metatables.json), so
 -- scartype is checked on tables as well as userdata.
-local function player(v) return {player = Player_GetID(v)} end
-local function squad(v) return {squad = Squad_GetID(v), bp = try(function() return BP_GetName(Squad_GetBlueprint(v)) end)} end
+local function _Player(v) return {player = Player_GetID(v)} end
+local function _Squad(v) return {squad = Squad_GetID(v), bp = _Try(function() return BP_GetName(Squad_GetBlueprint(v)) end)} end
 -- squad joins a member's events to its squad; absent for buildings
-local function entity(v)
-	return {entity = Entity_GetID(v), bp = try(function() return BP_GetName(Entity_GetBlueprint(v)) end),
-		squad = try(function() return Squad_GetID(Entity_GetSquad(v)) end)}
+local function _Entity(v)
+	return {entity = Entity_GetID(v), bp = _Try(function() return BP_GetName(Entity_GetBlueprint(v)) end),
+		squad = _Try(function() return Squad_GetID(Entity_GetSquad(v)) end)}
 end
 -- A list, not a table keyed by ST_*: scartype results compare with ==, not by identity.
-local HANDLES = {
-	{ST_PLAYER, player}, {ST_CONSTPLAYER, player},
-	{ST_SQUAD, squad}, {ST_CONSTSQUAD, squad},
-	{ST_ENTITY, entity}, {ST_CONSTENTITY, entity},
+local _HANDLES = {
+	{ST_PLAYER, _Player}, {ST_CONSTPLAYER, _Player},
+	{ST_SQUAD, _Squad}, {ST_CONSTSQUAD, _Squad},
+	{ST_ENTITY, _Entity}, {ST_CONSTENTITY, _Entity},
 	{ST_SCARPOS, function(v) return {x = v.x, y = v.y, z = v.z} end},
 	{ST_PBG, function(v) return {bp = BP_GetName(v)} end},
 }
 
 -- The converted handle, or nil when v isn't one or its conversion raises
-local function handle(v)
-	if try(scartype_tostring, v) == "LOCSTRING" then return v.LocString end
-	local st = try(scartype, v)
+local function _Handle(v)
+	if _Try(scartype_tostring, v) == "LOCSTRING" then return v.LocString end
+	local st = _Try(scartype, v)
 	if st == nil then return end
-	for _, pair in ipairs(HANDLES) do
+	for _, pair in ipairs(_HANDLES) do
 		if st == pair[1] then
 			local ok, r = pcall(pair[2], v)
 			return ok and r or nil
@@ -327,40 +327,40 @@ local function handle(v)
 	end
 end
 
-local function copy(v, seen)
+local function _Copy(v, seen)
 	local t = type(v)
 	if t == "function" or t == "thread" then return tostring(v) end
 	if t ~= "table" and t ~= "userdata" then return v end
-	local r = handle(v)
+	local r = _Handle(v)
 	if r ~= nil then return r end
-	if t == "userdata" then return {scartype = try(scartype_tostring, v), str = tostring(v)} end
+	if t == "userdata" then return {scartype = _Try(scartype_tostring, v), str = tostring(v)} end
 	if seen[v] then return "<cycle>" end
 	seen[v] = true
 	local out = {}
-	for k, x in pairs(v) do out[k] = copy(x, seen) end
+	for k, x in pairs(v) do out[k] = _Copy(x, seen) end
 	seen[v] = nil
 	return out
 end
 
 local ability_seen = {}  -- payload text -> game time last received, within ABILITY_REPEAT
-local SPAM = {
+local _SPAM = {
 	GE_AbilityExecuted = true,
 	GE_AbilityComplete = true,
 }
 
 -- copy now: the engine may reuse or invalidate the context after the callback
-local function receive(name, via, ctx)
-	local ok, payload = pcall(copy, ctx, {})
+local function _Receive(name, via, ctx)
+	local ok, payload = pcall(_Copy, ctx, {})
 	if not ok then
 		payload = {error = tostring(payload)}
 	elseif type(payload) ~= "table" then
 		payload = {value = payload}
 	end
-	if SPAM[name] then
-		local text, gt = via .. name .. json(payload), World_GetGameTime()
+	if _SPAM[name] then
+		local text, gt = via .. name .. _Json(payload), World_GetGameTime()
 		local last = ability_seen[text]
 		ability_seen[text] = gt
-		if last and gt - last <= ABILITY_REPEAT then return end
+		if last and gt - last <= _ABILITY_REPEAT then return end
 	end
 	payload.via = via
 	events[name] = events[name] or {}
@@ -371,7 +371,7 @@ end
 local scoped = {global = {}, player = {}, squad = {}, entity = {}}  -- scope -> {name, f, event}
 local listened = {squad = {}, entity = {}}  -- scope -> ID -> true
 
-local function subscribe_events()
+local function _SubscribeEvents()
 	-- collect first: adding _G keys mid-pairs(_G) is undefined behaviour
 	local names = {}
 	for k in pairs(_G) do
@@ -380,7 +380,7 @@ local function subscribe_events()
 	for _, k in ipairs(names) do
 		for via, list in pairs(scoped) do
 			local fname = "AoE4Dump_ev_" .. via .. "_" .. k
-			_G[fname] = function(ctx) receive(k, via, ctx) end
+			_G[fname] = function(ctx) _Receive(k, via, ctx) end
 			list[#list + 1] = {name = k, f = _G[fname], event = _G[k]}
 		end
 	end
@@ -388,7 +388,7 @@ end
 
 -- Each scope accepts only some events and the rest raise, so the first target's result is logged
 local listen_logged = {}
-local function listen(via, add, target)
+local function _Listen(via, add, target)
 	local accepted, first_error = {}, nil
 	for _, l in ipairs(scoped[via]) do
 		local ok, err
@@ -397,42 +397,42 @@ local function listen(via, add, target)
 	end
 	if not listen_logged[via] then
 		listen_logged[via] = true
-		log("listen via=" .. via .. " ok=" .. tostring(#accepted) .. " of " .. tostring(#scoped[via])
+		_Log("listen via=" .. via .. " ok=" .. tostring(#accepted) .. " of " .. tostring(#scoped[via])
 			.. " accepted=" .. table.concat(accepted, ",") .. " first_error=" .. tostring(first_error))
 	end
 end
 
-local function listen_item(via, add, id, item)
+local function _ListenItem(via, add, id, item)
 	if listened[via][id] then return end
 	listened[via][id] = true
-	listen(via, add, item)
+	_Listen(via, add, item)
 end
 
 -- ponytail: every event is tried on every squad, its first member and every building, never removed.
 -- Narrow to each scope's accepted names if the attempts cost frame rate.
-local function listen_new_items()
+local function _ListenNewItems()
 	for i = 1, World_GetPlayerCount() do
 		local p = World_GetPlayerAt(i)
 		local sg, eg = Player_GetSquads(p), Player_GetEntities(p)
 		for j = 1, SGroup_CountSpawned(sg) do
 			local s = SGroup_GetSpawnedSquadAt(sg, j)
-			listen_item("squad", Rule_AddSquadEvent, Squad_GetID(s), s)
+			_ListenItem("squad", Rule_AddSquadEvent, Squad_GetID(s), s)
 			-- ability events name a member entity, and members aren't in Player_GetEntities
-			local e = try(Squad_GetFirstEntity, s)
-			if e then listen_item("entity", Rule_AddEntityEvent, Entity_GetID(e), e) end
+			local e = _Try(Squad_GetFirstEntity, s)
+			if e then _ListenItem("entity", Rule_AddEntityEvent, Entity_GetID(e), e) end
 		end
 		for j = 1, EGroup_Count(eg) do
 			local e = EGroup_GetEntityAt(eg, j)
-			listen_item("entity", Rule_AddEntityEvent, Entity_GetID(e), e)
+			_ListenItem("entity", Rule_AddEntityEvent, Entity_GetID(e), e)
 		end
 	end
 end
 
-local function open_events_dir()
-	local counter = EVENTS_ROOT .. "last_game.txt"
-	local n = (tonumber(try(Misc_ReadFile, counter)) or 0) + 1
-	try(Misc_WriteFile, counter, tostring(n))
-	return string.format("%sgame_%04d/", EVENTS_ROOT, n)
+local function _OpenEventsDir()
+	local counter = _EVENTS_ROOT .. "last_game.txt"
+	local n = (tonumber(_Try(Misc_ReadFile, counter)) or 0) + 1
+	_Try(Misc_WriteFile, counter, tostring(n))
+	return string.format("%sgame_%04d/", _EVENTS_ROOT, n)
 end
 
 function AoE4Dump_EventTick()
@@ -440,25 +440,25 @@ function AoE4Dump_EventTick()
 	-- each executer and target fire their own payloads, so drop those that have stopped repeating
 	local gt = World_GetGameTime()
 	for text, t in pairs(ability_seen) do
-		if gt - t > ABILITY_REPEAT then ability_seen[text] = nil end
+		if gt - t > _ABILITY_REPEAT then ability_seen[text] = nil end
 	end
-	local ok, err = pcall(listen_new_items)
-	if not ok then log("listen FAIL " .. tostring(err)) end
+	local ok, err = pcall(_ListenNewItems)
+	if not ok then _Log("listen FAIL " .. tostring(err)) end
 	if not next(events) then return end
 	local rec = {tick = event_tick, gt = World_GetGameTime(), events = events}
 	-- a failed write keeps the buffer, so the next tick resends these events
-	if (try(Misc_WriteFile, string.format("%stick_%06d.json", events_dir, event_tick), json(rec)) or 0) > 0 then
+	if (_Try(Misc_WriteFile, string.format("%stick_%06d.json", events_dir, event_tick), _Json(rec)) or 0) > 0 then
 		events = {}
 	end
 end
 
-local function start_events()
-	events_dir = open_events_dir()
-	subscribe_events()
-	listen("global", Rule_AddGlobalEvent)
-	for i = 1, World_GetPlayerCount() do listen("player", Rule_AddPlayerEvent, World_GetPlayerAt(i)) end
-	log("events to " .. events_dir)
-	Rule_AddInterval(AoE4Dump_EventTick, TICK)
+local function _StartEvents()
+	events_dir = _OpenEventsDir()
+	_SubscribeEvents()
+	_Listen("global", Rule_AddGlobalEvent)
+	for i = 1, World_GetPlayerCount() do _Listen("player", Rule_AddPlayerEvent, World_GetPlayerAt(i)) end
+	_Log("events to " .. events_dir)
+	Rule_AddInterval(AoE4Dump_EventTick, _TICK)
 end
 
 -----------------------------------------------------------------------
@@ -468,35 +468,35 @@ end
 local jobs = {}
 
 function AoE4Dump_Step()
-	sample_globals()
+	_SampleGlobals()
 	local job = table.remove(jobs, 1)
 	if not job then
-		if World_GetGameTime() < SAMPLE_UNTIL then return end
-		write("globals.json", values)
+		if World_GetGameTime() < _SAMPLE_UNTIL then return end
+		_Write("globals.json", values)
 		done.gt = World_GetGameTime()
-		write("done.json", done)
-		log(string.format("done, %d errors", #done.errors))
+		_Write("done.json", done)
+		_Log(string.format("done, %d errors", #done.errors))
 		Rule_RemoveMe()
 		return
 	end
 	local ok, err = pcall(job.run)
 	if not ok then
 		done.errors[#done.errors + 1] = job.name .. ": " .. tostring(err)
-		log(job.name .. " FAIL " .. tostring(err))
+		_Log(job.name .. " FAIL " .. tostring(err))
 	end
 end
 
 Core_RegisterModule("AoE4Dump")
 
 function AoE4Dump_Start()
-	jobs = {{name = "metatables", run = metatables}, {name = "enums", run = enums}, {name = "functions", run = functions}}
-	for _, type_name in ipairs(pbg_types()) do
-		jobs[#jobs + 1] = {name = type_name, run = function() blueprint_list(type_name) end}
+	jobs = {{name = "metatables", run = _Metatables}, {name = "enums", run = _Enums}, {name = "functions", run = _Functions}}
+	for _, type_name in ipairs(_PbgTypes()) do
+		jobs[#jobs + 1] = {name = type_name, run = function() _BlueprintList(type_name) end}
 	end
-	for _, name in ipairs(table_names()) do
-		jobs[#jobs + 1] = {name = name, run = function() table_dump(name) end}
+	for _, name in ipairs(_TableNames()) do
+		jobs[#jobs + 1] = {name = name, run = function() _TableDump(name) end}
 	end
-	log(string.format("dumping to %s, %d jobs", ROOT, #jobs))
-	Rule_AddInterval(AoE4Dump_Step, STEP)
-	start_events()
+	_Log(string.format("dumping to %s, %d jobs", _ROOT, #jobs))
+	Rule_AddInterval(AoE4Dump_Step, _STEP)
+	_StartEvents()
 end

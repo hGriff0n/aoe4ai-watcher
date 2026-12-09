@@ -2,7 +2,7 @@
 
 `gamemod/aoe4ai2/assets/scar/civs/` holds everything the [recorder](recorder.md) does for one civ, in one plugin file per race, plus `common.scar` for what it does for every race. `civs/civ.scar` imports them all, and `Civ_RegisterAll` registers each through its `<Name>_Register` function, which calls `Civ_Register(name, plugin)`. The slots a plugin can fill are documented at `Civ_Register` in `civ.scar`.
 
-At `AoE4AI_Start` the recorder takes the plugins of the races of every player in the game, not just the local player's (`load_plugins`): an opponent's landmark spawns nodes everyone sees. What each slot reaches:
+At `AoE4AI_Start` the recorder takes the plugins of the races of every player in the game, not just the local player's (`_LoadPlugins`): an opponent's landmark spawns nodes everyone sees. What each slot reaches:
 
 | Slot | Applies to |
 |---|---|

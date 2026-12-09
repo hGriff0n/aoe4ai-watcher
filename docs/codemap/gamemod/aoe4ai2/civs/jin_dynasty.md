@@ -133,527 +133,527 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
 
 ## Core: abilities
 
-Every ability event re-reads its executer's blueprint. Abilities with an effect base data can't name, or on a unit or building a plugin trait reads keys on, are left to plugins. Code: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318).
+Every ability event re-reads its executer's blueprint. Abilities with an effect base data can't name, or on a unit or building a plugin trait reads keys on, are left to plugins. Code: [recorder.scar:1321](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1321).
 
 - `bribe_jin`: Bribe
   - Description: Bribe enemy military units to desert their post and take arms against anyone nearby. Can neutralize up to a maximum of 750 resources worth of enemy units.
   - Carried by: `unit_emissary_2_jin`
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1321](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1321)
   - Last covered in game: not seen
 - `establish_tributary_jin`: Establish Tributary
   - Description: Establish a Tributary Subject. Must be cast on a Trade Post. Tributary States provide: + Food from local farmers. + Increased gold income from traders by +15%. + Increased Mounted Villager build limit of +3 per Tributary. Tributary States can be upgraded with a Meng'an Mouke emplacement.
   - Carried by: `unit_emissary_2_jin`
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1321](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1321)
   - Last covered in game: not seen
 - `grassland_influence_info_jin`: Grassland Influence
   - Description: Use a Horse from a Grassland to instantly train Cavalry with a 25 resource discount.
   - Carried by: `building_grassland_2_jin`
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1321](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1321)
   - Last covered in game: not seen
 - `heaven_shaking_thunder_aura_jin`: Heaven Shaking Thunder
   - Description: The thunderous sounds of Eruptor and Storm Lance weapons scares enemy cavalry, reducing the damage of nearby cavalry by 20% for 5 seconds.
   - Carried by: `unit_eruptor_3_jin`, `unit_eruptor_4_jin`, `unit_spearman_1_jin`, `unit_spearman_2_jin`, `unit_spearman_3_jin`, `unit_spearman_4_jin`
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1321](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1321)
   - Last covered in game: not seen
 - `horse_grassland_horse_spawn`: horse_grassland_horse_spawn
   - Description: none in base data
   - Carried by: `building_grassland_2_jin`, `building_landmark_age1_great_pasture_jin`
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1321](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1321)
   - Last covered in game: not seen
 - `horseman_grassland_production_jin`: Horseman
   - Description: Use a Horse from a nearby Grassland to instantly produce this unit at a discount.
   - Carried by: no unit of this race in base data
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1321](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1321)
   - Last covered in game: not seen
 - `machine_workshop_repair_aura_jin`: Siege Repairs
   - Description: Repairs nearby siege engines for 2 health every second.
   - Carried by: `building_machine_workshop_2_jin`
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1321](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1321)
   - Last covered in game: not seen
 - `mengan_mouke_activation`: mengan_mouke_activation
   - Description: none in base data
   - Carried by: `building_landmark_age2_dragon_pavilion_jin`
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1321](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1321)
   - Last covered in game: not seen
 - `mengan_mouke_point_generator`: mengan_mouke_point_generator
   - Description: none in base data
   - Carried by: `building_landmark_age2_dragon_pavilion_jin`
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1321](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1321)
   - Last covered in game: not seen
 - `mohe_grassland_production_jin`: Mohe Tribesman
   - Description: Use a Horse from a nearby Grassland to instantly produce this unit at a discount.
   - Carried by: no unit of this race in base data
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1321](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1321)
   - Last covered in game: not seen
 - `mountain_hall_karma_manager`: mountain_hall_karma_manager
   - Description: none in base data
   - Carried by: `building_landmark_age2_mountain_hall_jin`
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1321](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1321)
   - Last covered in game: not seen
 - `mountain_hall_monastery_discount`: mountain_hall_monastery_discount
   - Description: none in base data
   - Carried by: `building_landmark_age2_mountain_hall_jin`
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1321](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1321)
   - Last covered in game: not seen
 - `mountain_hall_point_generator`: Karma
   - Description: Villagers gathering resources in radius of this religious structure generate Karma.
   - Carried by: `building_landmark_age2_mountain_hall_jin`, `building_monastery_3_jin`
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1321](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1321)
   - Last covered in game: not seen
 - `pagoda_forest_conversion_jin`: Spiritual Awakening
   - Description: Attempts to convert enemy units to your control in cascading rings around this landmark. Garrisoning monks will add additional rings, up to 3. Cooldown: 7 minutes.
   - Carried by: `building_landmark_age3_pagoda_forest_jin`
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1321](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1321)
   - Last covered in game: not seen
 - `pagoda_forest_conversion_jin_ring_2`: Spiritual Awakening
   - Description: Attempts to convert enemy units to your control in cascading rings around this landmark. Garrisoning monks will add additional rings, up to 3. Cooldown: 7 minutes.
   - Carried by: `building_landmark_age3_pagoda_forest_jin`
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1321](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1321)
   - Last covered in game: not seen
 - `pagoda_forest_conversion_jin_ring_3`: Spiritual Awakening
   - Description: Attempts to convert enemy units to your control in cascading rings around this landmark. Garrisoning monks will add additional rings, up to 3. Cooldown: 7 minutes.
   - Carried by: `building_landmark_age3_pagoda_forest_jin`
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1321](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1321)
   - Last covered in game: not seen
 - `pagoda_forest_conversion_jin_ring_4`: Spiritual Awakening
   - Description: Attempts to convert enemy units to your control in cascading rings around this landmark. Garrisoning monks will add additional rings, up to 3. Cooldown: 7 minutes.
   - Carried by: `building_landmark_age3_pagoda_forest_jin`
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1321](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1321)
   - Last covered in game: not seen
 - `pagoda_forest_small_debuff_aura`: Slowing Aura
   - Description: Slows nearby enemy movement speed by 20%.
   - Carried by: no unit of this race in base data
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1321](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1321)
   - Last covered in game: not seen
 - `pagoda_forest_spawn_jin`: pagoda_forest_spawn_jin
   - Description: none in base data
   - Carried by: `building_landmark_age3_pagoda_forest_jin`
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1321](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1321)
   - Last covered in game: not seen
 - `pagoda_grassland_production_jin`: Veteran Iron Pagoda
   - Description: Use a Horse from a nearby Grassland to instantly produce this unit at a discount.
   - Carried by: no unit of this race in base data
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1321](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1321)
   - Last covered in game: not seen
 - `place_garden_jin`: Flower Garden
   - Description: Plant a Flower Garden that increases nearby villager gather rate by +25% and non-siege military attack speed by +25%. The Flower Garden will persist until a new Flower Garden is planted.
   - Carried by: `building_landmark_age1_flower_pagoda_jin`
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1321](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1321)
   - Last covered in game: not seen
 - `scout_grassland_production_jin`: Scout
   - Description: Use a Horse from a nearby Grassland to instantly produce this unit at a discount.
   - Carried by: no unit of this race in base data
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1321](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1321)
   - Last covered in game: not seen
 - `spearman_gun_jin`: spearman_gun_jin
   - Description: none in base data
   - Carried by: `unit_spearman_1_jin`, `unit_spearman_2_jin`, `unit_spearman_3_jin`, `unit_spearman_4_jin`
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1321](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1321)
   - Last covered in game: not seen
 - `trader_grassland_production_jin`: Trader
   - Description: Use a Horse from a nearby Grassland to instantly produce this unit at a discount.
   - Carried by: no unit of this race in base data
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1321](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1321)
   - Last covered in game: not seen
 - `tributary_state_control_jin`: tributary_state_control_jin
   - Description: none in base data
   - Carried by: no unit of this race in base data
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1321](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1321)
   - Last covered in game: not seen
 
 ## Core: buildings
 
-Every player's buildings are read in full every tick, and a finished construction re-reads its owner's blueprints. Landmarks and wonders are left to plugins. Code: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305).
+Every player's buildings are read in full every tick, and a finished construction re-reads its owner's blueprints. Landmarks and wonders are left to plugins. Code: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892), [recorder.scar:1308](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1308).
 
 - `building_barracks_1_jin`: Barracks
   - Description: Produces melee infantry units.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892), [recorder.scar:1308](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1308)
   - Last covered in game: not seen
 - `building_blacksmith_2_jin`: Blacksmith
   - Description: Houses technology to improve infantry and cavalry.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892), [recorder.scar:1308](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1308)
   - Last covered in game: not seen
 - `building_dock_1_jin`: Dock
   - Description: Produces naval units. Automatically repairs nearby damaged naval units. Capable of holding up to three Fishing Ships.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892), [recorder.scar:1308](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1308)
   - Last covered in game: not seen
 - `building_farm_1_jin`: Farm
   - Description: Harvestable Food source. Use a Villager to gather Food from the Farm. Only one Villager can work each Farm.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892), [recorder.scar:1308](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1308)
   - Last covered in game: not seen
 - `building_grassland_2_jin`: Grassland
   - Description: Must be constructed on a Grassland Post. Spawns a Horse up to the max of 5 every 90/60/45 seconds in Feudal/Castle/Imperial Ages. Each Horse in a Grassland grants +2 maximum Health to all Melee Cavalry and +1 to all Ranged Cavalry. Horses can be used by War Stables in Influence to instantly train Cavalry at a 25 resources discount.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892), [recorder.scar:1308](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1308)
   - Last covered in game: not seen
 - `building_house_1_jin`: House
   - Description: Increases your maximum Population.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892), [recorder.scar:1308](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1308)
   - Last covered in game: not seen
 - `building_keep_3_jin`: Keep
   - Description: Heavy garrison and defensible position. Can be upgraded with weaponry. Adds additional attacks while garrisoned.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892), [recorder.scar:1308](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1308)
   - Last covered in game: not seen
 - `building_lumbercamp_1_jin`: Lumber Camp
   - Description: Villagers can drop off Wood at this building. Houses technologies to improve Wood gathering.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892), [recorder.scar:1308](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1308)
   - Last covered in game: not seen
 - `building_machine_workshop_2_jin`: Machine Workshop
   - Description: Produces ranged infantry and siege engines. Repairs nearby siege engines.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892), [recorder.scar:1308](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1308)
   - Last covered in game: not seen
 - `building_market_2_jin`: Market
   - Description: Allows the buying and selling of resources and produces the Reindeer Trader.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892), [recorder.scar:1308](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1308)
   - Last covered in game: not seen
 - `building_mill_1_jin`: Mill
   - Description: Villagers can drop off Food at this building. Houses technologies to improve Food gathering.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892), [recorder.scar:1308](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1308)
   - Last covered in game: not seen
 - `building_mining_camp_1_jin`: Mining Camp
   - Description: Villagers can drop off Stone and Gold at this building. Houses technologies to improve mining.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892), [recorder.scar:1308](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1308)
   - Last covered in game: not seen
 - `building_monastery_3_jin`: Monastery
   - Description: Produces religious units and houses religious technologies. Starting in the Castle Age (III), religious units can pick up Relics and place them in this building to generate Gold.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892), [recorder.scar:1308](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1308)
   - Last covered in game: not seen
 - `building_outpost_1_jin`: Outpost
   - Description: Offers extensive line of sight and detects units stealth or disguises. Can be upgraded with weaponry and fortifications. Attacks while garrisoned.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892), [recorder.scar:1308](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1308)
   - Last covered in game: not seen
 - `building_palisade_gate_jin`: Palisade Gate
   - Description: Light defensive gate. Must be built on a Palisade Wall segment.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892), [recorder.scar:1308](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1308)
   - Last covered in game: not seen
 - `building_palisade_wall_jin`: Palisade
   - Description: Light defensive wall for quickly fortifying an area.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892), [recorder.scar:1308](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1308)
   - Last covered in game: not seen
 - `building_stable_2_jin`: War Stable
   - Description: Produces melee and ranged cavalry units. Traders can use the War Stable as their Home Market.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892), [recorder.scar:1308](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1308)
   - Last covered in game: not seen
 - `building_stone_tower_jin`: Stone Wall Tower
   - Description: Heavy defensive tower that fires a Bed Crossbow. Must be built on a Stone Wall segment. Infantry can use the tower to access the top of the walls.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892), [recorder.scar:1308](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1308)
   - Last covered in game: not seen
 - `building_stone_wall_gate_jin`: Stone Wall Gate
   - Description: Heavy defensive gate. Must be built on a Stone Wall segment. Infantry can use the gate to access the top of the walls.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892), [recorder.scar:1308](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1308)
   - Last covered in game: not seen
 - `building_stone_wall_jin`: Stone Wall
   - Description: Sturdy wall that cannot be attacked by torches. Units on walls take 25% less damage from ranged attacks, 50% less damage from siege attacks, and their range is increased by +1.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892), [recorder.scar:1308](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1308)
   - Last covered in game: not seen
 - `building_town_center_2_jin`: Town Center
   - Description: All Resources can be dropped off here. Produces Villagers, Scouts, Officials, and increases your maximum Population. Adds additional attacks while garrisoned. Non-Capital Town Centers can't detect stealth or disguises.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892), [recorder.scar:1308](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1308)
   - Last covered in game: not seen
 - `building_town_center_capital_jin`: Capital Town Center
   - Description: All Resources can be dropped off here. Produces Villagers, Scouts, Officials, and increases your maximum Population. Adds additional attacks while garrisoned. Capital Town Centers can detect stealth or disguises.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892), [recorder.scar:1308](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1308)
   - Last covered in game: not seen
 - `building_university_4_jin`: University
   - Description: Houses advanced technology that benefit the civilization.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892), [recorder.scar:1308](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1308)
   - Last covered in game: not seen
 
 ## Core: units
 
-Every player's squads are read in full every tick. Code: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889).
+Every player's squads are read in full every tick. Code: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892).
 
 - `unit_bedcrossbow_2_jin`: Bed Crossbow
   - Description: Anti-melee infantry siege weapon. Fires a burst of bolts that pierce multiple units. + Does not require setup to fire + Bonus damage vs. melee infantry - Weak to melee attacks
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_bedcrossbow_3_jin`: Veteran Bed Crossbow
   - Description: Anti-melee infantry siege weapon. Fires a burst of bolts that pierce multiple units. + Does not require setup to fire + Bonus damage vs. melee infantry - Weak to melee attacks
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_bedcrossbow_4_jin`: Elite Bed Crossbow
   - Description: Anti-melee infantry siege weapon. Fires a burst of bolts that pierce multiple units. + Does not require setup to fire + Bonus damage vs. melee infantry - Weak to melee attacks
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_bombard_4_jin`: Bombard
   - Description: Intimidating siege gun excellent against buildings or any stubborn targets. + High damage - Must be set up to fire
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_crossbowman_3_jin`: Crossbowman
   - Description: High damage ranged unit best against heavy targets. + Anti-heavy specialist - Low health - Countered by Horsemen
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_crossbowman_4_jin`: Elite Crossbowman
   - Description: High damage ranged unit best against heavy targets. + Anti-heavy specialist - Low health - Countered by Horsemen
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_emissary_2_jin`: Emissary
   - Description: Support unit which can establish Tributaries at Trade Posts and Bribe enemy soldiers to revolt. + Powerful Abilities - Expensive - Build limit of 2 - Weak to all attacks
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_eruptor_3_jin`: Eruptor
   - Description: Expensive mid-range gunpowder infantry that deals high single target damage.
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_eruptor_4_jin`: Eruptor
   - Description: Expensive mid-range gunpowder infantry that deals high single target damage.
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_horseman_2_jin_grassland`: Horseman
   - Description: Fast cavalry effective at raiding, flanking, and countering ranged units. + High movement speed - Weak against melee units - Countered by Spearmen
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_horseman_3_jin_grassland`: Veteran Horseman
   - Description: Fast cavalry effective at raiding, flanking, and countering ranged units. + High movement speed - Weak against melee units - Countered by Spearmen
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_horseman_4_jin_grassland`: Elite Horseman
   - Description: Fast cavalry effective at raiding, flanking, and countering ranged units. + High movement speed - Weak against melee units - Countered by Spearmen
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_iron_pagoda_2_jin_grassland`: Iron Pagoda
   - Description: Expensive cavalry with moderate area splash damage and high melee armor. Effective against melee units. + Heavy armor + Strong in melee combat - Countered by Spearmen and Crossbowmen
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_iron_pagoda_3_jin_grassland`: Veteran Iron Pagoda
   - Description: Expensive cavalry with moderate area splash damage and high melee armor. Effective against melee units. + Heavy armor + Strong in melee combat - Countered by Spearmen and Crossbowmen
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_iron_pagoda_4_jin_grassland`: Elite Iron Pagoda
   - Description: Expensive cavalry with moderate area splash damage and high melee armor. Effective against melee units. + Heavy armor + Strong in melee combat - Countered by Spearmen and Crossbowmen
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_king_1_jin`: King
   - Description: Must be protected at all costs, civilization depends on it.
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_manatarms_3_jin`: Man-at-Arms
   - Description: Tough infantry with good damage. + High armor - Slow movement - Countered by Knights, Lancers, and Crossbowmen
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_manatarms_4_jin`: Elite Man-at-Arms
   - Description: Tough infantry with good damage. + High armor - Slow movement - Countered by Knights, Lancers, and Crossbowmen
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_mengan_mouke_2_jin`: Meng'an Mouke Defender
   - Description: Free Defender that fights enemies near Meng'an Mouke Emplacements. Has a fixed limit of reinforcements that recharges over time.
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_mohe_tribesman_2_jin_grassland`: Mohe Tribesman
   - Description: Cheap ranged cavalry excellent versus light melee infantry. + Fast + Cheap and quick to produce - Weak in melee
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_mohe_tribesman_3_jin_grassland`: Veteran Mohe Tribesman
   - Description: Cheap ranged cavalry excellent versus light melee infantry. + Fast + Cheap and quick to produce - Weak in melee
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_mohe_tribesman_4_jin_grassland`: Elite Mohe Tribesman
   - Description: Cheap ranged cavalry excellent versus light melee infantry. + Fast + Cheap and quick to produce - Weak in melee
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_monk_3_jin`: Monk
   - Description: Support unit with no combat capability. Can pick up Relics, convert enemy units, and capture Sacred Sites. + Heals friendly units - Slow movement speed
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_mounted_grenadier_4_jin`: Mounted Grenadier
   - Description: Free Defender that fights enemies near Meng'an Mouke Emplacements. Has a fixed limit of reinforcements that recharges over time.
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_mounted_villager_1_jin`: Mounted Villager
   - Description: Mounted economic unit that gathers resources faster and constructs buildings faster than regular villagers. Can repair buildings, siege engines, and naval units. Has a build limit of 20 which can be increased by +3 by Establishing Tributaries with the Emissary. + Fast movement speed + Gathers quickly - Weak in combat - Expensive
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_naval_baochuan_4_jin`: Baochuan
   - Description: Large sailed war vessel armed with broadside cannons. + Anti-structure specialist - Low movement speed
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_naval_fireship_2_jin`: Explosive Junk
   - Description: Small ship packed with explosives. Detonates when killed, damaging any units in the area. - Damage is reduced further from the explosion center - No weapons other than self-destruction
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_naval_fishing_boat_1_jin`: Fishing Boat
   - Description: Small boat that gathers Food from either Deep Water Fish or Shoreline Fish. Drops off gathered resources at the Dock. + Can repair - No combat
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_naval_junk_2_jin`: Junk
   - Description: Oared war vessel armed with a crew of archers. + Increased maneuverability + Benefits from ranged damage Blacksmith technology
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_naval_trade_ship_2_jin`: Trade Ship
   - Description: Trade Ships generate Gold and Wood when assigned to a trade route with a Coastal Trade Post or another player's Dock. - No combat
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_naval_transport_ship_2_jin`: Transport Ship
   - Description: Large oared vessel able to transport land units across water. + Can be garrisoned by any unit + Uses sight range of units in garrison - No combat
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_naval_war_junk_2_jin`: War Junk
   - Description: Ship equipped with broadside ballistae. + Strong against Arrow Ships - Lower maneuverability
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_nest_of_bees_4_jin`: Nest of Bees
   - Description: Innovative field weapon capable of firing a barrage of rockets to damage defensive positions and clumped enemy troops. + Good area of effect damage against most targets - Slowest movement speed - Weak if surrounded
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_scout_1_jin_grassland`: Scout
   - Description: Lightly armed cavalry effective at exploring the world, hunting wildlife, and herding Sheep. + Able to see into Stealth Forests + Health regeneration + High movement speed - Very weak in combat
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_siege_tower_3_jin`: Siege Tower
   - Description: Tall infantry transport with no combat capability. Allows garrisoned infantry to be unloaded directly onto Stone Walls. + High ranged armor - Cannot attack - Slow movement speed
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_spearman_1_jin`: Spearman
   - Description: Infantry best used against mounted units. + Anti-cavalry specialist + Additional damage against Elephants - Weak against heavy infantry - Countered by Archers
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_spearman_2_jin`: Hardened Spearman
   - Description: Infantry best used against mounted units. + Anti-cavalry specialist + Additional damage against Elephants - Weak against heavy infantry - Countered by Archers
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_spearman_3_jin`: Veteran Spearman
   - Description: Infantry best used against mounted units. + Anti-cavalry specialist + Additional damage against Elephants - Weak against heavy infantry - Countered by Archers
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_spearman_4_jin`: Elite Spearman
   - Description: Infantry best used against mounted units. + Anti-cavalry specialist + Additional damage against Elephants - Weak against heavy infantry - Countered by Archers
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_trade_cart_jin_1`: Reindeer Trader
   - Description: Unique trader that costs Food and Gold to produce. Traders generate Gold by travelling between their Home Market and a Trade Post or another player's Market. Greater distances between the Home Market and trade destination will generate higher amounts of Gold. The Home Market or Trade destination may be changed at any time.
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_trade_cart_jin_1_grassland`: Trader
   - Description: Traders generate Gold by travelling between their Home Market and a Trade Post or another player's Market. Greater distances between the Home Market and trade destination will generate higher amounts of Gold. The Home Market or Trade destination may be changed at any time.
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_trebuchet_4_tr_jin`: Traction Trebuchet
   - Description: Powerful siege engine effective at destroying buildings and walls over a long distance. + Bonus damage vs buildings + High mobility - Must be set up to fire - Inaccurate against units
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_tributary_fishing_boat_jin`: Tributary Fisherman
   - Description: Gathers Food from the Tributary Fish. Replaced over time when defeated.
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_tributary_peasant_1_jin`: Tributary Peasant
   - Description: Gathers Food from the Tributary Farms. Replaced over time when defeated.
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_villager_1_jin`: Villager
   - Description: Gathers Wood, Food, Stone, and Gold. Builds and repairs buildings and can repair siege engines and naval units. - Weak in combat
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_workshop_ram_2_jin`: Battering Ram
   - Description: Durable infantry transport effective against buildings and walls. + High ranged armor + High health - Takes bonus damage from melee attacks - Can only attack buildings - Slow movement speed
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 - `unit_zhanma_swordsman_4_jin`: Zhanma Swordsman
   - Description: Elite heavy melee infantry, high damage and durability. + Strong versus cavalry - Weak against crossbowmen
-  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
   - Last covered in game: not seen
 
 ## Core: stat technologies
 
-Base data names every effect, and each is a stat: hp (`hitpoints`) and resources (`goldGeneration`) are read every tick, the rest isn't recorded. Code: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629), [recorder.scar:1038](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1038).
+Base data names every effect, and each is a stat: hp (`hitpoints`) and resources (`goldGeneration`) are read every tick, the rest isn't recorded. Code: [recorder.scar:632](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L632), [recorder.scar:1041](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1041).
 
 - `upgrade_lamellar_armor_jin`: Padded Lamellar
   - Description: Industrious blacksmithing yields stronger lamellar armor for the army. All Cavalry and Melee Infantry health increased by +25%.
   - Coverage: Base data says it changes only stats (hitpoints); hp are read every tick.
-  - Source: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629)
+  - Source: [recorder.scar:632](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L632)
   - Last covered in game: not seen
 - `upgrade_nestofbees_porcupine_defense`: Porcupine Defense
   - Description: Reinforce Nest of Bees with pointy Fire Lances which deal 10 damage back to melee attackers.

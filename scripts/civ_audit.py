@@ -34,7 +34,7 @@ CODES = {"ab": "abbasid", "ay": "abbasid_ha_01", "by": "byzantine", "macedonian"
          "hr": "hre", "od": "hre_ha_01", "ja": "japanese", "daimyo": "japanese_ha_sen", "jin": "jin_dynasty",
          "hl": "lancaster", "ma": "malian", "mo": "mongol", "horde": "mongol_ha_gol", "ot": "ottoman",
          "ru": "rus", "de": "sultanate", "tughlaq": "sultanate_ha_tug", "kt": "templar"}
-# the recorder's veterancy shape (recorder.scar check_known), and the technologies of that shape
+# the recorder's veterancy shape (recorder.scar _CheckKnown), and the technologies of that shape
 # that are veterancy: base data files most under upgrades, a few under technologies
 VETERANCY = re.compile(r"^upgrade_unit_.+_[2-5](_|$)")
 VETERANCY_TECH = re.compile(r"Upgrade to|Shinobi|Contract")
@@ -305,16 +305,16 @@ def core(bp, item, carried):
     trait reads keys on (carried): it may be how that carrier's keys change, so a plugin must say. A
     technology with no effects base data names gets none: what it does is only in its text."""
     if item.cat == "units":
-        return "core: units", "Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.", [code("poll_all")]
+        return "core: units", "Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.", [code("_PollAll")]
     if item.cat == "buildings" and not LANDMARK.search(bp):
-        return ("core: buildings", "Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).",
-                [code("poll_all"), code("construction_complete")])
+        return ("core: buildings", "Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).",
+                [code("_PollAll"), code("_ConstructionComplete")])
     if item.cat == "abilities" and not item.effects - STATS and not carried:
         what = "base data gives it no effects" if not item.effects else "base data says it " + stats_clause(item.effects)
-        return ("core: abilities", f"Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); {what}, so it changes nothing else the recorder reads.",
-                [code("ability_executed")])
+        return ("core: abilities", f"Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); {what}, so it changes nothing else the recorder reads.",
+                [code("_AbilityExecuted")])
     if item.cat == "technologies" and item.effects and not item.effects - STATS:
-        return "core: stats", f"Base data says it {stats_clause(item.effects)}.", [code("common_fields")] if "hitpoints" in item.effects else []
+        return "core: stats", f"Base data says it {stats_clause(item.effects)}.", [code("_CommonFields")] if "hitpoints" in item.effects else []
     return None
 
 
@@ -331,18 +331,18 @@ SECTIONS = {
     "custom": ("Hooks: custom", "Each runs its own function, at the entry.", []),
     "trait": (None, None, []),
     "mechanic": (None, None, []),
-    "veterancy": ("Veterancy", "Every `veterancy` entry becomes an `on_upgrade` hook (`load_plugins`) that re-reads every blueprint of the upgrade's owner for a few ticks.",
-                  [code("reread_owner_hook"), code("load_plugins")]),
-    "none_needed": ("Nothing to record", "Listed in `none_needed`, each with why; the recorder doesn't report them as unknown civ content (`check_known`).", [code("check_known")]),
-    "core: units": ("Core: units", "Every player's squads are read in full every tick.", [code("poll_all")]),
+    "veterancy": ("Veterancy", "Every `veterancy` entry becomes an `on_upgrade` hook (`_LoadPlugins`) that re-reads every blueprint of the upgrade's owner for a few ticks.",
+                  [code("_RereadOwnerHook"), code("_LoadPlugins")]),
+    "none_needed": ("Nothing to record", "Listed in `none_needed`, each with why; the recorder doesn't report them as unknown civ content (`_CheckKnown`).", [code("_CheckKnown")]),
+    "core: units": ("Core: units", "Every player's squads are read in full every tick.", [code("_PollAll")]),
     "core: buildings": ("Core: buildings", "Every player's buildings are read in full every tick, and a finished construction re-reads its owner's blueprints. Landmarks and wonders are left to plugins.",
-                        [code("poll_all"), code("construction_complete")]),
+                        [code("_PollAll"), code("_ConstructionComplete")]),
     "core: abilities": ("Core: abilities", "Every ability event re-reads its executer's blueprint. Abilities with an effect base data can't name, or on a unit or building a plugin trait reads keys on, are left to plugins.",
-                        [code("ability_executed")]),
+                        [code("_AbilityExecuted")]),
     "core: resources": ("Core: player resources", "Every player's resources are read every tick, so resources it awards or generates are recorded as they arrive.",
-                        [code("read_resources")]),
+                        [code("_ReadResources")]),
     "core: stats": ("Core: stat technologies", "Base data names every effect, and each is a stat: hp (`hitpoints`) and resources (`goldGeneration`) are read every tick, the rest isn't recorded.",
-                    [code("common_fields"), code("read_resources")]),
+                    [code("_CommonFields"), code("_ReadResources")]),
 }
 ORDER = list(SECTIONS)
 
@@ -432,10 +432,10 @@ def claims(bp, plugins):
                 maker_code = [resolve(f"civs/civ.scar:{maker}")] if maker != "custom" else []
                 out.append((maker, text, [(src, line_of(src, hooked))] + maker_code))
         if bp in p["veterancy"]:
-            out.append(("veterancy", "Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).",
-                        [(src, line_of(src, bp)), resolve(code("reread_owner_hook"))]))
+            out.append(("veterancy", "Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`_RereadOwnerHook`).",
+                        [(src, line_of(src, bp)), resolve(code("_RereadOwnerHook"))]))
         if bp in p["none_needed"]:
-            out.append(("none_needed", f"Needs nothing from the recorder: {p['none_needed'][bp]}.", [(src, line_of(src, bp)), resolve(code("check_known"))]))
+            out.append(("none_needed", f"Needs nothing from the recorder: {p['none_needed'][bp]}.", [(src, line_of(src, bp)), resolve(code("_CheckKnown"))]))
         for m in p["mechanics"]:
             if any(matches(e, bp) for e in m["blueprints"]):
                 keys = m["keys"]
@@ -445,8 +445,8 @@ def claims(bp, plugins):
                 out.append((f"mechanic: {m['name']}", text, where))
     for p, pat, keys in key_traits(bp, plugins):
         src = f"{SCAR}civs/{p['name']}.scar"
-        out.append((f"trait: {pat}", f"Polled every tick (`poll_all`), with {', '.join(f'`{k}`' for k in sorted(keys))} read from its state model by the trait `{pat}` (`add_item_keys`).",
-                    [(src, line_of(src, f'"{pat}"')), resolve(code("add_item_keys"))]))
+        out.append((f"trait: {pat}", f"Polled every tick (`_PollAll`), with {', '.join(f'`{k}`' for k in sorted(keys))} read from its state model by the trait `{pat}` (`_AddItemKeys`).",
+                    [(src, line_of(src, f'"{pat}"')), resolve(code("_AddItemKeys"))]))
     return out
 
 
@@ -470,8 +470,8 @@ def part_claim(bp, handler, plugins):
                 return m["how"].rstrip(".") + ".", [(src, line_of(src, m["name"]))] + [resolve(r) for r in m["by"]]
         for pat, keys in p["traits"]:
             if handler == f"trait: {pat}" and p["races"] is not None:
-                what = [f"{', '.join(f'`{k}`' for k in sorted(keys))} read every tick (`add_item_keys`)"] if keys else []
-                what += [f"the `{f}` trait (`bp_traits`)" for f in p["trait_flags"][pat]]
+                what = [f"{', '.join(f'`{k}`' for k in sorted(keys))} read every tick (`_AddItemKeys`)"] if keys else []
+                what += [f"the `{f}` trait (`_BpTraits`)" for f in p["trait_flags"][pat]]
                 return f"The trait `{pat}` gives {' and '.join(what)}.", [(src, line_of(src, f'"{pat}"'))]
     return None
 
@@ -565,8 +565,8 @@ def section_intro(section, plugins):
             for rpat, keys in p["traits"]:
                 if rpat == pat and keys and p["races"] is not None:
                     src = f"{SCAR}civs/{p['name']}.scar"
-                    return (f"Traits: `{pat}`", f"Every item whose blueprint matches `{pat}` has {', '.join(f'`{k}`' for k in sorted(keys))} read from its state model every tick (`add_item_keys`).",
-                            [(src, line_of(src, f'"{pat}"')), resolve(code("add_item_keys"))])
+                    return (f"Traits: `{pat}`", f"Every item whose blueprint matches `{pat}` has {', '.join(f'`{k}`' for k in sorted(keys))} read from its state model every tick (`_AddItemKeys`).",
+                            [(src, line_of(src, f'"{pat}"')), resolve(code("_AddItemKeys"))])
     if section.startswith("mechanic: "):
         name = section[len("mechanic: "):]
         for p in plugins.values():

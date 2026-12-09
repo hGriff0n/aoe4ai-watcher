@@ -59,13 +59,13 @@ end
 
 -- Adds a civ's plugin under name. Every slot is optional (nil):
 --   races: the Player_GetRaceName names it applies to; nil for every race (common.scar)
---   player_keys: player state-model key -> kind (STATE_MODEL in recorder.scar), read on the
+--   player_keys: player state-model key -> kind (_STATE_MODEL in recorder.scar), read on the
 --     players of those races and sent under resources.progress_bars: the civ's bars and counters,
 --     the keys the official HUD (hudresources.xaml) or official SCAR reads
 --   currencies: Player_GetResources key -> true, sent under resources. Points a bar has earned
 --     but not spent are a currency (the Ottoman vizier point is `command`). Every player's
 --     Player_GetResources holds every civ's, so every plugin's are sent, whatever the races
---   traits: {Lua pattern, traits} blueprint rules added to the recorder's TRAITS, keys included
+--   traits: {Lua pattern, traits} blueprint rules added to the recorder's _TRAITS, keys included
 --   veterancy: upgrade blueprints that change their owner's units' blueprints, which are re-read
 --   on_built: building blueprint -> hook(ctx, api) at its GE_ConstructionComplete,
 --     ctx {id, h, bp, owner}
@@ -153,10 +153,10 @@ end
 -- node is found up to a cadence late, or a deer missed if it has wandered off by then.
 function Civ_Spawner(k)
 	return function(ctx, api)
-		local function keep(_, bp) return bp:find(k.match, 1, true) and api.traits(bp).node end
+		local function _Keep(_, bp) return bp:find(k.match, 1, true) and api.traits(bp).node end
 		api.pulse{id = ctx.id, every = k.every, on_pulse = function()
 			local n = 0
-			for id, bp in pairs(api.near(ctx.h, k.radius, keep)) do
+			for id, bp in pairs(api.near(ctx.h, k.radius, _Keep)) do
 				n = n + 1
 				api.add_node(id, bp)
 			end
@@ -171,12 +171,12 @@ end
 -- which matches that amount too if the first boost landed before it was read.
 function Civ_Booster(k)
 	return function(ctx, api)
-		local function keep(_, bp)
+		local function _Keep(_, bp)
 			local t = api.traits(bp)
 			return (t.node and not t.animal) or t.tree
 		end
 		local base = {}
-		for id in pairs(api.near(ctx.h, k.radius, keep)) do base[id] = api.deposit(id) end
+		for id in pairs(api.near(ctx.h, k.radius, _Keep)) do base[id] = api.deposit(id) end
 		api.pulse{id = ctx.id, every = k.every, count = k.count, on_pulse = function(_, n)
 			local i = 0
 			for id, amount in pairs(base) do

@@ -6,33 +6,33 @@
 import("commands.scar")
 import("civs/civ.scar")
 
-local TAG = "[AOE4AI] "
-local TICK = 0.125  -- 8 sim ticks per game second
+local _TAG = "[AOE4AI] "
+local _TICK = 0.125  -- 8 sim ticks per game second
 -- The ring's size and the enable_tick_export and process_command_scripts switches come from this
 -- text datastore, which the Watcher writes (python -m aoe4ai --ring-size, --disable-tick-export,
 -- --disable-command-scripts). It is re-read at each game's start, so a change reaches the next game.
-local DATASTORE = "aoe4ai_recorder"
-local RING_DEFAULT = 256  -- tick files kept when the datastore has none: 32 s of game time at TICK
-local ring = RING_DEFAULT  -- 0: no ring, every tick keeps its own file
+local _DATASTORE = "aoe4ai_recorder"
+local _RING_DEFAULT = 256  -- tick files kept when the datastore has none: 32 s of game time at _TICK
+local ring = _RING_DEFAULT  -- 0: no ring, every tick keeps its own file
 -- Off, the game folder, lobby.json and the agent wait stay; only the tick files, or the command scripts, stop
 local ticks_on, commands_on = true, true
 -- Misc_WriteFile only works under scratch:, and a bad path fails silently.
-local ROOT = "scratch:aoe4ai/"
+local _ROOT = "scratch:aoe4ai/"
 
-local function log(s) print(TAG .. s) end
+local function _Log(s) print(_TAG .. s) end
 
 -- TEMPORARY: name is the read's, for logging failed reads to find the ones that fail every tick.
 -- Each distinct failure is logged the first time and every 1000th, with its count. Drop this
 -- commit's logging (not the names) once that's settled.
 local try_failed = {}  -- "<name>: <error, digits as #>" -> count
 
-local function try(name, f, ...)
+local function _Try(name, f, ...)
 	local ok, r = pcall(f, ...)
 	if ok then return r end
 	local key = name .. ": " .. tostring(r):gsub("%d+", "#")
 	local n = (try_failed[key] or 0) + 1
 	try_failed[key] = n
-	if n == 1 or n % 1000 == 0 then log("try failed x" .. n .. " " .. key) end
+	if n == 1 or n % 1000 == 0 then _Log("try failed x" .. n .. " " .. key) end
 end
 
 -----------------------------------------------------------------------
@@ -41,7 +41,7 @@ end
 
 local copy
 -- JSON null, for a merge patch that removes an item; a nil value would drop the key instead
-local NULL = {}
+local _NULL = {}
 
 local lp  -- local player, whose UI decides selected, on_screen and view
 local lpk  -- its ID as the key of the local-only maps (selected, on_screen)
@@ -51,28 +51,28 @@ local teams = {}
 local team_of = {}  -- player ID (string) -> its teams entry
 
 -- Every ID the recorder writes is a string, as JSON object keys are
-local function sid(v) return v ~= nil and tostring(v) or nil end
+local function _Sid(v) return v ~= nil and tostring(v) or nil end
 
-local function group_ids(count, at, id, g)
+local function _GroupIds(count, at, id, g)
 	local ids = {}
-	for i = 1, count(g) do ids[#ids + 1] = sid(try("group member id", id, at(g, i))) end
+	for i = 1, count(g) do ids[#ids + 1] = _Sid(_Try("group member id", id, at(g, i))) end
 	return ids
 end
 
 -- tostring on a loc string gives "utf8_mt: <address>", not its text
-local function loc_text(v)
-	if try("scartype_tostring", scartype_tostring, v) == "LOCSTRING" then return v.LocString end
+local function _LocText(v)
+	if _Try("scartype_tostring", scartype_tostring, v) == "LOCSTRING" then return v.LocString end
 	return tostring(v)
 end
 
--- The ID the state reports an entity under, by poll_all's rule: an entity in a player's squad, such
+-- The ID the state reports an entity under, by _PollAll's rule: an entity in a player's squad, such
 -- as a herded carcass, a ship or a packed building, is under its squad's, and a world-owned animal
 -- (deer, boar, wild sheep) is a node under its entity ID. A herded carcass's entity is world-owned
 -- while its squad is the player's (game_0035), so this goes by the squad's owner.
-local function entity_item_id(e)
-	local s = try("Entity_GetSquad", Entity_GetSquad, e)
+local function _EntityItemId(e)
+	local s = _Try("Entity_GetSquad", Entity_GetSquad, e)
 	if s and World_OwnsSquad(s) then s = nil end
-	return sid(s and Squad_GetID(s) or Entity_GetID(e))
+	return _Sid(s and Squad_GetID(s) or Entity_GetID(e))
 end
 
 -- Players, squads and entities reach the mod as tables with a per-kind metatable (metatables.json
@@ -83,36 +83,36 @@ end
 -- reports it under; pos(h); copy(id, h), what an event payload holds in its place (h is nil once
 -- the item is gone): its ID, plus blueprint and squad while it is still in the game. prefix names
 -- its Squad_*/Entity_* getters (accessors).
-local HANDLES = {
+local _HANDLES = {
 	player = {st = {ST_PLAYER, ST_CONSTPLAYER}, field = "PlayerID",
 		id = function(h) return Player_GetID(h) end,
 		from = function(id) return Player_FromId(id) end,
-		owner = function(h) return sid(Player_GetID(h)) end,
-		copy = function(id) return {player = sid(id)} end},
+		owner = function(h) return _Sid(Player_GetID(h)) end,
+		copy = function(id) return {player = _Sid(id)} end},
 	squad = {st = {ST_SQUAD, ST_CONSTSQUAD}, field = "SquadID", prefix = "Squad",
 		id = function(h) return Squad_GetID(h) end,
 		from = function(id) return Squad_IsValid(id) and Squad_FromID(id) or nil end,
-		owner = function(h) return sid(Player_GetID(Squad_GetPlayerOwner(h))) end,
+		owner = function(h) return _Sid(Player_GetID(Squad_GetPlayerOwner(h))) end,
 		-- a world-owned squad (a deer) is a node under its entity ID
-		item_id = function(h, id) return World_OwnsSquad(h) and entity_item_id(Squad_GetFirstEntity(h)) or sid(id) end,
+		item_id = function(h, id) return World_OwnsSquad(h) and _EntityItemId(Squad_GetFirstEntity(h)) or _Sid(id) end,
 		pos = function(h) return Squad_GetPosition(h) end,
 		copy = function(id, s)
-			local out = {squad = sid(id)}
-			if s then out.bp = try("squad blueprint", function() return BP_GetName(Squad_GetBlueprint(s)) end) end
+			local out = {squad = _Sid(id)}
+			if s then out.bp = _Try("squad blueprint", function() return BP_GetName(Squad_GetBlueprint(s)) end) end
 			return out
 		end},
 	entity = {st = {ST_ENTITY, ST_CONSTENTITY}, field = "EntityID", prefix = "Entity",
 		id = function(h) return Entity_GetID(h) end,
 		from = function(id) return Entity_IsValid(id) and Entity_FromID(id) or nil end,
-		owner = function(h) return sid(Player_GetID(Entity_GetPlayerOwner(h))) end,
-		item_id = function(h) return entity_item_id(h) end,
+		owner = function(h) return _Sid(Player_GetID(Entity_GetPlayerOwner(h))) end,
+		item_id = function(h) return _EntityItemId(h) end,
 		pos = function(h) return Entity_GetPosition(h) end,
 		copy = function(id, e)
-			local out = {entity = sid(id)}
+			local out = {entity = _Sid(id)}
 			if not e then return out end
-			out.bp = try("entity blueprint", function() return BP_GetName(Entity_GetBlueprint(e)) end)
+			out.bp = _Try("entity blueprint", function() return BP_GetName(Entity_GetBlueprint(e)) end)
 			-- joins a member's events to the squads in the state; absent for buildings
-			out.squad = sid(try("entity squad id", function()
+			out.squad = _Sid(_Try("entity squad id", function()
 				local s = Entity_GetSquad(e)
 				return s and Squad_GetID(s)
 			end))
@@ -121,38 +121,38 @@ local HANDLES = {
 }
 
 -- An entity by ID, or nil once it is gone
-local entity_of = HANDLES.entity.from
+local entity_of = _HANDLES.entity.from
 
-local function id_field(v, name) return type(v) == "table" and rawget(v, name) or nil end
+local function _IdField(v, name) return type(v) == "table" and rawget(v, name) or nil end
 
-local function handle_id(v)
-	local st = try("scartype", scartype, v)
-	for kind, k in pairs(HANDLES) do
+local function _HandleId(v)
+	local st = _Try("scartype", scartype, v)
+	for kind, k in pairs(_HANDLES) do
 		for _, t in ipairs(k.st) do
-			if st ~= nil and st == t then return kind, try("HANDLES.id", k.id, v) or id_field(v, k.field) end
+			if st ~= nil and st == t then return kind, _Try("HANDLES.id", k.id, v) or _IdField(v, k.field) end
 		end
 	end
 	-- a bare ID table holds only its ID field; a larger table with one is a payload, not a name
-	for kind, k in pairs(HANDLES) do
-		local id = id_field(v, k.field)
+	for kind, k in pairs(_HANDLES) do
+		local id = _IdField(v, k.field)
 		if id and next(v, next(v)) == nil then return kind, id end
 	end
 end
 
 -- Kind, ID and live handle of a player, squad or entity in any form. The handle is nil once the
 -- item is gone, and all three are nil for anything else.
-local function as_handle(v)
-	local kind, id = handle_id(v)
+local function _AsHandle(v)
+	local kind, id = _HandleId(v)
 	if id == nil then return end
-	return kind, id, try("HANDLES.from", HANDLES[kind].from, id)
+	return kind, id, _Try("HANDLES.from", _HANDLES[kind].from, id)
 end
 
 -- Other engine values, each replaced by what identifies it
-local VALUES = {
+local _VALUES = {
 	{ST_SCARPOS, function(v) return {x = v.x, y = v.y, z = v.z} end},
 	{ST_PBG, function(v) return {bp = BP_GetName(v)} end},
-	{ST_SGROUP, function(v) return {sgroup = SGroup_GetName(v), squads = group_ids(SGroup_CountSpawned, SGroup_GetSpawnedSquadAt, Squad_GetID, v)} end},
-	{ST_EGROUP, function(v) return {egroup = EGroup_GetName(v), entities = group_ids(EGroup_Count, EGroup_GetEntityAt, Entity_GetID, v)} end},
+	{ST_SGROUP, function(v) return {sgroup = SGroup_GetName(v), squads = _GroupIds(SGroup_CountSpawned, SGroup_GetSpawnedSquadAt, Squad_GetID, v)} end},
+	{ST_EGROUP, function(v) return {egroup = EGroup_GetName(v), entities = _GroupIds(EGroup_Count, EGroup_GetEntityAt, Entity_GetID, v)} end},
 }
 
 -- An engine value can be a table or userdata, so both go through the same checks before a plain
@@ -161,18 +161,18 @@ copy = function(v, seen)
 	local t = type(v)
 	if t == "function" or t == "thread" then return tostring(v) end
 	if t ~= "table" and t ~= "userdata" then return v end
-	if try("scartype_tostring", scartype_tostring, v) == "LOCSTRING" then return loc_text(v) end
-	local kind, id, h = as_handle(v)
-	if kind then return HANDLES[kind].copy(id, h) end
-	local st = try("scartype", scartype, v)
-	for _, pair in ipairs(VALUES) do
+	if _Try("scartype_tostring", scartype_tostring, v) == "LOCSTRING" then return _LocText(v) end
+	local kind, id, h = _AsHandle(v)
+	if kind then return _HANDLES[kind].copy(id, h) end
+	local st = _Try("scartype", scartype, v)
+	for _, pair in ipairs(_VALUES) do
 		if st ~= nil and st == pair[1] then
 			local ok, r = pcall(pair[2], v)
 			if ok then return r end
 			break
 		end
 	end
-	if t == "userdata" then return {scartype = try("scartype_tostring", scartype_tostring, v), str = tostring(v)} end
+	if t == "userdata" then return {scartype = _Try("scartype_tostring", scartype_tostring, v), str = tostring(v)} end
 	if seen[v] then return "<cycle>" end
 	seen[v] = true
 	local out = {}
@@ -181,7 +181,7 @@ copy = function(v, seen)
 	return out
 end
 
-local function json(v)
+local function _Json(v)
 	local t = type(v)
 	if t == "string" then
 		-- most strings are IDs and blueprint names, with nothing to escape
@@ -194,7 +194,7 @@ local function json(v)
 		return math.type(v) == "integer" and tostring(v) or string.format("%.10g", v)
 	elseif t == "boolean" then
 		return tostring(v)
-	elseif v == NULL then
+	elseif v == _NULL then
 		return "null"
 	elseif t == "table" then
 		local parts, n = {}, #v
@@ -204,10 +204,10 @@ local function json(v)
 			if math.type(k) ~= "integer" or k < 1 or k > n then is_array = false; break end
 		end
 		if is_array then
-			for i = 1, n do parts[i] = json(v[i]) end
+			for i = 1, n do parts[i] = _Json(v[i]) end
 			return "[" .. table.concat(parts, ",") .. "]"
 		end
-		for k, x in pairs(v) do parts[#parts + 1] = json(tostring(k)) .. ":" .. json(x) end
+		for k, x in pairs(v) do parts[#parts + 1] = _Json(tostring(k)) .. ":" .. _Json(x) end
 		table.sort(parts)
 		return "{" .. table.concat(parts, ",") .. "}"
 	end
@@ -220,8 +220,8 @@ end
 
 local game_dir
 
-local function writes(path, text)
-	return (try("Misc_WriteFile", Misc_WriteFile, path, text) or 0) > 0
+local function _Writes(path, text)
+	return (_Try("Misc_WriteFile", Misc_WriteFile, path, text) or 0) > 0
 end
 
 -- The game's folder under scratch:, or nil while the recorder is disabled
@@ -229,11 +229,11 @@ function AoE4AI_GetGameDir()
 	return game_dir
 end
 
-local function open_game_dir()
-	local counter = ROOT .. "last_game.txt"
-	local n = (tonumber(try("Misc_ReadFile", Misc_ReadFile, counter)) or 0) + 1
-	local dir = string.format("%sgame_%04d/", ROOT, n)
-	if writes(counter, tostring(n)) and writes(dir .. "lobby.json", "{}") then
+local function _OpenGameDir()
+	local counter = _ROOT .. "last_game.txt"
+	local n = (tonumber(_Try("Misc_ReadFile", Misc_ReadFile, counter)) or 0) + 1
+	local dir = string.format("%sgame_%04d/", _ROOT, n)
+	if _Writes(counter, tostring(n)) and _Writes(dir .. "lobby.json", "{}") then
 		return dir
 	end
 end
@@ -245,19 +245,19 @@ end
 -- Player_GetEntities also holds packed buildings, which move and so are reported as their squad,
 -- and visuals and markers (viz entities, scout falcons) at 0 hp, which aren't reported. Carcasses
 -- and trees are world entities, so the 0 hp rule doesn't reach them.
-local function packed_squad(e) return try("Entity_GetSquad", Entity_GetSquad, e) end
-local function is_building(e) return try("Entity_IsBuilding", Entity_IsBuilding, e) or Entity_GetHealth(e) > 0 end
+local function _PackedSquad(e) return _Try("Entity_GetSquad", Entity_GetSquad, e) end
+local function _IsBuilding(e) return _Try("Entity_IsBuilding", Entity_IsBuilding, e) or Entity_GetHealth(e) > 0 end
 
-local function lobby_player(p)
+local function _LobbyPlayer(p)
 	return {
-		name = try("player name", function() return loc_text(Player_GetDisplayName(p)) end),
-		race = try("Player_GetRaceName", Player_GetRaceName, p),
-		team = try("Player_GetTeam", Player_GetTeam, p),
+		name = _Try("player name", function() return _LocText(Player_GetDisplayName(p)) end),
+		race = _Try("Player_GetRaceName", Player_GetRaceName, p),
+		team = _Try("Player_GetTeam", Player_GetTeam, p),
 	}
 end
 
 -- The entities fill(eg) puts in an egroup that keep(e, bp) accepts: ID -> blueprint
-local function find_entities(fill, keep)
+local function _FindEntities(fill, keep)
 	local eg = EGroup_Create("aoe4ai_find")
 	fill(eg)
 	local out = {}
@@ -271,24 +271,24 @@ local function find_entities(fill, keep)
 end
 
 -- The world-owned entities within radius of entity h that keep(e, bp) accepts: ID -> blueprint
-local function entities_near(h, radius, keep)
-	return find_entities(function(eg)
+local function _EntitiesNear(h, radius, keep)
+	return _FindEntities(function(eg)
 		World_GetEntitiesNearPoint(Entity_GetPlayerOwner(h), eg, Entity_GetPosition(h), radius, OT_Neutral)
 	end, keep)
 end
 
 -- Every world entity, through fog: it seeds the node and tree lists.
-local function world_entities()
-	return find_entities(World_GetAllEntities, function(e) return Entity_IsSpawned(e) and World_OwnsEntity(e) end)
+local function _WorldEntities()
+	return _FindEntities(World_GetAllEntities, function(e) return Entity_IsSpawned(e) and World_OwnsEntity(e) end)
 end
 
 -- OnInit: just enough for the agent to start planning before the game starts. Players arrive
 -- with tick 1.
-local function lobby_state()
+local function _LobbyState()
 	return {
-		local_player = try("local player", function() return sid(Player_GetID(Game_GetLocalPlayer())) end),
+		local_player = _Try("local player", function() return _Sid(Player_GetID(Game_GetLocalPlayer())) end),
 		-- no SCAR getter for the map name; the harness reads it from warnings.log ("MapGen -- Generating with layout <name>")
-		map = {width = try("World_GetWidth", World_GetWidth), length = try("World_GetLength", World_GetLength)},
+		map = {width = _Try("World_GetWidth", World_GetWidth), length = _Try("World_GetLength", World_GetLength)},
 	}
 end
 
@@ -296,21 +296,21 @@ end
 -- State diff: each tick sends only the fields that changed since the last successful write
 -----------------------------------------------------------------------
 
-local POS_STEP = 0.5  -- world units; smaller moves are not reported
-local VIEW_STEP = 0.1  -- zoom distance and camera angles
+local _POS_STEP = 0.5  -- world units; smaller moves are not reported
+local _VIEW_STEP = 0.1  -- zoom distance and camera angles
 -- Positions and camera numbers are rounded to this, not to their step, so slow drift adds up
-local PRECISION = 0.1
+local _PRECISION = 0.1
 -- Misc_Is*OnScreen share of the screen around its centre. The API docs give 1 as all of it, and
 -- recordings fit that scale rather than designerlib.scar's 100.
-local SCREEN_SHARE = 1
+local _SCREEN_SHARE = 1
 -- Too many trees to check every tick (795 in game_0002), so a pass over the unseen ones takes this many ticks: 1 s
-local TREE_SLICES = 8
+local _TREE_SLICES = 8
 -- Ticks of re-reading blueprints after an event that can change them; hp follows up to 0.375 s later
-local REREAD_TICKS = 4
+local _REREAD_TICKS = 4
 -- Player_GetResources keys sent under resources besides food, wood, gold and stone: every plugin's
--- currencies (load_plugins), whatever the races in the game, since every player has them all
+-- currencies (_LoadPlugins), whatever the races in the game, since every player has them all
 local currencies = {}
-local BASIC = {food = RT_Food, wood = RT_Wood, gold = RT_Gold, stone = RT_Stone}
+local _BASIC = {food = RT_Food, wood = RT_Wood, gold = RT_Gold, stone = RT_Stone}
 
 local tick = 0
 -- entity ID -> true, then its entity once polled, for resource nodes found at start or as a gather target
@@ -318,8 +318,8 @@ local nodes = {}
 -- Wild animals (deer, boar, wolves, unclaimed sheep) are read once per this many ticks, 2 s, each on
 -- its own tick by ID; their moves were most of the late-game output. Whether one is still there is
 -- part of that read, so a removal shows up to 2 s late; a capture shows up every tick, as its new
--- owner's squad (squad_fields).
-local ANIMAL_TICKS = 16
+-- owner's squad (_SquadFields).
+local _ANIMAL_TICKS = 16
 local animals = {}  -- node ID -> true for wild animals
 -- A killed animal stays a node under its ID, as a carcass. Only gathering changes it from then on,
 -- so it is read only when the wheel says so: once a second while gathered.
@@ -328,42 +328,42 @@ local due = {}  -- animal or carcass ID -> true when this tick's poll reads it, 
 
 -- A node's res is read at its first poll, and once a second while a squad gathers from it:
 -- reading every node every tick is the recorder's largest cost.
-local REFRESH_TICKS = 8
+local _REFRESH_TICKS = 8
 local fresh_res = {}  -- node or farm ID -> res read from the wheel, for this tick's poll to send
--- Deferred reads: a ring of WHEEL sets of IDs, one per tick. schedule(id, delay) reads id delay
+-- Deferred reads: a ring of _WHEEL sets of IDs, one per tick. schedule(id, delay) reads id delay
 -- ticks from now, or keeps it sooner if it is already due sooner, so an ID is in one set at most:
 -- a gather target seen every tick is read once a second. Each tick reads its set before the poll
--- (due_reads): a tree's wood, an animal's or carcass's whole node, any other deposit's amount.
-local WHEEL = 32  -- more ticks than the longest delay
-local wheel = {}  -- tick % WHEEL -> ID -> true
-for i = 0, WHEEL - 1 do wheel[i] = {} end
+-- (_DueReads): a tree's wood, an animal's or carcass's whole node, any other deposit's amount.
+local _WHEEL = 32  -- more ticks than the longest delay
+local wheel = {}  -- tick % _WHEEL -> ID -> true
+for i = 0, _WHEEL - 1 do wheel[i] = {} end
 local wheel_at = {}  -- ID -> tick it is read on
 
-local function schedule(id, delay)
+local function _Schedule(id, delay)
 	local at = tick + delay
 	local was = wheel_at[id]
 	if was and was <= at then return end
-	if was then wheel[was % WHEEL][id] = nil end
+	if was then wheel[was % _WHEEL][id] = nil end
 	wheel_at[id] = at
-	wheel[at % WHEEL][id] = true
+	wheel[at % _WHEEL][id] = true
 end
 
--- Delay to an animal's next own tick: 1 to ANIMAL_TICKS, by ID, so animals spread over the ticks
-local function animal_delay(id) return 1 + (id - tick - 1) % ANIMAL_TICKS end
+-- Delay to an animal's next own tick: 1 to _ANIMAL_TICKS, by ID, so animals spread over the ticks
+local function _AnimalDelay(id) return 1 + (id - tick - 1) % _ANIMAL_TICKS end
 -- A landmark that acts on a cadence pulses 0.5 game seconds after its GE_ConstructionComplete, then
 -- 0.375 s past each cadence mark from it (a Meditation Gardens, game_0062). The recorder acts on
 -- the first tick at or after each pulse.
-local PULSE_FIRST = 0.5  -- game seconds from completion to the first pulse
-local PULSE_OFFSET = 0.375  -- game seconds past each cadence mark of the later pulses
-local function pulse_time(done, n, every) return n == 0 and done + PULSE_FIRST or done + n * every + PULSE_OFFSET end
-local pulses = {}  -- the pulse_add entries still running
+local _PULSE_FIRST = 0.5  -- game seconds from completion to the first pulse
+local _PULSE_OFFSET = 0.375  -- game seconds past each cadence mark of the later pulses
+local function _PulseTime(done, n, every) return n == 0 and done + _PULSE_FIRST or done + n * every + _PULSE_OFFSET end
+local pulses = {}  -- the _PulseAdd entries still running
 local pulses_on = false  -- whether AoE4AI_Pulses is running
 local res_max = {}  -- item ID (string) -> largest res read: no API gives a deposit's starting amount
 local unseen_trees = {}  -- entity IDs of trees not yet seen by every team
 local tree_vis = {}  -- tree ID -> teams entry -> true for the teams that have seen it
 local tree_pass = {at = 1}  -- where the next slice of unseen_trees starts
 local trees = {}  -- tree ID -> res last sent for trees seen or gathered from, false once felled
-local spotted = {}  -- ID -> fields of trees found or changed, or NULL for trees felled, since the last successful write
+local spotted = {}  -- ID -> fields of trees found or changed, or _NULL for trees felled, since the last successful write
 local sent = {entities = {}, players = {}, view = {}}  -- what the reader holds, in the tick's layout
 local reread_all = 0  -- last tick on which every blueprint is re-read
 local reread = {}  -- item ID -> last tick on which its blueprint is re-read
@@ -372,35 +372,35 @@ local rallies = {}  -- building ID (string) -> {target, position} from its last 
 local reported = {}  -- unknown Player_GetResources keys and blueprints already written to errors
 local unknown = {}  -- unknown blueprints from events since the last tick, for its errors
 
-local function round(v, step) return math.floor(v / step + 0.5) * step end
+local function _Round(v, step) return math.floor(v / step + 0.5) * step end
 
 -- into, when given, is a table to fill instead of a new one (see scratch)
-local function pos2(p, into)
+local function _Pos2(p, into)
 	into = into or {}
-	into.x, into.z = round(p.x, PRECISION), round(p.z, PRECISION)
+	into.x, into.z = _Round(p.x, _PRECISION), _Round(p.z, _PRECISION)
 	return into
 end
 
 -- Minimum move before a number is sent, by field name, wherever the field sits
-local STEP = {x = POS_STEP, y = POS_STEP, z = POS_STEP, zoom = VIEW_STEP, orbit = VIEW_STEP, view_angle = VIEW_STEP}
--- A complete table lists every key it has: a key the reader holds that it lacks is sent as NULL
-local COMPLETE = {}
-local function complete(t) return setmetatable(t, COMPLETE) end
-local NONE = {}
+local _STEP = {x = _POS_STEP, y = _POS_STEP, z = _POS_STEP, zoom = _VIEW_STEP, orbit = _VIEW_STEP, view_angle = _VIEW_STEP}
+-- A complete table lists every key it has: a key the reader holds that it lacks is sent as _NULL
+local _COMPLETE = {}
+local function _Complete(t) return setmetatable(t, _COMPLETE) end
+local _NONE = {}
 
 -- The merge patch that turns known into cur, or nil when they match. A key missing from cur is
--- not read and leaves the reader's value alone; NULL means none.
-local function changed(known, cur)
-	known = type(known) == "table" and known or NONE
+-- not read and leaves the reader's value alone; _NULL means none.
+local function _Changed(known, cur)
+	known = type(known) == "table" and known or _NONE
 	local d
 	for k, v in pairs(cur) do
 		local kv, dv = known[k], nil
-		if v == NULL then
-			if kv ~= nil then dv = NULL end
+		if v == _NULL then
+			if kv ~= nil then dv = _NULL end
 		elseif type(v) == "table" then
-			dv = changed(kv, v)
-		elseif STEP[k] and type(v) == "number" and type(kv) == "number" then
-			if math.abs(v - kv) >= STEP[k] then dv = v end
+			dv = _Changed(kv, v)
+		elseif _STEP[k] and type(v) == "number" and type(kv) == "number" then
+			if math.abs(v - kv) >= _STEP[k] then dv = v end
 		elseif kv ~= v then
 			dv = v
 		end
@@ -409,24 +409,24 @@ local function changed(known, cur)
 			d[k] = dv
 		end
 	end
-	if getmetatable(cur) == COMPLETE then
+	if getmetatable(cur) == _COMPLETE then
 		for k in pairs(known) do
 			if cur[k] == nil then
 				d = d or {}
-				d[k] = NULL
+				d[k] = _NULL
 			end
 		end
 	end
 	return d
 end
 
-local function commit(known, patch)
+local function _Commit(known, patch)
 	for k, v in pairs(patch) do
-		if v == NULL then
+		if v == _NULL then
 			known[k] = nil
 		elseif type(v) == "table" then
 			if type(known[k]) ~= "table" then known[k] = {} end
-			commit(known[k], v)
+			_Commit(known[k], v)
 		else
 			known[k] = v
 		end
@@ -435,27 +435,27 @@ end
 
 -- Fills vis with every player's sight of h: true for the owner's team, else can_see on a player of
 -- that team. owner is a player ID string, nil for a world item.
-local function fill_visible(vis, owner, can_see, h)
+local function _FillVisible(vis, owner, can_see, h)
 	local mine = owner and team_of[owner]
 	for _, t in ipairs(teams) do
-		local v = t == mine or try("can_see", can_see, t.rep, h) == true
+		local v = t == mine or _Try("can_see", can_see, t.rep, h) == true
 		for _, k in ipairs(t.keys) do vis[k] = v end
 	end
 	return vis
 end
 
-local function see_squad(p, s) return Player_CanSeeSquad(p, s, false) end
+local function _SeeSquad(p, s) return Player_CanSeeSquad(p, s, false) end
 
 -- Food, wood, gold or stone left to gather, such as in a node or a carcass
-local function deposit(e)
+local function _Deposit(e)
 	local v = Entity_GetRemainingResourceDepositAmount(e)
-	return v and round(v, 1)
+	return v and _Round(v, 1)
 end
 
 -- A deposit mostly shrinks, so its largest amount read stands in for its starting one (a farm
 -- refills, and some technologies and landmarks add to berry bushes). A live sheep may read 0
 -- before it becomes a carcass, which is why this isn't the first amount read.
-local function resource(id, res, into)
+local function _Resource(id, res, into)
 	if res == nil then return nil end
 	id = tostring(id)
 	res_max[id] = math.max(res_max[id] or 0, res)
@@ -467,32 +467,32 @@ end
 -- The state-tree slot (from the statetree_*_target_type enums in Attrib.sga) holding the node, tree
 -- or carcass a gatherer is working. It follows a villager onto the next tree with no new order
 -- (game_0029), unlike SCMD_Gather events, and is empty while the villager walks to a drop-off.
-local GATHER_SLOT = {"statetree_commited_target_type", "COMMITTED_RESOURCE_DEPOSIT"}
+local _GATHER_SLOT = {"statetree_commited_target_type", "COMMITTED_RESOURCE_DEPOSIT"}
 
-local function garrisoned_in(s)
-	return Squad_IsInHoldEntity(s) and entity_item_id(Squad_GetHoldEntity(s)) or NULL
+local function _GarrisonedIn(s)
+	return Squad_IsInHoldEntity(s) and _EntityItemId(Squad_GetHoldEntity(s)) or _NULL
 end
 
 -- e is the gatherer's squad's first entity
-local function gather_target(e)
-	local t = Entity_GetStateTreeTargeting_EntityTarget(e, GATHER_SLOT[1], GATHER_SLOT[2])
-	local kind, id, h = as_handle(t)
-	if h and HANDLES[kind].item_id then return HANDLES[kind].item_id(h, id) end
-	return sid(id) or NULL
+local function _GatherTarget(e)
+	local t = Entity_GetStateTreeTargeting_EntityTarget(e, _GATHER_SLOT[1], _GATHER_SLOT[2])
+	local kind, id, h = _AsHandle(t)
+	if h and _HANDLES[kind].item_id then return _HANDLES[kind].item_id(h, id) end
+	return _Sid(id) or _NULL
 end
 
 -- State-model kinds -> the getter's suffix: "float", "int", "bool" (sent as 1/0), and target keys
 -- "player"/"entity"/"squad", sent as the target's ID. The engine has no string getter.
-local STATE_MODEL = {float = "Float", int = "Int", bool = "Bool",
+local _STATE_MODEL = {float = "Float", int = "Int", bool = "Bool",
 	player = "PlayerTarget", entity = "EntityTarget", squad = "SquadTarget"}
 
 -- scope -> kind -> the getter, or false when the engine has none; looked up on first use
 local getters = {Player = {}, Entity = {}}
 
-local function getter(scope, kind)
+local function _Getter(scope, kind)
 	local g = getters[scope][kind]
 	if g == nil then
-		g = _G[scope .. "_GetStateModel" .. STATE_MODEL[kind]] or false
+		g = _G[scope .. "_GetStateModel" .. _STATE_MODEL[kind]] or false
 		getters[scope][kind] = g
 	end
 	return g or nil
@@ -500,16 +500,16 @@ end
 
 -- scope is "Player" or "Entity"; keys is key -> kind. Nil when no key could be read. into, when
 -- given, is an empty table to fill instead of a new one.
-local function read_keys(scope, target, keys, step, into)
+local function _ReadKeys(scope, target, keys, step, into)
 	local out
-	for key, kind in pairs(keys or NONE) do
-		local v = try(key, getter(scope, kind), target, key)
+	for key, kind in pairs(keys or _NONE) do
+		local v = _Try(key, _Getter(scope, kind), target, key)
 		if type(v) == "boolean" then
 			v = v and 1 or 0
 		elseif type(v) == "number" then
-			v = round(v, step)
+			v = _Round(v, step)
 		elseif v ~= nil then
-			local _, id = as_handle(v)
+			local _, id = _AsHandle(v)
 			v = id
 		end
 		if v ~= nil then out = out or into or {}; out[key] = v end
@@ -524,10 +524,10 @@ end
 --   whose blueprint changes with no event; animal: a live one, read on its own tick; corpse: a
 --   killed one; farm: a building holding a food deposit, read like a node's; refills: a deposit
 --   that gains food while nobody gathers it; berry: a bush some technologies and landmarks add to
---   keys: state-model keys read on the item, key -> kind (see STATE_MODEL), as fields of its own.
+--   keys: state-model keys read on the item, key -> kind (see _STATE_MODEL), as fields of its own.
 --   A squad reads on its first member (the HUD's Leader). Only plugins add keys.
 -- These are every civ's; the civ plugins of the races in the game add their own (civ_traits).
-local TRAITS = {
+local _TRAITS = {
 	{"^resource_", {node = true}}, {"^gaia_", {node = true, gaia = true}}, {"^relic", {node = true}},
 	{"^holy_site", {node = true}}, {"^building_trade_post", {node = true}},
 	{"^gaia_huntable", {animal = true}}, {"^gaia_herdable", {animal = true}},
@@ -543,13 +543,13 @@ local TRAITS = {
 -- not_tree rule when a recording shows another; switch to a type check if the list keeps growing.
 local traits = {}  -- blueprint name -> its traits, found at first sight
 
-local civ_traits = {}  -- the traits rules of the plugins of the races in the game (load_plugins)
+local civ_traits = {}  -- the traits rules of the plugins of the races in the game (_LoadPlugins)
 
-local function bp_traits(bp)
+local function _BpTraits(bp)
 	local t = traits[bp]
 	if t then return t end
 	t = {}
-	for _, rules in ipairs({TRAITS, civ_traits}) do
+	for _, rules in ipairs({_TRAITS, civ_traits}) do
 		for _, rule in ipairs(rules) do
 			if bp:find(rule[1]) then
 				for k, v in pairs(rule[2]) do
@@ -569,7 +569,7 @@ local function bp_traits(bp)
 	traits[bp] = t
 	return t
 end
-local ITEM_STEP = 0.01  -- UI_Progress and the like are fractions
+local _ITEM_STEP = 0.01  -- UI_Progress and the like are fractions
 
 -----------------------------------------------------------------------
 -- Item fields. Each tick refills the same tables per item ID (scratch) instead of building new
@@ -579,7 +579,7 @@ local ITEM_STEP = 0.01  -- UI_Progress and the like are fractions
 
 local scratch = {}  -- item ID (string) -> its field table and nested tables, emptied at each use
 
-local function parts(id)
+local function _Parts(id)
 	local p = scratch[id]
 	if p then
 		for _, t in pairs(p) do
@@ -588,37 +588,37 @@ local function parts(id)
 		return p
 	end
 	p = {f = {}, position = {}, hp = {}, selected = {}, on_screen = {}, visible = {}, resource = {},
-		state_model = {}, members = complete({})}
+		state_model = {}, members = _Complete({})}
 	scratch[id] = p
 	return p
 end
 
-local function add_item_keys(f, e, P)
-	f.state_model = read_keys("Entity", e, bp_traits(f.blueprint).keys, ITEM_STEP, P.state_model)
+local function _AddItemKeys(f, e, P)
+	f.state_model = _ReadKeys("Entity", e, _BpTraits(f.blueprint).keys, _ITEM_STEP, P.state_model)
 	return f
 end
 
-local function round_or_nil(v) return type(v) == "number" and round(v, 1) or nil end
+local function _RoundOrNil(v) return type(v) == "number" and _Round(v, 1) or nil end
 
--- The local player's selection, read once a tick (read_selection): squad or entity ID -> true, or
+-- The local player's selection, read once a tick (_ReadSelection): squad or entity ID -> true, or
 -- nil when it can't be read
 local selected = {}  -- kind (squad, entity) -> set
 local selection = {squads = {}, entities = {}}  -- the sets, refilled; groups is added on first read
 
-local function selected_in(set, id)
+local function _SelectedIn(set, id)
 	if set then return set[id] == true end
 end
 
-local function drop_node(id)
+local function _DropNode(id)
 	nodes[id], animals[id], carcasses[id] = nil, nil, nil
 end
 
 -- id is the squad's ID as a string. Its first member stands for it, and is its only one named in
--- members (Player_GetEntities adds members of packed squads in poll_all). bp is set when the
--- blueprint the reader has still holds (keeps_bp); then known is what the reader has.
+-- members (Player_GetEntities adds members of packed squads in _PollAll). bp is set when the
+-- blueprint the reader has still holds (_KeepsBp); then known is what the reader has.
 -- A kind's <Prefix>_* getters and its Misc_Is<Prefix>OnScreen, looked up on first use
-local function accessors(kind)
-	local k = HANDLES[kind]
+local function _Accessors(kind)
+	local k = _HANDLES[kind]
 	if not k.get then
 		local p = k.prefix
 		k.get = {bp = _G[p .. "_GetBlueprint"], pos = _G[p .. "_GetPosition"], health = _G[p .. "_GetHealth"],
@@ -629,54 +629,54 @@ end
 
 -- The fields squads and entities share. keep_pos is set for an item that never moves (a building)
 -- whose blueprint still holds: it keeps the position the reader has.
-local function common_fields(kind, h, owner, bp, known, P, id, keep_pos)
-	local f, get = P.f, accessors(kind)
+local function _CommonFields(kind, h, owner, bp, known, P, id, keep_pos)
+	local f, get = P.f, _Accessors(kind)
 	f.owner = owner
 	f.blueprint = bp or BP_GetName(get.bp(h))
 	if keep_pos and known.position then
 		P.position.x, P.position.z = known.position.x, known.position.z
 		f.position = P.position
 	else
-		f.position = pos2(get.pos(h), P.position)
+		f.position = _Pos2(get.pos(h), P.position)
 	end
-	P.hp.current, P.hp.max = round(get.health(h), 1), round_or_nil(try("GetHealthMax", get.health_max, h))
+	P.hp.current, P.hp.max = _Round(get.health(h), 1), _RoundOrNil(_Try("GetHealthMax", get.health_max, h))
 	f.hp = P.hp
-	P.selected[lpk] = selected_in(selected[kind], id)
+	P.selected[lpk] = _SelectedIn(selected[kind], id)
 	f.selected = P.selected
-	P.on_screen[lpk] = try("Misc_IsOnScreen", get.on_screen, h, SCREEN_SHARE)
+	P.on_screen[lpk] = _Try("Misc_IsOnScreen", get.on_screen, h, _SCREEN_SHARE)
 	f.on_screen = P.on_screen
 	return f
 end
 
-local function squad_fields(s, owner, bp, known, P, id)
-	local f, e = common_fields("squad", s, owner, bp, known, P, id), try("Squad_GetFirstEntity", Squad_GetFirstEntity, s)
-	f.garrison = try("garrisoned_in", garrisoned_in, s)
-	f.held_item = try("Squad_GetSlotItemCount", Squad_GetSlotItemCount, s)
+local function _SquadFields(s, owner, bp, known, P, id)
+	local f, e = _CommonFields("squad", s, owner, bp, known, P, id), _Try("Squad_GetFirstEntity", Squad_GetFirstEntity, s)
+	f.garrison = _Try("garrisoned_in", _GarrisonedIn, s)
+	f.held_item = _Try("Squad_GetSlotItemCount", Squad_GetSlotItemCount, s)
 	-- herded animals are the only squads whose deposit changes; every unit's reads 0 from first sight
-	if bp and not bp_traits(bp).gaia then
+	if bp and not _BpTraits(bp).gaia then
 		-- a unit's deposit doesn't change, so it keeps what was read at first sight
 		local r = known.resource
 		if r then P.resource.current, P.resource.max = r.current, r.max end
 		f.resource = r and P.resource
 	else
 		-- a herded sheep stays a squad after it dies, as a carcass to gather from
-		f.resource = resource(id, try("deposit", deposit, e), P.resource)
+		f.resource = _Resource(id, _Try("deposit", _Deposit, e), P.resource)
 	end
-	f.gather_target = try("gather_target", gather_target, e)
+	f.gather_target = _Try("gather_target", _GatherTarget, e)
 	-- ponytail: one member per squad; most squads have one, add the rest if a getter turns up
 	if e then
 		local eid = Entity_GetID(e)
-		P.members[sid(eid)] = true
+		P.members[_Sid(eid)] = true
 		-- a captured animal: its owner's squad replaces its node now, not on the node's next read
-		if nodes[eid] then drop_node(eid) end
+		if nodes[eid] then _DropNode(eid) end
 	end
 	f.members = P.members
-	return e and add_item_keys(f, e, P) or f
+	return e and _AddItemKeys(f, e, P) or f
 end
 
 -- fixed is set for buildings, which never move: one whose blueprint still holds keeps its position
-local function entity_fields(e, owner, bp, known, P, id, fixed)
-	return add_item_keys(common_fields("entity", e, owner, bp, known, P, id, fixed and bp), e, P)
+local function _EntityFields(e, owner, bp, known, P, id, fixed)
+	return _AddItemKeys(_CommonFields("entity", e, owner, bp, known, P, id, fixed and bp), e, P)
 end
 
 -- No getter returns a rally target's ID, so it comes from the last CMD_RallyPoint event. A rally
@@ -684,32 +684,32 @@ end
 -- A rally always has a position: the target's, followed while the state holds it. The target is
 -- dropped once it's gone, from the state (a felled tree, a used-up node) or from the game.
 -- Villagers still walk to the spot and gather from a node nearby, or idle if none (game_0037).
-local function gone(t)
+local function _Gone(t)
 	local n = math.tointeger(tonumber(t))
 	local tree = trees[n]
 	if tree == false or (tree == nil and sent.entities[t] == nil) then return true end
 	return not Entity_IsValid(n) and not Squad_IsValid(n)
 end
 
-local function rally(e)
+local function _Rally(e)
 	local r = rallies[tostring(Entity_GetID(e))]
 	if r and r.target then
-		if gone(r.target) then
+		if _Gone(r.target) then
 			r.target = nil
 		else
 			local known = sent.entities[r.target]
 			if known and known.position then r.position = {x = known.position.x, z = known.position.z} end
 		end
 	end
-	if r then return complete({target = r.target, position = r.position}) end
+	if r then return _Complete({target = r.target, position = r.position}) end
 	local p = Entity_GetRallyPointPositions(e)
 	p = type(p) == "table" and p.position1
-	return p and complete({position = pos2(p)}) or NULL
+	return p and _Complete({position = _Pos2(p)}) or _NULL
 end
 
 -- known is what the reader holds: a deposit already sent keeps its res until a refresh reads it
 
-local function deposit_fields(f, e, known, P)
+local function _DepositFields(f, e, known, P)
 	local id = Entity_GetID(e)
 	local res, read = nil, true
 	if fresh_res[id] ~= nil then
@@ -718,31 +718,31 @@ local function deposit_fields(f, e, known, P)
 	elseif known then
 		res, read = known.resource and known.resource.current, false
 	else
-		res = try("deposit", deposit, e)
+		res = _Try("deposit", _Deposit, e)
 	end
-	f.resource = resource(id, res, P.resource)
+	f.resource = _Resource(id, res, P.resource)
 	local r = f.resource
 	-- read until it is full again
-	if read and r and f.blueprint and bp_traits(f.blueprint).refills and r.current < r.max then schedule(id, REFRESH_TICKS) end
+	if read and r and f.blueprint and _BpTraits(f.blueprint).refills and r.current < r.max then _Schedule(id, _REFRESH_TICKS) end
 	return f
 end
 
-local function building_fields(e, owner, bp, known, P, id)
-	local f = entity_fields(e, owner, bp, known, P, id, true)
-	f.rally = try("rally", rally, e)
-	if bp_traits(f.blueprint).farm then deposit_fields(f, e, known, P) end
+local function _BuildingFields(e, owner, bp, known, P, id)
+	local f = _EntityFields(e, owner, bp, known, P, id, true)
+	f.rally = _Try("rally", _Rally, e)
+	if _BpTraits(f.blueprint).farm then _DepositFields(f, e, known, P) end
 	return f
 end
 
-local function node_fields(e, owner, bp, known, P, id)
-	return deposit_fields(entity_fields(e, owner, bp, known, P, id), e, known, P)
+local function _NodeFields(e, owner, bp, known, P, id)
+	return _DepositFields(_EntityFields(e, owner, bp, known, P, id), e, known, P)
 end
 
--- A blueprint only changes in place after certain events (see EVENT_HOOKS). An animal's turns
+-- A blueprint only changes in place after certain events (see _EVENT_HOOKS). An animal's turns
 -- into a corpse's with no event, so a gaia_ item reads it whenever it is read.
-local function keeps_bp(id, k, owner)
+local function _KeepsBp(id, k, owner)
 	return k ~= nil and k.blueprint ~= nil
-		and not bp_traits(k.blueprint).gaia
+		and not _BpTraits(k.blueprint).gaia
 		and tick > reread_all
 		and tick > (reread[id] or 0)
 		and tick > (owner and reread_owner[owner] or 0)
@@ -752,21 +752,21 @@ end
 local unchanged = {}
 
 -- Every item is read, in sight or not, with every player's sight of it
-local function look(out, known, id, u, owner, can_see, read)
+local function _Look(out, known, id, u, owner, can_see, read)
 	id = tostring(id)
-	local k, P = known[id], parts(id)
-	local f = read(u, owner, keeps_bp(id, k, owner) and k.blueprint or nil, k, P, id)
-	f.visible = fill_visible(P.visible, owner, can_see, u)
+	local k, P = known[id], _Parts(id)
+	local f = read(u, owner, _KeepsBp(id, k, owner) and k.blueprint or nil, k, P, id)
+	f.visible = _FillVisible(P.visible, owner, can_see, u)
 	out[id] = f
 end
 
 -- Adds the teams that see tree e now to tree_vis; returns those seeing it for the first time, or
 -- nil when none is
-local function sight_tree(id, e)
+local function _SightTree(id, e)
 	local vis, new = tree_vis[id] or {}, nil
 	tree_vis[id] = vis
 	for _, t in ipairs(teams) do
-		if not vis[t] and try("Player_CanSeeEntity", Player_CanSeeEntity, t.rep, e) then
+		if not vis[t] and _Try("Player_CanSeeEntity", Player_CanSeeEntity, t.rep, e) then
 			vis[t] = true
 			new = new or {}
 			new[#new + 1] = t
@@ -775,8 +775,8 @@ local function sight_tree(id, e)
 	return new
 end
 
-local function tree_seen_by_all(id)
-	local vis = tree_vis[id] or NONE
+local function _TreeSeenByAll(id)
+	local vis = tree_vis[id] or _NONE
 	for _, t in ipairs(teams) do
 		if not vis[t] then return false end
 	end
@@ -784,16 +784,16 @@ local function tree_seen_by_all(id)
 end
 
 -- A tree is sent in full once, at its first sighting by any team or first gather, whichever comes
--- first, with every team's sight of it; a team's later first sighting (new, from sight_tree) sends
+-- first, with every team's sight of it; a team's later first sighting (new, from _SightTree) sends
 -- its keys as true. A team's key stays true once seen: trees don't move, and the fog still shows them.
-local function report_tree(id, e, bp, new)
+local function _ReportTree(id, e, bp, new)
 	if trees[id] == false then return end  -- felled: sent as null, never again
 	local key = tostring(id)
 	if trees[id] ~= nil then
 		-- merged, in case an earlier change is still waiting on a write
 		local s = spotted[key] or {}
 		s.visible = s.visible or {}
-		for _, t in ipairs(new or NONE) do
+		for _, t in ipairs(new or _NONE) do
 			for _, k in ipairs(t.keys) do s.visible[k] = true end
 		end
 		spotted[key] = s
@@ -803,8 +803,8 @@ local function report_tree(id, e, bp, new)
 	for _, t in ipairs(teams) do
 		for _, k in ipairs(t.keys) do vis[k] = tree_vis[id] and tree_vis[id][t] or false end
 	end
-	local res = try("deposit", deposit, e)
-	spotted[key] = {blueprint = bp, position = pos2(Entity_GetPosition(e)), resource = resource(id, res), visible = vis}
+	local res = _Try("deposit", _Deposit, e)
+	spotted[key] = {blueprint = bp, position = _Pos2(Entity_GetPosition(e)), resource = _Resource(id, res), visible = vis}
 	trees[id] = res or 0
 end
 
@@ -812,41 +812,41 @@ end
 -- after the start, such as a landmark's orchard (game_0030) or a High Trade House deer (game_0051),
 -- polled from the next tick, or a tree no team's sight pass has reached yet, sent in full now with
 -- every team's sight of it. A wild animal is a world-owned squad's member, so it counts as a node.
-local function add_node(id, bp)
+local function _AddNode(id, bp)
 	nodes[id] = true
-	animals[id] = bp_traits(bp).animal or nil
+	animals[id] = _BpTraits(bp).animal or nil
 end
 
-local function track_targets(cur)
+local function _TrackTargets(cur)
 	for _, f in pairs(cur) do
 		local key = f.gather_target
 		local id = type(key) == "string" and math.tointeger(tonumber(key))
-		if id then schedule(id, REFRESH_TICKS) end
+		if id then _Schedule(id, _REFRESH_TICKS) end
 		if id and not nodes[id] and trees[id] == nil and not cur[key] then
 			local e = entity_of(id)
-			local bp = e and (World_OwnsEntity(e) or not packed_squad(e)) and BP_GetName(Entity_GetBlueprint(e))
-			if bp and bp_traits(bp).node then
-				add_node(id, bp)
+			local bp = e and (World_OwnsEntity(e) or not _PackedSquad(e)) and BP_GetName(Entity_GetBlueprint(e))
+			if bp and _BpTraits(bp).node then
+				_AddNode(id, bp)
 			elseif bp then
-				sight_tree(id, e)
-				report_tree(id, e, bp)
+				_SightTree(id, e)
+				_ReportTree(id, e, bp)
 			end
 		end
 	end
 end
 
 -- Checks this tick's share of unseen_trees against every team that hasn't seen each tree, so a
--- pass takes TREE_SLICES ticks. A tree's first sighting by any team reports it; it is dropped once
+-- pass takes _TREE_SLICES ticks. A tree's first sighting by any team reports it; it is dropped once
 -- every team has seen it, or once felled or gone.
-local function spot_trees()
-	for _ = 1, math.ceil(#unseen_trees / TREE_SLICES) do
+local function _SpotTrees()
+	for _ = 1, math.ceil(#unseen_trees / _TREE_SLICES) do
 		if #unseen_trees == 0 then return end
 		if tree_pass.at > #unseen_trees then tree_pass.at = 1 end
 		local id = unseen_trees[tree_pass.at]
 		local e = trees[id] ~= false and entity_of(id)
-		local new = e and sight_tree(id, e)
-		if new then report_tree(id, e, BP_GetName(Entity_GetBlueprint(e)), new) end
-		if e and not tree_seen_by_all(id) then
+		local new = e and _SightTree(id, e)
+		if new then _ReportTree(id, e, BP_GetName(Entity_GetBlueprint(e)), new) end
+		if e and not _TreeSeenByAll(id) then
 			tree_pass.at = tree_pass.at + 1
 		else
 			-- the last item moves into this slot, so it is the next one checked
@@ -857,7 +857,7 @@ local function spot_trees()
 end
 
 -- A node's entity, fetched from its ID once and kept in nodes; Entity_IsValid still guards each use
-local function node_handle(id, h)
+local function _NodeHandle(id, h)
 	if h == true then
 		h = Entity_FromID(id)
 		nodes[id] = h
@@ -866,7 +866,7 @@ local function node_handle(id, h)
 end
 
 -- Fills set with the IDs in the selection, or gives nil when it can't be read
-local function read_set(get, group, count, at, id_of, set)
+local function _ReadSet(get, group, count, at, id_of, set)
 	for k in pairs(set) do set[k] = nil end
 	if not group or not pcall(get, group, false) then return nil end
 	for i = 1, count(group) do set[tostring(id_of(at(group, i)))] = true end
@@ -874,46 +874,46 @@ local function read_set(get, group, count, at, id_of, set)
 end
 
 -- One read of the whole selection instead of a Misc_Is*Selected per item
-local function read_selection()
+local function _ReadSelection()
 	local g = selection.groups
 	if not g then
-		g = {squads = try("SGroup_Create", SGroup_Create, "aoe4ai_selected"), entities = try("EGroup_Create", EGroup_Create, "aoe4ai_selected")}
+		g = {squads = _Try("SGroup_Create", SGroup_Create, "aoe4ai_selected"), entities = _Try("EGroup_Create", EGroup_Create, "aoe4ai_selected")}
 		selection.groups = g
 	end
-	selected.squad = read_set(Misc_GetSelectedSquads, g.squads, SGroup_CountSpawned, SGroup_GetSpawnedSquadAt,
+	selected.squad = _ReadSet(Misc_GetSelectedSquads, g.squads, SGroup_CountSpawned, SGroup_GetSpawnedSquadAt,
 		Squad_GetID, selection.squads)
-	selected.entity = read_set(Misc_GetSelectedEntities, g.entities, EGroup_Count, EGroup_GetEntityAt,
+	selected.entity = _ReadSet(Misc_GetSelectedEntities, g.entities, EGroup_Count, EGroup_GetEntityAt,
 		Entity_GetID, selection.entities)
 end
 
 -- ponytail: every player's squads and buildings are read in full each tick, so the cost grows
 -- with the total item count, not one player's view. If the 0.125 s cadence slips, spread item
--- reads across ticks by ID, as wild animals are (ANIMAL_TICKS), or raise TREE_SLICES.
-local function poll_all()
+-- reads across ticks by ID, as wild animals are (_ANIMAL_TICKS), or raise _TREE_SLICES.
+local function _PollAll()
 	local out = {}
-	read_selection()
+	_ReadSelection()
 	for i = 1, World_GetPlayerCount() do
 		local p = World_GetPlayerAt(i)
 		local owner = Player_GetID(p)
 		local sg, eg = Player_GetSquads(p), Player_GetEntities(p)
 		-- a squad is looked at once, though it can come up once per member entity
-		local function look_squad(s)
+		local function _LookSquad(s)
 			local id = tostring(Squad_GetID(s))
 			if out[id] then return out[id] end
 			-- Player_GetEntities leaves out squad members (game_0035) and no getter lists them, so only
 			-- the first is named.
-			look(out, sent.entities, id, s, sid(owner), see_squad, squad_fields)
+			_Look(out, sent.entities, id, s, _Sid(owner), _SeeSquad, _SquadFields)
 			return out[id]
 		end
-		for j = 1, SGroup_CountSpawned(sg) do look_squad(SGroup_GetSpawnedSquadAt(sg, j)) end
+		for j = 1, SGroup_CountSpawned(sg) do _LookSquad(SGroup_GetSpawnedSquadAt(sg, j)) end
 		for j = 1, EGroup_Count(eg) do
 			local e = EGroup_GetEntityAt(eg, j)
-			local s = packed_squad(e)
+			local s = _PackedSquad(e)
 			if s then
-				local members = look_squad(s).members
-				if members then members[sid(Entity_GetID(e))] = true end
-			elseif is_building(e) then
-				look(out, sent.entities, Entity_GetID(e), e, sid(owner), Player_CanSeeEntity, building_fields)
+				local members = _LookSquad(s).members
+				if members then members[_Sid(Entity_GetID(e))] = true end
+			elseif _IsBuilding(e) then
+				_Look(out, sent.entities, Entity_GetID(e), e, _Sid(owner), Player_CanSeeEntity, _BuildingFields)
 			end
 		end
 	end
@@ -922,39 +922,39 @@ local function poll_all()
 		-- their first sight
 		local skip = (animals[id] or carcasses[id]) and not due[id] and sent.entities[tostring(id)] ~= nil
 		due[id] = nil
-		local e = not skip and Entity_IsValid(id) and node_handle(id, h)
+		local e = not skip and Entity_IsValid(id) and _NodeHandle(id, h)
 		-- a captured animal leaves the world player and shows up in its owner's squads; a node a
 		-- landmark spawns (Cifte Minareli orchards) may belong to its owner, but has no squad
 		if skip then
 			out[tostring(id)] = unchanged
-		elseif e and (World_OwnsEntity(e) or not packed_squad(e)) then
-			look(out, sent.entities, id, e, nil, Player_CanSeeEntity, node_fields)
+		elseif e and (World_OwnsEntity(e) or not _PackedSquad(e)) then
+			_Look(out, sent.entities, id, e, nil, Player_CanSeeEntity, _NodeFields)
 			local f = out[tostring(id)]
-			if animals[id] and f.hp and (f.hp.current == 0 or bp_traits(f.blueprint).corpse) then
+			if animals[id] and f.hp and (f.hp.current == 0 or _BpTraits(f.blueprint).corpse) then
 				animals[id], carcasses[id] = nil, true
 			end
-			if animals[id] then schedule(id, animal_delay(id)) end
+			if animals[id] then _Schedule(id, _AnimalDelay(id)) end
 			-- read each tick until its blueprint is a corpse's, which may come after its hp reads 0
-			if carcasses[id] and f.blueprint and not bp_traits(f.blueprint).corpse then schedule(id, 1) end
+			if carcasses[id] and f.blueprint and not _BpTraits(f.blueprint).corpse then _Schedule(id, 1) end
 		else
-			drop_node(id)
+			_DropNode(id)
 		end
 	end
 	for id in pairs(scratch) do
 		if out[id] == nil then scratch[id] = nil end
 	end
-	track_targets(out)
+	_TrackTargets(out)
 	return out
 end
 
 -- A gathered tree's wood goes straight to spotted. A chopped tree can stay spawned (game_0028), so
 -- one with no wood left counts as felled, like one that's gone.
-local function check_tree(id)
+local function _CheckTree(id)
 	local e = entity_of(id) or false
-	local res = e and Entity_IsSpawned(e) and try("deposit", deposit, e)
+	local res = e and Entity_IsSpawned(e) and _Try("deposit", _Deposit, e)
 	local key = tostring(id)
 	if res == false or res == 0 then
-		spotted[key] = NULL
+		spotted[key] = _NULL
 		trees[id] = false  -- a chopped-out tree can stay a gather target; it isn't reported again
 	elseif res ~= nil and res ~= trees[id] then
 		-- merged, in case this tree's first report is still waiting on a write
@@ -969,22 +969,22 @@ end
 -- Reads this tick's set of the wheel: a tree's wood straight into spotted, an animal or carcass
 -- whole on this poll (which also sends it as gone), and a node's or farm's amount for this poll to
 -- send. A tree not yet reported is read in full when it is.
-local function due_reads()
-	local set = wheel[tick % WHEEL]
+local function _DueReads()
+	local set = wheel[tick % _WHEEL]
 	for id in pairs(set) do
 		set[id], wheel_at[id] = nil, nil
 		if trees[id] ~= nil then
-			if trees[id] then check_tree(id) end
+			if trees[id] then _CheckTree(id) end
 		elseif animals[id] or carcasses[id] then
 			due[id] = true
-		elseif nodes[id] or bp_traits((sent.entities[tostring(id)] or NONE).blueprint or "").farm then
+		elseif nodes[id] or _BpTraits((sent.entities[tostring(id)] or _NONE).blueprint or "").farm then
 			local e = entity_of(id)
-			if e then fresh_res[id] = try("deposit", deposit, e) end
+			if e then fresh_res[id] = _Try("deposit", _Deposit, e) end
 		end
 	end
 end
 
--- Runs each pulse due, from the first pulse_add until none is left
+-- Runs each pulse due, from the first _PulseAdd until none is left
 function AoE4AI_Pulses()
 	local now = World_GetGameTime()
 	for i = #pulses, 1, -1 do
@@ -992,9 +992,9 @@ function AoE4AI_Pulses()
 		if not Entity_IsValid(p.id) then
 			table.remove(pulses, i)
 		elseif now >= p.next then
-			local finished = try("on_pulse", p.on_pulse, p, p.n)
+			local finished = _Try("on_pulse", p.on_pulse, p, p.n)
 			p.n = p.n + 1
-			p.next = pulse_time(p.done, p.n, p.every)
+			p.next = _PulseTime(p.done, p.n, p.every)
 			if finished or (p.count and p.n >= p.count) then table.remove(pulses, i) end
 		end
 	end
@@ -1004,16 +1004,16 @@ function AoE4AI_Pulses()
 	end
 end
 
--- Pulses p.on_pulse(p, n) on entity p.id's cadence (pulse_time), from now: every p.every game
+-- Pulses p.on_pulse(p, n) on entity p.id's cadence (_PulseTime), from now: every p.every game
 -- seconds, p.count times or until it returns true, and while the entity is in the game. n counts
 -- from 0. AoE4AI_Pulses runs after each tick's poll, so what a pulse reads is sent the tick after.
-local function pulse_add(p)
+local function _PulseAdd(p)
 	local now = World_GetGameTime()
-	p.done, p.n, p.next = now, 0, pulse_time(now, 0)
+	p.done, p.n, p.next = now, 0, _PulseTime(now, 0)
 	pulses[#pulses + 1] = p
 	if pulses_on then return end
 	pulses_on = true
-	Rule_AddInterval(AoE4AI_Pulses, TICK)
+	Rule_AddInterval(AoE4AI_Pulses, _TICK)
 end
 
 -- Civ bars and counters, which the game keeps in the player's state model rather than as a resource:
@@ -1022,86 +1022,86 @@ end
 -- known, add them per landmark blueprint and turn them on at its GE_ConstructionComplete.
 local progress = {}  -- player ID -> state-model key -> kind, chosen at its first read
 
-local function progress_keys(p)
+local function _ProgressKeys(p)
 	local keys = {}
-	local race = try("Player_GetRaceName", Player_GetRaceName, p)
+	local race = _Try("Player_GetRaceName", Player_GetRaceName, p)
 	for _, plugin in ipairs(Civ_Plugins(race and {[race] = true} or {})) do
-		for key, kind in pairs(plugin.player_keys or NONE) do keys[key] = kind end
+		for key, kind in pairs(plugin.player_keys or _NONE) do keys[key] = kind end
 	end
 	return keys
 end
 
-local function read_progress(p, id, bars)
-	progress[id] = progress[id] or progress_keys(p)
-	for key, v in pairs(read_keys("Player", p, progress[id], 1) or {}) do bars[key] = v end
+local function _ReadProgress(p, id, bars)
+	progress[id] = progress[id] or _ProgressKeys(p)
+	for key, v in pairs(_ReadKeys("Player", p, progress[id], 1) or {}) do bars[key] = v end
 end
 
 -- A player's stockpiles. Player_GetResources also holds civ currencies such as merc_byz; a key
 -- that is neither read here nor a known currency is reported once per game in errors.
-local function read_resources(p, id, errors)
+local function _ReadResources(p, id, errors)
 	local res = {progress_bars = {}}
-	for name, rt in pairs(BASIC) do
-		local v = try("Player_GetResource", Player_GetResource, p, rt)
-		res[name] = v and round(v, 1)
+	for name, rt in pairs(_BASIC) do
+		local v = _Try("Player_GetResource", Player_GetResource, p, rt)
+		res[name] = v and _Round(v, 1)
 	end
-	local all = try("Player_GetResources", Player_GetResources, p)
+	local all = _Try("Player_GetResources", Player_GetResources, p)
 	for name, v in pairs(type(all) == "table" and all or {}) do
-		if type(name) == "string" and type(v) == "number" and not BASIC[name] and name ~= "popcap" then
+		if type(name) == "string" and type(v) == "number" and not _BASIC[name] and name ~= "popcap" then
 			if currencies[name] then
-				res[name] = round(v, 1)
+				res[name] = _Round(v, 1)
 			elseif not reported[name] then
 				reported[name] = true
 				errors[#errors + 1] = "unknown currency " .. name
 			end
 		end
 	end
-	read_progress(p, id, res.progress_bars)
+	_ReadProgress(p, id, res.progress_bars)
 	return res
 end
 
 -- Every player's lobby fields, whether they're alive, and their economy
-local function poll_players(errors)
+local function _PollPlayers(errors)
 	local out = {}
 	for i = 1, World_GetPlayerCount() do
 		local p = World_GetPlayerAt(i)
 		local id = Player_GetID(p)
-		local f = lobby_player(p)
-		f.alive = try("Player_IsAlive", Player_IsAlive, p)
-		f.age = try("Player_GetCurrentAge", Player_GetCurrentAge, p)
+		local f = _LobbyPlayer(p)
+		f.alive = _Try("Player_IsAlive", Player_IsAlive, p)
+		f.age = _Try("Player_GetCurrentAge", Player_GetCurrentAge, p)
 		-- RT_Popcap reads 0 in game (game_0035)
-		f.population = {current = try("Player_GetCurrentPopulation", Player_GetCurrentPopulation, p, CT_Personnel),
-			max = try("Player_GetCurrentPopulationCap", Player_GetCurrentPopulationCap, p, CT_Personnel)}
-		f.resources = read_resources(p, id, errors)
-		out[sid(id)] = f
+		f.population = {current = _Try("Player_GetCurrentPopulation", Player_GetCurrentPopulation, p, CT_Personnel),
+			max = _Try("Player_GetCurrentPopulationCap", Player_GetCurrentPopulationCap, p, CT_Personnel)}
+		f.resources = _ReadResources(p, id, errors)
+		out[_Sid(id)] = f
 	end
 	return out
 end
 
 -- Local-only reads (not deterministic), which is safe because they only reach the local file.
 -- The other camera reads tried in game_0014 to game_0021 were duplicates, underground or always empty.
-local function poll_view()
-	local function view_number(read)
-		local v = try("camera number", read)
-		return type(v) == "number" and round(v, PRECISION) or nil
+local function _PollView()
+	local function _ViewNumber(read)
+		local v = _Try("camera number", read)
+		return type(v) == "number" and _Round(v, _PRECISION) or nil
 	end
 	return {
 		-- inside try: a raise here would cost the whole tick's state, not just this field
-		camera_center = try("camera center", function()
+		camera_center = _Try("camera center", function()
 			local p = Misc_GetScreenCenterPosition()
-			return {x = round(p.x, PRECISION), y = round(p.y, PRECISION), z = round(p.z, PRECISION)}
+			return {x = _Round(p.x, _PRECISION), y = _Round(p.y, _PRECISION), z = _Round(p.z, _PRECISION)}
 		end),
-		zoom = view_number(Camera_GetZoomDist),
-		orbit = view_number(Camera_GetOrbit),
-		view_angle = view_number(Camera_GetDeclination),
+		zoom = _ViewNumber(Camera_GetZoomDist),
+		orbit = _ViewNumber(Camera_GetOrbit),
+		view_angle = _ViewNumber(Camera_GetDeclination),
 	}
 end
 
--- The entities patch: changed fields per item, and NULL for an item gone
-local function diff(known, cur)
+-- The entities patch: changed fields per item, and _NULL for an item gone
+local function _Diff(known, cur)
 	local out = {}
-	for id, f in pairs(cur) do out[id] = changed(known[id], f) end
+	for id, f in pairs(cur) do out[id] = _Changed(known[id], f) end
 	for id in pairs(known) do
-		if not cur[id] then out[id] = NULL end
+		if not cur[id] then out[id] = _NULL end
 	end
 	return next(out) and out or nil
 end
@@ -1112,7 +1112,7 @@ end
 
 -- Events that show what the state can't: research, construction, deliveries, income, abilities
 -- (stealth, hero levels, landmark modes), deaths and orders. The full set is in the dump mod.
-local EVENTS = {
+local _EVENTS = {
 	"GE_UpgradeStart", "GE_UpgradeComplete", "GE_UpgradeCancelled", "GE_UpgradeRemoved",
 	"GE_ConstructionStart", "GE_ConstructionComplete", "GE_ConstructionCancelled",
 	"GE_BuildItemComplete", "GE_PlayerAddResource", "GE_TradeRouteCompleted", "GE_AbilityExecuted",
@@ -1120,29 +1120,29 @@ local EVENTS = {
 	"GE_PlayerCommandIssued", "GE_SquadCommandIssued", "GE_EntityCommandIssued",
 }
 -- An ability event identical to one this recent is spam: always-on abilities repeat every tick or second
-local ABILITY_REPEAT = 1.125
+local _ABILITY_REPEAT = 1.125
 
 local events = {}  -- GE_* name -> event, ping and broadcast payloads since the last successful write
-local ability_seen = {}  -- ability_key -> game time last received, within ABILITY_REPEAT
+local ability_seen = {}  -- _AbilityKey -> game time last received, within _ABILITY_REPEAT
 
 -- Each executer and target fire their own payloads, so drop those that have stopped repeating
-local function prune_abilities(gt)
+local function _PruneAbilities(gt)
 	for text, t in pairs(ability_seen) do
-		if gt - t > ABILITY_REPEAT then ability_seen[text] = nil end
+		if gt - t > _ABILITY_REPEAT then ability_seen[text] = nil end
 	end
 end
 
 -- copy now: the engine may reuse or invalidate the context after the callback
-local function receive(into, kind, ctx)
+local function _Receive(into, kind, ctx)
 	local ok, payload = pcall(copy, ctx, {})
 	into[kind] = into[kind] or {}
 	table.insert(into[kind], ok and payload or {error = tostring(payload)})
 end
 
-function AoE4AI_OnPing(ctx) receive(events, "GE_Ping", ctx) end
-function AoE4AI_OnBroadcast(ctx) receive(events, "GE_BroadcastMessage", ctx) end
+function AoE4AI_OnPing(ctx) _Receive(events, "GE_Ping", ctx) end
+function AoE4AI_OnBroadcast(ctx) _Receive(events, "GE_BroadcastMessage", ctx) end
 
-local function no_income(ctx)
+local function _NoIncome(ctx)
 	for _, v in pairs(ctx.resources) do
 		if v ~= 0 then return false end
 	end
@@ -1152,16 +1152,16 @@ end
 -- What tells one ability event from another, read straight from the event: each field's handle ID,
 -- blueprint name, position or value. Cheaper than copying the event, which reads blueprints.
 -- A field of any other kind keys as its address, so that event is never taken for a repeat.
-local function ability_key(ctx)
+local function _AbilityKey(ctx)
 	local fields = {}
 	for k, v in pairs(ctx) do
-		local kind, id = handle_id(v)
-		local st = id == nil and try("scartype", scartype, v)
+		local kind, id = _HandleId(v)
+		local st = id == nil and _Try("scartype", scartype, v)
 		local text
 		if id ~= nil then
 			text = kind .. id
 		elseif st ~= nil and st == ST_PBG then
-			text = try("BP_GetName", BP_GetName, v)
+			text = _Try("BP_GetName", BP_GetName, v)
 		elseif st ~= nil and st == ST_SCARPOS then
 			text = v.x .. "," .. v.y .. "," .. v.z
 		end
@@ -1171,57 +1171,57 @@ local function ability_key(ctx)
 	return table.concat(fields, ";")
 end
 
-local function ability_spam(ctx)
-	local text, gt = ability_key(ctx), World_GetGameTime()
+local function _AbilitySpam(ctx)
+	local text, gt = _AbilityKey(ctx), World_GetGameTime()
 	local last = ability_seen[text]
 	ability_seen[text] = gt
-	return last and gt - last <= ABILITY_REPEAT
+	return last and gt - last <= _ABILITY_REPEAT
 end
 
 -- The player behind an event's executer: the player itself, or the building or squad's owner
-local function executer_owner(executer)
-	local kind, _, h = as_handle(executer)
-	if h then return HANDLES[kind].owner(h) end
+local function _ExecuterOwner(executer)
+	local kind, _, h = _AsHandle(executer)
+	if h then return _HANDLES[kind].owner(h) end
 end
 
--- Re-reads every blueprint owner (a player ID) has for the next REREAD_TICKS ticks, or every
+-- Re-reads every blueprint owner (a player ID) has for the next _REREAD_TICKS ticks, or every
 -- player's when owner is nil; what names the event in that case's log line
-local function reread_owner_of(owner, what)
+local function _RereadOwnerOf(owner, what)
 	if owner then
-		reread_owner[owner] = tick + REREAD_TICKS
+		reread_owner[owner] = tick + _REREAD_TICKS
 	else
-		log("no owner for " .. tostring(what) .. "; re-reading every blueprint")
-		reread_all = tick + REREAD_TICKS
+		_Log("no owner for " .. tostring(what) .. "; re-reading every blueprint")
+		reread_all = tick + _REREAD_TICKS
 	end
 end
 
 -- What a civ plugin's hook (civs/civ.scar) can do to the recorder's state, changed in place
 local api = {
 	-- logs a line to the scarlog
-	log = log,
-	-- a blueprint's traits (TRAITS)
-	traits = function(bp) return bp_traits(bp) end,
-	-- reads id within the next REFRESH_TICKS ticks, by i to spread many over them, or at the last
-	refresh = function(id, i) schedule(id, i and 1 + i % REFRESH_TICKS or REFRESH_TICKS) end,
+	log = _Log,
+	-- a blueprint's traits (_TRAITS)
+	traits = function(bp) return _BpTraits(bp) end,
+	-- reads id within the next _REFRESH_TICKS ticks, by i to spread many over them, or at the last
+	refresh = function(id, i) _Schedule(id, i and 1 + i % _REFRESH_TICKS or _REFRESH_TICKS) end,
 	-- re-reads, within a second, every polled node with that trait
 	recheck = function(trait)
 		for id in pairs(nodes) do
 			local k = sent.entities[tostring(id)]
-			if k and k.blueprint and bp_traits(k.blueprint)[trait] then schedule(id, REFRESH_TICKS) end
+			if k and k.blueprint and _BpTraits(k.blueprint)[trait] then _Schedule(id, _REFRESH_TICKS) end
 		end
 	end,
 	-- re-reads every blueprint of owner (a player ID), or every player's when nil; what names the event
-	reread_owner = function(owner, what) reread_owner_of(owner, what) end,
-	-- pulses p.on_pulse on entity p.id's cadence (pulse_add)
-	pulse = function(p) pulse_add(p) end,
+	reread_owner = function(owner, what) _RereadOwnerOf(owner, what) end,
+	-- pulses p.on_pulse on entity p.id's cadence (_PulseAdd)
+	pulse = function(p) _PulseAdd(p) end,
 	-- the world-owned entities within radius of entity h that keep(e, bp) accepts: ID -> blueprint
-	near = function(h, radius, keep) return entities_near(h, radius, keep) end,
+	near = function(h, radius, keep) return _EntitiesNear(h, radius, keep) end,
 	-- polls a node from the next tick, if it isn't already
-	add_node = function(id, bp) if not nodes[id] then add_node(id, bp) end end,
+	add_node = function(id, bp) if not nodes[id] then _AddNode(id, bp) end end,
 	-- the food, wood, gold or stone left in entity id, or nil once it is gone
 	deposit = function(id)
 		local e = entity_of(id)
-		return e and try("deposit", deposit, e)
+		return e and _Try("deposit", _Deposit, e)
 	end,
 }
 
@@ -1230,11 +1230,11 @@ local api = {
 -- on_upgrade: GE_UpgradeComplete, ctx {bp, owner}, owner nil when the executer has none.
 local hooks = {on_built = {}, on_upgrade = {}}
 
-local function run_hooks(slot, ctx)
-	for f in pairs(hooks[slot][ctx.bp] or NONE) do try(slot .. " " .. ctx.bp, f, ctx, api) end
+local function _RunHooks(slot, ctx)
+	for f in pairs(hooks[slot][ctx.bp] or _NONE) do _Try(slot .. " " .. ctx.bp, f, ctx, api) end
 end
 
-local function add_hook(slot, bp, f)
+local function _AddHook(slot, bp, f)
 	hooks[slot][bp] = hooks[slot][bp] or {}
 	hooks[slot][bp][f] = true
 end
@@ -1244,7 +1244,7 @@ end
 -- TODO: veterancy re-reads every item of its owner, though it changes one unit line. Which line
 -- an upgrade changes isn't in its name (upgrade_unit_hospitaller_3_tem changes
 -- unit_knight_hospitaller_*, upgrade_unit_knight_4_sul_ha_tug knights and lancers).
-local function reread_owner_hook(ctx, a) a.reread_owner(ctx.owner, ctx.bp) end
+local function _RereadOwnerHook(ctx, a) a.reread_owner(ctx.owner, ctx.bp) end
 
 local none_needed = {}  -- blueprint -> true for those the plugins say need nothing
 local claimed = {}  -- Lua patterns of the plugins' mechanics and naming key traits: known civ content
@@ -1253,7 +1253,7 @@ local claimed = {}  -- Lua patterns of the plugins' mechanics and naming key tra
 -- (upgrade_unit_<unit>_<tier 2-5>[_<civ>...]) with no on_upgrade hook, that no plugin of the races
 -- in the game says needs nothing: new or unaudited civ content (scripts/civ_audit.py). Reported
 -- once per game in errors as "unknown <kind> <blueprint>".
-local function check_known(slot, kind, bp)
+local function _CheckKnown(slot, kind, bp)
 	if hooks[slot][bp] or none_needed[bp] or reported[bp] then return end
 	reported[bp] = true
 	for _, pattern in ipairs(claimed) do
@@ -1263,28 +1263,28 @@ local function check_known(slot, kind, bp)
 end
 
 -- Takes the plugins (civs/civ.scar) of the races in the game, every player's
-local function load_plugins()
+local function _LoadPlugins()
 	Civ_RegisterAll()
 	local races = {}
 	for i = 1, World_GetPlayerCount() do
-		local race = try("Player_GetRaceName", Player_GetRaceName, World_GetPlayerAt(i))
+		local race = _Try("Player_GetRaceName", Player_GetRaceName, World_GetPlayerAt(i))
 		if race then races[race] = true end
 	end
 	for _, plugin in ipairs(Civ_Plugins()) do
-		for name in pairs(plugin.currencies or NONE) do currencies[name] = true end
+		for name in pairs(plugin.currencies or _NONE) do currencies[name] = true end
 	end
 	for _, plugin in ipairs(Civ_Plugins(races)) do
-		for _, rule in ipairs(plugin.traits or NONE) do
+		for _, rule in ipairs(plugin.traits or _NONE) do
 			civ_traits[#civ_traits + 1] = rule
 			-- a civ's key trait with no wildcard names its blueprints, a landmark's included: they are known
 			if plugin.races and rule[2].keys and not rule[1]:find("[%.%*%+%-%?%%%[]") then claimed[#claimed + 1] = rule[1] end
 		end
-		for _, bp in ipairs(plugin.veterancy or NONE) do add_hook("on_upgrade", bp, reread_owner_hook) end
-		for bp, f in pairs(plugin.on_built or NONE) do add_hook("on_built", bp, f) end
-		for bp, f in pairs(plugin.on_upgrade or NONE) do add_hook("on_upgrade", bp, f) end
-		for bp in pairs(plugin.none_needed or NONE) do none_needed[bp] = true end
-		for bp in pairs(plugin.parts or NONE) do none_needed[bp] = true end
-		for _, m in ipairs(plugin.mechanics or NONE) do
+		for _, bp in ipairs(plugin.veterancy or _NONE) do _AddHook("on_upgrade", bp, _RereadOwnerHook) end
+		for bp, f in pairs(plugin.on_built or _NONE) do _AddHook("on_built", bp, f) end
+		for bp, f in pairs(plugin.on_upgrade or _NONE) do _AddHook("on_upgrade", bp, f) end
+		for bp in pairs(plugin.none_needed or _NONE) do none_needed[bp] = true end
+		for bp in pairs(plugin.parts or _NONE) do none_needed[bp] = true end
+		for _, m in ipairs(plugin.mechanics or _NONE) do
 			for _, bp in ipairs(m.blueprints) do
 				if bp:sub(1, 1) == "^" then claimed[#claimed + 1] = bp else none_needed[bp] = true end
 			end
@@ -1295,50 +1295,50 @@ end
 -- Constructions (gates, Mongol unpacking) change their owner's items, so they re-read those.
 -- Abilities change their executer's: Jeanne d'Arc's levels are an SCMD_Ability, then a
 -- jeanne_d_arc_journey_of_a_hero_* ability on her entity, with no upgrade event on levels 2 and 4.
-local function upgrade_complete(ctx)
-	local upgrade = try("upgrade blueprint", BP_GetName, ctx.upgrade)
+local function _UpgradeComplete(ctx)
+	local upgrade = _Try("upgrade blueprint", BP_GetName, ctx.upgrade)
 	if not upgrade then return end
-	local owner = try("executer_owner", executer_owner, ctx.executer)
-	run_hooks("on_upgrade", {bp = upgrade, owner = owner})
+	local owner = _Try("executer_owner", _ExecuterOwner, ctx.executer)
+	_RunHooks("on_upgrade", {bp = upgrade, owner = owner})
 	if upgrade:find("^upgrade_unit_.+_[2-5]$") or upgrade:find("^upgrade_unit_.+_[2-5]_") then
-		check_known("on_upgrade", "upgrade", upgrade)
+		_CheckKnown("on_upgrade", "upgrade", upgrade)
 	end
 end
 
-local function construction_complete(ctx)
-	reread_owner_of(try("executer_owner", executer_owner, ctx.player), "GE_ConstructionComplete")
-	local _, id, h = as_handle(ctx.entity)
-	local bp = h and try("built blueprint", function() return BP_GetName(Entity_GetBlueprint(h)) end)
+local function _ConstructionComplete(ctx)
+	_RereadOwnerOf(_Try("executer_owner", _ExecuterOwner, ctx.player), "GE_ConstructionComplete")
+	local _, id, h = _AsHandle(ctx.entity)
+	local bp = h and _Try("built blueprint", function() return BP_GetName(Entity_GetBlueprint(h)) end)
 	if not bp then return end
 	-- a farm reads 0 while it is built
-	if bp_traits(bp).refills then schedule(id, REFRESH_TICKS) end
-	run_hooks("on_built", {id = id, h = h, bp = bp, owner = HANDLES.entity.owner(h)})
-	if bp:find("landmark", 1, true) or bp:find("wonder", 1, true) then check_known("on_built", "landmark", bp) end
+	if _BpTraits(bp).refills then _Schedule(id, _REFRESH_TICKS) end
+	_RunHooks("on_built", {id = id, h = h, bp = bp, owner = _HANDLES.entity.owner(h)})
+	if bp:find("landmark", 1, true) or bp:find("wonder", 1, true) then _CheckKnown("on_built", "landmark", bp) end
 end
 
 -- ponytail: re-reads the executer of every ability, since which abilities change a blueprint isn't
 -- known; an on_ability plugin slot can replace it (docs/plans/civ-plugins.md)
-local function ability_executed(ctx)
-	local kind, id, h = as_handle(ctx.executer)
+local function _AbilityExecuted(ctx)
+	local kind, id, h = _AsHandle(ctx.executer)
 	if id == nil then return end
-	reread[tostring(id)] = tick + REREAD_TICKS
-	local s = kind == "entity" and h and try("Entity_GetSquad", Entity_GetSquad, h)
-	if s then reread[tostring(Squad_GetID(s))] = tick + REREAD_TICKS end
+	reread[tostring(id)] = tick + _REREAD_TICKS
+	local s = kind == "entity" and h and _Try("Entity_GetSquad", Entity_GetSquad, h)
+	if s then reread[tostring(Squad_GetID(s))] = tick + _REREAD_TICKS end
 end
 
 -- A building's rally, kept for its rally field: the position, and the target's ID when the order
 -- names a live squad or entity, under the ID the state reports it by (item_id). A group order
 -- fires one event per building.
-local function note_rally(ctx)
+local function _NoteRally(ctx)
 	if ctx.command ~= CMD_RallyPoint then return end
-	local _, building = as_handle(ctx.entity)
+	local _, building = _AsHandle(ctx.entity)
 	if building == nil then return end
-	local kind, id, h = as_handle(ctx.target)
-	local k = HANDLES[kind]
+	local kind, id, h = _AsHandle(ctx.target)
+	local k = _HANDLES[kind]
 	if h and k.item_id then
-		rallies[sid(building)] = {target = k.item_id(h, id), position = pos2(k.pos(h))}
+		rallies[_Sid(building)] = {target = k.item_id(h, id), position = _Pos2(k.pos(h))}
 	elseif kind == nil then
-		rallies[sid(building)] = {position = pos2(ctx.target)}
+		rallies[_Sid(building)] = {position = _Pos2(ctx.target)}
 	end
 end
 
@@ -1346,31 +1346,31 @@ end
 -- What each event does besides being sent, by GE name: on, functions of the event run first;
 -- drop, functions that return true when the event isn't worth sending. Spam is judged on the raw
 -- event, so it costs no copy. An event with no entry is just sent.
-local EVENT_HOOKS = {
-	GE_UpgradeComplete = {on = {upgrade_complete}},
-	GE_ConstructionComplete = {on = {construction_complete}},
-	GE_AbilityExecuted = {on = {ability_executed}, drop = {ability_spam}},
-	GE_EntityCommandIssued = {on = {note_rally}},
-	GE_PlayerAddResource = {drop = {no_income}},
+local _EVENT_HOOKS = {
+	GE_UpgradeComplete = {on = {_UpgradeComplete}},
+	GE_ConstructionComplete = {on = {_ConstructionComplete}},
+	GE_AbilityExecuted = {on = {_AbilityExecuted}, drop = {_AbilitySpam}},
+	GE_EntityCommandIssued = {on = {_NoteRally}},
+	GE_PlayerAddResource = {drop = {_NoIncome}},
 }
 
-local function listener(k)
+local function _Listener(k)
 	local fname = "AoE4AI_ev_" .. k
-	local h = EVENT_HOOKS[k] or NONE
+	local h = _EVENT_HOOKS[k] or _NONE
 	_G[fname] = function(ctx)
-		for _, f in ipairs(h.on or NONE) do try(k, f, ctx) end
-		for _, f in ipairs(h.drop or NONE) do
-			if try(k, f, ctx) then return end
+		for _, f in ipairs(h.on or _NONE) do _Try(k, f, ctx) end
+		for _, f in ipairs(h.drop or _NONE) do
+			if _Try(k, f, ctx) then return end
 		end
-		receive(events, k, ctx)
+		_Receive(events, k, ctx)
 	end
 	return _G[fname]
 end
 
-local function subscribe_events()
+local function _SubscribeEvents()
 	local n = 0
-	for _, k in ipairs(EVENTS) do
-		if _G[k] and pcall(Rule_AddGlobalEvent, listener(k), _G[k]) then n = n + 1 else log("event_sub FAIL " .. k) end
+	for _, k in ipairs(_EVENTS) do
+		if _G[k] and pcall(Rule_AddGlobalEvent, _Listener(k), _G[k]) then n = n + 1 else _Log("event_sub FAIL " .. k) end
 	end
 	return n
 end
@@ -1382,19 +1382,19 @@ end
 local executed = {}  -- command scripts run since the last successful write
 local command_errors = {}  -- their errors since the last tick, for its errors file
 
-local function record_tick()
+local function _RecordTick()
 	tick = tick + 1
-	prune_abilities(World_GetGameTime())
+	_PruneAbilities(World_GetGameTime())
 	local errors = command_errors
 	command_errors = {}
 	for _, e in ipairs(unknown) do errors[#errors + 1] = e end
 	unknown = {}
 	local ok, patch = pcall(function()
-		due_reads()
-		local cur = poll_all()
-		spot_trees()
-		return {entities = diff(sent.entities, cur), players = changed(sent.players, poll_players(errors)),
-			view = changed(sent.view, poll_view())}
+		_DueReads()
+		local cur = _PollAll()
+		_SpotTrees()
+		return {entities = _Diff(sent.entities, cur), players = _Changed(sent.players, _PollPlayers(errors)),
+			view = _Changed(sent.view, _PollView())}
 	end)
 	if not ok then errors[#errors + 1] = tostring(patch) end
 	-- trees are never polled and never enter sent, so they join the entities only in the file
@@ -1405,34 +1405,34 @@ local function record_tick()
 		executed_script = next(executed) and executed or nil}
 	if ok then rec.players, rec.view = patch.players, patch.view end
 	-- written before the tick, so a reader that sees the tick finds its errors
-	if next(errors) then writes(string.format("%serrors_%06d.json", game_dir, tick), json(errors)) end
+	if next(errors) then _Writes(string.format("%serrors_%06d.json", game_dir, tick), _Json(errors)) end
 	-- a failed write leaves sent and the buffers as they were, so the next tick resends these changes
-	if writes(string.format("%stick_%03d.json", game_dir, ring > 0 and tick % ring or tick), json(rec)) then
+	if _Writes(string.format("%stick_%03d.json", game_dir, ring > 0 and tick % ring or tick), _Json(rec)) then
 		events = {}
 		spotted = {}
 		executed = {}
-		if ok then commit(sent, patch) end
+		if ok then _Commit(sent, patch) end
 	end
 end
 
 -- A failed build leaves the file's {} placeholder and writes errors_<file> instead
-local function record_state(file, build)
+local function _RecordState(file, build)
 	local ok, state = pcall(build)
 	if ok then
-		Misc_WriteFile(game_dir .. file, json(state))
+		Misc_WriteFile(game_dir .. file, _Json(state))
 	else
-		Misc_WriteFile(game_dir .. "errors_" .. file, json({tostring(state)}))
-		log(file .. " FAIL " .. tostring(state))
+		Misc_WriteFile(game_dir .. "errors_" .. file, _Json({tostring(state)}))
+		_Log(file .. " FAIL " .. tostring(state))
 	end
 end
 
 -- The tick that follows reports the scripts run and their errors. With ticks off there is none, so
 -- the names are dropped and the errors go to the scarlog.
-local function run_commands()
+local function _RunCommands()
 	local ok, err = pcall(AoE4AICommands_RunNext, game_dir, command_errors, executed)
 	if not ok then command_errors[#command_errors + 1] = tostring(err) end
 	if ticks_on then return end
-	for _, e in ipairs(command_errors) do log("command error " .. tostring(e)) end
+	for _, e in ipairs(command_errors) do _Log("command error " .. tostring(e)) end
 	command_errors = {}
 	executed = {}
 end
@@ -1440,26 +1440,26 @@ end
 -- One rule for both, so the scripts always run before the tick that reports them: as separate
 -- rules their order would be the engine's.
 function AoE4AI_Step()
-	if commands_on then run_commands() end
-	if ticks_on then record_tick() end
+	if commands_on then _RunCommands() end
+	if ticks_on then _RecordTick() end
 end
 
--- The datastore's ring, or RING_DEFAULT when it has none that is a whole number from 0
-local function read_ring(data)
+-- The datastore's ring, or _RING_DEFAULT when it has none that is a whole number from 0
+local function _ReadRing(data)
 	local n = type(data.ring) == "number" and math.tointeger(data.ring)
 	if n and n >= 0 then return n end
-	log("no ring in datastore " .. DATASTORE .. "; using " .. tostring(RING_DEFAULT))
-	return RING_DEFAULT
+	_Log("no ring in datastore " .. _DATASTORE .. "; using " .. tostring(_RING_DEFAULT))
+	return _RING_DEFAULT
 end
 
 -- Sets ring, ticks_on and commands_on from the datastore; the switches are on unless set to false.
 -- The defaults go first, so a read that raises doesn't keep a previous game's settings.
-local function read_settings()
-	ring, ticks_on, commands_on = RING_DEFAULT, true, true
-	Game_LoadTextDataStore(DATASTORE, "")
-	local data = Game_RetrieveTableData(DATASTORE, false)
+local function _ReadSettings()
+	ring, ticks_on, commands_on = _RING_DEFAULT, true, true
+	Game_LoadTextDataStore(_DATASTORE, "")
+	local data = Game_RetrieveTableData(_DATASTORE, false)
 	data = type(data) == "table" and data or {}
-	ring = read_ring(data)
+	ring = _ReadRing(data)
 	ticks_on = data.enable_tick_export ~= false
 	commands_on = data.process_command_scripts ~= false
 end
@@ -1471,27 +1471,27 @@ end
 Core_RegisterModule("AoE4AI")
 
 function AoE4AI_OnInit()
-	game_dir = open_game_dir()
+	game_dir = _OpenGameDir()
 	if not game_dir then
-		log("no writable scratch path; recorder disabled")
+		_Log("no writable scratch path; recorder disabled")
 		return
 	end
-	record_state("lobby.json", lobby_state)
+	_RecordState("lobby.json", _LobbyState)
 end
 
 function AoE4AI_Start()
 	if not game_dir then return end
-	try("read_settings", read_settings)
-	log("enable_tick_export=" .. tostring(ticks_on) .. " process_command_scripts=" .. tostring(commands_on))
-	if ticks_on or commands_on then Rule_AddInterval(AoE4AI_Step, TICK) end
+	_Try("read_settings", _ReadSettings)
+	_Log("enable_tick_export=" .. tostring(ticks_on) .. " process_command_scripts=" .. tostring(commands_on))
+	if ticks_on or commands_on then Rule_AddInterval(AoE4AI_Step, _TICK) end
 	if not ticks_on then return end
 	lp = Game_GetLocalPlayer()
-	lpk = sid(Player_GetID(lp))
+	lpk = _Sid(Player_GetID(lp))
 	teams, team_of, progress = {}, {}, {}
 	local by_number = {}
 	for i = 1, World_GetPlayerCount() do
 		local p = World_GetPlayerAt(i)
-		local n, key = Player_GetTeam(p), sid(Player_GetID(p))
+		local n, key = Player_GetTeam(p), _Sid(Player_GetID(p))
 		local t = by_number[n]
 		if not t then
 			t = {rep = p, keys = {}}
@@ -1502,19 +1502,19 @@ function AoE4AI_Start()
 		team_of[key] = t
 	end
 	-- before any blueprint's traits are read and cached
-	try("load_plugins", load_plugins)
-	log("recording to " .. game_dir .. ", " .. subscribe_events() .. " events subscribed, ring " .. tostring(ring))
-	local world, count = try("world_entities", world_entities) or {}, 0
+	_Try("load_plugins", _LoadPlugins)
+	_Log("recording to " .. game_dir .. ", " .. _SubscribeEvents() .. " events subscribed, ring " .. tostring(ring))
+	local world, count = _Try("world_entities", _WorldEntities) or {}, 0
 	for id, bp in pairs(world) do
 		count = count + 1
-		local t = bp_traits(bp)
+		local t = _BpTraits(bp)
 		if t.node then
-			add_node(id, bp)
+			_AddNode(id, bp)
 		elseif t.tree then
 			unseen_trees[#unseen_trees + 1] = id
 		end
 	end
-	log("world entities=" .. tostring(count) .. " trees=" .. tostring(#unseen_trees))
+	_Log("world entities=" .. tostring(count) .. " trees=" .. tostring(#unseen_trees))
 	Rule_AddGlobalEvent(AoE4AI_OnPing, GE_Ping)
 	Rule_AddGlobalEvent(AoE4AI_OnBroadcast, GE_BroadcastMessage)
 end
