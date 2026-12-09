@@ -1,0 +1,865 @@
+# Tughlaq (`sultanate_ha_tug`)
+
+Written by the [civ audit](../../../scripts/civ-audit.md) from [`tughlaq.scar`](../../../../../gamemod/aoe4ai2/assets/scar/civs/tughlaq.scar), base data and the game logs; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).
+
+Every blueprint base data gives this race and fewer than half the races, under the code that handles it: Unaccounted 18, Veterancy 11, Nothing to record 4, Core: units 49, Core: buildings 21, Core: abilities 18, Core: stat technologies 37.
+
+## Unaccounted
+
+Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core rule must.
+
+- `building_landmark_age1_qutub_minar_control_sul_ha_tug`: Tower of Victory
+  - Description: The Tower of Victory increases the attack speed of Elephants by +20% when produced from buildings within influence.
+  - Evidence: no influences; no effects; HUD keys sharing a word: `jiangnan_tower_unit_index`
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `building_landmark_age1_quwwat_ul_islam_control_sul_ha_tug`: Dome of the Faith
+  - Description: Acts as a Mosque and provides early access to Healer Elephants. Produces Imams and Healer Elephants at a discount of 65 Gold.
+  - Evidence: no influences; no effects; no HUD key shares a word
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `building_landmark_age2_khiji_mosque_control_sul_ha_tug`: House of Learning
+  - Description: Grants no immediate bonus other than advancing to the next Age, but contains many unique technologies.
+  - Evidence: no influences; no effects; no HUD key shares a word
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `building_landmark_age2_siri_fort_control_sul_ha_tug`: Compound of the Defender
+  - Description: Reduces Stone cost of buildings by 20%. Unlocks an additional upgrade to each Tughlaqabad Fort which further enhances health and Governor benefits.
+  - Evidence: no influences; no effects; no HUD key shares a word
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `building_landmark_age3_bijay_mandal_palace_control_sul_ha_tug`: Palace of the Sultan
+  - Description: Appoint a Governor to the Palace of the Sultan and immediately gain their fourth tier benefactor bonus.
+  - Evidence: no influences; no effects; no HUD key shares a word
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `building_landmark_age3_madrasa_e_firoz_sul_ha_tug`: Hisar Academy
+  - Description: Acts as Madrasa. Generates 70 Food and 70 Gold per minute for every active Governor.
+  - Evidence: no influences; no effects; no HUD key shares a word
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `building_wonder_age4_agra_fort_control_sul_ha_tug`: Great Palace of Agra
+  - Description: Build and defend a Wonder to secure victory. Rival civilizations will be aware of its construction and seek to destroy it.
+  - Evidence: no influences; no effects; no HUD key shares a word
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_elephant_building_damage_sul_ha_tug`: Collateral Damage
+  - Description: Bonus damage dealt by Elephants is increased by 30%.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_elephant_caretakers_sul_ha_tug`: Elephant Caretakers
+  - Description: Elephants regenerate +2 health every 2 seconds when out of combat.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_fort_support_sul_ha_tug`: Tughlaqabad Fort Overwatch
+  - Description: Tughlaqabad Forts increase the production speed of nearby Docks by 30%, arrowslits damage by 2, and weapon range by 1 tile.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_improved_infantry_charge_sul_ha_tug`: Khanda Drills
+  - Description: Khanda training improves Man-at-Arms charge duration by 3 seconds and increases damage of their charge attack by 100%.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_keep_cannon_sul_ha_tug`: Cannon Emplacement
+  - Description: Add a defensive cannon emplacement to this structure.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_keep_curse_of_the_fort`: Curse of Auliya
+  - Description: Attackers of this Tughlaqabad Fort are struck by fear, reducing their attack speed by 30% while targeting the Fort.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_keep_springald_sul_ha_tug`: Springald Emplacement
+  - Description: Add a defensive springald emplacement to this structure.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_landmark_mahouts_sul_ha_tug`: Mahouts
+  - Description: Elephants move +10% faster.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_ranged_archer_silkstring_sul_ha_tug`: Silk Bowstrings
+  - Description: Stringing bows with silk grants Archers +1 range and Mounted Archers +0.5 range.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_ranged_leadshot_sul_ha_tug`: Serpentine Powder
+  - Description: With new gunpowder, Handcannoneers gain +5 damage against melee infantry and gain a brief increase to their movement speed after firing their weapon.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_siege_engineers_sul_ha_tug`: Siege Engineering
+  - Description: Melee and ranged infantry can construct Siege Towers and Battering Rams in the field.
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+
+## Core: abilities
+
+Every ability event re-reads its executer's blueprint. Abilities with an effect base data can't name, or on a unit or building a plugin trait reads keys on, are left to plugins. Code: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318).
+
+- `amir_passive_sul_ha_tug`: Tughlaqabad Protector
+  - Description: Requires no population space to field but rapidly loses strength when straying too far from the presence of a Tughlaqabad Fort.
+  - Carried by: `unit_amir_warrior_sul_ha_tug`
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `appoint_governor_code_dummy_sul_ha_tug`: Appoint a Governor
+  - Description: Choose a Governor to appoint to this building, each Governor brings a unique benefit to the empire.
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `cant_pickup_relic_sul`: cant_pickup_relic_sul
+  - Description: none in base data
+  - Carried by: `unit_monk_2_sul_ha_tug`
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `elephant_healer_aoe_sul_ha_tug`: Elephant Formations
+  - Description: Gains +1 damage for each nearby melee infantry unit.
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `elephant_trample_sul_ha_tug`: Trample
+  - Description: The skilled Mahout causes the Elephant to rear and enter a frenzied rage for 6 seconds. While enraged the Elephant can trample through any units, dealing 9 damage every 0.5 seconds to anything within range.
+  - Carried by: `unit_war_elephant_3_sul_ha_tug`, `unit_war_elephant_raider_2_sul_ha_tug`, `unit_war_elephant_raider_3_sul_ha_tug`, `unit_war_elephant_raider_4_sul_ha_tug`
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (meleeAttack), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `elephant_wisdom_aoe_heal_sul_ha_tug`: Elephant Wisdom
+  - Description: Allied units within 4 tiles will heal for 2 health every second. Healing is improved by 50% with the Governor of Sehwan Benefactor.
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `fort_dock_aura_sul_ha_tug`: Tughlaqabad Fort Overwatch
+  - Description: Increasing the production speed of nearby Docks by 30%, arrowslits damage by 2, and weapon range by 1 tile.
+  - Carried by: `building_defense_keep_control_sul_ha_tug`
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `governor_ajmer_passive_tug`: Ajmer Benefactor
+  - Description: This Tughlaqabad Fort automatically recruits up to 6/9/13 powerful Amir warriors which are more powerful when close to Tughlaqabad Forts.
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `governor_bhakkar_passive_tug`: Bhakkar Benefactor
+  - Description: Farms and Houses within this Tughlaqabad Forts aura each generate 12/20/28 Food per minute. Becomes a Food drop-off location.
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `governor_jalor_passive_tug`: Jalor Benefactor
+  - Description: Cavalry trained within the influence of this Tughlaqabad Fort or Tower of Victory produce units with 20/35/50 more health.
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `governor_multan_passive_tug`: Multan Benefactor
+  - Description: Town Centers gain 15%/30%/50% production speed.
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `governor_sehwan_passive_tug`: Sehwan Benefactor
+  - Description: Relics and Sacred sites generate 20% additional Gold. Units healed by Healer Elephants gain 10%/15%/20% damage for 10 seconds.
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `governor_uch_passive_tug`: Uch Benefactor
+  - Description: Reduces the cost of researching technologies by 15%/20%/25%. Does not apply to emplacements.
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `infantry_block_stone_wall_construction_sul`: infantry_block_stone_wall_construction_sul
+  - Description: none in base data
+  - Carried by: `unit_amir_warrior_sul_ha_tug`, `unit_archer_2_sul_ha_tug`, `unit_archer_3_sul_ha_tug`, `unit_archer_4_sul_ha_tug`, `unit_crossbowman_3_sul_ha_tug`, `unit_crossbowman_4_sul_ha_tug`, `unit_handcannon_4_sul_ha_tug`, `unit_manatarms_3_sul_ha_tug`, `unit_manatarms_4_sul_ha_tug`, `unit_spearman_1_sul_ha_tug`, `unit_spearman_2_sul_ha_tug`, `unit_spearman_3_sul_ha_tug` and 1 more
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `rider_monk_heal_target`: Heal
+  - Description: Heals the target unit to full health. Targets in combat are healed 50% slower.
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `siege_supplies_sul_ha_tug`: Field Repair Site
+  - Description: Create a Field Repair Site to heal siege engines for 4 health every 2 seconds.
+  - Carried by: `building_dummy_worker_elephant_sul_ha_tug`, `unit_worker_elephant_2_sul_ha_tug`
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `worker_elephant_production_sul_ha_tug`: Worker Elephant
+  - Description: Hardworking support Elephant. + Universal resource drop-off + Bonus to all resources dropped off + Requires no Population - maximum ??? - Slow movement speed
+  - Carried by: no unit of this race in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `worker_elephant_resource_gathering_passive_sul_ha_tug`: Elephant Economics
+  - Description: Assistance from Worker Elephants increases resources dropped off by 5%.
+  - Carried by: `building_dummy_worker_elephant_sul_ha_tug`, `building_town_center_capital_sul_ha_tug`, `building_town_center_sul_ha_tug`, `building_unit_naval_sul_ha_tug`, `unit_worker_elephant_2_sul_ha_tug`
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+
+## Core: buildings
+
+Every player's buildings are read in full every tick, and a finished construction re-reads its owner's blueprints. Landmarks and wonders are left to plugins. Code: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305).
+
+- `building_defense_keep_control_sul_ha_tug`: Tughlaqabad Fort
+  - Description: Heavy garrison and defensible position that can select a Governor bonus. Can be upgraded with weaponry. Adds additional attacks while garrisoned.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_defense_outpost_control_sul_ha_tug`: Outpost
+  - Description: Offers extensive line of sight and detects units stealth or disguises. Can be upgraded with weaponry and fortifications. Attacks while garrisoned.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_defense_palisade_gate_sul_ha_tug`: Palisade Gate
+  - Description: Light defensive gate. Must be built on a Palisade Wall segment.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_defense_palisade_sul_ha_tug`: Palisade
+  - Description: Light defensive wall for quickly fortifying an area.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_defense_tower_sul_ha_tug`: Stone Wall Tower
+  - Description: Heavy defensive tower that fires a springald. Must be built on a Stone Wall segment. Infantry can use the tower to access the top of the walls.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_defense_wall_gate_sul_ha_tug`: Stone Wall Gate
+  - Description: Heavy defensive gate. Must be built on a Stone Wall segment. Infantry can use the gate to access the top of the walls.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_defense_wall_sul_ha_tug`: Stone Wall
+  - Description: Sturdy wall that cannot be attacked by torches. Units on walls take 25% less damage from ranged attacks, 50% less damage from siege attacks, and their range is increased by +1.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_dummy_worker_elephant_sul_ha_tug`: Worker Elephant
+  - Description: Send a new Worker Elephant from the nearest Town Center or Tughlaqabad Fort to the targeted location. Villagers automatically gather resources once they reach the location.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_econ_market_control_sul_ha_tug`: Market
+  - Description: Allows the buying and selling of resources and produces the Trader.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_house_control_sul_ha_tug`: House
+  - Description: Increases your maximum Population.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_resource_farm_control_sul_ha_tug`: Farm
+  - Description: Harvestable Food source. Use a Villager to gather Food from the Farm. Only one Villager can work each Farm.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_tech_unit_infantry_control_sul_ha_tug`: Blacksmith
+  - Description: Houses technology to improve infantry and cavalry.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_tech_university_control_sul_ha_tug`: Madrasa
+  - Description: Houses advanced technology that benefit the civilization.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_town_center_capital_sul_ha_tug`: Capital Town Center
+  - Description: All resources dropped off here are increased by the Elephant Economics bonus. Produces Villagers, Scouts, Worker Elephants, and increases your maximum Population. Adds additional attacks while garrisoned. Capital Town Centers can detect units stealth or disguises.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_town_center_sul_ha_tug`: Town Center
+  - Description: All resources dropped off here are increased by the Elephant Economics bonus. Produces Villagers, Scouts, Worker Elephants, and increases your maximum Population. Adds additional attacks while garrisoned. Non-Capital Town Centers can't detect stealth or disguises.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_unit_cavalry_control_sul_ha_tug`: Stable
+  - Description: Produces cavalry military units.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_unit_infantry_control_sul_ha_tug`: Barracks
+  - Description: Produces melee infantry units.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_unit_naval_sul_ha_tug`: Dock
+  - Description: Produces naval units. Generates bonus resources from Elephant Economics when Villagers or Fishing Ships drop off Food. Automatically repairs nearby damaged naval units. Capable of holding up to three Fishing Ships.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_unit_ranged_control_sul_ha_tug`: Archery Range
+  - Description: Produces ranged infantry units.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_unit_religious_control_sul_ha_tug`: Mosque
+  - Description: Produces religious units and houses religious technologies. Starting in the Castle Age (III), religious units can pick up Relics and place them in this building to generate Gold.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_unit_siege_control_sul_ha_tug`: Siege Workshop
+  - Description: Produces siege engines and powerful gunpowder units.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+
+## Core: units
+
+Every player's squads are read in full every tick. Code: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889).
+
+- `unit_amir_warrior_sul_ha_tug`: Amir Warrior
+  - Description: Powerful Heavy Infantry trained for free that excels in combat near to Tughlaqabad Forts. + No population cost + High health and armor - Rapidly loses strength away from Tughlaqabad Forts - Countered by Crossbowmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_archer_2_sul_ha_tug`: Archer
+  - Description: Cheap ranged infantry with good damage vs. unarmored targets. + High rate of fire - Weak against high ranged armor targets - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_archer_3_sul_ha_tug`: Veteran Archer
+  - Description: Cheap ranged infantry with good damage vs. unarmored targets. + High rate of fire - Weak against high ranged armor targets - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_archer_4_sul_ha_tug`: Elite Archer
+  - Description: Cheap ranged infantry with good damage vs. unarmored targets. + High rate of fire - Weak against high ranged armor targets - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_bombard_4_sul_ha_tug`: Bombard
+  - Description: Intimidating siege gun excellent against buildings or any stubborn targets. + High damage - Must be set up to fire
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_crossbowman_3_sul_ha_tug`: Crossbowman
+  - Description: High damage ranged unit best against heavy targets. + Anti-heavy specialist - Low health - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_crossbowman_4_sul_ha_tug`: Elite Crossbowman
+  - Description: High damage ranged unit best against heavy targets. + Anti-heavy specialist - Low health - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_culverin_4_sul_ha_tug`: Culverin
+  - Description: Long-range mobile cannon with bonus vs buildings. + Effective against Defenses + Does not require setup to fire
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_handcannon_4_sul_ha_tug`: Handcannoneer
+  - Description: Powerful all-purpose ranged infantry. + High damage - High cost - Slow movement speed - Countered by Horsemen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_horseman_2_sul_ha_tug`: Ghazi Raider
+  - Description: Fast cavalry effective at raiding, flanking, and countering ranged units. + High movement speed + Increased effectiveness against heavy units - Countered by Spearmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_horseman_3_sul_ha_tug`: Veteran Ghazi Raider
+  - Description: Fast cavalry effective at raiding, flanking, and countering ranged units. + High movement speed + Increased effectiveness against heavy units - Countered by Spearmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_horseman_4_sul_ha_tug`: Elite Ghazi Raider
+  - Description: Fast cavalry effective at raiding, flanking, and countering ranged units. + High movement speed + Increased effectiveness against heavy units - Countered by Spearmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_king_1_sul_ha_tug`: King
+  - Description: Must be protected at all costs, civilization depends on it.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_knight_3_sul_ha_tug`: Lancer
+  - Description: Expensive cavalry with high damage and melee armor. Effective against melee units. + Heavy armor + Strong in melee combat - Countered by Spearmen and Crossbowmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_knight_4_sul_ha_tug`: Elite Lancer
+  - Description: Expensive cavalry with high damage and melee armor. Effective against melee units. + Heavy armor + Strong in melee combat - Countered by Spearmen and Crossbowmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_manatarms_3_sul_ha_tug`: Man-at-Arms
+  - Description: Tough infantry with good damage. + High armor - Slow movement - Countered by Knights, Lancers, and Crossbowmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_manatarms_4_sul_ha_tug`: Elite Man-at-Arms
+  - Description: Tough infantry with good damage. + High armor - Slow movement - Countered by Knights, Lancers, and Crossbowmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_mangonel_3_sul_ha_tug`: Mangonel
+  - Description: Fires multiple projectiles dealing damage in an area. + Effective against massed units - Must be set up to fire
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_monk_2_sul_ha_tug`: Imam
+  - Description: Support unit with no combat capability. Can pick up Relics, convert enemy units, and capture Sacred Sites. + Heals friendly units - Slow movement speed
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_combat_ship_2_sul_ha_tug`: Baghlah
+  - Description: Ship equipped with broadside ballistae. + Strong against Arrow Ships - Lower maneuverability
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_combat_warship_4_sul_ha_tug`: Xebec
+  - Description: Large sailed war vessel armed with broadside cannons. + Anti-structure specialist - Low movement speed
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_dhow_2_sul_ha_tug`: Dhow
+  - Description: Light war vessel armed with a crew of archers. + Increased maneuverability and speed. + Benefits from ranged damage Blacksmith technology
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_fireship_3_sul_ha_tug`: Explosive Dhow
+  - Description: Small ship packed with explosives. Detonates when killed, damaging any units in the area. - Damage is reduced further from the explosion center - No weapons other than self-destruction
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_fishing_boat_2_sul_ha_tug`: Fishing Boat
+  - Description: Small boat that gathers Food from either Deep Water Fish or Shoreline Fish. Drops off gathered resources at the Dock. + Can repair + Fires a low damage arrow
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_scout_2_sul_ha_tug`: Scout Ship
+  - Description: Unarmed ship effective at exploring the seas and shores. - No combat
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_trade_ship_3_sul_ha_tug`: Trade Ship
+  - Description: Trade Ships generate Gold and Wood when assigned to a trade route with a Coastal Trade Post or another player's Dock. - No combat
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_naval_transport_ship_2_sul_ha_tug`: Transport Ship
+  - Description: Large oared vessel able to transport land units across water. + Can be garrisoned by any unit + Uses sight range of units in garrison - No combat
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_ribauldequin_4_sul_ha_tug`: Ribauldequin
+  - Description: Five-barreled gunpowder weapon effective against massed units. Deals little damage to buildings. + Can hit multiple targets in a single volley - Short range - Low ranged armor
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_scout_1_sul_ha_tug`: Scout
+  - Description: Lightly armed cavalry effective at exploring the world, hunting wildlife, and herding Sheep. + Able to see into Stealth Forests + Health regeneration + High movement speed - Very weak in combat
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_siege_tower_3_sul_ha_tug`: Siege Tower
+  - Description: Tall infantry transport with no combat capability. Allows garrisoned infantry to be unloaded directly onto Stone Walls. + High ranged armor - Cannot attack - Slow movement speed
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_spearman_1_sul_ha_tug`: Spearman
+  - Description: Infantry best used against mounted units. + Anti-cavalry specialist + Additional damage against Elephants - Weak against heavy infantry - Countered by Archers
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_spearman_2_sul_ha_tug`: Hardened Spearman
+  - Description: Infantry best used against mounted units. + Anti-cavalry specialist + Additional damage against Elephants - Weak against heavy infantry - Countered by Archers
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_spearman_3_sul_ha_tug`: Veteran Spearman
+  - Description: Infantry best used against mounted units. + Anti-cavalry specialist + Additional damage against Elephants - Weak against heavy infantry - Countered by Archers
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_spearman_4_sul_ha_tug`: Elite Spearman
+  - Description: Infantry best used against mounted units. + Anti-cavalry specialist + Additional damage against Elephants - Weak against heavy infantry - Countered by Archers
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_springald_3_sul_ha_tug`: Springald
+  - Description: Anti-unit siege weapon. Fires bolts that pierce multiple units. + Does not require setup to fire + Bonus damage vs. melee infantry - Trivial damage vs. buildings
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_trade_cart_sul_ha_tug`: Trader
+  - Description: Traders generate Gold by travelling between their Home Market and a Trade Post or another player's Market. Greater distances between the Home Market and trade destination will generate higher amounts of Gold. The Home Market or Trade destination may be changed at any time.
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_trebuchet_4_cw_sul_ha_tug`: Counterweight Trebuchet
+  - Description: Powerful siege engine effective at destroying buildings and walls over a great distance. + Bonus damage vs buildings - Must be set up to fire - Inaccurate against units
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_villager_1_sul_ha_tug`: Villager
+  - Description: Gathers Wood, Food, Stone, and Gold. Builds and repairs buildings and can repair siege engines and naval units. - Weak in combat
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_war_elephant_3_sul_ha_tug`: War Elephant
+  - Description: Heavy cavalry effective against cavalry, siege engines, walls, and buildings. Can use the Trample ability to bypass any unit to deal damage in an area. + High health and armor + Mounted with an advanced Spearman + Capable of attacking Stone Walls - Slow movement speed
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_war_elephant_ballista_3_sul_ha_tug`: Ballista Elephant
+  - Description: Ballista mounted elephant effective at dealing with melee infantry and hitting multiple targets. + High health and armor + Bonus damage vs. melee - Slow movement speed
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_war_elephant_ballista_4_sul_ha_tug`: Elite Ballista Elephant
+  - Description: Ballista mounted elephant effective at dealing with melee infantry and hitting multiple targets. + High health and armor + Bonus damage vs. melee - Slow movement speed
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_war_elephant_raider_2_sul_ha_tug`: Raider Elephant
+  - Description: Fast elephant effective at raiding, flanking, and countering ranged units. Can use the Trample ability to bypass any unit to deal damage in an area. + High health + Fast movement speed + Charges longer distances - Countered by Spearmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_war_elephant_raider_3_sul_ha_tug`: Veteran Raider Elephant
+  - Description: Fast elephant effective at raiding, flanking, and countering ranged units. Can use the Trample ability to bypass any unit to deal damage in an area. + High health + Fast movement speed + Charges longer distances - Countered by Spearmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_war_elephant_raider_4_sul_ha_tug`: Elite Raider Elephant
+  - Description: Fast elephant effective at raiding, flanking, and countering ranged units. Can use the Trample ability to bypass any unit to deal damage in an area. + High health + Fast movement speed + Charges longer distances - Countered by Spearmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_war_elephant_tower2_4_sul_ha_tug`: Sultan's Elite Tower Elephant
+  - Description: Powerful ranged cavalry that can fire while moving. + High health + Mounted with Handcannoneers + Capable of attacking Stone Walls - Slow movement speed
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_war_elephant_tower_healer_3_sul_ha_tug`: Healer Elephant
+  - Description: Support elephant with two mounted Imams that individually heal allied units. Gains additional damage from nearby melee infantry and captures Sacred Sites. + High health and armor - Slow movement speed - Countered by Spearman & Crossbowmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_war_elephant_tower_healer_4_sul_ha_tug`: Elite Healer Elephant
+  - Description: Support elephant with two mounted Imams that individually heal allied units. Gains additional damage from nearby melee infantry and captures Sacred Sites. + High health and armor - Slow movement speed - Countered by Spearman & Crossbowmen
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_worker_elephant_2_sul_ha_tug`: Worker Elephant
+  - Description: Hardworking support Elephant. + Universal resource drop-off + Bonus to all resources dropped off + Requires no Population - maximum 20 - Slow movement speed
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+- `unit_workshop_ram_3_sul_ha_tug`: Battering Ram
+  - Description: Durable infantry transport effective against buildings and walls. + High ranged armor + High health - Takes bonus damage from melee attacks - Can only attack buildings - Slow movement speed
+  - Coverage: Polled every tick as its owner's squad (`poll_all`): position, hp, orders, and its blueprint on re-read.
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
+  - Last covered in game: not seen
+
+## Core: stat technologies
+
+Base data names every effect, and each is a stat: hp (`hitpoints`) and resources (`goldGeneration`) are read every tick, the rest isn't recorded. Code: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629), [recorder.scar:1038](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1038).
+
+- `upgrade_age3_war_elephant_elite_sul_ha_tug`: Armored Beasts
+  - Description: Grant +20% health and +4 ranged armor to War Elephants.
+  - Coverage: Base data says it changes only stats (hitpoints, rangedArmor); hp are read every tick.
+  - Source: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629)
+  - Last covered in game: not seen
+- `upgrade_econ_drift_nets_sul_ha_tug`: Drift Nets
+  - Description: Increase the gathering rate of Fishing Ships by +10%, carry capacity by +20 and move speed by +10%.
+  - Coverage: Base data says it changes only stats (carryCapacity, foodGatherRate, moveSpeed), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_econ_extended_lines_sul_ha_tug`: Extended Lines
+  - Description: Increase the gathering rate of Fishing Ships by +15% and carry capacity by +10.
+  - Coverage: Base data says it changes only stats (carryCapacity, foodGatherRate), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_improved_spearman_sul_ha_tug`: Neza Training
+  - Description: Spearman damage against cavalry increased by 35% and production speed increased by 50%.
+  - Coverage: Base data says it changes only stats (fireAttack, meleeAttack, rangedAttack, siegeAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_manatarms_elite_army_tactics_sul_ha_tug`: Elite Army Tactics
+  - Description: Training elite infantry leads to improved prowess in battle. Melee Infantry gain +15% damage and +15% health.
+  - Coverage: Base data says it changes only stats (hitpoints, meleeAttack); hp are read every tick.
+  - Source: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629)
+  - Last covered in game: not seen
+- `upgrade_melee_armor_i_sul_ha_tug`: Fitted Leatherwork
+  - Description: Increase the melee armor of all non-siege units by +1.
+  - Coverage: Base data says it changes only stats (meleeArmor), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_melee_armor_ii_sul_ha_tug`: Insulated Helm
+  - Description: Increase the melee armor of all non-siege units by +1.
+  - Coverage: Base data says it changes only stats (meleeArmor), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_melee_armor_iii_sul_ha_tug`: Master Smiths
+  - Description: Increase the melee armor of all non-siege units by +1.
+  - Coverage: Base data says it changes only stats (meleeArmor), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_melee_damage_i_sul_ha_tug`: Bloomery
+  - Description: Increase the melee damage of all non-siege units by +1.
+  - Coverage: Base data says it changes only stats (meleeAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_melee_damage_ii_sul_ha_tug`: Decarbonization
+  - Description: Increase the melee damage of all non-siege units by +1.
+  - Coverage: Base data says it changes only stats (meleeAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_melee_damage_iii_sul_ha_tug`: Damascus Steel
+  - Description: Increase the melee damage of all non-siege units by +1.
+  - Coverage: Base data says it changes only stats (meleeAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_naval_armored_hull_sul_ha_tug`: Armored Hull
+  - Description: Increase the health of all military ships by +20% and ranged armor by +1.
+  - Coverage: Base data says it changes only stats (hitpoints, rangedArmor); hp are read every tick.
+  - Source: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629)
+  - Last covered in game: not seen
+- `upgrade_naval_explosives_sul_ha_tug`: Explosives
+  - Description: Increase the damage of Incendiary Ships by +40%.
+  - Coverage: Base data says it changes only stats (fireAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_naval_extra_hammocks_sul_ha_tug`: Extra Hammocks
+  - Description: Increases the number of arrows fired by Archer Ships by +1.
+  - Coverage: Base data says it changes only stats (rangedAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_naval_heated_shot_sul_ha_tug`: Heated Shot
+  - Description: Archer Ship arrows light enemy Ships on fire, dealing damage over time.
+  - Coverage: Base data says it changes only stats (rangedAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_naval_incendiaries_sul_ha_tug`: Incendiaries
+  - Description: Incendiary Ships gain +20% explosion range.
+  - Coverage: Base data says it changes only stats (maxRange), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_naval_shipwrights_sul_ha_tug`: Shipwrights
+  - Description: Increase the health of all military ships by +20% and ranged armor by +1.
+  - Coverage: Base data says it changes only stats (hitpoints, rangedArmor); hp are read every tick.
+  - Source: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629)
+  - Last covered in game: not seen
+- `upgrade_naval_springald_ship_upgrade_1_sul_ha_tug`: Springald Crews
+  - Description: Springald Ships gain +1 range and attack 20% faster.
+  - Coverage: Base data says it changes only stats (attackSpeed, maxRange), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_naval_swivel_cannon_sul_ha_tug`: Swivel Cannon
+  - Description: Springald Ships gain an additional Cannon which fires in 360 degrees.
+  - Coverage: Base data says it changes only stats (rangedAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_ram_scaling_sul_ha_tug`: Lightweight Beams
+  - Description: Increase Battering Ram attack speed by +20% and reduce their field construction time by -50%.
+  - Coverage: Base data says it changes only stats (attackSpeed, buildTime), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_ranged_armor_i_sul_ha_tug`: Iron Undermesh
+  - Description: Increase the ranged armor of all non-siege units by +1.
+  - Coverage: Base data says it changes only stats (rangedArmor), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_ranged_armor_ii_sul_ha_tug`: Wedge Rivets
+  - Description: Increase the ranged armor of all non-siege units by +1.
+  - Coverage: Base data says it changes only stats (rangedArmor), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_ranged_armor_iii_sul_ha_tug`: Angled Surfaces
+  - Description: Increase the ranged armor of all non-siege units by +1.
+  - Coverage: Base data says it changes only stats (rangedArmor), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_ranged_damage_i_sul_ha_tug`: Steeled Arrow
+  - Description: Increase the ranged damage of all arrows and bolts by +1.
+  - Coverage: Base data says it changes only stats (rangedAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_ranged_damage_ii_sul_ha_tug`: Balanced Projectiles
+  - Description: Increase the ranged damage of all arrows and bolts by +1.
+  - Coverage: Base data says it changes only stats (rangedAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_ranged_damage_iii_sul_ha_tug`: Platecutter Point
+  - Description: Increase the ranged damage of all arrows and bolts by +1.
+  - Coverage: Base data says it changes only stats (rangedAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_ranged_incendiary_sul_ha_tug`: Incendiary Arrows
+  - Description: Flammable munitions grant non-gunpowder ranged units a siege arrow or bolt when attacking buildings and increase their damage by +20%.
+  - Coverage: Base data says it changes only stats (rangedAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_scout_los_increase_sul_ha_tug`: Spyglass
+  - Description: Increase the sight radius of Scouts by 30%.
+  - Coverage: Base data says it changes only stats (lineOfSight), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_siege_adjustable_crossbar_sul_ha_tug`: Adjustable Crossbars
+  - Description: Increases Mangonel range by +1, blast radius by +75%, and adds +1 projectile to attacks.
+  - Coverage: Base data says it changes only stats (attackSpeed), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_siege_chemistry_sul_ha_tug`: Chemistry
+  - Description: Advancements in alchemical research increase the bonus damage of all gunpowder siege weapons by +25%.
+  - Coverage: Base data says it changes only stats (rangedAttack, siegeAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_siege_mathematics_sul_ha_tug`: Geometry
+  - Description: Increase damage of Trebuchets by +20%.
+  - Coverage: Base data says it changes only stats (siegeAttack), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_siege_weapon_speed_sul_ha_tug`: Greased Axles
+  - Description: Increase the movement speed of siege engines by +15%.
+  - Coverage: Base data says it changes only stats (moveSpeed), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_siege_works_sul_ha_tug`: Siege Works
+  - Description: New carpentry techniques increase the health of siege units by +20%.
+  - Coverage: Base data says it changes only stats (hitpoints, rangedArmor); hp are read every tick.
+  - Source: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629)
+  - Last covered in game: not seen
+- `upgrade_tech_military_academy_sul_ha_tug`: Military Academy
+  - Description: Increase the production speed of infantry, cavalry, siege, and transport units at buildings by 33%. Does not affect religious units or other support units.
+  - Coverage: Base data says it changes only stats (buildTime), none of which is recorded.
+  - Source: none
+  - Last covered in game: not seen
+- `upgrade_tech_university_architecture_4_sul_ha_tug`: Court Architects
+  - Description: Patronage of the finest builders increases all building health by +30%.
+  - Coverage: Base data says it changes only stats (hitpoints); hp are read every tick.
+  - Source: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629)
+  - Last covered in game: not seen
+- `upgrade_tech_university_biology_sul_ha_tug`: Biology
+  - Description: Investing in natural sciences increases the health of all cavalry by +25%.
+  - Coverage: Base data says it changes only stats (hitpoints); hp are read every tick.
+  - Source: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629)
+  - Last covered in game: not seen
+- `upgrade_villager_health_sul_ha_tug`: Textiles
+  - Description: Increase Villagers' health by +50%.
+  - Coverage: Base data says it changes only stats (hitpoints); hp are read every tick.
+  - Source: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629)
+  - Last covered in game: not seen
+
+## Veterancy
+
+Every `veterancy` entry becomes an `on_upgrade` hook (`load_plugins`) that re-reads every blueprint of the upgrade's owner for a few ticks. Code: [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244), [recorder.scar:1263](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1263).
+
+- `upgrade_unit_archer_3_sul_ha_tug`: Upgrade to Veteran
+  - Description: Upgrade Archers to Veteran Archers.
+  - Carried by: `building_unit_ranged_control_sul_ha_tug`
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [tughlaq.scar:23](../../../../../gamemod/aoe4ai2/assets/scar/civs/tughlaq.scar#L23), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_archer_4_sul_ha_tug`: Upgrade to Elite
+  - Description: Upgrade Veteran Archers to Elite Archers.
+  - Carried by: `building_unit_ranged_control_sul_ha_tug`
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [tughlaq.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/tughlaq.scar#L24), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_crossbowman_4_sul_ha_tug`: Upgrade to Elite
+  - Description: Upgrade Crossbowmen to Elite Crossbowmen.
+  - Carried by: `building_unit_ranged_control_sul_ha_tug`
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [tughlaq.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/tughlaq.scar#L25), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_healer_elephant_4_sul_ha_tug`: Upgrade to Elite
+  - Description: Upgrade Healer Elephants to Elite Healer Elephants
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [tughlaq.scar:26](../../../../../gamemod/aoe4ai2/assets/scar/civs/tughlaq.scar#L26), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_knight_4_sul_ha_tug`: Upgrade to Elite
+  - Description: Upgrade Knights or Lancers to Elite Knights or Lancers.
+  - Carried by: `building_unit_cavalry_control_sul_ha_tug`
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [tughlaq.scar:27](../../../../../gamemod/aoe4ai2/assets/scar/civs/tughlaq.scar#L27), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_manatarms_4_sul_ha_tug`: Upgrade to Elite
+  - Description: Upgrade Men-at-Arms to Elite Men-at-Arms.
+  - Carried by: `building_unit_infantry_control_sul_ha_tug`
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [tughlaq.scar:28](../../../../../gamemod/aoe4ai2/assets/scar/civs/tughlaq.scar#L28), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_spearman_2_sul_ha_tug`: Upgrade to Hardened
+  - Description: Upgrade Spearmen to Hardened Spearmen.
+  - Carried by: `building_unit_infantry_control_sul_ha_tug`
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [tughlaq.scar:29](../../../../../gamemod/aoe4ai2/assets/scar/civs/tughlaq.scar#L29), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_spearman_3_sul_ha_tug`: Upgrade to Veteran
+  - Description: Upgrade Hardened Spearmen to Veteran Spearmen.
+  - Carried by: `building_unit_infantry_control_sul_ha_tug`
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [tughlaq.scar:30](../../../../../gamemod/aoe4ai2/assets/scar/civs/tughlaq.scar#L30), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_spearman_4_sul_ha_tug`: Upgrade to Elite
+  - Description: Upgrade Veteran Spearmen to Elite Spearmen.
+  - Carried by: `building_unit_infantry_control_sul_ha_tug`
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [tughlaq.scar:31](../../../../../gamemod/aoe4ai2/assets/scar/civs/tughlaq.scar#L31), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_war_elephant_raider_3_sul_ha_tug`: Upgrade to Veteran
+  - Description: Upgrade Raider Elephants to Veteran Raider Elephants
+  - Carried by: `building_unit_cavalry_control_sul_ha_tug`
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [tughlaq.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/tughlaq.scar#L32), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_war_elephant_raider_4_sul_ha_tug`: Upgrade to Elite
+  - Description: Upgrade Veteran Raider Elephants to Elite Raider Elephants
+  - Carried by: `building_unit_cavalry_control_sul_ha_tug`
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [tughlaq.scar:33](../../../../../gamemod/aoe4ai2/assets/scar/civs/tughlaq.scar#L33), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+
+## Nothing to record
+
+Listed in `none_needed`, each with why; the recorder doesn't report them as unknown civ content (`check_known`). Code: [recorder.scar:1253](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1253).
+
+- `upgrade_unit_religious_herbal_medicine_4_sul_ha_tug`: Herbal Medicine
+  - Description: Increase the healing rate of religious units and healers by +60%.
+  - Coverage: Needs nothing from the recorder: Herbal Medicine: a technology, not a unit upgrade.
+  - Source: [tughlaq.scar:37](../../../../../gamemod/aoe4ai2/assets/scar/civs/tughlaq.scar#L37), [recorder.scar:1253](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1253)
+  - Last covered in game: not seen
+- `upgrade_unit_religious_piety_4_sul_ha_tug`: Piety
+  - Description: Increase the health of religious units and healers by +40.
+  - Coverage: Needs nothing from the recorder: Piety: a technology, not a unit upgrade.
+  - Source: [tughlaq.scar:38](../../../../../gamemod/aoe4ai2/assets/scar/civs/tughlaq.scar#L38), [recorder.scar:1253](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1253)
+  - Last covered in game: not seen
+- `upgrade_unit_religious_tithe_barn_4_sul_ha_tug`: Tithe Barns
+  - Description: Relics placed in a Mosque provide an income of +40 Food, +40 Wood, and +10 Stone every minute.
+  - Coverage: Needs nothing from the recorder: Tithe Barns: a technology, not a unit upgrade.
+  - Source: [tughlaq.scar:39](../../../../../gamemod/aoe4ai2/assets/scar/civs/tughlaq.scar#L39), [recorder.scar:1253](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1253)
+  - Last covered in game: not seen
+- `upgrade_unit_war_elephant_ballista_4_sul_ha_tug`: Reinforced Arm Ballista
+  - Description: Upgrade Ballista Elephants into Elite Ballista Elephants
+  - Coverage: Needs nothing from the recorder: Reinforced Arm Ballista: a technology, not a unit upgrade.
+  - Source: [tughlaq.scar:40](../../../../../gamemod/aoe4ai2/assets/scar/civs/tughlaq.scar#L40), [recorder.scar:1253](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1253)
+  - Last covered in game: not seen

@@ -34,11 +34,6 @@ function GoldenHorde_Register()
 			"upgrade_unit_spearman_3_mon",
 			"upgrade_unit_spearman_4_mon",
 		},
-		-- from base data: technologies shaped like veterancy that change no blueprint
-		none_needed = {
-			upgrade_unit_religious_herbal_medicine_4 = "Herbal Medicine: a technology, not a unit upgrade",
-			upgrade_unit_religious_piety_4 = "Piety: a technology, not a unit upgrade",
-		},
 	})
 end
 

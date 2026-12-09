@@ -1244,6 +1244,7 @@ end
 local function reread_owner_hook(ctx, a) a.reread_owner(ctx.owner, ctx.bp) end
 
 local none_needed = {}  -- blueprint -> true for those the plugins say need nothing
+local claimed = {}  -- Lua patterns of the plugins' mechanics and naming key traits: known civ content
 
 -- A landmark or wonder with no on_built hook, or an upgrade shaped like veterancy
 -- (upgrade_unit_<unit>_<tier 2-5>[_<civ>...]) with no on_upgrade hook, that no plugin of the races
@@ -1252,6 +1253,9 @@ local none_needed = {}  -- blueprint -> true for those the plugins say need noth
 local function check_known(slot, kind, bp)
 	if hooks[slot][bp] or none_needed[bp] or reported[bp] then return end
 	reported[bp] = true
+	for _, pattern in ipairs(claimed) do
+		if bp:find(pattern) then return end
+	end
 	unknown[#unknown + 1] = "unknown " .. kind .. " " .. bp
 end
 
@@ -1267,11 +1271,21 @@ local function load_plugins()
 		for name in pairs(plugin.currencies or NONE) do currencies[name] = true end
 	end
 	for _, plugin in ipairs(Civ_Plugins(races)) do
-		for _, rule in ipairs(plugin.traits or NONE) do civ_traits[#civ_traits + 1] = rule end
+		for _, rule in ipairs(plugin.traits or NONE) do
+			civ_traits[#civ_traits + 1] = rule
+			-- a civ's key trait with no wildcard names its blueprints, a landmark's included: they are known
+			if plugin.races and rule[2].keys and not rule[1]:find("[%.%*%+%-%?%%%[]") then claimed[#claimed + 1] = rule[1] end
+		end
 		for _, bp in ipairs(plugin.veterancy or NONE) do add_hook("on_upgrade", bp, reread_owner_hook) end
 		for bp, f in pairs(plugin.on_built or NONE) do add_hook("on_built", bp, f) end
 		for bp, f in pairs(plugin.on_upgrade or NONE) do add_hook("on_upgrade", bp, f) end
 		for bp in pairs(plugin.none_needed or NONE) do none_needed[bp] = true end
+		for bp in pairs(plugin.parts or NONE) do none_needed[bp] = true end
+		for _, m in ipairs(plugin.mechanics or NONE) do
+			for _, bp in ipairs(m.blueprints) do
+				if bp:sub(1, 1) == "^" then claimed[#claimed + 1] = bp else none_needed[bp] = true end
+			end
+		end
 	end
 end
 

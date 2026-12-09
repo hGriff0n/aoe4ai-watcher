@@ -122,6 +122,7 @@ local EVENT_HOOKS = {
 `ability_executed` re-reads the executer of every `GE_AbilityExecuted`, because which abilities change a blueprint isn't known. Most don't: always-on abilities fire every tick or second, so this re-reads the same items over and over. The aim is to replace it with hooks keyed by ability blueprint, as `on_built` and `on_upgrade` are.
 
 - Slot: `on_ability`, ability blueprint -> `hook(ctx, api)`, ctx `{bp, executer (kind, id, h), owner}`. The ability's blueprint is the event's `ability` PBG; check the payload in a game log first.
+- Jeanne d'Arc's level 4 also turns her companion units (`unit_rally_*_3_fre_ha_01`) Elite: the audit lists them as `MISSING changes blueprints`. Her level-4 ability needs a hook that re-reads her owner's items, not just hers; today nothing re-reads them.
 - A hook maker `Civ_RereadExecuter`, one function value, for abilities that change their executer's blueprint. Jeanne d'Arc's levels (`jeanne_d_arc_journey_of_a_hero_*`) go in `jeanne_darc.scar`.
 - Finding the rest:
     - Log, in a few games per civ, which `GE_AbilityExecuted` events were followed by a blueprint change on their executer within `REREAD_TICKS`. A temporary counter in `ability_executed`, like `try_failed`, is enough.

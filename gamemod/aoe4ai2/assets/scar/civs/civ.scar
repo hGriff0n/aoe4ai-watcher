@@ -69,10 +69,24 @@ end
 --   veterancy: upgrade blueprints that change their owner's units' blueprints, which are re-read
 --   on_built: building blueprint -> hook(ctx, api) at its GE_ConstructionComplete,
 --     ctx {id, h, bp, owner}
---   on_upgrade: upgrade blueprint -> hook(ctx, api) at its GE_UpgradeComplete, ctx {bp, owner}
+--   on_upgrade: upgrade blueprint -> hook(ctx, api) at its GE_UpgradeComplete, ctx {bp, owner}.
+--     A hook maker that takes a table also takes covers: other blueprints the hook handles, such as
+--     a landmark's aura ability, which only scripts/civ_audit.py reads
 --   none_needed: blueprint -> why it needs nothing from the recorder, with the game that showed it.
 --     The audit (scripts/civ_audit.py) counts these as covered, and the recorder doesn't report
 --     them as unknown in errors
+--   parts: blueprint -> list of {phrase, handler}: which code covers each sentence of its base-data
+--     description, the sentence the one containing phrase. A blueprint no core rule of the recorder
+--     covers is covered only when every sentence is. handler: a core rule ("core: units",
+--     "core: buildings", "core: abilities", "core: resources", "core: stats"), "mechanic: <name>",
+--     "trait: <pattern>", "on_built" or "on_upgrade" (its hook), or "none: <why>". Only
+--     scripts/civ_audit.py reads these; the recorder doesn't report these blueprints as unknown
+--   mechanics: a list of {name, how, blueprints, by, keys}: a civ mechanic the other slots and the
+--     recorder's own rules don't show handled, and where the code that handles it is. blueprints are
+--     exact names, or Lua patterns when they start with ^; by lists that code as "<file under scar/>:
+--     <function or table key>"; keys lists the state-model keys, read in player_keys or a trait,
+--     that record it. scripts/civ_audit.py checks every blueprint of the race has a claim and every
+--     by and key resolves; the recorder doesn't report these blueprints as unknown in errors
 -- api is what a hook can do to the recorder's state; recorder.scar documents it.
 function Civ_Register(name, plugin)
 	_plugins[name] = plugin

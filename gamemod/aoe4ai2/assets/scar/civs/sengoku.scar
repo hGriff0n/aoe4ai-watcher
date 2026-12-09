@@ -44,8 +44,6 @@ function Sengoku_Register()
 		},
 		-- from base data: technologies shaped like veterancy that change no blueprint
 		none_needed = {
-			upgrade_unit_religious_piety_4 = "Piety: a technology, not a unit upgrade",
-			upgrade_unit_religious_tithe_barn_4 = "Tithe Barns: a technology, not a unit upgrade",
 			upgrade_unit_town_center_wheelbarrow_2_jpn = "Takezaiku: a technology, not a unit upgrade",
 			upgrade_unit_town_center_wheelbarrow_3_jpn = "Fudasashi: a technology, not a unit upgrade",
 		},

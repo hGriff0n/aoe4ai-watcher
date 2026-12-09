@@ -1028,6 +1028,21 @@ def test_a_landmark_with_no_hook_is_reported_once_as_unknown(runner: Runner, wor
     assert f"{GAME}errors_000003.json" not in runner.scratch
 
 
+def test_a_landmark_a_civ_trait_names_is_known_but_one_its_civ_wide_trait_matches_is_not(world: World) -> None:
+    world.add_player(id=3, name="Zhu", race="chinese_ha_01", team=2)
+    tower, library = "building_landmark_age1_prefecture_chi_ha_01", "building_landmark_age3_library_chi_ha_01"
+    world.add_entity(id=460, owner=3, bp=tower, pos=(80, 0, 80))
+    world.add_entity(id=461, owner=3, bp=library, pos=(90, 0, 90))
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world)
+    runner.start()
+    runner.step()
+    for id, bp in ((460, tower), (461, library)):
+        runner.fire_event("GE_ConstructionComplete", {'entity': ('entity', id), 'player': ('player', 3),
+                                                      'pbg': ('blueprint', 'entity', bp)})
+    runner.step()
+    assert json.loads(runner.scratch[f"{GAME}errors_000002.json"]) == [f"unknown landmark {library}"]
+
+
 def test_a_veterancy_shaped_upgrade_no_civ_lists_is_reported_as_unknown(runner: Runner) -> None:
     runner.start()
     runner.step()
