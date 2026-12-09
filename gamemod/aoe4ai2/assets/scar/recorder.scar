@@ -8,11 +8,14 @@ import("civs/civ.scar")
 
 local TAG = "[AOE4AI] "
 local TICK = 0.125  -- 8 sim ticks per game second
--- The ring's size comes from this text datastore, which the harness's Watcher writes (harness.py
--- --ring-size). It is re-read at each game's start, so a change reaches the next game.
+-- The ring's size and the enable_tick_export and process_command_scripts switches come from this
+-- text datastore, which the Watcher writes (python -m aoe4ai --ring-size, --disable-tick-export,
+-- --disable-command-scripts). It is re-read at each game's start, so a change reaches the next game.
 local DATASTORE = "aoe4ai_recorder"
 local RING_DEFAULT = 256  -- tick files kept when the datastore has none: 32 s of game time at TICK
 local ring = RING_DEFAULT  -- 0: no ring, every tick keeps its own file
+-- Off, the game folder, lobby.json and the agent wait stay; only the tick files, or the command scripts, stop
+local ticks_on, commands_on = true, true
 -- Misc_WriteFile only works under scratch:, and a bad path fails silently.
 local ROOT = "scratch:aoe4ai/"
 
@@ -1377,16 +1380,15 @@ end
 -----------------------------------------------------------------------
 
 local executed = {}  -- command scripts run since the last successful write
+local command_errors = {}  -- their errors since the last tick, for its errors file
 
-function AoE4AI_Tick()
+local function record_tick()
 	tick = tick + 1
 	prune_abilities(World_GetGameTime())
-	local errors = {}
-	-- before the poll, so a script's errors land in this tick's errors file
+	local errors = command_errors
+	command_errors = {}
 	for _, e in ipairs(unknown) do errors[#errors + 1] = e end
 	unknown = {}
-	local run_ok, run_error = pcall(AoE4AICommands_RunNext, game_dir, errors, executed)
-	if not run_ok then errors[#errors + 1] = tostring(run_error) end
 	local ok, patch = pcall(function()
 		due_reads()
 		local cur = poll_all()
@@ -1424,14 +1426,42 @@ local function record_state(file, build)
 	end
 end
 
+-- The tick that follows reports the scripts run and their errors. With ticks off there is none, so
+-- the names are dropped and the errors go to the scarlog.
+local function run_commands()
+	local ok, err = pcall(AoE4AICommands_RunNext, game_dir, command_errors, executed)
+	if not ok then command_errors[#command_errors + 1] = tostring(err) end
+	if ticks_on then return end
+	for _, e in ipairs(command_errors) do log("command error " .. tostring(e)) end
+	command_errors = {}
+	executed = {}
+end
+
+-- One rule for both, so the scripts always run before the tick that reports them: as separate
+-- rules their order would be the engine's.
+function AoE4AI_Step()
+	if commands_on then run_commands() end
+	if ticks_on then record_tick() end
+end
+
 -- The datastore's ring, or RING_DEFAULT when it has none that is a whole number from 0
-local function read_ring()
-	Game_LoadTextDataStore(DATASTORE, "")
-	local data = Game_RetrieveTableData(DATASTORE, false)
-	local n = type(data) == "table" and type(data.ring) == "number" and math.tointeger(data.ring)
+local function read_ring(data)
+	local n = type(data.ring) == "number" and math.tointeger(data.ring)
 	if n and n >= 0 then return n end
 	log("no ring in datastore " .. DATASTORE .. "; using " .. tostring(RING_DEFAULT))
 	return RING_DEFAULT
+end
+
+-- Sets ring, ticks_on and commands_on from the datastore; the switches are on unless set to false.
+-- The defaults go first, so a read that raises doesn't keep a previous game's settings.
+local function read_settings()
+	ring, ticks_on, commands_on = RING_DEFAULT, true, true
+	Game_LoadTextDataStore(DATASTORE, "")
+	local data = Game_RetrieveTableData(DATASTORE, false)
+	data = type(data) == "table" and data or {}
+	ring = read_ring(data)
+	ticks_on = data.enable_tick_export ~= false
+	commands_on = data.process_command_scripts ~= false
 end
 
 -----------------------------------------------------------------------
@@ -1451,6 +1481,10 @@ end
 
 function AoE4AI_Start()
 	if not game_dir then return end
+	try("read_settings", read_settings)
+	log("enable_tick_export=" .. tostring(ticks_on) .. " process_command_scripts=" .. tostring(commands_on))
+	if ticks_on or commands_on then Rule_AddInterval(AoE4AI_Step, TICK) end
+	if not ticks_on then return end
 	lp = Game_GetLocalPlayer()
 	lpk = sid(Player_GetID(lp))
 	teams, team_of, progress = {}, {}, {}
@@ -1469,7 +1503,6 @@ function AoE4AI_Start()
 	end
 	-- before any blueprint's traits are read and cached
 	try("load_plugins", load_plugins)
-	ring = try("read_ring", read_ring) or RING_DEFAULT
 	log("recording to " .. game_dir .. ", " .. subscribe_events() .. " events subscribed, ring " .. tostring(ring))
 	local world, count = try("world_entities", world_entities) or {}, 0
 	for id, bp in pairs(world) do
@@ -1484,14 +1517,13 @@ function AoE4AI_Start()
 	log("world entities=" .. tostring(count) .. " trees=" .. tostring(#unseen_trees))
 	Rule_AddGlobalEvent(AoE4AI_OnPing, GE_Ping)
 	Rule_AddGlobalEvent(AoE4AI_OnBroadcast, GE_BroadcastMessage)
-	Rule_AddInterval(AoE4AI_Tick, TICK)
 end
 
 -- The win condition calls this at victory, seconds before the game stops. One last tick sends
 -- the defeat and anything else since the previous tick; the recording ends there.
 function AoE4AI_OnGameOver()
-	if not game_dir then return end
-	AoE4AI_Tick()
-	Rule_Remove(AoE4AI_Tick)
+	if not game_dir or not (ticks_on or commands_on) then return end
+	AoE4AI_Step()
+	Rule_Remove(AoE4AI_Step)
 	if pulses_on then Rule_Remove(AoE4AI_Pulses) end
 end
