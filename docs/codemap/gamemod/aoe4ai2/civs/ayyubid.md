@@ -217,132 +217,354 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
 
 ## Hooks: re-read nodes by trait
 
-A hook that re-reads, within a second, every polled node with that trait. Code: [civ.scar:133](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L133).
+A hook that re-reads, within a second, every polled node with that trait. Code: [civ.scar:139](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L139).
 
 - `upgrade_add_economy_wing_castle_a_abb_ha_01`: Growth (Imperial Economic Wing)
   - Description: Constructs the Economic Wing. Upon completion, grants 10 Villagers and all Villagers work +10% faster.
-  - Coverage: Runs its `on_upgrade` hook at GE_UpgradeComplete, from `Civ_RecheckTrait` (berry): Economic wings: the wing taken at any age-up offers a choice between options, one of which adds food to orchards, the berry bushes under a mill's influence not yet gathered out. Each wing has one blueprint per age it is taken in (dark: the Feudal age-up, feudal: Castle, castle: Imperial, imperial: the bonus wing) and per option (a, b). Every economic wing re-reads every bush, a superset that can't miss the orchard option, whichever blueprint it is.
-  - Source: [ayyubid.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L35), [civ.scar:133](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L133)
+  - Coverage: Every part covered:
+    - "Constructs the Economic Wing.": core: buildings: Every player's buildings are read in full every tick, and a finished construction re-reads its owner's blueprints. Landmarks and wonders are left to plugins.
+    - "Upon completion, grants 10 Villagers and all Villagers work +10% faster.": core: units: Every player's squads are read in full every tick.; core: stats: Base data names every effect, and each is a stat: hp (`hitpoints`) and resources (`goldGeneration`) are read every tick, the rest isn't recorded.
+  - Source: [ayyubid.scar:37](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L37), [civ.scar:139](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L139), [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305), [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629), [recorder.scar:1038](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1038)
   - Last covered in game: not seen
 - `upgrade_add_economy_wing_castle_b_abb_ha_01`: Industry (Imperial Economic Wing)
   - Description: Constructs the Economic Wing. Upon completion, awards 2000 Wood and 1000 Stone. Villagers construct buildings +50% faster.
-  - Coverage: Runs its `on_upgrade` hook at GE_UpgradeComplete, from `Civ_RecheckTrait` (berry): Economic wings: the wing taken at any age-up offers a choice between options, one of which adds food to orchards, the berry bushes under a mill's influence not yet gathered out. Each wing has one blueprint per age it is taken in (dark: the Feudal age-up, feudal: Castle, castle: Imperial, imperial: the bonus wing) and per option (a, b). Every economic wing re-reads every bush, a superset that can't miss the orchard option, whichever blueprint it is.
-  - Source: [ayyubid.scar:36](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L36), [civ.scar:133](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L133)
+  - Coverage: Every part covered:
+    - "Constructs the Economic Wing.": core: buildings: Every player's buildings are read in full every tick, and a finished construction re-reads its owner's blueprints. Landmarks and wonders are left to plugins.
+    - "Upon completion, awards 2000 Wood and 1000 Stone.": core: resources: Every player's resources are read every tick, so resources it awards or generates are recorded as they arrive.
+    - "Villagers construct buildings +50% faster.": core: stats: Base data names every effect, and each is a stat: hp (`hitpoints`) and resources (`goldGeneration`) are read every tick, the rest isn't recorded.
+  - Source: [ayyubid.scar:38](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L38), [civ.scar:139](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L139), [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305), [recorder.scar:1038](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1038), [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629)
   - Last covered in game: not seen
 - `upgrade_add_economy_wing_dark_a_abb_ha_01`: Growth (Feudal Economic Wing)
   - Description: Constructs the Economic Wing. Upon completion, grants 3 Villagers. Orchards gain 50 additional food.
-  - Coverage: Runs its `on_upgrade` hook at GE_UpgradeComplete, from `Civ_RecheckTrait` (berry): Economic wings: the wing taken at any age-up offers a choice between options, one of which adds food to orchards, the berry bushes under a mill's influence not yet gathered out. Each wing has one blueprint per age it is taken in (dark: the Feudal age-up, feudal: Castle, castle: Imperial, imperial: the bonus wing) and per option (a, b). Every economic wing re-reads every bush, a superset that can't miss the orchard option, whichever blueprint it is.
-  - Source: [ayyubid.scar:31](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L31), [civ.scar:133](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L133)
+  - Coverage: Every part covered:
+    - "Constructs the Economic Wing.": core: buildings: Every player's buildings are read in full every tick, and a finished construction re-reads its owner's blueprints. Landmarks and wonders are left to plugins.
+    - "Upon completion, grants 3 Villagers.": core: units: Every player's squads are read in full every tick.
+    - "Orchards gain 50 additional food.": on_upgrade: Runs its `on_upgrade` hook at GE_UpgradeComplete, from `Civ_RecheckTrait` (berry): Economic wings: the wing taken at any age-up offers a choice between options, one of which adds food to orchards, the berry bushes under a mill's influence not yet gathered out. Each wing has one blueprint per age it is taken in (dark: the Feudal age-up, feudal: Castle, castle: Imperial, imperial: the bonus wing) and per option (a, b). Every economic wing re-reads every bush, a superset that can't miss the orchard option, whichever blueprint it is.
+  - Source: [ayyubid.scar:33](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L33), [civ.scar:139](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L139), [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
   - Last covered in game: not seen
 - `upgrade_add_economy_wing_dark_b_abb_ha_01`: Industry (Feudal Economic Wing)
   - Description: Constructs the Economic Wing. Upon completion, awards 400 Wood. Villagers construct buildings +30% faster.
-  - Coverage: Runs its `on_upgrade` hook at GE_UpgradeComplete, from `Civ_RecheckTrait` (berry): Economic wings: the wing taken at any age-up offers a choice between options, one of which adds food to orchards, the berry bushes under a mill's influence not yet gathered out. Each wing has one blueprint per age it is taken in (dark: the Feudal age-up, feudal: Castle, castle: Imperial, imperial: the bonus wing) and per option (a, b). Every economic wing re-reads every bush, a superset that can't miss the orchard option, whichever blueprint it is.
-  - Source: [ayyubid.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L32), [civ.scar:133](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L133)
+  - Coverage: Every part covered:
+    - "Constructs the Economic Wing.": core: buildings: Every player's buildings are read in full every tick, and a finished construction re-reads its owner's blueprints. Landmarks and wonders are left to plugins.
+    - "Upon completion, awards 400 Wood.": core: resources: Every player's resources are read every tick, so resources it awards or generates are recorded as they arrive.
+    - "Villagers construct buildings +30% faster.": core: stats: Base data names every effect, and each is a stat: hp (`hitpoints`) and resources (`goldGeneration`) are read every tick, the rest isn't recorded.
+  - Source: [ayyubid.scar:34](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L34), [civ.scar:139](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L139), [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305), [recorder.scar:1038](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1038), [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629)
   - Last covered in game: not seen
 - `upgrade_add_economy_wing_feudal_a_abb_ha_01`: Growth (Castle Economic Wing)
   - Description: Constructs the Economic Wing. Upon completion, grants 7 Villagers. Orchards gain 100 additional food.
-  - Coverage: Runs its `on_upgrade` hook at GE_UpgradeComplete, from `Civ_RecheckTrait` (berry): Economic wings: the wing taken at any age-up offers a choice between options, one of which adds food to orchards, the berry bushes under a mill's influence not yet gathered out. Each wing has one blueprint per age it is taken in (dark: the Feudal age-up, feudal: Castle, castle: Imperial, imperial: the bonus wing) and per option (a, b). Every economic wing re-reads every bush, a superset that can't miss the orchard option, whichever blueprint it is.
-  - Source: [ayyubid.scar:33](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L33), [civ.scar:133](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L133)
+  - Coverage: Every part covered:
+    - "Constructs the Economic Wing.": core: buildings: Every player's buildings are read in full every tick, and a finished construction re-reads its owner's blueprints. Landmarks and wonders are left to plugins.
+    - "Upon completion, grants 7 Villagers.": core: units: Every player's squads are read in full every tick.
+    - "Orchards gain 100 additional food.": on_upgrade: Runs its `on_upgrade` hook at GE_UpgradeComplete, from `Civ_RecheckTrait` (berry): Economic wings: the wing taken at any age-up offers a choice between options, one of which adds food to orchards, the berry bushes under a mill's influence not yet gathered out. Each wing has one blueprint per age it is taken in (dark: the Feudal age-up, feudal: Castle, castle: Imperial, imperial: the bonus wing) and per option (a, b). Every economic wing re-reads every bush, a superset that can't miss the orchard option, whichever blueprint it is.
+  - Source: [ayyubid.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L35), [civ.scar:139](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L139), [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
   - Last covered in game: not seen
 - `upgrade_add_economy_wing_feudal_b_abb_ha_01`: Industry (Castle Economic Wing)
   - Description: Constructs the Economic Wing. Upon completion, awards 900 Wood and 400 Stone. Villagers construct buildings +40% faster.
-  - Coverage: Runs its `on_upgrade` hook at GE_UpgradeComplete, from `Civ_RecheckTrait` (berry): Economic wings: the wing taken at any age-up offers a choice between options, one of which adds food to orchards, the berry bushes under a mill's influence not yet gathered out. Each wing has one blueprint per age it is taken in (dark: the Feudal age-up, feudal: Castle, castle: Imperial, imperial: the bonus wing) and per option (a, b). Every economic wing re-reads every bush, a superset that can't miss the orchard option, whichever blueprint it is.
-  - Source: [ayyubid.scar:34](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L34), [civ.scar:133](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L133)
+  - Coverage: Every part covered:
+    - "Constructs the Economic Wing.": core: buildings: Every player's buildings are read in full every tick, and a finished construction re-reads its owner's blueprints. Landmarks and wonders are left to plugins.
+    - "Upon completion, awards 900 Wood and 400 Stone.": core: resources: Every player's resources are read every tick, so resources it awards or generates are recorded as they arrive.
+    - "Villagers construct buildings +40% faster.": core: stats: Base data names every effect, and each is a stat: hp (`hitpoints`) and resources (`goldGeneration`) are read every tick, the rest isn't recorded.
+  - Source: [ayyubid.scar:36](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L36), [civ.scar:139](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L139), [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305), [recorder.scar:1038](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1038), [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629)
   - Last covered in game: not seen
 - `upgrade_add_economy_wing_imperial_a_abb_ha_01`: Growth (Bonus Economic Wing)
   - Description: Constructs the Economic Wing. Upon completion, grants 10 Villagers and all Villagers work +10% faster.
-  - Coverage: Runs its `on_upgrade` hook at GE_UpgradeComplete, from `Civ_RecheckTrait` (berry): Economic wings: the wing taken at any age-up offers a choice between options, one of which adds food to orchards, the berry bushes under a mill's influence not yet gathered out. Each wing has one blueprint per age it is taken in (dark: the Feudal age-up, feudal: Castle, castle: Imperial, imperial: the bonus wing) and per option (a, b). Every economic wing re-reads every bush, a superset that can't miss the orchard option, whichever blueprint it is.
-  - Source: [ayyubid.scar:37](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L37), [civ.scar:133](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L133)
+  - Coverage: Every part covered:
+    - "Constructs the Economic Wing.": core: buildings: Every player's buildings are read in full every tick, and a finished construction re-reads its owner's blueprints. Landmarks and wonders are left to plugins.
+    - "Upon completion, grants 10 Villagers and all Villagers work +10% faster.": core: units: Every player's squads are read in full every tick.; core: stats: Base data names every effect, and each is a stat: hp (`hitpoints`) and resources (`goldGeneration`) are read every tick, the rest isn't recorded.
+  - Source: [ayyubid.scar:39](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L39), [civ.scar:139](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L139), [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305), [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629), [recorder.scar:1038](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1038)
   - Last covered in game: not seen
 - `upgrade_add_economy_wing_imperial_b_abb_ha_01`: Industry (Bonus Economic Wing)
   - Description: Constructs the Economic Wing. Upon completion, awards 2800 Wood and 900 Stone. Villagers construct buildings +50% faster.
-  - Coverage: Runs its `on_upgrade` hook at GE_UpgradeComplete, from `Civ_RecheckTrait` (berry): Economic wings: the wing taken at any age-up offers a choice between options, one of which adds food to orchards, the berry bushes under a mill's influence not yet gathered out. Each wing has one blueprint per age it is taken in (dark: the Feudal age-up, feudal: Castle, castle: Imperial, imperial: the bonus wing) and per option (a, b). Every economic wing re-reads every bush, a superset that can't miss the orchard option, whichever blueprint it is.
-  - Source: [ayyubid.scar:38](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L38), [civ.scar:133](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L133)
+  - Coverage: Every part covered:
+    - "Constructs the Economic Wing.": core: buildings: Every player's buildings are read in full every tick, and a finished construction re-reads its owner's blueprints. Landmarks and wonders are left to plugins.
+    - "Upon completion, awards 2800 Wood and 900 Stone.": core: resources: Every player's resources are read every tick, so resources it awards or generates are recorded as they arrive.
+    - "Villagers construct buildings +50% faster.": core: stats: Base data names every effect, and each is a stat: hp (`hitpoints`) and resources (`goldGeneration`) are read every tick, the rest isn't recorded.
+  - Source: [ayyubid.scar:40](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L40), [civ.scar:139](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L139), [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305), [recorder.scar:1038](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1038), [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629)
   - Last covered in game: not seen
 
 ## Hooks: berry mills
 
-A mill that adds food to the berry bushes near it when built: every bush is re-read, a superset. Code: [civ.scar:139](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L139).
+A mill that adds food to the berry bushes near it when built: every bush is re-read, a superset. Code: [civ.scar:145](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L145).
 
 - `building_econ_food_control_abb_ha_01`: Mill
   - Description: Villagers can drop off Food at this building. Houses technologies to improve Food gathering. Constructing the Mill near Berry Bushes increases the amount of Food available by +100.
   - Coverage: Runs its `on_built` hook at GE_ConstructionComplete, from `Civ_BerryMill`: adds 100 food to the berry bushes near it when built
-  - Source: [ayyubid.scar:23](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L23), [civ.scar:139](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L139)
+  - Source: [ayyubid.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L25), [civ.scar:145](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L145)
   - Last covered in game: not seen
 
-## Veterancy
+## Core: buildings
 
-Every `veterancy` entry becomes an `on_upgrade` hook (`load_plugins`) that re-reads every blueprint of the upgrade's owner for a few ticks. Code: [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244), [recorder.scar:1263](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1263).
+Every player's buildings are read in full every tick, and a finished construction re-reads its owner's blueprints. Landmarks and wonders are left to plugins. Code: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305).
 
-- `upgrade_unit_archer_3`: Upgrade to Veteran
-  - Description: Upgrade Archers to Veteran Archers.
-  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
-  - Source: [ayyubid.scar:42](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L42), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+- `building_defense_keep_control_abb_ha_01`: Keep
+  - Description: Heavy garrison and defensible position. Can be upgraded with weaponry. Adds additional attacks while garrisoned.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
   - Last covered in game: not seen
-- `upgrade_unit_archer_4`: Upgrade to Elite
-  - Description: Upgrade Veteran Archers to Elite Archers.
-  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
-  - Source: [ayyubid.scar:43](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L43), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+- `building_defense_outpost_control_abb_ha_01`: Outpost
+  - Description: Offers extensive line of sight and detects units stealth or disguises. Can be upgraded with weaponry and fortifications. Attacks while garrisoned.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
   - Last covered in game: not seen
-- `upgrade_unit_camel_lancer_4_abb_ha_01`: Upgrade to Elite
-  - Description: Upgrade Camel Lancers to Elite Camel Lancers.
-  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
-  - Source: [ayyubid.scar:44](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L44), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+- `building_defense_palisade_abb_ha_01`: Palisade
+  - Description: Light defensive wall for quickly fortifying an area.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
   - Last covered in game: not seen
-- `upgrade_unit_crossbowman_4`: Upgrade to Elite
-  - Description: Upgrade Crossbowmen to Elite Crossbowmen.
-  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
-  - Source: [ayyubid.scar:45](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L45), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+- `building_defense_palisade_gate_abb_ha_01`: Palisade Gate
+  - Description: Light defensive gate. Must be built on a Palisade Wall segment.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
   - Last covered in game: not seen
-- `upgrade_unit_horseman_3`: Upgrade to Veteran
-  - Description: Upgrade Horsemen to Veteran Horsemen.
-  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
-  - Source: [ayyubid.scar:46](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L46), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+- `building_defense_tower_abb_ha_01`: Stone Wall Tower
+  - Description: Heavy defensive tower that fires a springald. Must be built on a Stone Wall segment. Infantry can use the tower to access the top of the walls.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
   - Last covered in game: not seen
-- `upgrade_unit_horseman_4`: Upgrade to Elite
-  - Description: Upgrade Veteran Horsemen to Elite Horsemen.
-  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
-  - Source: [ayyubid.scar:47](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L47), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+- `building_defense_wall_abb_ha_01`: Stone Wall
+  - Description: Sturdy wall that cannot be attacked by torches. Units on walls take 25% less damage from ranged attacks, 50% less damage from siege attacks, and their range is increased by +1.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
   - Last covered in game: not seen
-- `upgrade_unit_mamluk_3_abb_ha_01`: Upgrade to Veteran
-  - Description: Upgrade Desert Raiders to Veteran Desert Raiders.
-  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
-  - Source: [ayyubid.scar:48](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L48), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+- `building_defense_wall_gate_abb_ha_01`: Stone Wall Gate
+  - Description: Heavy defensive gate. Must be built on a Stone Wall segment. Infantry can use the gate to access the top of the walls.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
   - Last covered in game: not seen
-- `upgrade_unit_mamluk_4_abb_ha_01`: Upgrade to Elite
-  - Description: Upgrade Veteran Desert Raiders to Elite Desert Raiders.
-  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
-  - Source: [ayyubid.scar:49](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L49), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+- `building_econ_market_control_abb_ha_01`: Market
+  - Description: Allows the buying and selling of resources and produces the Trader.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
   - Last covered in game: not seen
-- `upgrade_unit_manatarms_4_abb`: Upgrade to Elite
-  - Description: Upgrade Ghulam to Elite Ghulam.
-  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
-  - Source: [ayyubid.scar:50](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L50), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+- `building_econ_mining_camp_control_abb_ha_01`: Mining Camp
+  - Description: Villagers can drop off Stone and Gold at this building. Houses technologies to improve mining.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
   - Last covered in game: not seen
-- `upgrade_unit_spearman_2`: Upgrade to Hardened
-  - Description: Upgrade Spearmen to Hardened Spearmen.
-  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
-  - Source: [ayyubid.scar:51](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L51), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+- `building_econ_wood_control_abb_ha_01`: Lumber Camp
+  - Description: Villagers can drop off Wood at this building. Houses technologies to improve Wood gathering.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
   - Last covered in game: not seen
-- `upgrade_unit_spearman_3`: Upgrade to Veteran
-  - Description: Upgrade Hardened Spearmen to Veteran Spearmen.
-  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
-  - Source: [ayyubid.scar:52](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L52), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+- `building_house_control_abb_ha_01`: House
+  - Description: Increases your maximum Population.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
   - Last covered in game: not seen
-- `upgrade_unit_spearman_4`: Upgrade to Elite
-  - Description: Upgrade Veteran Spearmen to Elite Spearmen.
-  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
-  - Source: [ayyubid.scar:53](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L53), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+- `building_house_of_wisdom_control_abb_ha_01`: House of Wisdom
+  - Description: Contains civilization technology for the Ayyubid Dynasty. Ayyubids advance in Ages through the House of Wisdom. Construct wings to advance to the next Age and gain additional technology. Wing bonuses improve based on the Age they were built.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_resource_farm_control_abb_ha_01`: Farm
+  - Description: Harvestable Food source. Use a Villager to gather Food from the Farm. Only one Villager can work each Farm.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_tech_unit_infantry_control_abb_ha_01`: Blacksmith
+  - Description: Houses technology to improve infantry and cavalry.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_tech_university_control_abb_ha_01`: Madrasa
+  - Description: Houses advanced technology that benefit the civilization.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_town_center_abb_ha_01`: Town Center
+  - Description: All Resources can be dropped off here. Produces Villagers, Scouts, and increases your maximum Population. Adds additional attacks while garrisoned. Non-Capital Town Centers can't detect stealth or disguises.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_town_center_capital_abb_ha_01`: Capital Town Center
+  - Description: All Resources can be dropped off here. Produces Villagers, Scouts, and increases your maximum Population. Adds additional attacks while garrisoned. Capital Town Centers can detect units stealth or disguises.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_unit_cavalry_control_abb_ha_01`: Stable
+  - Description: Produces cavalry military units.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_unit_infantry_control_abb_ha_01`: Barracks
+  - Description: Produces melee infantry units.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_unit_naval_abb_ha_01`: Dock
+  - Description: Produces naval units. Automatically repairs nearby damaged naval units. Capable of holding up to three Fishing Ships.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_unit_ranged_control_abb_ha_01`: Archery Range
+  - Description: Produces ranged infantry units.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_unit_religious_control_abb_ha_01`: Mosque
+  - Description: Produces religious units and houses religious technologies. Starting in the Castle Age (III), religious units can pick up Relics and place them in this building to generate Gold.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
+  - Last covered in game: not seen
+- `building_unit_siege_control_abb_ha_01`: Siege Workshop
+  - Description: Produces siege engines and powerful gunpowder units.
+  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
+  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1305](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1305)
   - Last covered in game: not seen
 
-## Nothing to record
+## Core: abilities
 
-Listed in `none_needed`, each with why; the recorder doesn't report them as unknown civ content (`check_known`). Code: [recorder.scar:1253](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1253).
+Every ability event re-reads its executer's blueprint. Abilities with an effect base data can't name, or on a unit or building a plugin trait reads keys on, are left to plugins. Code: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318).
 
-- `upgrade_unit_religious_tithe_barn_4_abb`: Tithe Barns
-  - Description: Relics placed in a Mosque provide an income of +40 Food, +40 Wood, and +10 Stone every minute.
-  - Coverage: Needs nothing from the recorder: Tithe Barns: a technology, not a unit upgrade.
-  - Source: [ayyubid.scar:57](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L57), [recorder.scar:1253](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1253)
+- `cambulance_speed_aura_abb_ha_01`: Field Support
+  - Description: Improve the movement speed of nearby infantry.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `how_influence_abb`: House of Wisdom Influence
+  - Description: Buildings within influence gain +5 Fire Armor. Structures built within House of Wisdom influence area help progress to the Golden Age and unlock additional bonuses.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (fireArmor), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `infantry_support_aura_abb_ha_01`: Infantry Support
+  - Description: Camels gain armor when near an infantry unit.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `mass_heal_passive_abb_ha_01`: Passive Mass Heal
+  - Description: Passively heals all nearby units. Carrying a Relic increases healing rate by +50%.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `naval_hold_unload`: Unload Garrison
+  - Description: Unloads all squads in garrison at target position.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `siege_carpentry_abb_ha_01`: Structural Reinforcements
+  - Description: Siege unit gains +20 melee armor and +5 fire armor for 10 seconds. Only useable on one unit at a time.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (fireArmor, meleeArmor), none of which is recorded, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `trade_cart_transform_to_villager_abb_ha_01`: Villager
+  - Description: Transforms this Trader into a Villager.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `trade_wing_manager_abb_ha_01`: trade_wing_manager_abb_ha_01
+  - Description: none in base data
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `trade_wing_trader_food_2_abb_ha`: Buy Food
+  - Description: Exchange 150 Gold for 225 Food.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `trade_wing_trader_food_3_abb_ha`: Buy Food
+  - Description: Exchange 350 Gold for 625 Food.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `trade_wing_trader_food_4_abb_ha`: Buy Food
+  - Description: Exchange 425 Gold for 1025 Food.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `trade_wing_trader_skirmisher_2_abb_ha`: Hire Bedouin Skirmisher
+  - Description: Exchange 150 Gold for 2 Bedouin Skirmishers.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `trade_wing_trader_skirmisher_3_abb_ha`: Hire Bedouin Skirmisher
+  - Description: Exchange 350 Gold for 5 Bedouin Skirmishers.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `trade_wing_trader_skirmisher_4_abb_ha`: Hire Bedouin Skirmisher
+  - Description: Exchange 425 Gold for 8 Bedouin Skirmishers.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `trade_wing_trader_stone_2_abb_ha`: Buy Stone
+  - Description: Exchange 150 Gold for 175 Stone.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `trade_wing_trader_stone_3_abb_ha`: Buy Stone
+  - Description: Exchange 350 Gold for 325 Stone.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `trade_wing_trader_stone_4_abb_ha`: Buy Stone
+  - Description: Exchange 425 Gold for 525 Stone.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `trade_wing_trader_swordmaster_2_abb_ha`: Hire Bedouin Swordsman
+  - Description: Exchange 150 Gold for 2 Bedouin Swordsmen.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `trade_wing_trader_swordmaster_3_abb_ha`: Hire Bedouin Swordsman
+  - Description: Exchange 350 Gold for 5 Bedouin Swordsmen.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `trade_wing_trader_swordmaster_4_abb_ha`: Hire Bedouin Swordsman
+  - Description: Exchange 425 Gold for 8 Bedouin Swordsmen.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `trade_wing_trader_trader_2_abb_ha`: Hire Trader
+  - Description: Exchange 150 Gold for 2 Traders.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `trade_wing_trader_trader_3_abb_ha`: Hire Trader
+  - Description: Exchange 350 Gold for 4 Traders.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `trade_wing_trader_trader_4_abb_ha`: Hire Trader
+  - Description: Exchange 425 Gold for 6 Traders.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `trade_wing_trader_villager_2_abb_ha`: Hire Villager
+  - Description: Exchange 150 Gold for 2 Villagers.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `trade_wing_trader_villager_3_abb_ha`: Hire Villager
+  - Description: Exchange 350 Gold for 4 Villagers.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `trade_wing_trader_villager_4_abb_ha`: Hire Villager
+  - Description: Exchange 425 Gold for 6 Villagers.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `trade_wing_trader_wood_2_abb_ha`: Buy Wood
+  - Description: Exchange 150 Gold for 225 Wood.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `trade_wing_trader_wood_3_abb_ha`: Buy Wood
+  - Description: Exchange 350 Gold for 625 Wood.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `trade_wing_trader_wood_4_abb_ha`: Buy Wood
+  - Description: Exchange 425 Gold for 1025 Wood.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
+  - Last covered in game: not seen
+- `villager_transform_to_trade_cart_abb_ha_01`: Trader
+  - Description: Transforms this Villager into a Trader.
+  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
+  - Source: [recorder.scar:1318](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1318)
   - Last covered in game: not seen
 
 ## Core: units
@@ -590,281 +812,6 @@ Every player's squads are read in full every tick. Code: [recorder.scar:889](../
   - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889)
   - Last covered in game: not seen
 
-## Core: buildings
-
-Every player's buildings are read in full every tick, and a finished construction re-reads its owner's blueprints. Landmarks and wonders are left to plugins. Code: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304).
-
-- `building_defense_keep_control_abb_ha_01`: Keep
-  - Description: Heavy garrison and defensible position. Can be upgraded with weaponry. Adds additional attacks while garrisoned.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
-  - Last covered in game: not seen
-- `building_defense_outpost_control_abb_ha_01`: Outpost
-  - Description: Offers extensive line of sight and detects units stealth or disguises. Can be upgraded with weaponry and fortifications. Attacks while garrisoned.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
-  - Last covered in game: not seen
-- `building_defense_palisade_abb_ha_01`: Palisade
-  - Description: Light defensive wall for quickly fortifying an area.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
-  - Last covered in game: not seen
-- `building_defense_palisade_gate_abb_ha_01`: Palisade Gate
-  - Description: Light defensive gate. Must be built on a Palisade Wall segment.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
-  - Last covered in game: not seen
-- `building_defense_tower_abb_ha_01`: Stone Wall Tower
-  - Description: Heavy defensive tower that fires a springald. Must be built on a Stone Wall segment. Infantry can use the tower to access the top of the walls.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
-  - Last covered in game: not seen
-- `building_defense_wall_abb_ha_01`: Stone Wall
-  - Description: Sturdy wall that cannot be attacked by torches. Units on walls take 25% less damage from ranged attacks, 50% less damage from siege attacks, and their range is increased by +1.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
-  - Last covered in game: not seen
-- `building_defense_wall_gate_abb_ha_01`: Stone Wall Gate
-  - Description: Heavy defensive gate. Must be built on a Stone Wall segment. Infantry can use the gate to access the top of the walls.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
-  - Last covered in game: not seen
-- `building_econ_market_control_abb_ha_01`: Market
-  - Description: Allows the buying and selling of resources and produces the Trader.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
-  - Last covered in game: not seen
-- `building_econ_mining_camp_control_abb_ha_01`: Mining Camp
-  - Description: Villagers can drop off Stone and Gold at this building. Houses technologies to improve mining.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
-  - Last covered in game: not seen
-- `building_econ_wood_control_abb_ha_01`: Lumber Camp
-  - Description: Villagers can drop off Wood at this building. Houses technologies to improve Wood gathering.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
-  - Last covered in game: not seen
-- `building_house_control_abb_ha_01`: House
-  - Description: Increases your maximum Population.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
-  - Last covered in game: not seen
-- `building_house_of_wisdom_control_abb_ha_01`: House of Wisdom
-  - Description: Contains civilization technology for the Ayyubid Dynasty. Ayyubids advance in Ages through the House of Wisdom. Construct wings to advance to the next Age and gain additional technology. Wing bonuses improve based on the Age they were built.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
-  - Last covered in game: not seen
-- `building_resource_farm_control_abb_ha_01`: Farm
-  - Description: Harvestable Food source. Use a Villager to gather Food from the Farm. Only one Villager can work each Farm.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
-  - Last covered in game: not seen
-- `building_tech_unit_infantry_control_abb_ha_01`: Blacksmith
-  - Description: Houses technology to improve infantry and cavalry.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
-  - Last covered in game: not seen
-- `building_tech_university_control_abb_ha_01`: Madrasa
-  - Description: Houses advanced technology that benefit the civilization.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
-  - Last covered in game: not seen
-- `building_town_center_abb_ha_01`: Town Center
-  - Description: All Resources can be dropped off here. Produces Villagers, Scouts, and increases your maximum Population. Adds additional attacks while garrisoned. Non-Capital Town Centers can't detect stealth or disguises.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
-  - Last covered in game: not seen
-- `building_town_center_capital_abb_ha_01`: Capital Town Center
-  - Description: All Resources can be dropped off here. Produces Villagers, Scouts, and increases your maximum Population. Adds additional attacks while garrisoned. Capital Town Centers can detect units stealth or disguises.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
-  - Last covered in game: not seen
-- `building_unit_cavalry_control_abb_ha_01`: Stable
-  - Description: Produces cavalry military units.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
-  - Last covered in game: not seen
-- `building_unit_infantry_control_abb_ha_01`: Barracks
-  - Description: Produces melee infantry units.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
-  - Last covered in game: not seen
-- `building_unit_naval_abb_ha_01`: Dock
-  - Description: Produces naval units. Automatically repairs nearby damaged naval units. Capable of holding up to three Fishing Ships.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
-  - Last covered in game: not seen
-- `building_unit_ranged_control_abb_ha_01`: Archery Range
-  - Description: Produces ranged infantry units.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
-  - Last covered in game: not seen
-- `building_unit_religious_control_abb_ha_01`: Mosque
-  - Description: Produces religious units and houses religious technologies. Starting in the Castle Age (III), religious units can pick up Relics and place them in this building to generate Gold.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
-  - Last covered in game: not seen
-- `building_unit_siege_control_abb_ha_01`: Siege Workshop
-  - Description: Produces siege engines and powerful gunpowder units.
-  - Coverage: Polled every tick as its owner's building (`poll_all`): position, hp and rally; its construction re-reads its owner's blueprints (`construction_complete`).
-  - Source: [recorder.scar:889](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L889), [recorder.scar:1304](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1304)
-  - Last covered in game: not seen
-
-## Core: abilities
-
-Every ability event re-reads its executer's blueprint. Abilities with an effect base data can't name, or on a unit or building a plugin trait reads keys on, are left to plugins. Code: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317).
-
-- `cambulance_speed_aura_abb_ha_01`: Field Support
-  - Description: Improve the movement speed of nearby infantry.
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
-  - Last covered in game: not seen
-- `how_influence_abb`: House of Wisdom Influence
-  - Description: Buildings within influence gain +5 Fire Armor. Structures built within House of Wisdom influence area help progress to the Golden Age and unlock additional bonuses.
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (fireArmor), none of which is recorded, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
-  - Last covered in game: not seen
-- `infantry_support_aura_abb_ha_01`: Infantry Support
-  - Description: Camels gain armor when near an infantry unit.
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
-  - Last covered in game: not seen
-- `mass_heal_passive_abb_ha_01`: Passive Mass Heal
-  - Description: Passively heals all nearby units. Carrying a Relic increases healing rate by +50%.
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
-  - Last covered in game: not seen
-- `naval_hold_unload`: Unload Garrison
-  - Description: Unloads all squads in garrison at target position.
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
-  - Last covered in game: not seen
-- `siege_carpentry_abb_ha_01`: Structural Reinforcements
-  - Description: Siege unit gains +20 melee armor and +5 fire armor for 10 seconds. Only useable on one unit at a time.
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data says it changes only stats (fireArmor, meleeArmor), none of which is recorded, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
-  - Last covered in game: not seen
-- `trade_cart_transform_to_villager_abb_ha_01`: Villager
-  - Description: Transforms this Trader into a Villager.
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
-  - Last covered in game: not seen
-- `trade_wing_manager_abb_ha_01`: trade_wing_manager_abb_ha_01
-  - Description: none in base data
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
-  - Last covered in game: not seen
-- `trade_wing_trader_food_2_abb_ha`: Buy Food
-  - Description: Exchange 150 Gold for 225 Food.
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
-  - Last covered in game: not seen
-- `trade_wing_trader_food_3_abb_ha`: Buy Food
-  - Description: Exchange 350 Gold for 625 Food.
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
-  - Last covered in game: not seen
-- `trade_wing_trader_food_4_abb_ha`: Buy Food
-  - Description: Exchange 425 Gold for 1025 Food.
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
-  - Last covered in game: not seen
-- `trade_wing_trader_skirmisher_2_abb_ha`: Hire Bedouin Skirmisher
-  - Description: Exchange 150 Gold for 2 Bedouin Skirmishers.
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
-  - Last covered in game: not seen
-- `trade_wing_trader_skirmisher_3_abb_ha`: Hire Bedouin Skirmisher
-  - Description: Exchange 350 Gold for 5 Bedouin Skirmishers.
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
-  - Last covered in game: not seen
-- `trade_wing_trader_skirmisher_4_abb_ha`: Hire Bedouin Skirmisher
-  - Description: Exchange 425 Gold for 8 Bedouin Skirmishers.
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
-  - Last covered in game: not seen
-- `trade_wing_trader_stone_2_abb_ha`: Buy Stone
-  - Description: Exchange 150 Gold for 175 Stone.
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
-  - Last covered in game: not seen
-- `trade_wing_trader_stone_3_abb_ha`: Buy Stone
-  - Description: Exchange 350 Gold for 325 Stone.
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
-  - Last covered in game: not seen
-- `trade_wing_trader_stone_4_abb_ha`: Buy Stone
-  - Description: Exchange 425 Gold for 525 Stone.
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
-  - Last covered in game: not seen
-- `trade_wing_trader_swordmaster_2_abb_ha`: Hire Bedouin Swordsman
-  - Description: Exchange 150 Gold for 2 Bedouin Swordsmen.
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
-  - Last covered in game: not seen
-- `trade_wing_trader_swordmaster_3_abb_ha`: Hire Bedouin Swordsman
-  - Description: Exchange 350 Gold for 5 Bedouin Swordsmen.
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
-  - Last covered in game: not seen
-- `trade_wing_trader_swordmaster_4_abb_ha`: Hire Bedouin Swordsman
-  - Description: Exchange 425 Gold for 8 Bedouin Swordsmen.
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
-  - Last covered in game: not seen
-- `trade_wing_trader_trader_2_abb_ha`: Hire Trader
-  - Description: Exchange 150 Gold for 2 Traders.
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
-  - Last covered in game: not seen
-- `trade_wing_trader_trader_3_abb_ha`: Hire Trader
-  - Description: Exchange 350 Gold for 4 Traders.
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
-  - Last covered in game: not seen
-- `trade_wing_trader_trader_4_abb_ha`: Hire Trader
-  - Description: Exchange 425 Gold for 6 Traders.
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
-  - Last covered in game: not seen
-- `trade_wing_trader_villager_2_abb_ha`: Hire Villager
-  - Description: Exchange 150 Gold for 2 Villagers.
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
-  - Last covered in game: not seen
-- `trade_wing_trader_villager_3_abb_ha`: Hire Villager
-  - Description: Exchange 350 Gold for 4 Villagers.
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
-  - Last covered in game: not seen
-- `trade_wing_trader_villager_4_abb_ha`: Hire Villager
-  - Description: Exchange 425 Gold for 6 Villagers.
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
-  - Last covered in game: not seen
-- `trade_wing_trader_wood_2_abb_ha`: Buy Wood
-  - Description: Exchange 150 Gold for 225 Wood.
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
-  - Last covered in game: not seen
-- `trade_wing_trader_wood_3_abb_ha`: Buy Wood
-  - Description: Exchange 350 Gold for 625 Wood.
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
-  - Last covered in game: not seen
-- `trade_wing_trader_wood_4_abb_ha`: Buy Wood
-  - Description: Exchange 425 Gold for 1025 Wood.
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
-  - Last covered in game: not seen
-- `villager_transform_to_trade_cart_abb_ha_01`: Trader
-  - Description: Transforms this Villager into a Trader.
-  - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`ability_executed`); base data gives it no effects, so it changes nothing else the recorder reads.
-  - Source: [recorder.scar:1317](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1317)
-  - Last covered in game: not seen
-
 ## Core: stat technologies
 
 Base data names every effect, and each is a stat: hp (`hitpoints`) and resources (`goldGeneration`) are read every tick, the rest isn't recorded. Code: [recorder.scar:629](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L629), [recorder.scar:1038](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1038).
@@ -888,4 +835,79 @@ Base data names every effect, and each is a stat: hp (`hitpoints`) and resources
   - Description: Increase the sight radius of Scouts by 30%.
   - Coverage: Base data says it changes only stats (lineOfSight), none of which is recorded.
   - Source: none
+  - Last covered in game: not seen
+
+## Veterancy
+
+Every `veterancy` entry becomes an `on_upgrade` hook (`load_plugins`) that re-reads every blueprint of the upgrade's owner for a few ticks. Code: [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244), [recorder.scar:1263](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1263).
+
+- `upgrade_unit_archer_3`: Upgrade to Veteran
+  - Description: Upgrade Archers to Veteran Archers.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [ayyubid.scar:57](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L57), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_archer_4`: Upgrade to Elite
+  - Description: Upgrade Veteran Archers to Elite Archers.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [ayyubid.scar:58](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L58), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_camel_lancer_4_abb_ha_01`: Upgrade to Elite
+  - Description: Upgrade Camel Lancers to Elite Camel Lancers.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [ayyubid.scar:59](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L59), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_crossbowman_4`: Upgrade to Elite
+  - Description: Upgrade Crossbowmen to Elite Crossbowmen.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [ayyubid.scar:60](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L60), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_horseman_3`: Upgrade to Veteran
+  - Description: Upgrade Horsemen to Veteran Horsemen.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [ayyubid.scar:61](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L61), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_horseman_4`: Upgrade to Elite
+  - Description: Upgrade Veteran Horsemen to Elite Horsemen.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [ayyubid.scar:62](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L62), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_mamluk_3_abb_ha_01`: Upgrade to Veteran
+  - Description: Upgrade Desert Raiders to Veteran Desert Raiders.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [ayyubid.scar:63](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L63), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_mamluk_4_abb_ha_01`: Upgrade to Elite
+  - Description: Upgrade Veteran Desert Raiders to Elite Desert Raiders.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [ayyubid.scar:64](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L64), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_manatarms_4_abb`: Upgrade to Elite
+  - Description: Upgrade Ghulam to Elite Ghulam.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [ayyubid.scar:65](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L65), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_spearman_2`: Upgrade to Hardened
+  - Description: Upgrade Spearmen to Hardened Spearmen.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [ayyubid.scar:66](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L66), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_spearman_3`: Upgrade to Veteran
+  - Description: Upgrade Hardened Spearmen to Veteran Spearmen.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [ayyubid.scar:67](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L67), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+- `upgrade_unit_spearman_4`: Upgrade to Elite
+  - Description: Upgrade Veteran Spearmen to Elite Spearmen.
+  - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`reread_owner_hook`).
+  - Source: [ayyubid.scar:68](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L68), [recorder.scar:1244](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1244)
+  - Last covered in game: not seen
+
+## Nothing to record
+
+Listed in `none_needed`, each with why; the recorder doesn't report them as unknown civ content (`check_known`). Code: [recorder.scar:1253](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1253).
+
+- `upgrade_unit_religious_tithe_barn_4_abb`: Tithe Barns
+  - Description: Relics placed in a Mosque provide an income of +40 Food, +40 Wood, and +10 Stone every minute.
+  - Coverage: Needs nothing from the recorder: Tithe Barns: a technology, not a unit upgrade.
+  - Source: [ayyubid.scar:72](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L72), [recorder.scar:1253](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1253)
   - Last covered in game: not seen

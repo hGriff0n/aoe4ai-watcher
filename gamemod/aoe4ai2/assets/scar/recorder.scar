@@ -1280,6 +1280,7 @@ local function load_plugins()
 		for bp, f in pairs(plugin.on_built or NONE) do add_hook("on_built", bp, f) end
 		for bp, f in pairs(plugin.on_upgrade or NONE) do add_hook("on_upgrade", bp, f) end
 		for bp in pairs(plugin.none_needed or NONE) do none_needed[bp] = true end
+		for bp in pairs(plugin.parts or NONE) do none_needed[bp] = true end
 		for _, m in ipairs(plugin.mechanics or NONE) do
 			for _, bp in ipairs(m.blueprints) do
 				if bp:sub(1, 1) == "^" then claimed[#claimed + 1] = bp else none_needed[bp] = true end

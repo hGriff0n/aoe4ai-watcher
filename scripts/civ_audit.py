@@ -97,6 +97,7 @@ def load_plugins():
         "player_keys": table(p["player_keys"]),
         "currencies": set(table(p["currencies"])),
         "traits": [(rule[1], set(table(rule[2]["keys"]))) for rule in items(p["traits"])],
+        "trait_flags": {rule[1]: sorted(k for k in table(rule[2]) if k != "keys") for rule in items(p["traits"])},
         "veterancy": set(items(p["veterancy"])),
         "on_built": {bp: kind_of(f) for bp, f in table(p["on_built"]).items()},
         "on_upgrade": {bp: kind_of(f) for bp, f in table(p["on_upgrade"]).items()},
@@ -104,6 +105,7 @@ def load_plugins():
         "mechanics": [{"name": m["name"], "how": m["how"], "blueprints": items(m["blueprints"]), "by": items(m["by"]),
                        "keys": items(m["keys"])}
                       for m in items(p["mechanics"])],
+        "parts": {bp: [(e[1], e[2]) for e in items(entries)] for bp, entries in table(p["parts"]).items()},
     } for name, p in plugins.items()}
 
 
@@ -125,12 +127,23 @@ class Item:
     effects: set = dataclasses.field(default_factory=set)
     influences: list = dataclasses.field(default_factory=list)
     carriers: set = dataclasses.field(default_factory=set)  # for an ability: the blueprints that have it
+    parts: list = dataclasses.field(default_factory=list)  # its description's sentences, each a behavior to cover
 
 
 def clean(text):
     """A base-data text on one line, or "" when base data has none."""
     text = " ".join((text or "").split())
     return "" if text.startswith("(translation not found)") else text
+
+
+def sentences(text):
+    """A base-data description's sentences and bullet lines, each one behavior to cover."""
+    out = []
+    for part in re.split(r"(?<=[.!?])\s+|\n+", text or ""):
+        part = " ".join(part.lstrip("+-• ").split())
+        if part:
+            out.append(part)
+    return out
 
 
 def base_data(db):
@@ -154,7 +167,9 @@ def base_data(db):
             known[race][attr] = cat
         item = items.setdefault(attr, Item(cat))
         item.name = item.name or clean(d.get("name"))
-        item.description = item.description or clean(d.get("description"))
+        if not item.description and clean(d.get("description")):
+            item.description = clean(d.get("description"))
+            item.parts = sentences(d.get("description"))
         item.effects |= {str(e.get("property")) for e in d.get("effects") or []}
         item.influences += [i for i in (clean(i) for i in d.get("influences") or []) if i and i not in item.influences]
         by_base[d.get("baseId")].add(attr)
@@ -307,6 +322,7 @@ def core(bp, item, carried):
 # them in civ.scar (section_text); traits and mechanics are titled by their rule
 SECTIONS = {
     "UNACCOUNTED": ("Unaccounted", "Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core rule must.", []),
+    "PARTIAL": ("Partly covered", "Some sentences of the description are covered, by a `parts` entry, and some aren't: each part says which.", []),
     "BROKEN": ("Broken claims", "A claim whose code doesn't resolve, a plugin naming a blueprint base data doesn't give this race, or a mechanic claiming nothing.", []),
     "Civ_RecheckTrait": ("Hooks: re-read nodes by trait", None, ["civs/civ.scar:Civ_RecheckTrait"]),
     "Civ_BerryMill": ("Hooks: berry mills", None, ["civs/civ.scar:Civ_BerryMill"]),
@@ -323,6 +339,8 @@ SECTIONS = {
                         [code("poll_all"), code("construction_complete")]),
     "core: abilities": ("Core: abilities", "Every ability event re-reads its executer's blueprint. Abilities with an effect base data can't name, or on a unit or building a plugin trait reads keys on, are left to plugins.",
                         [code("ability_executed")]),
+    "core: resources": ("Core: player resources", "Every player's resources are read every tick, so resources it awards or generates are recorded as they arrive.",
+                        [code("read_resources")]),
     "core: stats": ("Core: stat technologies", "Base data names every effect, and each is a stat: hp (`hitpoints`) and resources (`goldGeneration`) are read every tick, the rest isn't recorded.",
                     [code("common_fields"), code("read_resources")]),
 }
@@ -432,21 +450,75 @@ def claims(bp, plugins):
     return out
 
 
+def part_claim(bp, handler, plugins):
+    """What a parts entry's handler says covers a sentence, as (text, [(path, line)]), or None when the
+    handler names nothing in the plugins for the race or the recorder. Handlers: a core rule
+    ("core: units"), "mechanic: <name>", "trait: <pattern>", "on_built" or "on_upgrade" (the hook
+    that claims bp), or "none: <why>"."""
+    if handler.startswith("none: "):
+        return "needs nothing: " + handler[len("none: "):], []
+    if handler in SECTIONS and handler.startswith("core: "):
+        title, text, refs = SECTIONS[handler]
+        return text, [resolve(r) for r in refs]
+    for section, text, where in claims(bp, plugins):
+        if handler in (section, "on_built", "on_upgrade") and (section == handler or f"`{handler}` hook" in text):
+            return text, where
+    for p in plugins:
+        src = f"{SCAR}civs/{p['name']}.scar"
+        for m in p["mechanics"]:
+            if handler == f"mechanic: {m['name']}":
+                return m["how"].rstrip(".") + ".", [(src, line_of(src, m["name"]))] + [resolve(r) for r in m["by"]]
+        for pat, keys in p["traits"]:
+            if handler == f"trait: {pat}" and p["races"] is not None:
+                what = [f"{', '.join(f'`{k}`' for k in sorted(keys))} read every tick (`add_item_keys`)"] if keys else []
+                what += [f"the `{f}` trait (`bp_traits`)" for f in p["trait_flags"][pat]]
+                return f"The trait `{pat}` gives {' and '.join(what)}.", [(src, line_of(src, f'"{pat}"'))]
+    return None
+
+
 def ledger_row(bp, item, plugins, in_base):
-    """(section, coverage, [(path, line)]) for one blueprint: the first claim, a plugin's before the
-    recorder's own rule; UNACCOUNTED when nothing claims it; BROKEN when a plugin names a blueprint base
-    data doesn't give the race, or the claim names code that doesn't resolve."""
+    """(section, coverage, [(path, line)]) for one blueprint. A core rule, `veterancy` or `none_needed`
+    covers it whole. Otherwise each sentence of its description is a behavior to cover, by a plugin's
+    `parts` entry quoting it: covered when every sentence is (its section the first claim's, or the first
+    part's handler's), PARTIAL when some are. UNACCOUNTED when nothing claims it; BROKEN when a plugin
+    names a blueprint base data doesn't give the race, a part quotes text that isn't in the description
+    or names a handler that doesn't exist, or a claim names code that doesn't resolve."""
     found = claims(bp, plugins)
     carried = any(key_traits(c, plugins) for c in item.carriers)
     rule = core(bp, item, carried)
     if rule:
         found.append((rule[0], rule[1], [resolve(r) for r in rule[2]]))
-    if not found:
+    entries = [(phrase, handler) for p in plugins for phrase, handler in p["parts"].get(bp, [])]
+    whole = rule or any(section in ("veterancy", "none_needed") for section, _, _ in found)
+    if not found and not entries:
         why = " Its carrier's keys are read by a plugin trait, so a plugin must say whether it changes them." if carried else ""
         return "UNACCOUNTED", "not covered." + why, []
-    section, text, where = found[0]
     if not in_base:
-        return "BROKEN", f"{text} But base data doesn't give this race the blueprint.", where
+        return "BROKEN", "Base data doesn't give this race the blueprint.", found[0][2] if found else []
+    section, text, where = found[0] if found else (None, "", [])
+    if not whole and (entries or item.parts):
+        lines, where, broken = [], list(where), []
+        for phrase, handler in entries:
+            claim = part_claim(bp, handler, plugins)
+            if not any(phrase.lower() in part.lower() for part in item.parts):
+                broken.append(f"a part quotes \"{phrase}\", which isn't in its description")
+            if claim is None:
+                broken.append(f"a part names `{handler}`, which no plugin for the race or core rule has")
+            else:
+                where += [w for w in claim[1] if w not in where]
+        covered = 0
+        for part in item.parts:
+            mine = [(h, part_claim(bp, h, plugins)) for phrase, h in entries if phrase.lower() in part.lower()]
+            mine = [(h, c) for h, c in mine if c]
+            covered += bool(mine)
+            lines.append(f"\n    - \"{part}\": " + ("; ".join(f"{h}: {c[0]}" for h, c in mine) if mine else "not covered"))
+        if broken:
+            return "BROKEN", "; ".join(broken) + "." + "".join(lines), where
+        if covered < len(item.parts):
+            return "PARTIAL", f"{covered} of {len(item.parts)} parts covered." + "".join(lines), where
+        section = section or (entries[0][1] if entries[0][1] in SECTIONS else entries[0][1].split(": ")[0] + ": " + entries[0][1].split(": ", 1)[1]
+                              if not entries[0][1].startswith("none: ") else "none_needed")
+        return section, "Every part covered:" + "".join(lines), where
     if any(line is None for _, line in where):
         return "BROKEN", f"{text} But a code reference doesn't resolve.", where
     return section, text, where
@@ -472,7 +544,7 @@ def comments(path):
                 elif pending:
                     current = " ".join(pending)
                 if current and m.group(2) != "{":
-                    found[m.group(1)] = current
+                    found.setdefault(m.group(1), current)  # a hook's comment, not a later slot's
                 pending = []
             elif text.startswith("}"):
                 current, pending = None, []
@@ -523,7 +595,7 @@ def write_pages(plugins, ledgers):
             by_section = collections.defaultdict(list)
             for row in rows:
                 by_section[row[0]].append(row)
-            for section in sorted(by_section, key=order):
+            for section in sorted(by_section, key=lambda k: order(k) if k.split(":")[0] in ORDER else order("mechanic")):
                 title, text, where = section_intro(section, plugins)
                 links = ", ".join(link(w) for w in where)
                 lines += [f"## {title}", "", text.rstrip(".") + "." + (f" Code: {links}." if links else ""), ""]
@@ -595,8 +667,8 @@ def main():
         counts = collections.Counter(r[0] for r in rows)
         summary = ", ".join(f"{section_intro(k, plugins)[0]} {v}" for k, v in sorted(counts.items(), key=lambda kv: order(kv[0])))
         emit(f"  {race}: {summary}")
-        out.extend(f"    {s:12} {item.cat:15} {bp}  [{coverage}{'; ' + extra if extra else ''}]"
-                   for s, bp, item, coverage, _, _, extra in rows if s in ("UNACCOUNTED", "BROKEN"))
+        out.extend(f"    {s:12} {item.cat:15} {bp}  [{coverage}{'; ' + extra if extra else ''}]".replace("\n    - ", " | ")
+                   for s, bp, item, coverage, _, _, extra in rows if s in ("UNACCOUNTED", "PARTIAL", "BROKEN"))
         for p in own:
             ledgers[p["name"]] = (summary, rows)
 

@@ -37,8 +37,26 @@ function ZhuXi_Register()
 			{name = "Jiangnan Tower unit selector", blueprints = {"^toggle_jiangnan_"}, keys = {"jiangnan_tower_unit_index"},
 			 how = "Each toggle picks which unit the tower's free armies are; the pick is the tower's jiangnan_tower_unit_index, read every tick by its trait"},
 		},
-		none_needed = {
-			building_landmark_age2_shaolin_temple_control_chi_ha_01 = "produces Shaolin Monks only; units are polled",
+		parts = {
+			building_landmark_age2_shaolin_temple_control_chi_ha_01 = {
+				{"producing Shaolin Monks", "core: units"}, {"can also be produced from Pagodas", "core: units"},
+			},
+			-- the free-army progress has no key yet (docs/plans/todo.md)
+			building_landmark_age1_prefecture_chi_ha_01 = {{"tax drop-off", "mechanic: Tax"}},
+			building_landmark_age1_meditation_gardens_control_chi_ha_01 = {
+				{"Increases the resource value", "on_built"}, {"Trees are increased", "on_built"},
+				{"After 330 seconds, generates resources", "core: resources"}, {"when fully gathered", "core: resources"},
+			},
+			meditation_gardens_resource_generation = {
+				{"Increases the resource value", "on_built"}, {"Trees are increased", "on_built"},
+				{"After 330 seconds, generates resources", "core: resources"}, {"when fully gathered", "core: resources"},
+			},
+			official_auto_collect_tax_toggle_chi = {{"collect taxes", "mechanic: Tax"}},
+			official_drop_off_tax_target_chi = {{"Drop off tax", "mechanic: Tax"}},
+			toggle_jiangnan_spear = {{"Spawns an army", "core: units"}},
+			toggle_jiangnan_xbow = {{"Spawns an army", "core: units"}},
+			toggle_jiangnan_yuan = {{"Spawns an army", "core: units"}},
+			toggle_jiangnan_zhuge = {{"Spawns an army", "core: units"}},
 		},
 		-- from base data: the civ's upgrades named upgrade_unit_<unit>_<tier 2-5>[_<civ>...]
 		veterancy = {

@@ -29,6 +29,12 @@ function Ottoman_Register()
 			-- grows 4 orchards (berry bushes) one by one, about 40 s apart
 			building_landmark_age1_cifte_minareli_medrese_ott = Civ_Spawner{match = "cifte_orchard", every = 10, radius = 20, want = 4},
 		},
+		parts = {
+			building_landmark_age1_cifte_minareli_medrese_ott = {
+				{"Acts as a Mill", "core: buildings"}, {"Grows 4 Berry Bushes", "on_built"},
+				{"regrown after 120 seconds", "trait: cifte_orchard"},
+			},
+		},
 		-- from base data: the civ's upgrades named upgrade_unit_<unit>_<tier 2-5>[_<civ>...]
 		veterancy = {
 			"upgrade_unit_archer_3",

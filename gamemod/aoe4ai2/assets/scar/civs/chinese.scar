@@ -35,6 +35,11 @@ function Chinese_Register()
 			{name = "Tax", blueprints = {"^official_.*tax"}, keys = {"additional_carry_gold_amount"},
 			 how = "Officials collect tax from buildings and carry it to a drop-off: the gold an official carries and a building's uncollected tax are their additional_carry_gold_amount, read every tick by the traits"},
 		},
+		parts = {
+			official_auto_collect_tax_toggle_chi = {{"collect taxes", "mechanic: Tax"}},
+			official_collect_tax_target_chi = {{"collect from a building", "mechanic: Tax"}},
+			official_drop_off_tax_target_chi = {{"Drop off tax", "mechanic: Tax"}},
+		},
 		-- from base data: the civ's upgrades named upgrade_unit_<unit>_<tier 2-5>[_<civ>...]
 		veterancy = {
 			"upgrade_unit_archer_3",

@@ -75,6 +75,12 @@ end
 --   none_needed: blueprint -> why it needs nothing from the recorder, with the game that showed it.
 --     The audit (scripts/civ_audit.py) counts these as covered, and the recorder doesn't report
 --     them as unknown in errors
+--   parts: blueprint -> list of {phrase, handler}: which code covers each sentence of its base-data
+--     description, the sentence the one containing phrase. A blueprint no core rule of the recorder
+--     covers is covered only when every sentence is. handler: a core rule ("core: units",
+--     "core: buildings", "core: abilities", "core: resources", "core: stats"), "mechanic: <name>",
+--     "trait: <pattern>", "on_built" or "on_upgrade" (its hook), or "none: <why>". Only
+--     scripts/civ_audit.py reads these; the recorder doesn't report these blueprints as unknown
 --   mechanics: a list of {name, how, blueprints, by, keys}: a civ mechanic the other slots and the
 --     recorder's own rules don't show handled, and where the code that handles it is. blueprints are
 --     exact names, or Lua patterns when they start with ^; by lists that code as "<file under scar/>:

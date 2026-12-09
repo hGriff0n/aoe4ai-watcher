@@ -15,6 +15,8 @@
 -----------------------------------------------------------------------
 -- Public Interface
 -----------------------------------------------------------------------
+local WING = {"Constructs the Economic Wing", "core: buildings"}
+
 function Ayyubid_Register()
 	Civ_Register("ayyubid", {
 		races = {"abbasid_ha_01"},
@@ -36,6 +38,19 @@ function Ayyubid_Register()
 			upgrade_add_economy_wing_castle_b_abb_ha_01 = Civ_RecheckTrait("berry"),
 			upgrade_add_economy_wing_imperial_a_abb_ha_01 = Civ_RecheckTrait("berry"),
 			upgrade_add_economy_wing_imperial_b_abb_ha_01 = Civ_RecheckTrait("berry"),
+		},
+		-- what each economic wing does: the wing is built onto the House of Wisdom, villagers and
+		-- resources it grants are polled and read every tick, its rates are stats, and the orchard
+		-- option's food is the berry re-read above
+		parts = {
+			upgrade_add_economy_wing_dark_a_abb_ha_01 = {WING, {"grants 3 Villagers", "core: units"}, {"Orchards gain", "on_upgrade"}},
+			upgrade_add_economy_wing_dark_b_abb_ha_01 = {WING, {"awards 400 Wood", "core: resources"}, {"construct buildings", "core: stats"}},
+			upgrade_add_economy_wing_feudal_a_abb_ha_01 = {WING, {"grants 7 Villagers", "core: units"}, {"Orchards gain", "on_upgrade"}},
+			upgrade_add_economy_wing_feudal_b_abb_ha_01 = {WING, {"awards 900 Wood", "core: resources"}, {"construct buildings", "core: stats"}},
+			upgrade_add_economy_wing_castle_a_abb_ha_01 = {WING, {"grants 10 Villagers", "core: units"}, {"work +10% faster", "core: stats"}},
+			upgrade_add_economy_wing_castle_b_abb_ha_01 = {WING, {"awards 2000 Wood", "core: resources"}, {"construct buildings", "core: stats"}},
+			upgrade_add_economy_wing_imperial_a_abb_ha_01 = {WING, {"grants 10 Villagers", "core: units"}, {"work +10% faster", "core: stats"}},
+			upgrade_add_economy_wing_imperial_b_abb_ha_01 = {WING, {"awards 2800 Wood", "core: resources"}, {"construct buildings", "core: stats"}},
 		},
 		-- from base data: the civ's upgrades named upgrade_unit_<unit>_<tier 2-5>[_<civ>...]
 		veterancy = {
