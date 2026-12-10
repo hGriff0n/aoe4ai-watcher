@@ -141,6 +141,6 @@ def test_agent_config_fills_agent_id(tmp_path: Path) -> None:
     cfg = tmp_path / "watcher.yaml"
     cfg.write_text('agent:\n  log: "logs/{AGENT_ID}.txt"\n  depth: 3\n  peers: ["{AGENT_ID}", "x"]\n'
                    '  nested: {name: "{AGENT_ID}"}\n', encoding="utf-8")
-    assert clientlib.get_agent_config(cfg, 1) == {
+    assert clientlib.get_agent_config(cfg, clientlib.AgentState(seat=1)) == {
         'log': "logs/1.txt", 'depth': 3, 'peers': ["1", "x"], 'nested': {'name': "1"}}
-    assert clientlib.get_agent_config(cfg)['log'] == "logs/{AGENT_ID}.txt"
+    assert clientlib.get_agent_config(cfg)['log'] == "logs/{AGENT_ID}.txt"  # a None value is left as written
