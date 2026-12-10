@@ -13,6 +13,6 @@
 | Game backend | | What the Watcher needs from the game's mod: setup, the agent seats from the lobby options, and extra agent arguments (`GameBackend`). | [gameshim.md](codemap/aoe4ai/watcher.md#game-backend) | Gameshim |
 | Command channel | CommandSender | The route by which commands from the Command vocabulary take effect in the game, whether mod-issued or human-style input. | [interface.md](interface.md#commandsender-aoe4aigameshimcommands) | Input path |
 | Silence timeout | | Unpaused time without a live tick after which an Agent's `WatcherIpcClient` ends the game as `silence` (60 s). | [interface.md](interface.md#watcheripcclient-aoe4aiclient) | Watcher's `AGENT_EXIT_GRACE` |
-| Trace | | An Agent's per-game record in its trace folder (`agent.log`, `gamestate.jsonl`, `commands.jsonl`). | [gameshim.md](codemap/aoe4ai/gameshim.md#traces) | Log, replay |
+| Trace | | An Agent's per-game record in its trace folder (`agent.log`, `gamestate.jsonl`, `gamestate_filtered.jsonl`, `commands.jsonl`). | [gameshim.md](codemap/aoe4ai/gameshim.md#traces) | Log, replay |
 | Mod test runner | Runner | Python test framework that runs mod SCAR in a Lua 5.3 host against fake SCAR API functions over a test-authored World, without the game. |  | Simulator |
 | World | | The plain-data game state a mod test sets up and changes between ticks; the runner's fakes read it. | | Snapshot, fixture |

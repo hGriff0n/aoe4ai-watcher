@@ -9,6 +9,7 @@
 | `commands.py` | `Aoe4Command`, the commands, `CommandBatch` and the `CommandSender` interface |
 | `command_scripts.py` | `CommandScriptWriter`, the `CommandSender` over the mod's command scripts |
 | `shim.py` | `Gameshim`, `CombinationGameShim` and `FileBasedGameShim` |
+| `visibility.py` | `VisibilityFilter`, which narrows each tick delta to one seat's view, for the [filtered game log](#filtered-game-log) |
 | `trace.py` | `TraceWriter`, which appends an Agent's trace lines to a JSONL file off the caller's thread |
 
 ## TickProvider
@@ -31,6 +32,17 @@ The reader reads only the game folder it is given (`--game-dir`, which the Watch
 Given a path (`gamestate.jsonl` in the Agent's `--trace-dir`), `TickFileReader` appends every snapshot it delivers to it as one JSON line, in delivery order: the lobby first, then the ticks, a late tick where it was delivered. Each line is the snapshot's file text re-serialized, with the tick's `errors` attached when it has any, so a game log replays the game without the tick files, which a ring overwrites.
 
 A `TraceWriter` writes it ([Traces](#traces)), logging as `[TickFileReader] Game log`.
+
+### Filtered game log
+
+A trial of per-seat filtering ([recorder.md](../gamemod/aoe4ai2/recorder.md#visibility)), written to compare with the game log after test games; Agents still get the unfiltered snapshots. `FileBasedGameShim` has `TickFileReader` write `gamestate_filtered.jsonl` beside the game log: each game log line, in the same order, narrowed by `visibility.py`'s `VisibilityFilter` on its own `TraceWriter` (`[TickFileReader] Filtered game log`). A line the filter fails on is skipped as a failed write, so match the two files by `tick`, not line number.
+
+The filter looks at each tick delta alone, with no folded game state, so the comparison shows what a stateless filter loses. Only who the seat is carries across ticks:
+
+- **Seat's player.** Seat `n` is the `n`th lowest player ID in the first tick with `players`, assumed to match `World_GetPlayerAt` order; its team is the players sharing its `team` there. With no such player it logs `[VisibilityFilter] No player for seat=<n>`, drops every item and tries again on the next tick with `players`.
+- **Players.** The seat's team's changes in full; the others' `name`, `race`, `team`, `alive` and `age`.
+- **Items.** An item's patch is kept only when it carries the seat's player's `visible` key, `true` or `false`, with `visible`, `selected` and `on_screen` cut to that key. A patch without it, such as a move of an item already in sight (own items included), and every removal (`null`) is dropped, since the delta alone can't show the seat sees it.
+- **Rest.** The lobby passes through. `view` only when the seat's player is the lobby's `local_player`; `executed_script` only the seat's scripts; `events` and `errors` unfiltered.
 
 ## CommandSender
 

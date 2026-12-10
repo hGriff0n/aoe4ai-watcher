@@ -12,6 +12,7 @@ from watchdog.utils.dirsnapshot import DirectorySnapshot, DirectorySnapshotDiff,
 
 from aoe4ai.gameshim.provider import SnapshotData, TickProvider, TickSnapshot
 from aoe4ai.gameshim.trace import TraceWriter
+from aoe4ai.gameshim.visibility import VisibilityFilter
 
 
 # Well under the recorder's 0.125 s tick, so a tick is read about as soon as it's written
@@ -58,14 +59,18 @@ class TickFileReader(TickProvider):
     """Watches one game's folder, which the Watcher names and creates. Given `started_at`, files
     last written before it are a reused folder's leftovers and are skipped. File names give the
     order ticks are read in; ticks are identified by their `tick` field, so the recorder is free to
-    reuse files. Given `game_log`, appends each delivered snapshot to it as one JSON line."""
+    reuse files. Given `game_log`, appends each delivered snapshot to it as one JSON line. Given
+    `filtered_log` (a path and a seat), appends the same lines narrowed to that seat's view by a
+    `VisibilityFilter`."""
 
-    def __init__(self, game_dir: Path, game_log: Optional[Path] = None, started_at: Optional[datetime] = None):
+    def __init__(self, game_dir: Path, game_log: Optional[Path] = None, started_at: Optional[datetime] = None,
+                 filtered_log: Optional[Tuple[Path, int]] = None):
         super().__init__()
         self._game_dir = game_dir
         self._started_at = started_at
         self._game_log = game_log
-        self._log_writer: Optional[TraceWriter] = None
+        self._filtered_log = filtered_log
+        self._log_writers: list[TraceWriter] = []
         self._poller: Optional[threading.Thread] = None
         self._stopping = threading.Event()
         self._lobby_done = False
@@ -82,7 +87,10 @@ class TickFileReader(TickProvider):
 
     def start(self) -> None:
         if self._game_log is not None:
-            self._log_writer = TraceWriter(self._game_log, "[TickFileReader] Game log", _game_log_line)
+            self._log_writers.append(TraceWriter(self._game_log, "[TickFileReader] Game log", _game_log_line))
+        if self._filtered_log is not None:
+            path, seat = self._filtered_log
+            self._log_writers.append(TraceWriter(path, "[TickFileReader] Filtered game log", VisibilityFilter(seat).line))
         self._poller = threading.Thread(target=self._poll, name="state-poll", daemon=True)
         self._poller.start()
         print(f"[TickFileReader] Following game_dir={self._game_dir}")
@@ -91,8 +99,8 @@ class TickFileReader(TickProvider):
         self._stopping.set()
         if self._poller:
             self._poller.join()
-        if self._log_writer:
-            self._log_writer.stop()
+        for writer in self._log_writers:
+            writer.stop()
 
     def _poll(self) -> None:
         """Snapshots the game folder, not its subfolders, every POLL_SECONDS and handles each
@@ -203,8 +211,8 @@ class TickFileReader(TickProvider):
     def _log(self, text: str, errors: Optional[list] = None) -> None:
         """Queues a delivered snapshot's file text for the game log. Delivery leads into the Agent's
         decisions, so it pays only for the put; the writer re-serializes the text."""
-        if self._log_writer:
-            self._log_writer.put((text, errors))
+        for writer in self._log_writers:
+            writer.put((text, errors))
 
 
 def _game_log_line(item: Tuple[str, Optional[list]]) -> str:
