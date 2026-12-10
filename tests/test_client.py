@@ -144,3 +144,13 @@ def test_agent_config_fills_agent_id(tmp_path: Path) -> None:
     assert clientlib.get_agent_config(cfg, clientlib.AgentState(seat=1)) == {
         'log': "logs/1.txt", 'depth': 3, 'peers': ["1", "x"], 'nested': {'name': "1"}}
     assert clientlib.get_agent_config(cfg)['log'] == "logs/{AGENT_ID}.txt"  # a None value is left as written
+
+
+def test_agent_config_runs_only_used_templates_once(tmp_path: Path, monkeypatch) -> None:
+    calls = []
+    monkeypatch.setattr(clientlib, "TEMPLATES", {'USED': lambda s: calls.append('USED') or 7,
+                                                 'UNUSED': lambda s: calls.append('UNUSED') or 8})
+    cfg = tmp_path / "watcher.yaml"
+    cfg.write_text('agent:\n  a: "{USED}-{USED}"\n  b: ["{USED}", "{OTHER}", "{x"]\n', encoding="utf-8")
+    assert clientlib.get_agent_config(cfg) == {'a': "7-7", 'b': ["7", "{OTHER}", "{x"]}
+    assert calls == ['USED']

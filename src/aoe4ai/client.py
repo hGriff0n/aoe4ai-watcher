@@ -6,6 +6,7 @@ messages to registered callbacks and owns the silence timeout.
 from __future__ import annotations
 
 import argparse
+import re
 import threading
 import time
 from dataclasses import dataclass
@@ -54,15 +55,17 @@ class AgentState:
     agent_id: Optional[str] = None
 
     @staticmethod
-    def from_args(args: argparse.Namespace) -> AgentState:
-        """The state for arguments parsed with `add_watcher_args`."""
+    def assemble(args: argparse.Namespace) -> AgentState:
+        """The state from what the agent knows: the arguments parsed with `add_watcher_args`."""
         return AgentState(seat=args.seat, agent_id=args.agent_id)
 
 
-# `{KEY}` in an agent config string value becomes str(fn(state)); a None result leaves it as written
+# `{KEY}` in an agent config string value becomes str(fn(state)); a None result, or a key not here,
+# leaves it as written
 TEMPLATES: Dict[str, Callable[[AgentState], Any]] = {
     'AGENT_ID': lambda state: state.seat,
 }
+_TEMPLATE = re.compile(r"\{(\w+)\}")
 
 
 def get_agent_config(config_file: Optional[Path], state: Optional[AgentState] = None) -> Dict[str, Any]:
@@ -72,22 +75,27 @@ def get_agent_config(config_file: Optional[Path], state: Optional[AgentState] = 
     if config_file is None:
         return {}
     data = yaml.safe_load(config_file.read_text(encoding="utf-8")) or {}
-    state = state or AgentState()
-    values = {f"{{{key}}}": fn(state) for key, fn in TEMPLATES.items()}
-    return _fill(dict(data.get('agent') or {}), {k: str(v) for k, v in values.items() if v is not None})
+    return _fill(dict(data.get('agent') or {}), state or AgentState(), {})
 
 
-def _fill(value: Any, values: Dict[str, str]) -> Any:
-    """`value` with each of `values`' templates replaced in every string inside it."""
+def _fill(value: Any, state: AgentState, memo: Dict[str, Any]) -> Any:
+    """`value` with the templates in every string inside it filled. Each template's callable runs
+    only when a string uses it, once; `memo` keeps its value."""
     if isinstance(value, str):
-        for template, text in values.items():
-            value = value.replace(template, text)
-        return value
+        return _TEMPLATE.sub(lambda match: _template_value(match, state, memo), value)
     if isinstance(value, dict):
-        return {k: _fill(v, values) for k, v in value.items()}
+        return {k: _fill(v, state, memo) for k, v in value.items()}
     if isinstance(value, list):
-        return [_fill(v, values) for v in value]
+        return [_fill(v, state, memo) for v in value]
     return value
+
+
+def _template_value(match: re.Match, state: AgentState, memo: Dict[str, Any]) -> str:
+    key = match.group(1)
+    if key not in memo:
+        fn = TEMPLATES.get(key)
+        memo[key] = fn(state) if fn else None
+    return match.group(0) if memo[key] is None else str(memo[key])
 
 
 class _Silence:
