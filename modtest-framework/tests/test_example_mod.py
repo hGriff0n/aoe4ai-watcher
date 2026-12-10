@@ -54,7 +54,7 @@ def runner(world: World):
     assert [e for name, text in files.items() for e in schema_errors(name, text)] == []
 
 
-RING = 256  # recorder.scar's RING_DEFAULT: tick files kept when the datastore has no ring
+RING = 256  # recorder.scar's _RING_DEFAULT: tick files kept when the datastore has no ring
 
 
 def tick(runner: Runner, n: int) -> dict:
@@ -316,7 +316,7 @@ def test_events_fired_by_the_test_land_in_the_next_tick(runner: Runner) -> None:
 
 
 def test_spam_is_dropped(runner: Runner) -> None:
-    """A repeat of an ability event within ABILITY_REPEAT (1.125 s) and income of nothing."""
+    """A repeat of an ability event within _ABILITY_REPEAT (1.125 s) and income of nothing."""
     runner.start()
     runner.step()
     ability = {'executer': ('entity', 100), 'ability': "toggle_x"}
@@ -469,6 +469,51 @@ def test_a_bad_ring_in_the_datastore_falls_back_to_the_default(runner: Runner) -
     runner.datastores["aoe4ai_recorder"] = {"ring": -3}
     runner.start()
     assert any(f"ring {RING}" in line for line in runner.prints)
+
+
+CMD = f"{GAME}cmd_0_1.scar"
+
+
+def test_ticks_off_writes_no_ticks_but_keeps_the_game_folder_lobby_and_commands(runner: Runner) -> None:
+    runner.datastores["aoe4ai_recorder"] = {"enable_tick_export": False}
+    runner.scratch[CMD] = 'return {"skipped"}'
+    runner.start()
+    runner.step(8)
+    runner.ctx.env.globals.AoE4AI_OnGameOver()
+    runner.step(8)
+    assert ticks_written(runner) == {}
+    assert runner.ctx.env.globals.AoE4AI_GetGameDir() == GAME.replace("aoe4ai/", "scratch:aoe4ai/")
+    assert json.loads(runner.scratch[f"{GAME}lobby.json"])["local_player"] == "1"
+    # the script ran, and with no tick its errors go to the log
+    assert CMD not in runner.scratch
+    assert "[AOE4AI] command error cmd_0_1: skipped" in runner.prints
+
+
+def test_commands_off_leaves_the_scripts_and_still_writes_ticks(runner: Runner) -> None:
+    runner.datastores["aoe4ai_recorder"] = {"process_command_scripts": False}
+    runner.scratch[CMD] = "return {}"
+    runner.start()
+    runner.step(8)
+    assert len(ticks_written(runner)) == 8
+    assert runner.scratch.pop(CMD)  # popped, as the fixture reads every file in the game folder as JSON
+
+
+def test_ticks_and_commands_off_still_wait_for_the_agents(world: World) -> None:
+    world.win_condition_options = {'section_agent_seats': {'option_agent_seat_1': True}}
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world)
+    runner.datastores["aoe4ai_recorder"] = {"enable_tick_export": False, "process_command_scripts": False}
+    runner.scratch[CMD] = "return {}"
+    runner.start()
+    runner.step(2)
+    assert "AoE4AIAgentWait" in runner.capture.ui
+    assert runner.capture.sim_rate == 0
+    runner.scratch[f"{GAME}agent_1.json"] = "{}"
+    runner.ctx.env.globals.AoE4AIWait_Continue()
+    runner.step(8)
+    runner.ctx.env.globals.AoE4AI_OnGameOver()
+    assert runner.capture.ui == {}
+    assert ticks_written(runner) == {}
+    assert CMD in runner.scratch
 
 
 ###
@@ -820,7 +865,7 @@ def test_a_wild_animal_spawned_after_start_is_polled_once_gathered(world: World)
     runner.start()
     runner.step()
     # a High Trade House deer (game_0051), which isn't in the start-of-game node list
-    # 403 % ANIMAL_TICKS == 3, so it is read on tick 3
+    # 403 % _ANIMAL_TICKS == 3, so it is read on tick 3
     wild_deer(world, id=403, pos=(22, 0, 22))
     sim.command(1, "gather", squad=6, node=403)
     runner.step()

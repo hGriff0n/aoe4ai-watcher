@@ -8,6 +8,7 @@ from typing import Any, Dict, List, Optional
 import yaml
 
 from aoe4ai import config
+from aoe4ai.watcher.backend import RecorderModBackend
 from aoe4ai.watcher.watcher import Watcher
 
 
@@ -38,6 +39,11 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--disable-command-send", action="store_true",
                         help="Launch every agent with disable_command_send set in its SessionState: it traces its commands "
                              "without sending them, for games a human plays")
+    parser.add_argument("--disable-tick-export", action="store_true",
+                        help="Turn off the recorder's tick files, written to its datastore for the next game")
+    parser.add_argument("--disable-command-scripts", action="store_true",
+                        help="Turn off the recorder's command script runs, written to its datastore for the next game; "
+                             "implies --disable-command-send")
     return parser
 
 
@@ -86,8 +92,11 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
 
 def watcher_from_args(args: argparse.Namespace) -> Watcher:
     """The Watcher for parsed options; every value it passes its agents comes from these."""
-    return Watcher(args.documents_root, args.data_dir / "runs", args.ring_size, args.agent_script,
-                   disable_command_send=args.disable_command_send,
+    backend = RecorderModBackend(args.documents_root, args.ring_size, tick_export=not args.disable_tick_export,
+                                 command_scripts=not args.disable_command_scripts)
+    return Watcher(args.documents_root, args.data_dir / "runs", args.ring_size, args.agent_script, backend=backend,
+                   # the recorder won't run the scripts, so the agents shouldn't write them
+                   disable_command_send=args.disable_command_send or args.disable_command_scripts,
                    config_file=args.config.resolve() if args.config else None)
 
 

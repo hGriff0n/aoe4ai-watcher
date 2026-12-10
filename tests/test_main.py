@@ -1,4 +1,5 @@
 import subprocess
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -46,4 +47,20 @@ def test_the_agents_get_the_values_the_watcher_uses_and_its_config_file(tmp_path
     assert args["--config-file"] == str(cfg.resolve())
     assert Path(args["--trace-dir"]).is_relative_to(tmp_path / "out" / "runs")  # data_dir from the file
     assert Path(args["--game-dir"]).is_relative_to(tmp_path / "docs" / "Scratch" / "aoe4ai")
+    assert "--disable-command-send" in argv
+
+
+def test_the_recorder_switches_reach_its_datastore(tmp_path: Path) -> None:
+    cfg = write(tmp_path, "agent_script: a.py\ndocuments_root: docs\ndisable_tick_export: true\n")
+    path = tmp_path / "docs" / "Users" / "1" / "datastore" / "aoe4ai_recorder.rlt"
+    path.parent.mkdir(parents=True)
+    watcher_from_args(parse_args(["--config", str(cfg), "--disable-command-scripts"])).backend.setup()
+    assert "enable_tick_export=false" in path.read_text(encoding="utf-8").replace(" ", "")
+    assert "process_command_scripts=false" in path.read_text(encoding="utf-8").replace(" ", "")
+
+
+def test_disabled_command_scripts_disable_the_agents_command_send(tmp_path: Path) -> None:
+    watcher = watcher_from_args(parse_args(["--agent-script", "a.py", "--documents-root", str(tmp_path),
+                                            "--disable-command-scripts"]))
+    argv = watcher._agent_args(datetime.now(), [], {}, 1, tmp_path)
     assert "--disable-command-send" in argv

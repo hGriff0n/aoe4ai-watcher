@@ -1,19 +1,19 @@
 # Command executor
 
-`gamemod/aoe4ai2/assets/scar/commands.scar` runs the command scripts an Agent's `CommandScriptWriter` writes into the game folder, the mod side of the `CommandSender`. The Python side, which writes them, is in [gameshim.md](../../aoe4ai/gameshim.md#commandsender). `recorder.scar` imports it and calls `AoE4AICommands_RunNext` at the start of each tick.
+`gamemod/aoe4ai2/assets/scar/commands.scar` runs the command scripts an Agent's `CommandScriptWriter` writes into the game folder, the mod side of the `CommandSender`. The Python side, which writes them, is in [gameshim.md](../../aoe4ai/gameshim.md#commandsender). `recorder.scar` imports it and calls `AoE4AICommands_RunNext` every 0.125 s from its `AoE4AI_Step` rule, unless the `process_command_scripts` [setting](recorder.md#settings) is `false`; `AoE4AI_OnGameOver` runs one last step and removes the rule. The step runs the scripts first, then writes the tick (when `enable_tick_export` is on), so a tick reports the scripts run in that same 0.125 s, with their errors. Keep the two in one rule: as separate rules on the same interval, their order would be the engine's, and a script could be reported a tick late.
 
 ## Scripts
 
 A command script is `<game dir>/cmd_<seq>_<seat>.scar`, the game folder being the recorder's ([recorder.md](recorder.md#output-location)). The seat is the player's number in `World_GetPlayerAt` order, from 1: the agent seat that also names the Agent's ready file ([agent_wait.md](agent_wait.md)). `seq` counts from 0 per seat.
 
-Each tick, before the poll, the executor looks for each player's next script, in `World_GetPlayerAt` order. It looks only for the next `seq`, so a script whose `seq` skips one is never run. A missing file reads as `""`, so an empty script is never run either. A found script is:
+Each run, the executor looks for each player's next script, in `World_GetPlayerAt` order. It looks only for the next `seq`, so a script whose `seq` skips one is never run. A missing file reads as `""`, so an empty script is never run either. A found script is:
 
 1. **Run** as a Lua chunk named after the file, `cmd_<seq>_<seat>`, with an environment of its own: `P` is the seat's player, other globals read through to `_G`, and the globals it sets stay in that environment, so a script can't leave state behind for the next.
 2. **Deleted** with `Misc_RemoveFile`.
-3. **Reported** in the tick's [`executed_script`](recorder.md#tick_nnnjson) by name, and the player's `seq` goes up by one.
+3. **Reported** in the tick's [`executed_script`](recorder.md#tick_nnnjson) by name, and the player's `seq` goes up by one. With `enable_tick_export` off nothing is reported, so the `CommandScriptWriter` never learns which scripts ran.
 
 So each player runs at most one script per tick, and a run script counts as executed even when it failed. `seq` lives in Lua state only and starts at 0 in every game.
 
 ## Errors
 
-A script returns a list of strings, the commands that failed or were skipped. Each goes to the tick's [errors file](recorder.md#errors) as `cmd_<seq>_<seat>: <message>`. A script that fails to load or raises gives one such line for the whole script. An error in the executor itself goes to the same file without a prefix, and that tick runs no further scripts.
+A script returns a list of strings, the commands that failed or were skipped. Each goes to the tick's [errors file](recorder.md#errors) as `cmd_<seq>_<seat>: <message>`. A script that fails to load or raises gives one such line for the whole script. An error in the executor itself goes to the same file without a prefix, and that run starts no further scripts. The lines wait for the next tick, so they go to the errors file of the tick that reports the script. With `enable_tick_export` off there is no errors file: each line goes to the scarlog as `[AOE4AI] command error <line>`.

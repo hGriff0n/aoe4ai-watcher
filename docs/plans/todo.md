@@ -8,11 +8,12 @@ Backlog for this repo, carried over from aoe4-ai's `docs/plans/PLAN.md`, `todo.m
 
 ### Recorder mod
 
+- Investigate Lua linters/formatters to replace the pygrep pre-commit hooks
 - Commands: finish the [command probe](command-probe.md); cancelling units and building walls are still open
     - Whether we can use `LocalCommand_*` for non-seat 1 players. And if not, how can we send commands for other players?
     - Whether we can get meaningful agent fidelity and control using `AI_*` commands
 - Civ plugins: all civ-specific code in one file per civ, registered only for the civs in the game (`Player_GetRaceName` at start)
-    - Today it is spread through `recorder.scar`: `PROGRESS` (progress bars), the Jeanne d'Arc blueprint re-read in `mark_reread`, civ currencies such as `merc_byz`
+    - Today it is spread through `recorder.scar`: `_PROGRESS` (progress bars), the Jeanne d'Arc blueprint re-read in `_MarkReread`, civ currencies such as `merc_byz`
     - Slots a plugin might fill: state-model reads for the local player, landmark completions (spawned nodes, new bars), extra events, blueprint re-read triggers, currency names
     - Per player, not just local: an opponent's landmark can spawn nodes we see, so plugins register for every player's race, with local-only reads kept local
     - Follows the plugin-style modules in `docs/styleguide/scar.md` (`<Civ>_Register()`); a civ without a plugin gets no special handling
@@ -38,6 +39,9 @@ Backlog for this repo, carried over from aoe4-ai's `docs/plans/PLAN.md`, `todo.m
     - Open: whether the mod's tick deltas can be used as-is, stripping only the items the seat can't see, or need more processing
     - Items that leave the seat's view are the likely catch: the agent must keep or drop what it last saw, and an item seen once and not sent again must not vanish
     - Also strip `selected`, `on_screen` and `view` unless the seat is the local player, and map the seat (`Player N`) to the tick's player id
+- Untangle `disable_command_send` from the Watcher CLI: source it from the config file's `agent` section instead of forwarding it from `--disable-command-send` and `--disable-command-scripts`
+    - The recorder switches (`--disable-tick-export`, `--disable-command-scripts`) are there to make the mod workable with alternative game shims, which would then decide their own command sending
+    - Forwarding is fine until such a shim exists
 - Provide meta-knowledge as a common API the Watcher serves to agents (a queried API is enough; it has no latency need)
 - Idea: a `game.py` the Watcher launches per game, which launches the agent scripts. It holds the gameshim and a GameState API that serves each agent its visibility-filtered state, so the mod annotates visibility instead of filtering
 - Port mod, game and test attributes to [aoe4world/data](https://github.com/aoe4world/data); look at updating the aoe4-mcp database from it too

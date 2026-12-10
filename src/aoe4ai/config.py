@@ -24,5 +24,5 @@ def _main_checkout() -> Path:
 DATA_DIR = _main_checkout() / "data"
 
 # Tick files in the recorder's ring, which the Watcher writes to its datastore: recorder.scar's
-# RING_DEFAULT. 0 is no ring: every tick keeps its own file.
+# _RING_DEFAULT. 0 is no ring: every tick keeps its own file.
 RING_SIZE = 256

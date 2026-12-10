@@ -15,6 +15,7 @@ from typing import Dict, List
 from aoe4ai.watcher import datastore
 
 _AGENT_SEAT = re.compile(r"option_agent_seat_(\d+)$")  # the mod's Agent Seats lobby section
+_SWITCHES_ON = {'enable_tick_export': True, 'process_command_scripts': True}  # recorder.scar's defaults
 
 
 def _written_since(path: Path, at: datetime) -> bool:
@@ -42,23 +43,29 @@ class GameBackend(ABC):
 
 
 class RecorderModBackend(GameBackend):
-    def __init__(self, documents_root: Path, ring_size: int):
+    def __init__(self, documents_root: Path, ring_size: int, tick_export: bool = True, command_scripts: bool = True):
         self._documents_root = documents_root
         self._recorder_root = documents_root / "Scratch" / "aoe4ai"
-        self._ring_size = ring_size
+        self._settings = {'ring': ring_size, 'enable_tick_export': tick_export,
+                          'process_command_scripts': command_scripts}
 
     def setup(self) -> None:
-        """Writes the ring size to the recorder's datastore in each profile, where it differs. The
-        recorder reads it at each game's start, so it applies from the next game."""
+        """Writes the ring size and the tick export and command script switches to the recorder's
+        datastore in each profile, where they differ. The recorder reads them at each game's start,
+        so they apply from the next game."""
         files = datastore.paths(self._documents_root)
         if not files:
             print(f"[Watcher] No profile for the recorder's datastore users={self._documents_root / 'Users'}")
         for path in files:
             data = datastore.load_datastore(path)
-            if data.get('ring') == self._ring_size:
+            current = _SWITCHES_ON | data  # a missing switch is on, as the recorder reads it
+            changed = {k: v for k, v in self._settings.items() if current.get(k) != v}
+            if not changed:
                 continue
-            datastore.save_datastore(data | {'ring': self._ring_size}, path)
-            print(f"[Watcher] Set recorder ring_size={self._ring_size} datastore={path}")
+            datastore.save_datastore(data | changed, path)
+            s = self._settings
+            print(f"[Watcher] Set recorder ring_size={s['ring']} enable_tick_export={s['enable_tick_export']} "
+                  f"process_command_scripts={s['process_command_scripts']} datastore={path}")
 
     def seats(self, options: Dict[str, str]) -> List[int]:
         """The Agent Seats lobby section's options turned on, `option_agent_seat_<N>`."""

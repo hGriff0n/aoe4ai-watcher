@@ -5,7 +5,7 @@ from typing import Any, Dict, List
 
 import luadata
 
-NAME = "aoe4ai_recorder"  # recorder.scar's DATASTORE
+NAME = "aoe4ai_recorder"  # recorder.scar's _DATASTORE
 # The game writes this before the table; luadata expects the table's `{` first
 _PREFIX = "LuaDataStore = "
 
