@@ -45,13 +45,29 @@ def add_watcher_args(parser: argparse.ArgumentParser) -> None:
     add_session_state_args(parser)
 
 
-def get_agent_config(config_file: Optional[Path]) -> Dict[str, Any]:
+def get_agent_config(config_file: Optional[Path], seat: Optional[int] = None) -> Dict[str, Any]:
     """The `agent` section of the Watcher's config file (`--config-file`): the agent script's own
-    options, as the YAML gives them. {} without a file or a section."""
+    options, as the YAML gives them. {} without a file or a section.
+
+    Given `seat` (`--seat`), every `{AGENT_ID}` in the section's string values, nested ones included,
+    becomes that number, so one file gives each seat its own value: `"agent_{AGENT_ID}"` is
+    `"agent_1"` for seat 1."""
     if config_file is None:
         return {}
     data = yaml.safe_load(config_file.read_text(encoding="utf-8")) or {}
-    return dict(data.get('agent') or {})
+    section = dict(data.get('agent') or {})
+    return section if seat is None else _fill(section, str(seat))
+
+
+def _fill(value: Any, seat: str) -> Any:
+    """`value` with `{AGENT_ID}` replaced by `seat` in every string inside it."""
+    if isinstance(value, str):
+        return value.replace("{AGENT_ID}", seat)
+    if isinstance(value, dict):
+        return {k: _fill(v, seat) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_fill(v, seat) for v in value]
+    return value
 
 
 class _Silence:

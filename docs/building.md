@@ -26,7 +26,7 @@ Build `gamemod/aoe4ai2/aoe4ai2.aoe4mod`. The wincondition `import`s `recorder.sc
 uv run python -m aoe4ai --config <file>
 ```
 
-runs the Watcher, taking arguments from a config file. It's also possible to provide arguments via flags, overriding the equivalent argument in the config if one is also provided. If a config file is provided, it's path is also provided to client agents via the `--config-file` flag. Agents can then read agent-specific args via the `aoe4ai.client.get_agent_config` function.
+runs the Watcher, taking arguments from a config file. It's also possible to provide arguments via flags, overriding the equivalent argument in the config if one is also provided. If a config file is provided, it's path is also provided to client agents via the `--config-file` flag. Agents can then read agent-specific args via the `aoe4ai.client.get_agent_config` function, which fills `{AGENT_ID}` in them with the agent's seat ([interface.md](interface.md#arguments)).
 
 The watcher launches an Agent per agent seat for each game started with the `aoe4ai2` mod. Each Agent runs as `uv run --frozen --project <script's folder> <script>`, so a script in another uv project gets that project's venv (uv looks upward from the script's folder for its `pyproject.toml`), and a standalone script gets the dependencies in its inline metadata. `--frozen` never updates the agent project's `uv.lock`; uv still syncs its venv to the lock. It can start before or after the client: it replays the log of a client session already running ([watcher.md](codemap/aoe4ai/watcher.md#tailing)), so a game loading or running when it starts still gets its Agents.
 
