@@ -6,8 +6,10 @@ messages to registered callbacks and owns the silence timeout.
 from __future__ import annotations
 
 import argparse
+import re
 import threading
 import time
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
@@ -45,13 +47,65 @@ def add_watcher_args(parser: argparse.ArgumentParser) -> None:
     add_session_state_args(parser)
 
 
-def get_agent_config(config_file: Optional[Path]) -> Dict[str, Any]:
+@dataclass
+class AgentState:
+    """The raw facts about this agent that the agent config's templates are filled from. A field
+    left None leaves the templates that read it as written."""
+    seat: Optional[int] = None
+    agent_id: Optional[str] = None
+
+    @staticmethod
+    def assemble(args: argparse.Namespace) -> AgentState:
+        """The state from what the agent knows: the arguments parsed with `add_watcher_args`."""
+        return AgentState(seat=args.seat, agent_id=args.agent_id)
+
+
+# `{KEY}` in an agent config string value becomes str(fn(state)); a None result, or a key not here,
+# leaves it as written
+TEMPLATES: Dict[str, Callable[[AgentState], Any]] = {
+    'AGENT_ID': lambda state: state.seat,
+}
+_TEMPLATE = re.compile(r"\{(\w+)\}")
+
+
+def get_agent_config(config_file: Optional[Path], state: Optional[AgentState] = None) -> Dict[str, Any]:
     """The `agent` section of the Watcher's config file (`--config-file`): the agent script's own
-    options, as the YAML gives them. {} without a file or a section."""
+    options, with every `{KEY}` of `TEMPLATES` in its string values, nested ones included, filled
+    from `state`. `"agent_{AGENT_ID}"` is `"agent_1"` for seat 1. {} without a file or a section."""
     if config_file is None:
         return {}
     data = yaml.safe_load(config_file.read_text(encoding="utf-8")) or {}
-    return dict(data.get('agent') or {})
+    return _fill(dict(data.get('agent') or {}), state or AgentState(), {})
+
+
+def _fill(value: Any, state: AgentState, memo: Dict[str, Any]) -> Any:
+    """`value` with the templates in every string inside it filled. A string that is one template
+    becomes its value as is (`"{AGENT_ID}"` is the int 1); within a longer string it becomes str().
+    Each template's callable runs only when a string uses it, once; `memo` keeps its value."""
+    if isinstance(value, str):
+        whole = _TEMPLATE.fullmatch(value)
+        if whole:
+            found = _template_value(whole.group(1), state, memo)
+            return value if found is None else found
+        return _TEMPLATE.sub(lambda match: _template_text(match, state, memo), value)
+    if isinstance(value, dict):
+        return {k: _fill(v, state, memo) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_fill(v, state, memo) for v in value]
+    return value
+
+
+def _template_value(key: str, state: AgentState, memo: Dict[str, Any]) -> Any:
+    """`key`'s value for `state`, None when it has none or isn't in `TEMPLATES`."""
+    if key not in memo:
+        fn = TEMPLATES.get(key)
+        memo[key] = fn(state) if fn else None
+    return memo[key]
+
+
+def _template_text(match: re.Match, state: AgentState, memo: Dict[str, Any]) -> str:
+    found = _template_value(match.group(1), state, memo)
+    return match.group(0) if found is None else str(found)
 
 
 class _Silence:
