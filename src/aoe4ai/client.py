@@ -79,10 +79,15 @@ def get_agent_config(config_file: Optional[Path], state: Optional[AgentState] = 
 
 
 def _fill(value: Any, state: AgentState, memo: Dict[str, Any]) -> Any:
-    """`value` with the templates in every string inside it filled. Each template's callable runs
-    only when a string uses it, once; `memo` keeps its value."""
+    """`value` with the templates in every string inside it filled. A string that is one template
+    becomes its value as is (`"{AGENT_ID}"` is the int 1); within a longer string it becomes str().
+    Each template's callable runs only when a string uses it, once; `memo` keeps its value."""
     if isinstance(value, str):
-        return _TEMPLATE.sub(lambda match: _template_value(match, state, memo), value)
+        whole = _TEMPLATE.fullmatch(value)
+        if whole:
+            found = _template_value(whole.group(1), state, memo)
+            return value if found is None else found
+        return _TEMPLATE.sub(lambda match: _template_text(match, state, memo), value)
     if isinstance(value, dict):
         return {k: _fill(v, state, memo) for k, v in value.items()}
     if isinstance(value, list):
@@ -90,12 +95,17 @@ def _fill(value: Any, state: AgentState, memo: Dict[str, Any]) -> Any:
     return value
 
 
-def _template_value(match: re.Match, state: AgentState, memo: Dict[str, Any]) -> str:
-    key = match.group(1)
+def _template_value(key: str, state: AgentState, memo: Dict[str, Any]) -> Any:
+    """`key`'s value for `state`, None when it has none or isn't in `TEMPLATES`."""
     if key not in memo:
         fn = TEMPLATES.get(key)
         memo[key] = fn(state) if fn else None
-    return match.group(0) if memo[key] is None else str(memo[key])
+    return memo[key]
+
+
+def _template_text(match: re.Match, state: AgentState, memo: Dict[str, Any]) -> str:
+    found = _template_value(match.group(1), state, memo)
+    return match.group(0) if found is None else str(found)
 
 
 class _Silence:
