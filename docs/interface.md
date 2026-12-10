@@ -139,6 +139,7 @@ One object for an agent's seat that is both a `TickProvider` and a `CommandSende
 |---|---|
 | `gamestate.jsonl` | Every delivered snapshot's `data`, one per line in delivery order: the lobby, then the ticks, with each tick's `errors` attached. Replays the game without the recorder's ring files |
 | `gamestate_filtered.jsonl` | A trial: `gamestate.jsonl`'s lines narrowed to the seat's view, for comparing with it. Not what the agent receives, and may change or go ([filtered game log](codemap/aoe4ai/gameshim.md#filtered-game-log)) |
+| `gamestate_filtered_memory.jsonl` | The same trial, with the filter also remembering which items the seat saw as of the previous tick ([filtered game log](codemap/aoe4ai/gameshim.md#filtered-game-log)) |
 | `commands.jsonl` | One line per closed batch, as in the table below |
 
 | Field | Meaning |

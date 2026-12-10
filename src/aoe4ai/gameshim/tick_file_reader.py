@@ -6,7 +6,7 @@ import os
 import threading
 from datetime import datetime
 from pathlib import Path
-from typing import Optional, Tuple
+from typing import Optional, Sequence, Tuple
 
 from watchdog.utils.dirsnapshot import DirectorySnapshot, DirectorySnapshotDiff, EmptyDirectorySnapshot
 
@@ -60,16 +60,16 @@ class TickFileReader(TickProvider):
     last written before it are a reused folder's leftovers and are skipped. File names give the
     order ticks are read in; ticks are identified by their `tick` field, so the recorder is free to
     reuse files. Given `game_log`, appends each delivered snapshot to it as one JSON line. Given
-    `filtered_log` (a path and a seat), appends the same lines narrowed to that seat's view by a
-    `VisibilityFilter`."""
+    `filtered_logs` (paths and `VisibilityFilter`s), appends the same lines to each path narrowed
+    by its filter."""
 
     def __init__(self, game_dir: Path, game_log: Optional[Path] = None, started_at: Optional[datetime] = None,
-                 filtered_log: Optional[Tuple[Path, int]] = None):
+                 filtered_logs: Sequence[Tuple[Path, VisibilityFilter]] = ()):
         super().__init__()
         self._game_dir = game_dir
         self._started_at = started_at
         self._game_log = game_log
-        self._filtered_log = filtered_log
+        self._filtered_logs = filtered_logs
         self._log_writers: list[TraceWriter] = []
         self._poller: Optional[threading.Thread] = None
         self._stopping = threading.Event()
@@ -88,9 +88,8 @@ class TickFileReader(TickProvider):
     def start(self) -> None:
         if self._game_log is not None:
             self._log_writers.append(TraceWriter(self._game_log, "[TickFileReader] Game log", _game_log_line))
-        if self._filtered_log is not None:
-            path, seat = self._filtered_log
-            self._log_writers.append(TraceWriter(path, "[TickFileReader] Filtered game log", VisibilityFilter(seat).line))
+        for path, visibility in self._filtered_logs:
+            self._log_writers.append(TraceWriter(path, f"[TickFileReader] Filtered game log {path.name}", visibility.line))
         self._poller = threading.Thread(target=self._poll, name="state-poll", daemon=True)
         self._poller.start()
         print(f"[TickFileReader] Following game_dir={self._game_dir}")

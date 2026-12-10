@@ -35,13 +35,14 @@ A `TraceWriter` writes it ([Traces](#traces)), logging as `[TickFileReader] Game
 
 ### Filtered game log
 
-A trial of per-seat filtering ([recorder.md](../gamemod/aoe4ai2/recorder.md#visibility)), written to compare with the game log after test games; Agents still get the unfiltered snapshots. `FileBasedGameShim` has `TickFileReader` write `gamestate_filtered.jsonl` beside the game log: each game log line, in the same order, narrowed by `visibility.py`'s `VisibilityFilter` on its own `TraceWriter` (`[TickFileReader] Filtered game log`). A line the filter fails on is skipped as a failed write, so match the two files by `tick`, not line number.
+A trial of per-seat filtering ([recorder.md](../gamemod/aoe4ai2/recorder.md#visibility)), written to compare with the game log after test games; Agents still get the unfiltered snapshots. `FileBasedGameShim` has `TickFileReader` write two files beside the game log, `gamestate_filtered.jsonl` and `gamestate_filtered_memory.jsonl`: each game log line, in the same order, narrowed by `visibility.py`'s `VisibilityFilter`, each file on its own `TraceWriter` (`[TickFileReader] Filtered game log <file name>`). A line a filter fails on is skipped as a failed write, so match the files by `tick`, not line number.
 
-The filter looks at each tick delta alone, with no folded game state, so the comparison shows what a stateless filter loses. Only who the seat is carries across ticks:
+The filter looks at each tick delta alone, with no folded game state, so the comparison shows what a stateless filter loses. In `gamestate_filtered.jsonl` only who the seat is carries across ticks; `gamestate_filtered_memory.jsonl` also remembers which items the seat saw (see **Sight memory**):
 
 - **Seat's player.** Seat `n` is the `n`th lowest player ID in the first tick with `players`, assumed to match `World_GetPlayerAt` order; its team is the players sharing its `team` there. With no such player it logs `[VisibilityFilter] No player for seat=<n>`, drops every item and tries again on the next tick with `players`.
 - **Players.** The seat's team's changes in full; the others' `name`, `race`, `team`, `alive` and `age`.
 - **Items.** An item's patch is kept only when it carries the seat's player's `visible` key, `true` or `false`, with `visible`, `selected` and `on_screen` cut to that key. A patch without it, such as a move of an item already in sight (own items included), and every removal (`null`) is dropped, since the delta alone can't show the seat sees it.
+- **Sight memory.** For `gamestate_filtered_memory.jsonl` (`remember_visible`), the filter keeps the IDs of the items whose last seat `visible` key was `true`, from the `visible` keys alone: added on `true`, dropped on `false` or `null`. An item's patch whose ID is in that set before the tick is kept even without the key, a removal (`null`) included.
 - **Rest.** The lobby passes through. `view` only when the seat's player is the lobby's `local_player`; `executed_script` only the seat's scripts; `events` and `errors` unfiltered.
 
 ## CommandSender

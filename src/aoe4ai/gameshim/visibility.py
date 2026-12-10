@@ -22,10 +22,15 @@ class VisibilityFilter:
     as a move of an item already in sight, or a removal (`null`), is dropped: the delta alone can't
     show the seat sees it. The lobby passes through.
 
-    The only thing kept across ticks is who the seat is: its player ID and team, from tick 1."""
+    Without `remember_visible`, the only thing kept across ticks is who the seat is: its player ID
+    and team, from tick 1. With it, the filter also keeps the IDs of the items the seat saw as of
+    the previous tick, from the `visible` keys alone, and keeps an item's patch, removal included,
+    while its ID is in that set."""
 
-    def __init__(self, seat: int):
+    def __init__(self, seat: int, remember_visible: bool = False):
         self._seat = seat
+        self._remember_visible = remember_visible
+        self._visible: Set[str] = set()  # with remember_visible, the items the seat saw last tick
         self._player: Optional[str] = None
         self._local_player: Optional[str] = None
         self._team: Set[str] = set()  # the seat's team's player IDs
@@ -56,8 +61,11 @@ class VisibilityFilter:
         if players:
             out['players'] = players
         if self._player is not None:
-            if entities := {item_id: _narrow(p, self._player) for item_id, p in data.get('entities', {}).items()
-                            if p is not None and self._player in p.get('visible', {})}:
+            entities = {}
+            for item_id, p in data.get('entities', {}).items():
+                if (change := self._entity(item_id, p)) is not _DROPPED:
+                    entities[item_id] = change
+            if entities:
                 out['entities'] = entities
         if 'view' in data and self._player == self._local_player:
             out['view'] = data['view']
@@ -69,6 +77,20 @@ class VisibilityFilter:
             out['executed_script'] = scripts
         return out
 
+    def _entity(self, item_id: str, patch: Optional[Dict[str, Any]]) -> Any:
+        """The seat's part of one item's patch, or `_DROPPED`."""
+        me = self._player
+        seen_before = item_id in self._visible
+        shown = patch is not None and me in patch.get('visible', {})
+        if self._remember_visible:
+            if patch is None or (shown and not patch['visible'][me]):
+                self._visible.discard(item_id)
+            elif shown:
+                self._visible.add(item_id)
+        if patch is None:
+            return None if seen_before else _DROPPED
+        return _narrow(patch, me) if shown or seen_before else _DROPPED
+
     def _find_seat(self, players: Dict[str, Any]) -> None:
         # ponytail: seat N is the Nth lowest player ID, as World_GetPlayerAt numbered them in the
         # games seen ("1000" is seat 1); match by name (SessionState --player) if that ever differs
@@ -79,6 +101,9 @@ class VisibilityFilter:
         self._player = ids[self._seat - 1]
         team = players[self._player].get('team')
         self._team = {player_id for player_id, p in players.items() if p.get('team') == team}
+
+
+_DROPPED = object()
 
 
 def _narrow(patch: Dict[str, Any], me: str) -> Dict[str, Any]:

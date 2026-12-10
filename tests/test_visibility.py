@@ -37,3 +37,22 @@ def test_each_delta_keeps_only_what_it_shows_the_seat_sees() -> None:
     ]
     for delta, expected in steps:
         assert f.filter(check("tick", delta)) == expected
+
+
+def test_remembering_last_ticks_sight_keeps_changes_to_items_still_in_sight() -> None:
+    f = VisibilityFilter(seat=1, remember_visible=True)
+    f.filter(LOBBY)
+    f.filter(check("tick", tick(1, players=PLAYERS, entities={
+        "1": {'owner': "1000", 'position': {'x': 1, 'z': 1}, **_seen(True, True, False)},
+        "2": {'owner': "1002", 'position': {'x': 9, 'z': 9}, **_seen(True, True, True)},
+        "3": {'owner': "1002", 'position': {'x': 9, 'z': 9}, **_seen(False, False, True)}})))
+    steps = [
+        # moves of items seen last tick are kept; one never seen is not
+        (tick(2, entities={"1": {'position': {'x': 3}}, "2": {'position': {'x': 8}}, "3": {'position': {'x': 7}}}),
+         {'tick': 2, 'entities': {"1": {'position': {'x': 3}}, "2": {'position': {'x': 8}}}}),
+        # 2 leaves sight, so its removal is dropped, while my unit's removal is kept
+        (tick(3, entities={"2": _seen(False, False, True)}), {'tick': 3, 'entities': {"2": {'visible': {"1000": False}}}}),
+        (tick(4, entities={"1": None, "2": None}), {'tick': 4, 'entities': {"1": None}}),
+    ]
+    for delta, expected in steps:
+        assert f.filter(check("tick", delta)) == expected
