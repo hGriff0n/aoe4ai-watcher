@@ -50,9 +50,13 @@ def test_remembering_last_ticks_sight_keeps_changes_to_items_still_in_sight() ->
         # moves of items seen last tick are kept; one never seen is not
         (tick(2, entities={"1": {'position': {'x': 3}}, "2": {'position': {'x': 8}}, "3": {'position': {'x': 7}}}),
          {'tick': 2, 'entities': {"1": {'position': {'x': 3}}, "2": {'position': {'x': 8}}}}),
+        # ticks where nothing changes leave the memory as it was: a unit standing still is still in sight
+        (tick(3), {'tick': 3}),
+        (tick(4), {'tick': 4}),
+        (tick(5, entities={"2": {'hp': {'current': 5}}}), {'tick': 5, 'entities': {"2": {'hp': {'current': 5}}}}),
         # 2 leaves sight, so its removal is dropped, while my unit's removal is kept
-        (tick(3, entities={"2": _seen(False, False, True)}), {'tick': 3, 'entities': {"2": {'visible': {"1000": False}}}}),
-        (tick(4, entities={"1": None, "2": None}), {'tick': 4, 'entities': {"1": None}}),
+        (tick(6, entities={"2": _seen(False, False, True)}), {'tick': 6, 'entities': {"2": {'visible': {"1000": False}}}}),
+        (tick(7, entities={"1": None, "2": None}), {'tick': 7, 'entities': {"1": None}}),
     ]
     for delta, expected in steps:
         assert f.filter(check("tick", delta)) == expected
