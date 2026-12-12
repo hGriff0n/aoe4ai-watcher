@@ -10,6 +10,7 @@ import pytest
 from aoe4ai import client as clientlib
 from aoe4ai.client import WatcherIpcClient
 from aoe4ai.gameshim.provider import TickProvider, TickSnapshot
+from aoe4ai.gameshim.shim import AgentMode
 from aoe4ai.watcher import ipc_client
 from aoe4ai.watcher.session_state import Player
 from aoe4ai.watcher.ipc import Registry
@@ -106,17 +107,19 @@ def test_the_argv_the_watcher_builds_parses_with_the_clients_parser(tmp_path: Pa
     script = tmp_path / "agent.py"
     Watcher(tmp_path, tmp_path / "runs", agent_script=script, disable_command_send=True,
             config_file=tmp_path / "watcher.yaml")._launch(state, "07:28:18.265", [2])
-    argv = launched[0]
     parser = argparse.ArgumentParser(exit_on_error=False)
     clientlib.add_watcher_args(parser)
-    args = parser.parse_args(argv[argv.index(str(script.resolve())) + 1:])
-    assert (args.seat, args.agent_id) == (2, "agent_2")
-    assert args.game_dir == tmp_path / "Scratch" / "aoe4ai" / "game_0001"
-    client = WatcherIpcClient.from_args(args)
-    assert client.session_state == state | {'disable_command_send': True}
-    assert isinstance(args.started_at, datetime)
+    seated, null = (parser.parse_args(argv[argv.index(str(script.resolve())) + 1:]) for argv in launched)
+    assert (seated.seat, seated.agent_id, seated.filter_gamestate) == (2, "agent_2", True)
+    assert (null.seat, null.agent_id, null.filter_gamestate) == (0, "agent_null", False)
+    assert seated.game_dir == null.game_dir == tmp_path / "Scratch" / "aoe4ai" / "game_0001"
+    assert WatcherIpcClient.from_args(seated).session_state == \
+        state | {'disable_command_send': True, 'agent_mode': AgentMode.SEND_DISABLED}
+    assert WatcherIpcClient.from_args(null).session_state == \
+        state | {'disable_command_send': True, 'agent_mode': AgentMode.NULL}
+    assert isinstance(seated.started_at, datetime)
     # interface.md's Arguments table lists exactly what the Watcher passes and the client parses
-    passed = {arg for arg in argv[argv.index(str(script.resolve())) + 1:] if arg.startswith("--")}
+    passed = {arg for argv in launched for arg in argv[argv.index(str(script.resolve())) + 1:] if arg.startswith("--")}
     parsed = {opt for action in parser._actions for opt in action.option_strings} - {"-h", "--help"}
     assert documented_arguments() == passed == parsed
 

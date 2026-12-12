@@ -9,7 +9,7 @@
 | `commands.py` | `Aoe4Command`, the commands, `CommandBatch` and the `CommandSender` interface |
 | `command_scripts.py` | `CommandScriptWriter`, the `CommandSender` over the mod's command scripts |
 | `shim.py` | `Gameshim`, `CombinationGameShim` and `FileBasedGameShim` |
-| `visibility.py` | `VisibilityFilter`, which narrows each tick delta to one seat's view, for the [filtered game log](#filtered-game-log) |
+| `visibility.py` | `VisibilityFilter`, which narrows each tick delta to one seat's view ([Visibility filter](#visibility-filter)) |
 | `trace.py` | `TraceWriter`, which appends an Agent's trace lines to a JSONL file off the caller's thread |
 
 ## TickProvider
@@ -33,18 +33,23 @@ Given a path (`gamestate.jsonl` in the Agent's `--trace-dir`), `TickFileReader` 
 
 A `TraceWriter` writes it ([Traces](#traces)), logging as `[TickFileReader] Game log`.
 
-### Filtered game log
+### Visibility filter
 
-A trial of per-seat filtering ([recorder.md](../gamemod/aoe4ai2/recorder.md#visibility)), written to compare with the game log after test games; Agents still get the unfiltered snapshots. `FileBasedGameShim` has `TickFileReader` write `gamestate_filtered.jsonl` beside the game log: each game log line, in the same order, narrowed by `visibility.py`'s `VisibilityFilter` on its own `TraceWriter` (`[TickFileReader] Filtered game log`). A line the filter fails on is skipped as a failed write, so match the two files by `tick`, not line number.
+With `filter_gamestate` (`--filter-gamestate`, on by default), `FileBasedGameShim` passes `visibility.py`'s `VisibilityFilter(seat).filter` to `TickFileReader` as its `transform`. Every snapshot goes through it on the reader's thread before the [game log](#game-log) and any callback, so a seated Agent's `gamestate.jsonl` and its callbacks both get the seat's view ([recorder.md](../gamemod/aoe4ai2/recorder.md#visibility)). The reader serializes the filtered snapshot for the log there, so a callback that changes it can't race the writer. A snapshot the filter raises on is logged (`[TickFileReader] Dropped snapshot the transform failed on`) and dropped rather than delivered unfiltered. The null agent runs without the filter, so its `gamestate.jsonl` is the whole game ([Agent modes](#agent-modes)).
 
-Across ticks the filter keeps who the seat is, every item's full state and which items the seat sees. Every Agent folds the whole game's items itself; one shared reader per game is the planned fix ([todo.md](../../plans/todo.md)).
+Across ticks the filter keeps who the seat is, every item's full state and which items the seat sees.
 
-- **Seat's player.** Seat `n` is the `n`th lowest player ID in the first tick with `players`, assumed to match `World_GetPlayerAt` order; its team is the players sharing its `team` there. With no such player it logs `[VisibilityFilter] No player for seat=<n>`, drops every item and tries again on the next tick with `players`.
+- **Seat's player.** Seat `n` is the `n`th lowest player ID in the first tick with `players`, assumed to match `World_GetPlayerAt` order; its team is the players sharing its `team` there. With no such player (seat 0 included) it logs `[VisibilityFilter] No player for seat=<n>`, drops every item and tries again on the next tick with `players`.
 - **Players.** The seat's team's changes in full; the others' `name`, `race`, `team`, `alive` and `age`.
 - **Full state.** Every tick's item patches are folded into each item's full state, as a merge patch, whether the seat sees the item or not, and a `null` deletes it.
 - **Sight.** The IDs of the items the seat sees, from the `visible` keys alone: an item goes in when the seat's key turns `true`, and out when it turns `false` or the item is `null`. The recorder sends nothing for an item that didn't change, so an item missing from a delta keeps its place.
-- **Items.** When the seat first sees an item, or sees it again, its whole current state is sent. While the seat sees it, its patch is kept, with or without a `visible` key, with `visible`, `selected` and `on_screen` cut to the seat's key; a removal (`null`) is kept too. When it leaves sight only `{"visible": {"<seat's player>": false}}` is sent. Nothing is sent for an item the seat doesn't see: one first reported unseen, a patch whose `visible` lacks the seat's key, or a removal out of sight.
+- **Items.** While the seat sees an item, its patch is kept, with or without a `visible` key, with `visible`, `selected` and `on_screen` cut to the seat's key; a removal (`null`) is kept too. When it leaves sight only `{"visible": {"<seat's player>": false}}` is sent. Nothing is sent for an item the seat doesn't see: one first reported unseen, a patch whose `visible` lacks the seat's key, or a removal out of sight.
 - **Rest.** The lobby passes through. `view` only when the seat's player is the lobby's `local_player`; `executed_script` only the seat's scripts; `events` and `errors` unfiltered.
+
+**An item coming into sight is sent whole.** Whenever the seat's `visible` key turns `true`, at its first sighting or at any later one, the filtered tick holds the item's whole current state, not the recorder's patch for that tick. The recorder sends an item in full only at its first poll, so an Agent reading the unfiltered stream gets a reappearing item as a patch; the filtered stream resends every field instead. It is still a merge patch onto what the Agent holds, so folding works the same, but an item that flickers in and out of sight costs its whole state each time it reappears.
+
+- Optimization, not planned before the `game.py` direction ([todo.md](../../plans/todo.md)): on a reappearance send only what changed since the seat last saw the item, a diff against the seat's last-seen copy, at the cost of keeping that copy per seat.
+- Every Agent folds the whole game's items itself (`ponytail:` in `visibility.py`); one shared reader per game folding once is the planned fix ([Multi-agent isolation](../../plans/gameshim.md#multi-agent-isolation)).
 
 ## CommandSender
 
@@ -66,6 +71,10 @@ Given a path (`commands.jsonl` in the Agent's `--trace-dir`), each closed batch 
 ## Gameshim
 
 `CombinationGameShim` forwards the `TickProvider` calls to its provider and the `CommandSender` calls to its sender, so it never runs either base class's own state. `FileBasedGameShim` registers its confirm callback on the `TickFileReader` before passing it on, so `confirm` and the command trace's tick (the highest tick delivered) are updated before any agent callback sees the tick. Its ready file holds `{"agent": <agent id>}`; the mod only checks the file is non-empty ([agent_wait.md](../gamemod/aoe4ai2/agent_wait.md#ready-files)).
+
+### Agent modes
+
+`AgentMode` (`shim.py`) and what each mode runs are in [interface.md](../../interface.md#gameshim-aoe4aigameshimshim). `CombinationGameShim` wraps each non-`observer` `on_new_tick` and every `on_caught_up` callback in a check of `mode` at delivery, so a change applies from the next snapshot, and its `mode` setter sets the sender's `disable_command_send` (on unless `full`). A `null` Agent never runs its `on_caught_up` callbacks, so it never writes a ready file. The Watcher launches its null agent in `null` mode with filtering off ([Agent processes](watcher.md#agent-processes)); `FileBasedGameShim` runs seat 0 that way whatever it is passed, since seat 0 is no player.
 
 ## Traces
 

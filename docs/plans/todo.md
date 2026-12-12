@@ -34,12 +34,6 @@ Backlog for this repo, carried over from aoe4-ai's `docs/plans/PLAN.md`, `todo.m
 
 ### Watcher and library
 
-- Filter each agent's snapshots to its seat's view ([gameshim.md](../codemap/aoe4ai/gameshim.md#filtered-game-log)). The mod already records the full state with a per-player `visible` map on every item; the library passes it on unfiltered, and `gamestate.jsonl` should stay unfiltered
-    - Where: in `FileBasedGameShim`, after `TickFileReader` tees each snapshot to the game log and before the agent's callbacks (alongside its confirm hook), so the reader stays seat-agnostic
-    - Open: whether the mod's tick deltas can be used as-is, stripping only the items the seat can't see, or need more processing
-    - Trial: `VisibilityFilter` writes `gamestate_filtered.jsonl`, folding every item's full state per Agent and tracking the items the seat sees; compare it with `gamestate.jsonl` after test games
-    - Items that leave the seat's view are the likely catch: the agent must keep or drop what it last saw, and an item seen once and not sent again must not vanish
-    - Also strip `selected`, `on_screen` and `view` unless the seat is the local player, and map the seat (`Player N`) to the tick's player id
 - Untangle `disable_command_send` from the Watcher CLI: source it from the config file's `agent` section instead of forwarding it from `--disable-command-send` and `--disable-command-scripts`
     - The recorder switches (`--disable-tick-export`, `--disable-command-scripts`) are there to make the mod workable with alternative game shims, which would then decide their own command sending
     - Forwarding is fine until such a shim exists

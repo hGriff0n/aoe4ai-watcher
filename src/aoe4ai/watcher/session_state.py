@@ -11,6 +11,8 @@ import json
 from dataclasses import asdict, dataclass
 from typing import Any, Dict, List
 
+from aoe4ai.gameshim.shim import AgentMode
+
 
 @dataclass
 class Player:
@@ -67,7 +69,10 @@ def add_session_state_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--fog-of-war", type=int, help="DataCRC option_fow")
     parser.add_argument("--disable-command-send", type=_flag, nargs="?", const=True,
                         help="Trace command batches without sending them, for a seat a human plays; "
-                             "true when given without a value")
+                             "true when given without a value. The older form of --agent-mode send_disabled")
+    parser.add_argument("--agent-mode", type=AgentMode, choices=list(AgentMode),
+                        help="full: decide and send; send_disabled: decide, trace commands unsent; "
+                             "null: only read and log the game (aoe4ai.gameshim.shim.AgentMode)")
 
 
 def _state_actions() -> Dict[str, argparse.Action]:

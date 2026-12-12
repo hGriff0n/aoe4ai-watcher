@@ -6,13 +6,12 @@ import os
 import threading
 from datetime import datetime
 from pathlib import Path
-from typing import Optional, Tuple
+from typing import Callable, Optional, Tuple
 
 from watchdog.utils.dirsnapshot import DirectorySnapshot, DirectorySnapshotDiff, EmptyDirectorySnapshot
 
 from aoe4ai.gameshim.provider import SnapshotData, TickProvider, TickSnapshot
 from aoe4ai.gameshim.trace import TraceWriter
-from aoe4ai.gameshim.visibility import VisibilityFilter
 
 
 # Well under the recorder's 0.125 s tick, so a tick is read about as soon as it's written
@@ -59,17 +58,19 @@ class TickFileReader(TickProvider):
     """Watches one game's folder, which the Watcher names and creates. Given `started_at`, files
     last written before it are a reused folder's leftovers and are skipped. File names give the
     order ticks are read in; ticks are identified by their `tick` field, so the recorder is free to
-    reuse files. Given `game_log`, appends each delivered snapshot to it as one JSON line. Given
-    `filtered_log` (a path and a `VisibilityFilter`), appends the same lines narrowed by the filter."""
+    reuse files. Given `game_log`, appends each delivered snapshot to it as one JSON line.
+
+    Given `transform`, each snapshot's data goes through it before it is logged and delivered, on
+    the reader's thread; a snapshot it raises on is logged and dropped, not delivered unchanged."""
 
     def __init__(self, game_dir: Path, game_log: Optional[Path] = None, started_at: Optional[datetime] = None,
-                 filtered_log: Optional[Tuple[Path, VisibilityFilter]] = None):
+                 transform: Optional[Callable[[SnapshotData], SnapshotData]] = None):
         super().__init__()
         self._game_dir = game_dir
         self._started_at = started_at
         self._game_log = game_log
-        self._filtered_log = filtered_log
-        self._log_writers: list[TraceWriter] = []
+        self._transform = transform
+        self._log_writer: Optional[TraceWriter] = None
         self._poller: Optional[threading.Thread] = None
         self._stopping = threading.Event()
         self._lobby_done = False
@@ -86,10 +87,7 @@ class TickFileReader(TickProvider):
 
     def start(self) -> None:
         if self._game_log is not None:
-            self._log_writers.append(TraceWriter(self._game_log, "[TickFileReader] Game log", _game_log_line))
-        if self._filtered_log is not None:
-            path, visibility = self._filtered_log
-            self._log_writers.append(TraceWriter(path, "[TickFileReader] Filtered game log", visibility.line))
+            self._log_writer = TraceWriter(self._game_log, "[TickFileReader] Game log", _game_log_line)
         self._poller = threading.Thread(target=self._poll, name="state-poll", daemon=True)
         self._poller.start()
         print(f"[TickFileReader] Following game_dir={self._game_dir}")
@@ -98,8 +96,8 @@ class TickFileReader(TickProvider):
         self._stopping.set()
         if self._poller:
             self._poller.join()
-        for writer in self._log_writers:
-            writer.stop()
+        if self._log_writer:
+            self._log_writer.stop()
 
     def _poll(self) -> None:
         """Snapshots the game folder, not its subfolders, every POLL_SECONDS and handles each
@@ -171,8 +169,7 @@ class TickFileReader(TickProvider):
             return
         data, text = read
         self._lobby_done = True
-        self._log(text, data.get('errors'))
-        self._deliver(TickSnapshot(data, fast_forwarding=self._fast_forwarding))
+        self._publish(data, text, data.get('errors'))
 
     def _deliver_slot(self, slot: int) -> None:
         """Reads a tick file and delivers its tick, with its errors attached, unless it can't be
@@ -196,12 +193,24 @@ class TickFileReader(TickProvider):
         if number > self._highest + 1:
             # The recorder overwrote these ring files before they were read, or they arrive late
             print(f"[TickFileReader] Gap ticks={self._highest + 1}..{number - 1}")
-        tick = TickSnapshot(data, late=number < self._highest, fast_forwarding=self._fast_forwarding)
+        late = number < self._highest
         self._delivered.add(number)
         if number > self._highest:
             self._highest, self._slot = number, slot
+        self._publish(data, text, errors, late)
+
+    def _publish(self, data: SnapshotData, text: str, errors: Optional[list], late: bool = False) -> None:
+        """Transforms, logs and delivers one snapshot. A transformed one is logged as it is
+        delivered, serialized here so a callback changing it can't race the writer."""
+        if self._transform is not None:
+            try:
+                data = self._transform(data)
+            except Exception as exc:
+                print(f"[TickFileReader] Dropped snapshot the transform failed on tick={data.get('tick')} error={exc!r}")
+                return
+            text, errors = json.dumps(data), None
         self._log(text, errors)
-        self._deliver(tick)
+        self._deliver(TickSnapshot(data, late=late, fast_forwarding=self._fast_forwarding))
 
     ###
     # Game log
@@ -210,8 +219,8 @@ class TickFileReader(TickProvider):
     def _log(self, text: str, errors: Optional[list] = None) -> None:
         """Queues a delivered snapshot's file text for the game log. Delivery leads into the Agent's
         decisions, so it pays only for the put; the writer re-serializes the text."""
-        for writer in self._log_writers:
-            writer.put((text, errors))
+        if self._log_writer:
+            self._log_writer.put((text, errors))
 
 
 def _game_log_line(item: Tuple[str, Optional[list]]) -> str:

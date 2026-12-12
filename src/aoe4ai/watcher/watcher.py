@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, BinaryIO, Dict, List, Optional, Set
 
 from aoe4ai import config
+from aoe4ai.gameshim.shim import AgentMode
 from aoe4ai.watcher import session_state as statelib
 from aoe4ai.watcher.backend import GameBackend, RecorderModBackend
 from aoe4ai.watcher.ipc import Message, Registry, format_address
@@ -27,6 +28,8 @@ POLL_SECONDS = 0.25
 # Seconds an Agent gets to exit once its game is over, or once the Watcher stops, before the
 # Watcher kills it and its children.
 AGENT_EXIT_GRACE = 30.0
+# The null agent's --seat: no player. It reads and logs the whole game, unfiltered, and plays no seat
+NULL_SEAT = 0
 
 
 def _detached() -> Dict[str, Any]:
@@ -113,6 +116,10 @@ def started_at_from(at: Optional[str], now: Optional[datetime] = None) -> dateti
         return now
     started = datetime.combine(now.date(), datetime.strptime(at, "%H:%M:%S.%f").time())
     return started - timedelta(days=1) if started > now else started
+
+
+def _agent_id(seat: int) -> str:
+    return "agent_null" if seat == NULL_SEAT else f"agent_{seat}"
 
 
 class Watcher:
@@ -241,7 +248,7 @@ class Watcher:
     ###
 
     def _launch(self, state: Dict[str, Any], at: Optional[str], seats: List[int]) -> None:
-        """Launches one Agent per seat, all watching the game's one folder."""
+        """Launches one Agent per seat, then the null agent, all watching the game's one folder."""
         self._close_agents(at)
         started_at = started_at_from(at)
         game = started_at.isoformat()
@@ -250,8 +257,8 @@ class Watcher:
         script = Path(self._agent_script).resolve()
         uv = [os.environ.get("UV", "uv"), "run", "--frozen", "--project", str(script.parent), str(script)]
         backend_args = self.backend.agent_args(started_at)
-        for seat in seats:
-            agent_id = f"agent_{seat}"  # names its trace folder too, so agent_N/ is seat N's
+        for seat in seats + [NULL_SEAT]:
+            agent_id = _agent_id(seat)  # names its trace folder too, so agent_N/ is seat N's
             trace_dir = self._runs_dir / f"{started_at:%Y-%m-%d}" / f"{started_at:%H-%M-%S}" / agent_id
             log_path = trace_dir / "agent.log"
             argv = uv + self._agent_args(started_at, backend_args, state, seat, trace_dir)
@@ -265,12 +272,19 @@ class Watcher:
 
     def _agent_args(self, started_at: datetime, backend_args: List[str], state: Dict[str, Any], seat: int,
                    trace_dir: Path) -> List[str]:
-        """The arguments the agent script gets for one seat, after the script's path."""
-        if self._disable_command_send:
-            state = state | {'disable_command_send': True}
+        """The arguments the agent script gets for one seat, or the null agent (`NULL_SEAT`), after
+        the script's path. The null agent also gets `--disable-command-send`, so a script that
+        predates `--agent-mode` still sends nothing for it."""
+        if seat == NULL_SEAT:
+            state = state | {'disable_command_send': True, 'agent_mode': AgentMode.NULL}
+        elif self._disable_command_send:
+            state = state | {'disable_command_send': True, 'agent_mode': AgentMode.SEND_DISABLED}
+        else:
+            state = state | {'agent_mode': AgentMode.FULL}
         return (["--started-at", started_at.isoformat(), "--ipc", format_address(self._server.address)]
                 + backend_args + statelib.to_args(state)
-                + ["--seat", str(seat), "--agent-id", f"agent_{seat}", "--trace-dir", str(trace_dir)]
+                + ["--seat", str(seat), "--agent-id", _agent_id(seat), "--trace-dir", str(trace_dir),
+                   "--filter-gamestate", "false" if seat == NULL_SEAT else "true"]
                 + (["--config-file", str(self._config_file)] if self._config_file else []))
 
     def _close_agents(self, at: Optional[str]) -> None:
@@ -315,7 +329,11 @@ class Watcher:
                     _kill_tree(agent.process)
                     agent.over_at = None  # dropped on a later poll, once it has exited
                 continue
-            if not agent.over:
+            if not agent.over and agent.id == _agent_id(NULL_SEAT):
+                agent.over = True  # plays no seat, so no player left the game
+                print(f"[Watcher] Null agent exited before its game was over game={agent.game} "
+                      f"code={agent.process.returncode}")
+            elif not agent.over:
                 # An Agent that exits mid-game is its player disconnecting, which ends the game.
                 # Ending the match in AoE4 belongs to the Command channel.
                 agent.over = True

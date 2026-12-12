@@ -1,13 +1,11 @@
 """`VisibilityFilter`: narrows each recorder tick delta to what one seat's player can see.
 
-A trial: the Agent writes its output beside the game log, one line per game log line, so the two
-can be compared after test games.
+`FileBasedGameShim` runs it on every snapshot before its game log and the agent's callbacks.
 """
 from __future__ import annotations
 
 import copy
-import json
-from typing import Any, Dict, Optional, Set, Tuple
+from typing import Any, Dict, Optional, Set
 
 # What a player sees of a player not on their team
 PUBLIC_PLAYER_FIELDS = ('name', 'race', 'team', 'alive', 'age')
@@ -36,17 +34,6 @@ class VisibilityFilter:
         self._player: Optional[str] = None
         self._local_player: Optional[str] = None
         self._team: Set[str] = set()  # the seat's team's player IDs
-
-    def line(self, item: Tuple[str, Optional[list]]) -> str:
-        """A `TraceWriter` encoder over the game log's items: a snapshot's file text and errors."""
-        text, errors = item
-        data = json.loads(text)
-        if errors is not None:
-            data['errors'] = errors
-        try:
-            return json.dumps(self.filter(data))
-        except Exception as exc:  # skipped as a bad line, not the end of the writer's thread
-            raise ValueError(f"filter failed tick={data.get('tick')} error={exc!r}") from exc
 
     def filter(self, data: Dict[str, Any]) -> Dict[str, Any]:
         if 'tick' not in data:
@@ -111,7 +98,7 @@ class VisibilityFilter:
         # ponytail: seat N is the Nth lowest player ID, as World_GetPlayerAt numbered them in the
         # games seen ("1000" is seat 1); match by name (SessionState --player) if that ever differs
         ids = sorted(players, key=int)
-        if self._seat > len(ids):
+        if not 1 <= self._seat <= len(ids):
             print(f"[VisibilityFilter] No player for seat={self._seat} players={ids}")
             return
         self._player = ids[self._seat - 1]
