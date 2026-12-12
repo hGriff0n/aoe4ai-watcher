@@ -38,7 +38,7 @@ class TickProvider(ABC):
     callback in the order they were registered. Callbacks run on the provider's own thread.
 
     An `observer` callback only watches the stream, as the client's silence timer does: it runs
-    even where the agent's own callbacks are held back (a `Gameshim` in `AgentMode.NULL`)."""
+    even where the agent's own callbacks are held back (a `Gameshim` in `AgentMode.SHIM_ONLY`)."""
 
     def __init__(self):
         self._on_tick: List[TickCallback] = []

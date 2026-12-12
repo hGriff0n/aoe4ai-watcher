@@ -276,7 +276,7 @@ class Watcher:
         if self._disable_command_send:
             state = state | {'disable_command_send': True}
         if seat == NULL_SEAT:
-            mode = AgentMode.NULL
+            mode = AgentMode.SHIM_ONLY
         else:
             mode = AgentMode.SEND_DISABLED if self._observer_mode else AgentMode.FULL
         state = state | {'agent_mode': mode}

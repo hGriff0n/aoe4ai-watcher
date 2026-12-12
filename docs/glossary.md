@@ -1,7 +1,7 @@
 | Term | Alias | Meaning | Reference | Not to be confused with |
 |------|---------|-------|----|-------------------------|
 | Agent | | One process of the agent script, launched by the Watcher to play one Agent seat of one game, with id `agent_<seat>`; or the game's Null agent. | [watcher.md](codemap/aoe4ai/watcher.md#agent-processes) | Bot, AI player |
-| Null agent | | The Agent process every recorder game gets besides its seats (`--seat 0`, reserved for it; id `agent_null`; `AgentMode.NULL`): it plays no seat, sends nothing and logs the whole, unfiltered game. | [watcher.md](codemap/aoe4ai/watcher.md#agent-processes) | Agent seat, seat 0 |
+| Null agent | | The Agent process every recorder game gets besides its seats (`--seat 0`, reserved for it; id `agent_null`; `AgentMode.SHIM_ONLY`): it plays no seat, sends nothing and logs the whole, unfiltered game. | [watcher.md](codemap/aoe4ai/watcher.md#agent-processes) | Agent seat, seat 0 |
 | Agent script | | The Python script the Watcher runs for each Agent (`--agent-script`); it lives in another repo and only has to accept the agent command line and speak the IPC messages. | [interface.md](interface.md#agent-script-contract) | Watcher |
 | Watcher | | The long-running process (`python -m aoe4ai`) that tails AoE4's logs, launches an Agent per Agent seat of each recorder game, plus its Null agent, and relays game signals to them over IPC. | [watcher.md](codemap/aoe4ai/watcher.md#watcher) | Agent |
 | SessionState | | What AoE4's own logs say about a game that an Agent uses (players, map, speed), keyed by name; each key is passed as an agent argument or in a `session_state` IPC message. | [gameshim.md](codemap/aoe4ai/watcher.md#sessionstate) | Snapshot |

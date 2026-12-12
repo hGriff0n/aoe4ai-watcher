@@ -37,6 +37,7 @@ Backlog for this repo, carried over from aoe4-ai's `docs/plans/PLAN.md`, `todo.m
 - Untangle `disable_command_send` from the Watcher CLI: source it from the config file's `agent` section instead of forwarding it from `--disable-command-send` and `--disable-command-scripts`
     - The recorder switches (`--disable-tick-export`, `--disable-command-scripts`) are there to make the mod workable with alternative game shims, which would then decide their own command sending
     - Forwarding is fine until such a shim exists
+- Possible, once the Watcher sends `session_state` messages: an agent-to-Watcher reply naming the keys it rejected, so the Watcher knows a change wasn't applied instead of assuming it was. An agent rejects an `agent_mode` change once the mode is no longer `unspecified`; on that reply the Watcher would drop `agent_mode` and resend only if the message changed other keys. Today agents send only `hello` and `game_over`, and the Watcher sends no `session_state`
 - Provide meta-knowledge as a common API the Watcher serves to agents (a queried API is enough; it has no latency need)
 - Idea: a `game.py` the Watcher launches per game, which launches the agent scripts. It holds the gameshim and a GameState API that serves each agent its visibility-filtered state, so the mod annotates visibility instead of filtering
 - Port mod, game and test attributes to [aoe4world/data](https://github.com/aoe4world/data); look at updating the aoe4-mcp database from it too

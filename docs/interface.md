@@ -12,7 +12,7 @@ The Watcher (`python -m aoe4ai --agent-script <path>`) launches one process per 
 uv run --frozen --project <script's folder> <script> --started-at <iso> --ipc <host:port> --game-dir <path> <SessionState...> --seat <n> --agent-id agent_<n> --trace-dir <path> [--config-file <path>]
 ```
 
-- **Null agent.** Every `aoe4ai2` game, with agent seats or none, also gets one process of the same script with `--seat 0 --agent-id agent_null --agent-mode null`. **Seat 0 is reserved for it:** it is no player, so `FileBasedGameShim` runs seat 0 in `null` mode and doesn't filter its game state, whatever else it is passed. It only writes the whole game to its `gamestate.jsonl`, and the script gets the IPC messages. The mod doesn't wait for it.
+- **Null agent.** Every `aoe4ai2` game, with agent seats or none, also gets one process of the same script with `--seat 0 --agent-id agent_null --agent-mode shim_only`. **Seat 0 is reserved for it:** it is no player, so `FileBasedGameShim` runs seat 0 in `shim_only` mode and doesn't filter its game state, whatever else it is passed. It only writes the whole game to its `gamestate.jsonl`, and the script gets the IPC messages. The mod doesn't wait for it.
 - **Environment.** uv looks upward from the script's folder for a `pyproject.toml` and runs the script in that project's venv; a standalone script gets the dependencies in its inline (PEP 723) metadata. `--frozen` never updates the project's `uv.lock` but syncs the venv to it, so run `uv lock` there after changing the project's dependencies. The Watcher's own `VIRTUAL_ENV` is removed and `PYTHONUNBUFFERED=1` set.
 - **Window and output.** The process has no console window and no stdin. Its stdout and stderr both go to `<trace-dir>/agent.log`, which is the only place a crash or `print` shows.
 - **Game folder.** Every agent of a game gets the same `--game-dir`, which the Watcher creates before launch.
@@ -28,7 +28,7 @@ uv run --frozen --project <script's folder> <script> --started-at <iso> --ipc <h
 | `--ipc host:port` | The Watcher's IPC address. Parsed to a `(host, port)` tuple |
 | `--started-at <iso>` | ISO time of the game's first `MapGen` log line. It is the game's id in IPC; pass it to `FileBasedGameShim` so a reused game folder's old files are skipped |
 | `--agent-id agent_<seat>` | This agent's id within its game, sent in `hello`; `agent_null` for the null agent |
-| `--seat <n>` | The player this agent plays, numbered as the log's `Player N`. `0` is reserved for the null agent: `FileBasedGameShim` filters every other seat's game state to its view and runs seat 0 unfiltered in `null` mode |
+| `--seat <n>` | The player this agent plays, numbered as the log's `Player N`. `0` is reserved for the null agent: `FileBasedGameShim` filters every other seat's game state to its view and runs seat 0 unfiltered in `shim_only` mode |
 | `--trace-dir <path>` | This agent's own trace folder, `<runs dir>/<date>/<time>/<agent id>/`. Holds `agent.log`; pass it to `FileBasedGameShim` for the [trace files](#trace-files) |
 | `--config-file <path>` | The Watcher's config file (its `--config`), as an absolute path; absent when the Watcher has none. Its `agent` section holds the agent script's own options, which the Watcher doesn't read: `aoe4ai.client.get_agent_config(args.config_file)` returns it as a dict (`{}` without a file or section). Every value the Watcher uses itself still arrives as an argument above, whether it came from the file or a flag |
 | `--game-dir <path>` | The game's folder under the recorder's `Scratch/aoe4ai/`, where the mod writes ticks and reads command scripts and ready files |
@@ -38,7 +38,7 @@ uv run --frozen --project <script's folder> <script> --started-at <iso> --ipc <h
 | `--game-speed <n>` | SessionState: the lobby's game speed (Simrate) |
 | `--win-conditions <a,b>` | SessionState: the enabled win conditions (`conquest`, `regicide`, `religious`, `wonder`), parsed to a list |
 | `--fog-of-war <n>` | SessionState: the lobby's fog-of-war option |
-| `--agent-mode full\|send_disabled\|null` | SessionState: how much of the agent runs, as `mode` on its `Gameshim` ([`AgentMode`](#gameshim-aoe4aigameshimshim)). The Watcher always passes it: `full` for every seat, `send_disabled` instead when started with `--observer-mode`, `null` for the null agent. Absent, it is `unspecified`. Fixed for the game once given: `WatcherIpcClient` drops a `session_state` message's change to a mode other than `unspecified`, and the shim ignores one. The Watcher gets no reply either way |
+| `--agent-mode full\|send_disabled\|shim_only` | SessionState: how much of the agent runs, as `mode` on its `Gameshim` ([`AgentMode`](#gameshim-aoe4aigameshimshim)). The Watcher always passes it: `full` for every seat, `send_disabled` instead when started with `--observer-mode`, `shim_only` for the null agent. Absent, it is `unspecified`. Fixed for the game once given: `WatcherIpcClient` drops a `session_state` message's change to a mode other than `unspecified`, and the shim ignores one. The Watcher gets no reply either way |
 | `--disable-command-send [true\|false]` | SessionState: the agent traces its command batches without sending them to the mod, as `disable_command_send` on its `CommandSender`; unrelated to `--agent-mode`. Bare, it is `true`. The Watcher passes it to every agent when started with `--disable-command-send` or `--disable-command-scripts`; a `session_state` message can change it mid-game, and the agent applies the new value to its sender |
 
 A SessionState key the logs didn't give is left out, so every SessionState argument is optional.
@@ -131,7 +131,7 @@ Every command is a dataclass subclassing `Aoe4Command`, whose `to_dict()` gives 
 One object for an agent's seat that is both a `TickProvider` and a `CommandSender`, plus `ready()`. `ready()` tells the game this agent decides from the next tick; the mod holds the game at its start, paused behind a "Waiting for the agent" message, until every agent seat is ready. Call it once caught up.
 
 - `CombinationGameShim(ticks, commands, ready=None, mode=AgentMode.UNSPECIFIED)` joins any provider and sender, and calls `ready` once on the first `ready()`. `stop()` stops the provider, then flushes the command trace.
-- `FileBasedGameShim(game_dir, seat, agent_id=None, trace_dir=None, started_at=None, disable_command_send=False, mode=AgentMode.UNSPECIFIED)` is the recorder mod's: a `TickFileReader` and a `CommandScriptWriter` on `game_dir` for `seat`. It confirms each tick's executed scripts before the tick reaches the agent's callbacks. For every seat but `0`, each snapshot is narrowed to the seat's view before the game log and the callbacks see it ([Visibility filter](codemap/aoe4ai/gameshim.md#visibility-filter)); seat `0` runs in `null` mode, unfiltered. `ready()` writes `agent_<seat>.json` to the game folder, retrying on the next call when the write fails. `agent_id` defaults to `agent_<seat>`, `trace_dir` to `<game_dir>/agent_<seat>/`. A `game_dir` of `None` (no `--game-dir`) raises `ValueError`.
+- `FileBasedGameShim(game_dir, seat, agent_id=None, trace_dir=None, started_at=None, disable_command_send=False, mode=AgentMode.UNSPECIFIED)` is the recorder mod's: a `TickFileReader` and a `CommandScriptWriter` on `game_dir` for `seat`. It confirms each tick's executed scripts before the tick reaches the agent's callbacks. For every seat but `0`, each snapshot is narrowed to the seat's view before the game log and the callbacks see it ([Visibility filter](codemap/aoe4ai/gameshim.md#visibility-filter)); seat `0` runs in `shim_only` mode, unfiltered. `ready()` writes `agent_<seat>.json` to the game folder, retrying on the next call when the write fails. `agent_id` defaults to `agent_<seat>`, `trace_dir` to `<game_dir>/agent_<seat>/`. A `game_dir` of `None` (no `--game-dir`) raises `ValueError`.
 - `FileBasedGameShim.from_args(args)` builds one from arguments parsed with `add_watcher_args`, with the mode and `disable_command_send` they give.
 
 `AgentMode` says how much of the agent runs. `mode` is fixed for the game: it takes a new value only while it is `UNSPECIFIED`, and any other change is logged and ignored.
@@ -141,7 +141,7 @@ One object for an agent's seat that is both a `TickProvider` and a `CommandSende
 | `UNSPECIFIED` (`unspecified`) | As `FULL` | As `FULL` |
 | `FULL` (`full`) | Called | Sent |
 | `SEND_DISABLED` (`send_disabled`) | Called | Traced, not sent: an agent watching a seat a human plays (the Watcher's `--observer-mode`) |
-| `NULL` (`null`) | Only `observer` `on_new_tick` callbacks; no `on_caught_up` callback, so `ready()` is never called | Neither sent nor traced |
+| `SHIM_ONLY` (`shim_only`) | Only `observer` `on_new_tick` callbacks; no `on_caught_up` callback, so `ready()` is never called | Neither sent nor traced |
 
 `disable_command_send` is separate: it stops sending because the mod won't run command scripts, whatever the mode, and traces the batches instead.
 

@@ -116,7 +116,7 @@ def test_the_argv_the_watcher_builds_parses_with_the_clients_parser(tmp_path: Pa
     assert WatcherIpcClient.from_args(seated).session_state == \
         state | {'disable_command_send': True, 'agent_mode': AgentMode.FULL}
     assert WatcherIpcClient.from_args(null).session_state == \
-        state | {'disable_command_send': True, 'agent_mode': AgentMode.NULL}
+        state | {'disable_command_send': True, 'agent_mode': AgentMode.SHIM_ONLY}
     assert isinstance(seated.started_at, datetime)
     # interface.md's Arguments table lists exactly what the Watcher passes and the client parses
     passed = {arg for argv in launched for arg in argv[argv.index(str(script.resolve())) + 1:] if arg.startswith("--")}
@@ -141,11 +141,11 @@ def test_agent_config_is_the_config_files_agent_section(tmp_path: Path) -> None:
 
 
 def test_agent_mode_is_fixed_once_given() -> None:
-    msg = {'type': 'session_state', 'agent_mode': "null", 'game_speed': "2"}
+    msg = {'type': 'session_state', 'agent_mode': "shim_only", 'game_speed': "2"}
     given = WatcherIpcClient(("127.0.0.1", 1), "g", "agent_1", {'agent_mode': AgentMode.FULL})
     given._on_session_state(msg)
     assert given.session_state == {'agent_mode': AgentMode.FULL, 'game_speed': 2}
     for state in ({}, {'agent_mode': AgentMode.UNSPECIFIED}):
         unset = WatcherIpcClient(("127.0.0.1", 1), "g", "agent_1", state)
         unset._on_session_state(msg)
-        assert unset.session_state == {'agent_mode': AgentMode.NULL, 'game_speed': 2}
+        assert unset.session_state == {'agent_mode': AgentMode.SHIM_ONLY, 'game_speed': 2}

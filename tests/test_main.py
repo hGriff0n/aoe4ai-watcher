@@ -63,7 +63,7 @@ def test_observer_mode_launches_the_seats_send_disabled_and_leaves_the_null_agen
     watcher = watcher_from_args(parse_args(["--agent-script", "a.py", "--documents-root", str(tmp_path), "--observer-mode"]))
     seated, null = (watcher._agent_args(datetime.now(), [], {}, seat, tmp_path) for seat in (1, 0))
     assert seated[seated.index("--agent-mode") + 1] == "send_disabled"
-    assert null[null.index("--agent-mode") + 1] == "null"
+    assert null[null.index("--agent-mode") + 1] == "shim_only"
     assert "--disable-command-send" not in seated  # the mod's switch is separate
 
 

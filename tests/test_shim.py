@@ -106,7 +106,7 @@ def test_a_seated_agent_and_its_game_log_get_the_seats_view_with_an_item_whole_a
 
 def test_the_null_agent_logs_the_whole_game_and_runs_none_of_the_agents_code(tmp_path: Path) -> None:
     shim = FileBasedGameShim(tmp_path, NULL_SEAT, "agent_null", tmp_path / "agent_null")
-    assert shim.mode == AgentMode.NULL  # seat 0 is the null agent's, whatever mode is passed
+    assert shim.mode == AgentMode.SHIM_ONLY  # seat 0 is the null agent's, whatever mode is passed
     called = []
     shim.on_new_tick(lambda s: called.append(s))
     shim.on_caught_up(lambda: called.append("caught up"))
@@ -128,7 +128,7 @@ def test_the_mode_is_fixed_once_given_and_separate_from_disabling_command_send(t
               "--seat", "1", "--agent-id", "agent_1"]
     given = FileBasedGameShim.from_args(parser.parse_args(common + ["--agent-mode", "full", "--disable-command-send"]))
     assert (given.mode, given.disable_command_send) == (AgentMode.FULL, True)
-    given.mode = AgentMode.NULL
+    given.mode = AgentMode.SHIM_ONLY
     assert given.mode == AgentMode.FULL
     unset = FileBasedGameShim.from_args(parser.parse_args(common))
     assert (unset.mode, unset.disable_command_send) == (AgentMode.UNSPECIFIED, False)

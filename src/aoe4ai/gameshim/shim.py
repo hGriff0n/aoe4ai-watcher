@@ -23,7 +23,7 @@ from aoe4ai.gameshim.tick_file_reader import TickFileReader
 from aoe4ai.gameshim.visibility import VisibilityFilter
 
 
-# The seat reserved for the Watcher's null agent: no player. It runs in AgentMode.NULL, unfiltered
+# The seat reserved for the Watcher's null agent: no player. It runs in AgentMode.SHIM_ONLY, unfiltered
 NULL_SEAT = 0
 
 
@@ -31,7 +31,7 @@ class AgentMode(StrEnum):
     """How much of an agent runs. `UNSPECIFIED`, until a mode is given, runs as `FULL`. `FULL` runs
     the agent's callbacks and sends its commands; `SEND_DISABLED` runs them and traces its
     batches without sending them, for an agent watching a seat a human plays (the Watcher's
-    `--observer-mode`); `NULL` only reads and logs the game: its own tick and caught-up callbacks
+    `--observer-mode`); `SHIM_ONLY` only reads and logs the game: its own tick and caught-up callbacks
     aren't called and its batches go nowhere, for the Watcher's null agent.
 
     Separate from `disable_command_send`, which stops sending because the mod won't run command
@@ -39,7 +39,7 @@ class AgentMode(StrEnum):
     UNSPECIFIED = "unspecified"
     FULL = "full"
     SEND_DISABLED = "send_disabled"
-    NULL = "null"
+    SHIM_ONLY = "shim_only"
 
 
 class Gameshim(TickProvider, CommandSender):
@@ -56,7 +56,7 @@ class CombinationGameShim(Gameshim):
     `ready()` calls `ready` once, or does nothing without one.
 
     `mode` is fixed for the game: it takes a new value only while `UNSPECIFIED`. In
-    `AgentMode.NULL` the callbacks registered here are skipped, but for `observer` ones, and a
+    `AgentMode.SHIM_ONLY` the callbacks registered here are skipped, but for `observer` ones, and a
     batch goes nowhere; in `SEND_DISABLED` a batch is traced, not sent."""
 
     def __init__(self, ticks: TickProvider, commands: CommandSender, ready: Optional[Callable[[], None]] = None,
@@ -85,10 +85,10 @@ class CombinationGameShim(Gameshim):
         if observer:
             self._ticks.on_new_tick(callback, observer=True)
         else:
-            self._ticks.on_new_tick(lambda snapshot: self.mode != AgentMode.NULL and callback(snapshot))
+            self._ticks.on_new_tick(lambda snapshot: self.mode != AgentMode.SHIM_ONLY and callback(snapshot))
 
     def on_caught_up(self, callback: Callable[[], None]) -> None:
-        self._ticks.on_caught_up(lambda: self.mode != AgentMode.NULL and callback())
+        self._ticks.on_caught_up(lambda: self.mode != AgentMode.SHIM_ONLY and callback())
 
     def start(self) -> None:
         self._ticks.start()
@@ -108,7 +108,7 @@ class CombinationGameShim(Gameshim):
 
     @contextmanager
     def new_batch(self) -> Iterator[CommandBatch]:
-        if self.mode == AgentMode.NULL:
+        if self.mode == AgentMode.SHIM_ONLY:
             yield CommandBatch()  # neither sent nor traced: a null agent has no commands
             return
         with self._commands.new_batch(hold=self.mode == AgentMode.SEND_DISABLED) as batch:
@@ -138,7 +138,7 @@ class FileBasedGameShim(CombinationGameShim):
 
     Every snapshot is narrowed to the seat's view by a `VisibilityFilter` before the game log and
     the agent's callbacks see it, except for `NULL_SEAT`: the Watcher's null agent, which plays no
-    seat, always runs in `AgentMode.NULL` and logs the whole game."""
+    seat, always runs in `AgentMode.SHIM_ONLY` and logs the whole game."""
 
     def __init__(self, game_dir: Optional[Path], seat: int, agent_id: Optional[str] = None, trace_dir: Optional[Path] = None,
                  started_at: Optional[datetime] = None, disable_command_send: bool = False,
@@ -150,7 +150,7 @@ class FileBasedGameShim(CombinationGameShim):
         self._seat = seat
         self._agent_id = agent_id or f"agent_{seat}"
         if seat == NULL_SEAT:
-            mode = AgentMode.NULL
+            mode = AgentMode.SHIM_ONLY
         trace_dir = trace_dir or game_dir / f"agent_{seat}"
         trace_dir.mkdir(parents=True, exist_ok=True)
         self._last_tick: Optional[int] = None
