@@ -28,11 +28,17 @@ NULL_SEAT = 0
 
 
 class AgentMode(StrEnum):
-    """How much of an agent runs. `FULL` runs the agent's callbacks and sends its commands; `NULL`
-    only reads and logs the game: its own tick and caught-up callbacks aren't called and its
-    batches go nowhere, for the Watcher's null agent. Unrelated to `disable_command_send`, which
-    only stops a running agent's commands reaching the game."""
+    """How much of an agent runs. `UNSPECIFIED`, until a mode is given, runs as `FULL`. `FULL` runs
+    the agent's callbacks and sends its commands; `SEND_DISABLED` runs them and traces its
+    batches without sending them, for an agent watching a seat a human plays (the Watcher's
+    `--observer-mode`); `NULL` only reads and logs the game: its own tick and caught-up callbacks
+    aren't called and its batches go nowhere, for the Watcher's null agent.
+
+    Separate from `disable_command_send`, which stops sending because the mod won't run command
+    scripts, whatever the agent's mode."""
+    UNSPECIFIED = "unspecified"
     FULL = "full"
+    SEND_DISABLED = "send_disabled"
     NULL = "null"
 
 
@@ -49,28 +55,28 @@ class CombinationGameShim(Gameshim):
     """Forwards the `TickProvider` calls to `ticks` and the `CommandSender` calls to `commands`.
     `ready()` calls `ready` once, or does nothing without one.
 
-    `mode` is fixed for the game: given at construction it can't change, and without one it reads
-    `FULL` until set once. In `AgentMode.NULL` the callbacks registered here are skipped, but for
-    `observer` ones, and a batch sends nothing."""
+    `mode` is fixed for the game: it takes a new value only while `UNSPECIFIED`. In
+    `AgentMode.NULL` the callbacks registered here are skipped, but for `observer` ones, and a
+    batch goes nowhere; in `SEND_DISABLED` a batch is traced, not sent."""
 
     def __init__(self, ticks: TickProvider, commands: CommandSender, ready: Optional[Callable[[], None]] = None,
-                 mode: Optional[AgentMode] = None):
+                 mode: AgentMode = AgentMode.UNSPECIFIED):
         self._ticks = ticks
         self._commands = commands
         self._ready = ready
         self._ready_once = threading.Lock()
         self._is_ready = False
-        self._mode = None if mode is None else AgentMode(mode)
+        self._mode = AgentMode(mode)
 
     @property
     def mode(self) -> AgentMode:
-        return self._mode or AgentMode.FULL
+        return self._mode
 
     @mode.setter
     def mode(self, mode: AgentMode) -> None:
-        """Sets the mode once, when none was given at launch; a change after that is logged and ignored."""
+        """Takes `mode` while the mode is `UNSPECIFIED`; any other change is logged and ignored."""
         mode = AgentMode(mode)
-        if self._mode is not None and mode != self._mode:
+        if self._mode != AgentMode.UNSPECIFIED and mode != self._mode:
             print(f"[Gameshim] Mode is fixed for the game; ignored mode={mode} kept={self._mode}")
             return
         self._mode = mode
@@ -105,7 +111,7 @@ class CombinationGameShim(Gameshim):
         if self.mode == AgentMode.NULL:
             yield CommandBatch()  # neither sent nor traced: a null agent has no commands
             return
-        with self._commands.new_batch() as batch:
+        with self._commands.new_batch(hold=self.mode == AgentMode.SEND_DISABLED) as batch:
             yield batch
 
     def _send(self, commands: List[Aoe4Command]) -> Optional[str]:
@@ -136,7 +142,7 @@ class FileBasedGameShim(CombinationGameShim):
 
     def __init__(self, game_dir: Optional[Path], seat: int, agent_id: Optional[str] = None, trace_dir: Optional[Path] = None,
                  started_at: Optional[datetime] = None, disable_command_send: bool = False,
-                 mode: Optional[AgentMode] = None):
+                 mode: AgentMode = AgentMode.UNSPECIFIED):
         if game_dir is None:
             raise ValueError("FileBasedGameShim needs the game folder: the Watcher passes it as --game-dir "
                              "when it runs the recorder mod's backend")
@@ -160,7 +166,7 @@ class FileBasedGameShim(CombinationGameShim):
     def from_args(args: argparse.Namespace) -> FileBasedGameShim:
         """The shim for arguments parsed with `aoe4ai.client.add_watcher_args`."""
         return FileBasedGameShim(args.game_dir, args.seat, args.agent_id, args.trace_dir, args.started_at,
-                                 bool(args.disable_command_send), args.agent_mode)
+                                 bool(args.disable_command_send), args.agent_mode or AgentMode.UNSPECIFIED)
 
     def _confirm(self, snapshot: TickSnapshot) -> None:
         if snapshot.tick is None:

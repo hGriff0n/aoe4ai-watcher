@@ -123,10 +123,11 @@ def _agent_id(seat: int) -> str:
 class Watcher:
     def __init__(self, documents_root: Path, runs_dir: Path, ring_size: int = config.RING_SIZE,
                  agent_script: Optional[Path] = None, backend: Optional[GameBackend] = None,
-                 disable_command_send: bool = False, config_file: Optional[Path] = None):
+                 disable_command_send: bool = False, config_file: Optional[Path] = None, observer_mode: bool = False):
         self._agent_script = agent_script
         self._config_file = config_file  # passed on as --config-file, for the agent's own section
         self._disable_command_send = disable_command_send
+        self._observer_mode = observer_mode  # seated agents run in AgentMode.SEND_DISABLED
         self._logfiles = documents_root / "LogFiles"
         self._runs_dir = runs_dir
         self.backend = backend or RecorderModBackend(documents_root, ring_size)
@@ -274,7 +275,11 @@ class Watcher:
         the script's path."""
         if self._disable_command_send:
             state = state | {'disable_command_send': True}
-        state = state | {'agent_mode': AgentMode.NULL if seat == NULL_SEAT else AgentMode.FULL}
+        if seat == NULL_SEAT:
+            mode = AgentMode.NULL
+        else:
+            mode = AgentMode.SEND_DISABLED if self._observer_mode else AgentMode.FULL
+        state = state | {'agent_mode': mode}
         return (["--started-at", started_at.isoformat(), "--ipc", format_address(self._server.address)]
                 + backend_args + statelib.to_args(state)
                 + ["--seat", str(seat), "--agent-id", _agent_id(seat), "--trace-dir", str(trace_dir)]
@@ -322,11 +327,7 @@ class Watcher:
                     _kill_tree(agent.process)
                     agent.over_at = None  # dropped on a later poll, once it has exited
                 continue
-            if not agent.over and agent.id == _agent_id(NULL_SEAT):
-                agent.over = True  # plays no seat, so no player left the game
-                print(f"[Watcher] Null agent exited before its game was over game={agent.game} "
-                      f"code={agent.process.returncode}")
-            elif not agent.over:
+            if not agent.over:
                 # An Agent that exits mid-game is its player disconnecting, which ends the game.
                 # Ending the match in AoE4 belongs to the Command channel.
                 agent.over = True

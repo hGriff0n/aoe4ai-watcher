@@ -145,6 +145,7 @@ def test_agent_mode_is_fixed_once_given() -> None:
     given = WatcherIpcClient(("127.0.0.1", 1), "g", "agent_1", {'agent_mode': AgentMode.FULL})
     given._on_session_state(msg)
     assert given.session_state == {'agent_mode': AgentMode.FULL, 'game_speed': 2}
-    unset = WatcherIpcClient(("127.0.0.1", 1), "g", "agent_1")
-    unset._on_session_state(msg)
-    assert unset.session_state == {'agent_mode': AgentMode.NULL, 'game_speed': 2}
+    for state in ({}, {'agent_mode': AgentMode.UNSPECIFIED}):
+        unset = WatcherIpcClient(("127.0.0.1", 1), "g", "agent_1", state)
+        unset._on_session_state(msg)
+        assert unset.session_state == {'agent_mode': AgentMode.NULL, 'game_speed': 2}

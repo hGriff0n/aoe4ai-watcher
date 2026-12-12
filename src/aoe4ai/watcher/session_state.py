@@ -71,8 +71,8 @@ def add_session_state_args(parser: argparse.ArgumentParser) -> None:
                         help="Trace command batches without sending them, for a seat a human plays; "
                              "true when given without a value")
     parser.add_argument("--agent-mode", type=AgentMode, choices=list(AgentMode),
-                        help="full: run the agent; null: only read and log the game (aoe4ai.gameshim.shim.AgentMode). "
-                             "Fixed for the game once given")
+                        help="full: run the agent; send_disabled: run it, tracing its commands unsent; null: only read "
+                             "and log the game (aoe4ai.gameshim.shim.AgentMode). Fixed for the game once given")
 
 
 def _state_actions() -> Dict[str, argparse.Action]:

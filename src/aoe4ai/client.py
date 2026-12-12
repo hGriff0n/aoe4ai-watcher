@@ -15,6 +15,7 @@ from typing import Any, Callable, Dict, List, Optional
 import yaml
 
 from aoe4ai.gameshim.provider import TickProvider, TickSnapshot
+from aoe4ai.gameshim.shim import AgentMode
 from aoe4ai.watcher import session_state as statelib
 from aoe4ai.watcher.ipc import Address, Message, Registry, parse_address
 from aoe4ai.watcher.ipc_client import AgentClient
@@ -205,8 +206,8 @@ class WatcherIpcClient:
         except Exception as exc:
             print(f"[WatcherIpcClient] Skipped bad session_state message error={exc}")
             return
-        mode = self.session_state.get('agent_mode')
-        if found.get('agent_mode') not in (None, mode) and mode is not None:
+        mode = self.session_state.get('agent_mode', AgentMode.UNSPECIFIED)
+        if found.get('agent_mode') not in (None, mode) and mode != AgentMode.UNSPECIFIED:
             # fixed for the game once given, as the Gameshim's mode is
             print(f"[WatcherIpcClient] Skipped agent_mode change; it is fixed for the game agent_mode={found.pop('agent_mode')}")
         self.session_state |= found

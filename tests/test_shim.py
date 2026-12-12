@@ -131,7 +131,19 @@ def test_the_mode_is_fixed_once_given_and_separate_from_disabling_command_send(t
     given.mode = AgentMode.NULL
     assert given.mode == AgentMode.FULL
     unset = FileBasedGameShim.from_args(parser.parse_args(common))
-    assert (unset.mode, unset.disable_command_send) == (AgentMode.FULL, False)
-    unset.mode = AgentMode.NULL  # not given at launch: set once
+    assert (unset.mode, unset.disable_command_send) == (AgentMode.UNSPECIFIED, False)
+    unset.mode = AgentMode.SEND_DISABLED  # not given at launch: taken once
     unset.mode = AgentMode.FULL
-    assert unset.mode == AgentMode.NULL
+    assert unset.mode == AgentMode.SEND_DISABLED
+
+
+def test_send_disabled_runs_the_agent_and_traces_its_batches_unsent(tmp_path: Path) -> None:
+    trace = tmp_path / "agent_1"
+    shim = FileBasedGameShim(tmp_path, 1, mode=AgentMode.SEND_DISABLED)
+    assert not shim.disable_command_send  # the mod's switch stays as it was
+    with shim.new_batch() as cmds:
+        cmds.add(Move([5], 0, 0))
+    shim.stop()
+    assert list(tmp_path.glob("cmd_*")) == []
+    line = json.loads((trace / "commands.jsonl").read_text(encoding="utf-8"))
+    assert (line['file'], line['send_disabled']) == (None, True)

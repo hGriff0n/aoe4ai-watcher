@@ -59,6 +59,14 @@ def test_the_recorder_switches_reach_its_datastore(tmp_path: Path) -> None:
     assert "process_command_scripts=false" in path.read_text(encoding="utf-8").replace(" ", "")
 
 
+def test_observer_mode_launches_the_seats_send_disabled_and_leaves_the_null_agent(tmp_path: Path) -> None:
+    watcher = watcher_from_args(parse_args(["--agent-script", "a.py", "--documents-root", str(tmp_path), "--observer-mode"]))
+    seated, null = (watcher._agent_args(datetime.now(), [], {}, seat, tmp_path) for seat in (1, 0))
+    assert seated[seated.index("--agent-mode") + 1] == "send_disabled"
+    assert null[null.index("--agent-mode") + 1] == "null"
+    assert "--disable-command-send" not in seated  # the mod's switch is separate
+
+
 def test_disabled_command_scripts_disable_the_agents_command_send(tmp_path: Path) -> None:
     watcher = watcher_from_args(parse_args(["--agent-script", "a.py", "--documents-root", str(tmp_path),
                                             "--disable-command-scripts"]))

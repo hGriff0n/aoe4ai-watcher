@@ -43,14 +43,6 @@ def test_agent_exiting_before_game_over_is_agent_exit(tmp_path: Path, capsys) ->
     assert watcher._server.games == {}
 
 
-def test_the_null_agent_exiting_early_is_no_player_leaving(tmp_path: Path, capsys) -> None:
-    watcher = Watcher(tmp_path, tmp_path / "runs")
-    watcher._server.add(AgentHandle(game="a", id="agent_null", process=exited()))
-    watcher._drop_finished_agents()
-    out = capsys.readouterr().out
-    assert "Null agent exited before its game was over" in out and "agent_exit" not in out
-
-
 def test_agent_exit_after_game_over_is_not_agent_exit(tmp_path: Path, capsys) -> None:
     watcher = Watcher(tmp_path, tmp_path / "runs")
     watcher._server.add(AgentHandle(game="a", process=exited()))

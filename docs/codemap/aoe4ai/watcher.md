@@ -74,7 +74,7 @@ SessionState is what the native logs say about a game that the Agent uses. Each 
 | `--game-speed <n>` | `DataCRCNNN.txt` `option_gamespeed`; the Simrate |
 | `--win-conditions <name,...>` | `DataCRCNNN.txt` `option_win_condition_*` options set to 1 (`conquest`, `regicide`, `religious`, `wonder`) |
 | `--fog-of-war <n>` | `DataCRCNNN.txt` `option_fow` |
-| `--agent-mode <mode>` | The Watcher, not the logs (`_agent_args`): `null` for the null agent, `full` for a seat |
+| `--agent-mode <mode>` | The Watcher, not the logs (`_agent_args`): `null` for the null agent; for a seat `full`, or `send_disabled` with the Watcher's `--observer-mode` |
 | `--disable-command-send true` | The Watcher, not the logs: given to every agent with the Watcher's own `--disable-command-send` or `--disable-command-scripts` |
 
 To join these players to the recorder's tick `players`, match by `name`: the log numbers players in `World_GetPlayerAt` order from 1, while `players` is keyed by player ID (`"1003"`), and the log's team is the recorder's `team` plus one.
@@ -121,7 +121,7 @@ Every Agent of the game gets the folder as `--game-dir` and its seat as `--seat`
 The Watcher keeps a table of every Agent whose process is still running, keyed by game id, the game's `started_at` (`AgentServer.games`). A game holds one Agent per agent seat plus the null agent, each with its own connection and queue. Only one game runs at a time: the newest game is current, and `Session` messages go to its Agents.
 
 - **New game.** Before launching, the Watcher sends `game_over` `superseded` to every Agent in the table whose game isn't over (`_close_agents`). A disconnected one gets it when it reconnects.
-- **Exit.** Each poll drops the Agents whose process has exited. One that exited before its game was over is that player disconnecting, logged as `game_over reason=agent_exit`. Ending the match in AoE4 belongs to the Command channel. The null agent plays no seat, so its early exit is logged as `Null agent exited before its game was over` instead.
+- **Exit.** Each poll drops the Agents whose process has exited. One that exited before its game was over is that player disconnecting, logged as `game_over reason=agent_exit`. Ending the match in AoE4 belongs to the Command channel.
 - **Overdue exit.** An Agent still running `AGENT_EXIT_GRACE` (30 s) after its game was over (it was sent `game_over` or sent its own) is killed with its children (`taskkill /T` on Windows, its process group elsewhere), logged as `Killed agent still running after game_over`. Killing `uv` alone would leave the agent's Python running.
 - **Watcher stop.** Ctrl+C sends `game_over` `shutdown` to every Agent still playing, waits up to `AGENT_EXIT_GRACE` for them to exit, then kills the rest. On Windows the Watcher also puts itself in a job that kills every process in it when the Watcher exits, so Agents (launched into the job) die with a Watcher that is killed, crashes or has its console closed. If the job can't be set up, it logs `Agents can outlive the Watcher` and runs on.
 
