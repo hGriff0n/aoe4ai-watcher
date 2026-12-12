@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, BinaryIO, Dict, List, Optional, Set
 
 from aoe4ai import config
+from aoe4ai.gameshim.shim import NULL_SEAT, AgentMode
 from aoe4ai.watcher import session_state as statelib
 from aoe4ai.watcher.backend import GameBackend, RecorderModBackend
 from aoe4ai.watcher.ipc import Message, Registry, format_address
@@ -115,13 +116,18 @@ def started_at_from(at: Optional[str], now: Optional[datetime] = None) -> dateti
     return started - timedelta(days=1) if started > now else started
 
 
+def _agent_id(seat: int) -> str:
+    return "agent_null" if seat == NULL_SEAT else f"agent_{seat}"
+
+
 class Watcher:
     def __init__(self, documents_root: Path, runs_dir: Path, ring_size: int = config.RING_SIZE,
                  agent_script: Optional[Path] = None, backend: Optional[GameBackend] = None,
-                 disable_command_send: bool = False, config_file: Optional[Path] = None):
+                 disable_command_send: bool = False, config_file: Optional[Path] = None, observer_mode: bool = False):
         self._agent_script = agent_script
         self._config_file = config_file  # passed on as --config-file, for the agent's own section
         self._disable_command_send = disable_command_send
+        self._observer_mode = observer_mode  # seated agents run in AgentMode.SEND_DISABLED
         self._logfiles = documents_root / "LogFiles"
         self._runs_dir = runs_dir
         self.backend = backend or RecorderModBackend(documents_root, ring_size)
@@ -241,7 +247,7 @@ class Watcher:
     ###
 
     def _launch(self, state: Dict[str, Any], at: Optional[str], seats: List[int]) -> None:
-        """Launches one Agent per seat, all watching the game's one folder."""
+        """Launches one Agent per seat, then the null agent, all watching the game's one folder."""
         self._close_agents(at)
         started_at = started_at_from(at)
         game = started_at.isoformat()
@@ -250,8 +256,8 @@ class Watcher:
         script = Path(self._agent_script).resolve()
         uv = [os.environ.get("UV", "uv"), "run", "--frozen", "--project", str(script.parent), str(script)]
         backend_args = self.backend.agent_args(started_at)
-        for seat in seats:
-            agent_id = f"agent_{seat}"  # names its trace folder too, so agent_N/ is seat N's
+        for seat in seats + [NULL_SEAT]:
+            agent_id = _agent_id(seat)  # names its trace folder too, so agent_N/ is seat N's
             trace_dir = self._runs_dir / f"{started_at:%Y-%m-%d}" / f"{started_at:%H-%M-%S}" / agent_id
             log_path = trace_dir / "agent.log"
             argv = uv + self._agent_args(started_at, backend_args, state, seat, trace_dir)
@@ -265,12 +271,18 @@ class Watcher:
 
     def _agent_args(self, started_at: datetime, backend_args: List[str], state: Dict[str, Any], seat: int,
                    trace_dir: Path) -> List[str]:
-        """The arguments the agent script gets for one seat, after the script's path."""
+        """The arguments the agent script gets for one seat, or the null agent (`NULL_SEAT`), after
+        the script's path."""
         if self._disable_command_send:
             state = state | {'disable_command_send': True}
+        if seat == NULL_SEAT:
+            mode = AgentMode.SHIM_ONLY
+        else:
+            mode = AgentMode.SEND_DISABLED if self._observer_mode else AgentMode.FULL
+        state = state | {'agent_mode': mode}
         return (["--started-at", started_at.isoformat(), "--ipc", format_address(self._server.address)]
                 + backend_args + statelib.to_args(state)
-                + ["--seat", str(seat), "--agent-id", f"agent_{seat}", "--trace-dir", str(trace_dir)]
+                + ["--seat", str(seat), "--agent-id", _agent_id(seat), "--trace-dir", str(trace_dir)]
                 + (["--config-file", str(self._config_file)] if self._config_file else []))
 
     def _close_agents(self, at: Optional[str]) -> None:

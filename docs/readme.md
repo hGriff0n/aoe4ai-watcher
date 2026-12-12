@@ -35,7 +35,7 @@ For definitions of project terms, read [glossary.md](./glossary.md).
 
 ### Plans
 
-`docs/plans/` holds plans for work not done yet: [todo.md](plans/todo.md) is the backlog. Plans are scratchpads and go stale as work lands: don't read them to learn how the system works or what it does today. For that, read the codemap, `docs/interface.md` and the code; read a plan only when working on that plan.
+`docs/plans/` holds plans for work not done yet: [todo.md](plans/todo.md) is the backlog and [optimizations.md](plans/optimizations.md) the only place optimization plans go. Plans are scratchpads and go stale as work lands: don't read them to learn how the system works or what it does today. For that, read the codemap, `docs/interface.md` and the code; read a plan only when working on that plan.
 
 ### Research
 

@@ -9,6 +9,7 @@
 | `commands.py` | `Aoe4Command`, the commands, `CommandBatch` and the `CommandSender` interface |
 | `command_scripts.py` | `CommandScriptWriter`, the `CommandSender` over the mod's command scripts |
 | `shim.py` | `Gameshim`, `CombinationGameShim` and `FileBasedGameShim` |
+| `visibility.py` | `VisibilityFilter`, which narrows each tick delta to one seat's view ([Visibility filter](#visibility-filter)) |
 | `trace.py` | `TraceWriter`, which appends an Agent's trace lines to a JSONL file off the caller's thread |
 
 ## TickProvider
@@ -32,6 +33,21 @@ Given a path (`gamestate.jsonl` in the Agent's `--trace-dir`), `TickFileReader` 
 
 A `TraceWriter` writes it ([Traces](#traces)), logging as `[TickFileReader] Game log`.
 
+### Visibility filter
+
+For every seat but `NULL_SEAT` (0), `FileBasedGameShim` passes `visibility.py`'s `VisibilityFilter(seat).filter` to `TickFileReader` as its `transform`. Every snapshot goes through it on the reader's thread before the [game log](#game-log) and any callback, so a seated Agent's `gamestate.jsonl` and its callbacks both get the seat's view ([recorder.md](../gamemod/aoe4ai2/recorder.md#visibility)). The reader serializes the filtered snapshot for the log there, so a callback that changes it can't race the writer. A snapshot the filter raises on is logged (`[TickFileReader] Dropped snapshot the transform failed on`) and dropped rather than delivered unfiltered. Seat 0 is reserved for the null agent, which runs without the filter, so its `gamestate.jsonl` is the whole game ([Agent modes](#agent-modes)).
+
+Across ticks the filter keeps who the seat is, every item's full state and which items the seat sees.
+
+- **Seat's player.** Seat `n` is the `n`th lowest player ID in the first tick with `players`, assumed to match `World_GetPlayerAt` order; its team is the players sharing its `team` there. With no such player (seat 0 included) it logs `[VisibilityFilter] No player for seat=<n>`, drops every item and tries again on the next tick with `players`.
+- **Players.** The seat's team's changes in full; the others' `name`, `race`, `team`, `alive` and `age`.
+- **Full state.** Every tick's item patches are folded into each item's full state, as a merge patch, whether the seat sees the item or not, and a `null` deletes it.
+- **Sight.** The IDs of the items the seat sees, from the `visible` keys alone: an item goes in when the seat's key turns `true`, and out when it turns `false` or the item is `null`. The recorder sends nothing for an item that didn't change, so an item missing from a delta keeps its place.
+- **Items.** While the seat sees an item, its patch is kept, with or without a `visible` key, with `visible`, `selected` and `on_screen` cut to the seat's key; a removal (`null`) is kept too. When it leaves sight only `{"visible": {"<seat's player>": false}}` is sent. Nothing is sent for an item the seat doesn't see: one first reported unseen, a patch whose `visible` lacks the seat's key, or a removal out of sight.
+- **Rest.** The lobby passes through. `view` only when the seat's player is the lobby's `local_player`; `executed_script` only the seat's scripts; `events` and `errors` unfiltered.
+
+**An item coming into sight is sent whole.** Whenever the seat's `visible` key turns `true`, at its first sighting or at any later one, the filtered tick holds the item's whole current state, not the recorder's patch for that tick. The recorder sends an item in full only at its first poll, so an Agent reading the unfiltered stream gets a reappearing item as a patch; the filtered stream resends every field instead. It is still a merge patch onto what the Agent holds, so folding works the same, but an item that flickers in and out of sight costs its whole state each time it reappears. Every seated Agent folds the whole game's items itself. Planned improvements to both are in [optimizations.md](../../plans/optimizations.md).
+
 ## CommandSender
 
 `commands.py` holds the interface and `command_scripts.py` the implementation over the mod's command scripts ([commands.md](../gamemod/aoe4ai2/commands.md)); a Simulator Backend can replace it behind the same interface. `CommandSender.new_batch` handles batching, `disable_command_send` and the trace; an implementation only provides `_send(commands)`, returning the name the batch went out under or `None` when it wasn't sent. Batches and commands as the agent uses them are in [interface.md](../../interface.md#commandsender-aoe4aigameshimcommands). `Move` is a placeholder for testing the sender until the command probe (`docs/plans/command-probe.md` in aoe4-ai) settles the command set.
@@ -52,6 +68,10 @@ Given a path (`commands.jsonl` in the Agent's `--trace-dir`), each closed batch 
 ## Gameshim
 
 `CombinationGameShim` forwards the `TickProvider` calls to its provider and the `CommandSender` calls to its sender, so it never runs either base class's own state. `FileBasedGameShim` registers its confirm callback on the `TickFileReader` before passing it on, so `confirm` and the command trace's tick (the highest tick delivered) are updated before any agent callback sees the tick. Its ready file holds `{"agent": <agent id>}`; the mod only checks the file is non-empty ([agent_wait.md](../gamemod/aoe4ai2/agent_wait.md#ready-files)).
+
+### Agent modes
+
+`AgentMode` (`shim.py`) and what each mode runs are in [interface.md](../../interface.md#gameshim-aoe4aigameshimshim). `CombinationGameShim` wraps each non-`observer` `on_new_tick` and every `on_caught_up` callback in a check of `mode` at delivery, and its `new_batch` yields a batch that goes nowhere in `shim_only` mode, so a null Agent's batches are neither sent nor traced; in `send_disabled` it passes `hold` to the sender's `new_batch`, which traces the batch as `disable_command_send` would. `mode` is fixed for the game: the setter takes a mode only while it is `unspecified`, and logs (`[Gameshim] Mode is fixed for the game`) and ignores any other change; `WatcherIpcClient` likewise drops a `session_state` message that would change an `agent_mode` other than `unspecified`. `disable_command_send` is the sender's own switch for when the mod won't run command scripts, unrelated to the mode. A `shim_only` Agent never runs its `on_caught_up` callbacks, so it never writes a ready file. `FileBasedGameShim` runs `NULL_SEAT` (0) in `shim_only` mode whatever it is passed, since seat 0 is no player ([Agent processes](watcher.md#agent-processes)).
 
 ## Traces
 

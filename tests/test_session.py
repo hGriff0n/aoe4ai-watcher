@@ -118,13 +118,13 @@ def test_launches_the_agent_seats_on_starting_mission_with_its_session_state() -
     assert r.messages == []
 
 
-def test_no_agent_seat_or_no_datacrc_launches_no_agent() -> None:
+def test_no_agent_seat_or_no_datacrc_still_launches_for_the_null_agent() -> None:
     no_seats = DATACRC.replace("option_agent_seat_", "option_other_")
     for datacrc in (no_seats, None):
         r = Recorder(datacrc)
         r.feed(HEAD + LOAD + LOSS)
-        assert r.launches == []
-        assert r.messages == []
+        assert [seats for _, _, seats in r.launches] == [[]]
+        assert r.messages != []  # the game is live: its messages reach the null agent
 
 
 def test_loss_relays_pause_kill_by_slot_and_match_end() -> None:

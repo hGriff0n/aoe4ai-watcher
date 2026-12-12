@@ -39,6 +39,9 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--disable-command-send", action="store_true",
                         help="Launch every agent with disable_command_send set in its SessionState: it traces its commands "
                              "without sending them, for games a human plays")
+    parser.add_argument("--observer-mode", action="store_true",
+                        help="Launch the seated agents with --agent-mode send_disabled: each runs and traces the commands "
+                             "it would send without sending them, for games a human plays")
     parser.add_argument("--disable-tick-export", action="store_true",
                         help="Turn off the recorder's tick files, written to its datastore for the next game")
     parser.add_argument("--disable-command-scripts", action="store_true",
@@ -97,7 +100,7 @@ def watcher_from_args(args: argparse.Namespace) -> Watcher:
     return Watcher(args.documents_root, args.data_dir / "runs", args.ring_size, args.agent_script, backend=backend,
                    # the recorder won't run the scripts, so the agents shouldn't write them
                    disable_command_send=args.disable_command_send or args.disable_command_scripts,
-                   config_file=args.config.resolve() if args.config else None)
+                   config_file=args.config.resolve() if args.config else None, observer_mode=args.observer_mode)
 
 
 def main() -> None:
