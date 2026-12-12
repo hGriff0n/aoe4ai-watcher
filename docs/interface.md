@@ -1,6 +1,48 @@
 # Agent interface
 
-The public contract between this repo and an agent script that lives in another repo: how the Watcher launches the script, what it passes and sends, and the `aoe4ai` library the script reads the game and sends commands through. How the Watcher and the library work inside is in [codemap/aoe4ai/](codemap/aoe4ai/readme.md).
+The public contract between this repo and an agent script that lives in another repo: how the Watcher launches the script, what it passes and sends, and the `aoe4ai` library the script reads the game and sends commands through.
+
+## Watcher
+
+```
+uv run python -m aoe4ai [--config <file>] [options]
+```
+
+run from a checkout of this repo after `uv sync`, starts the Watcher. It runs until Ctrl+C and launches the agent script for every game it sees, including one already running when it starts.
+
+### Watcher options
+
+Each option is a flag or a key in the [config file](#config-file); a flag wins over the file, the file over the default.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--config <file>` | None | The [config file](#config-file). Its absolute path reaches every agent as `--config-file` |
+| `--agent-script <path>` | Required, as a flag or in the config file | The agent script launched per agent seat, as [Launch](#launch) describes |
+| `--documents-root <path>` | `~/Documents/My Games/Age of Empires IV` | The game's Documents folder, holding `LogFiles/` and the recorder's `Scratch/aoe4ai/`. Set it when Documents is redirected |
+| `--data-dir <path>` | The main checkout's `data/`, also from a git worktree | Where the Watcher writes its output. Each agent's `--trace-dir` is `<data-dir>/runs/<YYYY-MM-DD>/<HH-MM-SS>/agent_<seat>/`, from the `--started-at` time, so naming the agent repo's `data/` puts its runs where its own tools read them |
+| `--ring-size <n>` | 256 | Tick files in the recorder's ring, from 0 (no ring: every tick keeps its own file). Written to the recorder's settings on startup, so it applies from the next game. Below 0 is refused |
+| `--disable-command-send` | Off | Launches every agent with `--disable-command-send`: it traces the commands it would send without sending them, for games a human plays |
+| `--disable-tick-export` | Off | The recorder writes no tick files from the next game. For when the agent reads the game state elsewhere |
+| `--disable-command-scripts` | Off | The recorder runs no command scripts from the next game. Implies `--disable-command-send` |
+
+`--ring-size`, `--disable-tick-export` and `--disable-command-scripts` are written to the recorder's settings each time the Watcher starts, so leaving one out turns it back to its default for the next game.
+
+### Config file
+
+A YAML mapping, passed as the Watcher's `--config` and to every agent as `--config-file`:
+
+```yaml
+agent-script: ../my-agent/agent.py   # Watcher options, keyed by option name
+data-dir: ../my-agent/data
+ring-size: 0
+disable-command-send: true
+agent:                               # the agent script's own section
+  model: small
+```
+
+- **Watcher keys.** Any [Watcher option](#watcher-options) but `config`, without the `--`, with `-` or `_` (`agent-script` or `agent_script`). A value is parsed as the flag's would be; a relative path is from the file's folder. An unknown key or a bad value stops the Watcher with an error. The switches take `true` or `false`.
+- **`agent`.** A mapping the Watcher never reads, for the agent script's own options. `aoe4ai.client.get_agent_config(args.config_file)` returns it as a dict, as YAML parsed it: `{}` without a file or section. An `agent` that isn't a mapping stops the Watcher with an error.
+- What an agent needs from the Watcher's options reaches it as a [launch argument](#arguments) (`--game-dir`, `--trace-dir`, `--disable-command-send`), whether it came from the file, a flag or a default, so an agent never reads the Watcher's keys.
 
 ## Agent script contract
 
@@ -29,7 +71,7 @@ uv run --frozen --project <script's folder> <script> --started-at <iso> --ipc <h
 | `--agent-id agent_<seat>` | This agent's id within its game, sent in `hello` |
 | `--seat <n>` | The player this agent plays, numbered as the log's `Player N` |
 | `--trace-dir <path>` | This agent's own trace folder, `<runs dir>/<date>/<time>/agent_<seat>/`. Holds `agent.log`; pass it to `FileBasedGameShim` for the [trace files](#trace-files) |
-| `--config-file <path>` | The Watcher's config file (its `--config`), as an absolute path; absent when the Watcher has none. Its `agent` section holds the agent script's own options, which the Watcher doesn't read: `aoe4ai.client.get_agent_config(args.config_file)` returns it as a dict (`{}` without a file or section). Every value the Watcher uses itself still arrives as an argument above, whether it came from the file or a flag |
+| `--config-file <path>` | The Watcher's config file (its `--config`), as an absolute path; absent when the Watcher has none. Its `agent` section holds the agent script's own options: `aoe4ai.client.get_agent_config(args.config_file)` returns it. Format in [Config file](#config-file) |
 | `--game-dir <path>` | The game's folder under the recorder's `Scratch/aoe4ai/`, where the mod writes ticks and reads command scripts and ready files |
 | `--player '{"id", "name", "civ", "team"}'` | SessionState, repeated once per player. `id` is the log's player number, `team` the log's team (the tick's `team` plus one). Parsed to `aoe4ai.watcher.session_state.Player`. Join to a tick's `players` by `name` |
 | `--local-player <id>` | SessionState: the `--player` id of the human at this machine. Absent when the Steam name matched no player |
@@ -56,6 +98,18 @@ Messages are JSON objects with a `type`. `WatcherIpcClient` speaks this protocol
 | `game_over` | both | `at`; `reason`. From the Watcher: `match_end` (with `winners` and `losers`, lists of `--player` ids), `shutdown` (the game or the Watcher closed) or `superseded` (a newer game started). From the agent: any reason, `silence` from the silence timeout |
 
 While an agent is disconnected the Watcher queues its messages and sends them in order after its next `hello`, so messages sent before the agent connects still arrive.
+
+### Game folder
+
+`--game-dir` is `Scratch/aoe4ai/game_NNNN/` under the game's Documents folder. `FileBasedGameShim` reads and writes it all; a script without the library needs these:
+
+| File | Writer | Contents |
+|---|---|---|
+| `lobby.json` | Mod, at load | The lobby, as [`schemas/tick.schema.json`](../schemas/tick.schema.json) describes it |
+| `tick_NNN.json` | Mod, every 0.125 s of game time | One tick: a JSON merge patch (RFC 7396) onto the state built from every earlier tick, applied in `tick` order. Tick `n` goes to `tick_<n % ring>.json` (zero-padded to three digits), so a file is overwritten once the ring laps it; with ring 0, `tick_<n>.json`. Identify a tick by its `tick` field, never the file name. `events` and `executed_script` are delivered once, not merged |
+| `errors_NNNNNN.json` | Mod | A string array: tick `NNNNNN`'s errors (its number padded to six digits, not its ring slot), written before its tick file and only when there are any. `TickFileReader` attaches it as that tick's `errors`. `errors_lobby.json` holds the error when building `lobby.json` failed |
+| `agent_<seat>.json` | Agent | The ready file: `{"agent": <agent id>}`. The mod only checks it is non-empty; with every agent seat's there, the game runs on |
+| `cmd_<seq>_<seat>.scar` | Agent | A command script. `seq` counts from 0 per seat, per game; the mod runs only the next `seq`, at most one per seat per tick. It runs as a Lua chunk with `P` the seat's player, then is deleted and its name, `cmd_<seq>_<seat>`, reported in the tick's `executed_script`. It returns a list of strings, the commands that failed or were skipped, which arrive in that tick's errors as `cmd_<seq>_<seat>: <message>` |
 
 ## Library
 
@@ -96,7 +150,7 @@ A `TickSnapshot` is one lobby or tick:
 
 | Field | Meaning |
 |---|---|
-| `data` | The parsed lobby or tick object, as the recorder's `schemas/tick.schema.json` describes it. A tick's `errors` holds the mod's errors for that tick, including failed commands |
+| `data` | The parsed lobby or tick object, as the recorder's [`schemas/tick.schema.json`](../schemas/tick.schema.json) describes it. A tick's `errors` holds the mod's errors for that tick, including failed commands |
 | `tick` | `data['tick']`; `None` for the lobby |
 | `late` | The tick's number is below one already delivered: it arrived out of order |
 | `fast_forwarding` | It was written before the provider started, by a game that ran before the agent launched: history to catch up on, not a moment to decide in |
