@@ -7,7 +7,7 @@ import pytest
 
 from aoe4ai.gameshim.commands import Move
 from aoe4ai.client import add_watcher_args
-from aoe4ai.gameshim.shim import AgentMode, FileBasedGameShim
+from aoe4ai.gameshim.shim import NULL_SEAT, AgentMode, FileBasedGameShim
 from tests.recorder import LOBBY, tick, write
 from tests.test_tick_file_reader import Sink
 
@@ -105,7 +105,8 @@ def test_a_seated_agent_and_its_game_log_get_the_seats_view_with_an_item_whole_a
 
 
 def test_the_null_agent_logs_the_whole_game_and_runs_none_of_the_agents_code(tmp_path: Path) -> None:
-    shim = FileBasedGameShim(tmp_path, 0, "agent_null", tmp_path / "agent_null", mode=AgentMode.NULL, filter_gamestate=False)
+    shim = FileBasedGameShim(tmp_path, NULL_SEAT, "agent_null", tmp_path / "agent_null")
+    assert shim.mode == AgentMode.NULL  # seat 0 is the null agent's, whatever mode is passed
     called = []
     shim.on_new_tick(lambda s: called.append(s))
     shim.on_caught_up(lambda: called.append("caught up"))
@@ -117,22 +118,20 @@ def test_the_null_agent_logs_the_whole_game_and_runs_none_of_the_agents_code(tmp
     assert called == []
     assert [s.data for s in observed.records] == _game_log(tmp_path / "agent_null") == [LOBBY] + ticks
     assert list(tmp_path.glob("cmd_*")) == []
+    assert (tmp_path / "agent_null" / "commands.jsonl").read_text(encoding="utf-8") == ""
 
 
-def test_from_args_takes_the_mode_and_filtering_the_watcher_gives(tmp_path: Path) -> None:
+def test_the_mode_is_fixed_once_given_and_separate_from_disabling_command_send(tmp_path: Path) -> None:
     parser = argparse.ArgumentParser()
     add_watcher_args(parser)
-    common = ["--ipc", "127.0.0.1:1", "--started-at", "2026-12-12T07:28:18", "--game-dir", str(tmp_path)]
-    null = FileBasedGameShim.from_args(parser.parse_args(common + [
-        "--seat", "0", "--agent-id", "agent_null", "--agent-mode", "null", "--disable-command-send", "true",
-        "--filter-gamestate", "false"]))
-    old = FileBasedGameShim.from_args(parser.parse_args(common + ["--seat", "1", "--agent-id", "agent_1",
-                                                                  "--disable-command-send"]))
-    assert (null.mode, null.disable_command_send) == (AgentMode.NULL, True)
-    assert (old.mode, old.disable_command_send) == (AgentMode.SEND_DISABLED, True)
-    old.disable_command_send = False
-    assert old.mode == AgentMode.FULL
-    null.disable_command_send = False  # the older switch can't make the null agent play
-    assert null.mode == AgentMode.NULL
-    # a script that builds the shim by hand still runs seat 0 as the null agent
-    assert FileBasedGameShim(tmp_path, 0).mode == AgentMode.NULL
+    common = ["--ipc", "127.0.0.1:1", "--started-at", "2026-12-12T07:28:18", "--game-dir", str(tmp_path),
+              "--seat", "1", "--agent-id", "agent_1"]
+    given = FileBasedGameShim.from_args(parser.parse_args(common + ["--agent-mode", "full", "--disable-command-send"]))
+    assert (given.mode, given.disable_command_send) == (AgentMode.FULL, True)
+    given.mode = AgentMode.NULL
+    assert given.mode == AgentMode.FULL
+    unset = FileBasedGameShim.from_args(parser.parse_args(common))
+    assert (unset.mode, unset.disable_command_send) == (AgentMode.FULL, False)
+    unset.mode = AgentMode.NULL  # not given at launch: set once
+    unset.mode = AgentMode.FULL
+    assert unset.mode == AgentMode.NULL

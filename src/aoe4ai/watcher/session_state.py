@@ -69,10 +69,10 @@ def add_session_state_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--fog-of-war", type=int, help="DataCRC option_fow")
     parser.add_argument("--disable-command-send", type=_flag, nargs="?", const=True,
                         help="Trace command batches without sending them, for a seat a human plays; "
-                             "true when given without a value. The older form of --agent-mode send_disabled")
+                             "true when given without a value")
     parser.add_argument("--agent-mode", type=AgentMode, choices=list(AgentMode),
-                        help="full: decide and send; send_disabled: decide, trace commands unsent; "
-                             "null: only read and log the game (aoe4ai.gameshim.shim.AgentMode)")
+                        help="full: run the agent; null: only read and log the game (aoe4ai.gameshim.shim.AgentMode). "
+                             "Fixed for the game once given")
 
 
 def _state_actions() -> Dict[str, argparse.Action]:

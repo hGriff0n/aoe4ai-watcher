@@ -28,8 +28,7 @@ class VisibilityFilter:
     def __init__(self, seat: int):
         self._seat = seat
         self._visible: Set[str] = set()  # the items the seat sees
-        # ponytail: every Agent folds the whole game's items itself; one shared reader per game
-        # folding once and pushing each Agent its view removes the repeat (docs/plans/todo.md)
+        # ponytail: every seated Agent folds the whole game's items itself; see docs/plans/optimizations.md
         self._entities: Dict[str, Dict[str, Any]] = {}  # item ID -> full state
         self._player: Optional[str] = None
         self._local_player: Optional[str] = None

@@ -39,7 +39,6 @@ Backlog for this repo, carried over from aoe4-ai's `docs/plans/PLAN.md`, `todo.m
     - Forwarding is fine until such a shim exists
 - Provide meta-knowledge as a common API the Watcher serves to agents (a queried API is enough; it has no latency need)
 - Idea: a `game.py` the Watcher launches per game, which launches the agent scripts. It holds the gameshim and a GameState API that serves each agent its visibility-filtered state, so the mod annotates visibility instead of filtering
-    - Its first job: one shared reader per game folds the full state once and pushes each Agent its seat-filtered updates, replacing the `TickFileReader` and `VisibilityFilter` fold every Agent now runs on the same files ([Multi-agent isolation](gameshim.md#multi-agent-isolation)). Needs the Agents to take ticks from it instead of the game folder
 - Port mod, game and test attributes to [aoe4world/data](https://github.com/aoe4world/data); look at updating the aoe4-mcp database from it too
 
 ### Mod test runner

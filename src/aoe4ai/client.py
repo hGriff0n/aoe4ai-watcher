@@ -39,9 +39,6 @@ def add_watcher_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--trace-dir", type=Path, help="This agent's own trace folder")
     parser.add_argument("--game-dir", type=Path,
                         help="The game's folder under the recorder's Scratch/aoe4ai, which the Watcher creates")
-    parser.add_argument("--filter-gamestate", type=statelib._flag, default=True,
-                        help="true (the default): narrow the game state to the seat's view before the agent and its "
-                             "game log see it; false for the null agent, which logs the whole game")
     parser.add_argument("--config-file", type=Path,
                         help="The Watcher's config file, given when it was started with one; its `agent` section "
                              "holds this agent script's own options (`get_agent_config`)")
@@ -208,6 +205,10 @@ class WatcherIpcClient:
         except Exception as exc:
             print(f"[WatcherIpcClient] Skipped bad session_state message error={exc}")
             return
+        mode = self.session_state.get('agent_mode')
+        if found.get('agent_mode') not in (None, mode) and mode is not None:
+            # fixed for the game once given, as the Gameshim's mode is
+            print(f"[WatcherIpcClient] Skipped agent_mode change; it is fixed for the game agent_mode={found.pop('agent_mode')}")
         self.session_state |= found
         self._fire('session_state', found)
 

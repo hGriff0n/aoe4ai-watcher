@@ -110,11 +110,11 @@ def test_the_argv_the_watcher_builds_parses_with_the_clients_parser(tmp_path: Pa
     parser = argparse.ArgumentParser(exit_on_error=False)
     clientlib.add_watcher_args(parser)
     seated, null = (parser.parse_args(argv[argv.index(str(script.resolve())) + 1:]) for argv in launched)
-    assert (seated.seat, seated.agent_id, seated.filter_gamestate) == (2, "agent_2", True)
-    assert (null.seat, null.agent_id, null.filter_gamestate) == (0, "agent_null", False)
+    assert (seated.seat, seated.agent_id) == (2, "agent_2")
+    assert (null.seat, null.agent_id) == (0, "agent_null")
     assert seated.game_dir == null.game_dir == tmp_path / "Scratch" / "aoe4ai" / "game_0001"
     assert WatcherIpcClient.from_args(seated).session_state == \
-        state | {'disable_command_send': True, 'agent_mode': AgentMode.SEND_DISABLED}
+        state | {'disable_command_send': True, 'agent_mode': AgentMode.FULL}
     assert WatcherIpcClient.from_args(null).session_state == \
         state | {'disable_command_send': True, 'agent_mode': AgentMode.NULL}
     assert isinstance(seated.started_at, datetime)
@@ -138,3 +138,13 @@ def test_agent_config_is_the_config_files_agent_section(tmp_path: Path) -> None:
     cfg.write_text("ring_size: 8\nagent:\n  model: small\n  depth: 3\n", encoding="utf-8")
     assert clientlib.get_agent_config(cfg) == {'model': "small", 'depth': 3}
     assert clientlib.get_agent_config(None) == {}
+
+
+def test_agent_mode_is_fixed_once_given() -> None:
+    msg = {'type': 'session_state', 'agent_mode': "null", 'game_speed': "2"}
+    given = WatcherIpcClient(("127.0.0.1", 1), "g", "agent_1", {'agent_mode': AgentMode.FULL})
+    given._on_session_state(msg)
+    assert given.session_state == {'agent_mode': AgentMode.FULL, 'game_speed': 2}
+    unset = WatcherIpcClient(("127.0.0.1", 1), "g", "agent_1")
+    unset._on_session_state(msg)
+    assert unset.session_state == {'agent_mode': AgentMode.NULL, 'game_speed': 2}

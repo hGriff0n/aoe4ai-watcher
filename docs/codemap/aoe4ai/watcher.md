@@ -74,8 +74,8 @@ SessionState is what the native logs say about a game that the Agent uses. Each 
 | `--game-speed <n>` | `DataCRCNNN.txt` `option_gamespeed`; the Simrate |
 | `--win-conditions <name,...>` | `DataCRCNNN.txt` `option_win_condition_*` options set to 1 (`conquest`, `regicide`, `religious`, `wonder`) |
 | `--fog-of-war <n>` | `DataCRCNNN.txt` `option_fow` |
-| `--agent-mode <mode>` | The Watcher, not the logs (`_agent_args`): `null` for the null agent; for a seat `send_disabled` with the Watcher's own `--disable-command-send`, otherwise `full` |
-| `--disable-command-send true` | The Watcher, not the logs: given with `--agent-mode send_disabled` and to the null agent, for scripts that predate `--agent-mode` |
+| `--agent-mode <mode>` | The Watcher, not the logs (`_agent_args`): `null` for the null agent, `full` for a seat |
+| `--disable-command-send true` | The Watcher, not the logs: given to every agent with the Watcher's own `--disable-command-send` or `--disable-command-scripts` |
 
 To join these players to the recorder's tick `players`, match by `name`: the log numbers players in `World_GetPlayerAt` order from 1, while `players` is keyed by player ID (`"1003"`), and the log's team is the recorder's `team` plus one.
 
@@ -109,7 +109,7 @@ The Watcher launches each Agent as `uv run --frozen --project <script's folder> 
 
 The agent id is `agent_<seat>`, so a game's trace folders, its ready files and its command scripts share their numbers.
 
-**Null agent.** After the seats, `_launch` starts one more process of the agent script for every game, seats or none: `--seat 0` (`NULL_SEAT`, no player), agent id and trace folder `agent_null`, `--agent-mode null`, `--disable-command-send true` and `--filter-gamestate false`. Its `gamestate.jsonl` is the whole, unfiltered game, so every recorder game leaves one full game log however many seats it has. It takes no decisions, sends no commands and writes no ready file ([Agent modes](gameshim.md#agent-modes)); it gets every IPC message, sits in the Agent table and exits like the others. Seated Agents get `--filter-gamestate true`. The Agent gets it as `--agent-id` and sends it in `hello`, and the Watcher's and Agent's log lines carry it as `agent=<id>`, so a line ties back to its folder. The runs dir is `--runs-dir`, by default the main checkout's `data/runs`, also when the Watcher runs from a git worktree.
+**Null agent.** After the seats, `_launch` starts one more process of the agent script for every game, seats or none: `--seat 0` (`NULL_SEAT`, no player), agent id and trace folder `agent_null`, and `--agent-mode null`; `FileBasedGameShim` runs seat 0 in `null` mode without the visibility filter. Its `gamestate.jsonl` is the whole, unfiltered game, so every recorder game leaves one full game log however many seats it has. It takes no decisions, sends no commands and writes no ready file ([Agent modes](gameshim.md#agent-modes)); it gets every IPC message, sits in the Agent table and exits like the others. The Agent gets it as `--agent-id` and sends it in `hello`, and the Watcher's and Agent's log lines carry it as `agent=<id>`, so a line ties back to its folder. The runs dir is `--runs-dir`, by default the main checkout's `data/runs`, also when the Watcher runs from a git worktree.
 
 Once per game, before launching, the Watcher adds `GameBackend.agent_args(started_at)` to every Agent's arguments. `RecorderModBackend`'s is `--game-dir`: it names the game's folder and creates it (`claim_game_dir(started_at)`), zero-padded to four digits, where `n` is `last_game.txt`'s number, 0 when the file is missing or unreadable, as the recorder reads it:
 

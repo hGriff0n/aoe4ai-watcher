@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any, BinaryIO, Dict, List, Optional, Set
 
 from aoe4ai import config
-from aoe4ai.gameshim.shim import AgentMode
+from aoe4ai.gameshim.shim import NULL_SEAT, AgentMode
 from aoe4ai.watcher import session_state as statelib
 from aoe4ai.watcher.backend import GameBackend, RecorderModBackend
 from aoe4ai.watcher.ipc import Message, Registry, format_address
@@ -28,8 +28,6 @@ POLL_SECONDS = 0.25
 # Seconds an Agent gets to exit once its game is over, or once the Watcher stops, before the
 # Watcher kills it and its children.
 AGENT_EXIT_GRACE = 30.0
-# The null agent's --seat: no player. It reads and logs the whole game, unfiltered, and plays no seat
-NULL_SEAT = 0
 
 
 def _detached() -> Dict[str, Any]:
@@ -273,18 +271,13 @@ class Watcher:
     def _agent_args(self, started_at: datetime, backend_args: List[str], state: Dict[str, Any], seat: int,
                    trace_dir: Path) -> List[str]:
         """The arguments the agent script gets for one seat, or the null agent (`NULL_SEAT`), after
-        the script's path. The null agent also gets `--disable-command-send`, so a script that
-        predates `--agent-mode` still sends nothing for it."""
-        if seat == NULL_SEAT:
-            state = state | {'disable_command_send': True, 'agent_mode': AgentMode.NULL}
-        elif self._disable_command_send:
-            state = state | {'disable_command_send': True, 'agent_mode': AgentMode.SEND_DISABLED}
-        else:
-            state = state | {'agent_mode': AgentMode.FULL}
+        the script's path."""
+        if self._disable_command_send:
+            state = state | {'disable_command_send': True}
+        state = state | {'agent_mode': AgentMode.NULL if seat == NULL_SEAT else AgentMode.FULL}
         return (["--started-at", started_at.isoformat(), "--ipc", format_address(self._server.address)]
                 + backend_args + statelib.to_args(state)
-                + ["--seat", str(seat), "--agent-id", _agent_id(seat), "--trace-dir", str(trace_dir),
-                   "--filter-gamestate", "false" if seat == NULL_SEAT else "true"]
+                + ["--seat", str(seat), "--agent-id", _agent_id(seat), "--trace-dir", str(trace_dir)]
                 + (["--config-file", str(self._config_file)] if self._config_file else []))
 
     def _close_agents(self, at: Optional[str]) -> None:
