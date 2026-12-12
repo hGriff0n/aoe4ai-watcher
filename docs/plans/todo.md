@@ -37,7 +37,7 @@ Backlog for this repo, carried over from aoe4-ai's `docs/plans/PLAN.md`, `todo.m
 - Filter each agent's snapshots to its seat's view ([gameshim.md](../codemap/aoe4ai/gameshim.md#filtered-game-log)). The mod already records the full state with a per-player `visible` map on every item; the library passes it on unfiltered, and `gamestate.jsonl` should stay unfiltered
     - Where: in `FileBasedGameShim`, after `TickFileReader` tees each snapshot to the game log and before the agent's callbacks (alongside its confirm hook), so the reader stays seat-agnostic
     - Open: whether the mod's tick deltas can be used as-is, stripping only the items the seat can't see, or need more processing
-    - Trial: `VisibilityFilter` writes `gamestate_filtered.jsonl` from each delta and the set of items the seat sees, with no folded state; compare it with `gamestate.jsonl` after test games
+    - Trial: `VisibilityFilter` writes `gamestate_filtered.jsonl`, folding every item's full state per Agent and tracking the items the seat sees; compare it with `gamestate.jsonl` after test games
     - Items that leave the seat's view are the likely catch: the agent must keep or drop what it last saw, and an item seen once and not sent again must not vanish
     - Also strip `selected`, `on_screen` and `view` unless the seat is the local player, and map the seat (`Player N`) to the tick's player id
 - Untangle `disable_command_send` from the Watcher CLI: source it from the config file's `agent` section instead of forwarding it from `--disable-command-send` and `--disable-command-scripts`
@@ -45,6 +45,7 @@ Backlog for this repo, carried over from aoe4-ai's `docs/plans/PLAN.md`, `todo.m
     - Forwarding is fine until such a shim exists
 - Provide meta-knowledge as a common API the Watcher serves to agents (a queried API is enough; it has no latency need)
 - Idea: a `game.py` the Watcher launches per game, which launches the agent scripts. It holds the gameshim and a GameState API that serves each agent its visibility-filtered state, so the mod annotates visibility instead of filtering
+    - Its first job: one shared reader per game folds the full state once and pushes each Agent its seat-filtered updates, replacing the `TickFileReader` and `VisibilityFilter` fold every Agent now runs on the same files ([Multi-agent isolation](gameshim.md#multi-agent-isolation)). Needs the Agents to take ticks from it instead of the game folder
 - Port mod, game and test attributes to [aoe4world/data](https://github.com/aoe4world/data); look at updating the aoe4-mcp database from it too
 
 ### Mod test runner

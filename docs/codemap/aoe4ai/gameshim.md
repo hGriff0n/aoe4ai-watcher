@@ -37,12 +37,13 @@ A `TraceWriter` writes it ([Traces](#traces)), logging as `[TickFileReader] Game
 
 A trial of per-seat filtering ([recorder.md](../gamemod/aoe4ai2/recorder.md#visibility)), written to compare with the game log after test games; Agents still get the unfiltered snapshots. `FileBasedGameShim` has `TickFileReader` write `gamestate_filtered.jsonl` beside the game log: each game log line, in the same order, narrowed by `visibility.py`'s `VisibilityFilter` on its own `TraceWriter` (`[TickFileReader] Filtered game log`). A line the filter fails on is skipped as a failed write, so match the two files by `tick`, not line number.
 
-The filter keeps no folded game state: across ticks it keeps only who the seat is and which items it sees.
+Across ticks the filter keeps who the seat is, every item's full state and which items the seat sees. Every Agent folds the whole game's items itself; one shared reader per game is the planned fix ([todo.md](../../plans/todo.md)).
 
 - **Seat's player.** Seat `n` is the `n`th lowest player ID in the first tick with `players`, assumed to match `World_GetPlayerAt` order; its team is the players sharing its `team` there. With no such player it logs `[VisibilityFilter] No player for seat=<n>`, drops every item and tries again on the next tick with `players`.
 - **Players.** The seat's team's changes in full; the others' `name`, `race`, `team`, `alive` and `age`.
+- **Full state.** Every tick's item patches are folded into each item's full state, as a merge patch, whether the seat sees the item or not, and a `null` deletes it.
 - **Sight.** The IDs of the items the seat sees, from the `visible` keys alone: an item goes in when the seat's key turns `true`, and out when it turns `false` or the item is `null`. The recorder sends nothing for an item that didn't change, so an item missing from a delta keeps its place.
-- **Items.** While the seat sees an item, its patch is kept, with or without a `visible` key, with `visible`, `selected` and `on_screen` cut to the seat's key; a removal (`null`) is kept too. When it leaves sight only `{"visible": {"<seat's player>": false}}` is sent. Nothing is sent for an item the seat doesn't see: one first reported unseen, a patch whose `visible` lacks the seat's key, or a removal out of sight. An item first seen after its first report gets only the fields in that tick's patch.
+- **Items.** When the seat first sees an item, or sees it again, its whole current state is sent. While the seat sees it, its patch is kept, with or without a `visible` key, with `visible`, `selected` and `on_screen` cut to the seat's key; a removal (`null`) is kept too. When it leaves sight only `{"visible": {"<seat's player>": false}}` is sent. Nothing is sent for an item the seat doesn't see: one first reported unseen, a patch whose `visible` lacks the seat's key, or a removal out of sight.
 - **Rest.** The lobby passes through. `view` only when the seat's player is the lobby's `local_player`; `executed_script` only the seat's scripts; `events` and `errors` unfiltered.
 
 ## CommandSender

@@ -32,13 +32,20 @@ def test_the_seat_gets_only_what_it_sees() -> None:
         # ticks where an item doesn't change leave it in sight: a unit standing still is still seen
         (tick(3), {'tick': 3}),
         (tick(4, entities={"2": {'hp': {'current': 5}}}), {'tick': 4, 'entities': {"2": {'hp': {'current': 5}}}}),
-        # 2 leaves sight: only that is sent, and nothing after it; 3 comes into sight
+        # 2 leaves sight: only that is sent, and nothing after it; 3 comes into sight: sent whole,
+        # with its move from tick 2 folded in while it was unseen
         (tick(5, entities={"2": {'position': {'x': 6}, **_seen(False, False, True)}, "3": _seen(True, True, True)}),
-         {'tick': 5, 'entities': {"2": {'visible': {"1000": False}}, "3": {'visible': {"1000": True}}}}),
+         {'tick': 5, 'entities': {"2": {'visible': {"1000": False}},
+                                  "3": {'owner': "1002", 'position': {'x': 7, 'z': 9}, 'visible': {"1000": True}}}}),
         (tick(6, entities={"2": {'position': {'x': 5}}}), {'tick': 6}),
+        # 2 comes back into sight: whole again, with what changed while it was unseen
+        (tick(7, entities={"2": _seen(True, True, True)}),
+         {'tick': 7, 'entities': {"2": {'owner': "1002", 'position': {'x': 5, 'z': 9}, 'hp': {'current': 5},
+                                        'visible': {"1000": True}}}}),
+        (tick(8, entities={"2": _seen(False, False, True)}), {'tick': 8, 'entities': {"2": {'visible': {"1000": False}}}}),
         # removals: kept for an item in sight, dropped for one out of sight
-        (tick(7, players={"1002": {'age': 2}}, entities={"1": None, "2": None}, executed_script=["cmd_0_1", "cmd_0_2"]),
-         {'tick': 7, 'players': {"1002": {'age': 2}}, 'entities': {"1": None}, 'executed_script': ["cmd_0_1"]}),
+        (tick(9, players={"1002": {'age': 2}}, entities={"1": None, "2": None}, executed_script=["cmd_0_1", "cmd_0_2"]),
+         {'tick': 9, 'players': {"1002": {'age': 2}}, 'entities': {"1": None}, 'executed_script': ["cmd_0_1"]}),
     ]
     for delta, expected in steps:
         assert f.filter(check("tick", delta)) == expected
