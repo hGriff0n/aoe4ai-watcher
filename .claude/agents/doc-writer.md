@@ -46,10 +46,18 @@ Each row's meaning gives the column's **purpose**: the question it answers, or h
 | `process_id` | integer | With `machine` and `startup_at`, identifies a launch so re-uploads are skipped |
 | `editor_version` | text | Separates timings across Unity upgrades |
 
+## The interface entry point
+
+Agents in other repos (aoe4-ai) read `docs/interface.md` and only the files reachable from it through links, so two rules hold for it on every doc change:
+
+- **Narrow links.** `interface.md`, and every doc reachable from it, links to the specific file or section the reader needs: never to a `readme.md` index or a directory. Adding a link to a doc puts that doc in the set, so check its links too.
+- **Complete.** Everything that crosses the boundary is in `interface.md` or a file it links to directly: the Watcher's and the agent script's arguments, the config file, files and their formats, IPC messages and the library API. A change to any of them updates `interface.md` in the same change.
+
 ## Steps
 
 1. **Inventory.** List every fact a future reader needs from this change. Done when every script, command, setting, schema, and requirement in the diff has been considered.
 2. **Place.** Assign each fact its file. Read the existing doc there first and edit it in place. Create a new file if none exists
 3. **Write.**
-4. **Prune.** Re-read every line you added or touched against the three tests and delete failures whole. Done when every line passes and no fact is explained in two files.
-5. **Report back**, one line each: files changed, suspected bugs, and columns with no clear purpose.
+4. **Check the interface.** When the diff touches anything that crosses the boundary, confirm `interface.md` covers it, and that it and every doc reachable from it keep narrow links.
+5. **Prune.** Re-read every line you added or touched against the three tests and delete failures whole. Done when every line passes and no fact is explained in two files.
+6. **Report back**, one line each: files changed, suspected bugs, and columns with no clear purpose.
