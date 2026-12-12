@@ -85,7 +85,7 @@ class FileBasedGameShim(CombinationGameShim):
 
     Each tick's `executed_script` goes to `CommandScriptWriter.confirm` before the tick reaches the
     agent's callbacks. `ready()` writes `agent_<seat>.json` to the game folder, which the mod's
-    `agent_wait.scar` waits for. Traces (`gamestate.jsonl`, its seat-filtered trials `gamestate_filtered.jsonl` and `gamestate_filtered_memory.jsonl`, `commands.jsonl`) go to `trace_dir`,
+    `agent_wait.scar` waits for. Traces (`gamestate.jsonl`, its seat-filtered trial `gamestate_filtered.jsonl`, `commands.jsonl`) go to `trace_dir`,
     or `<game_dir>/agent_<seat>/` without one; a command batch is traced with the highest tick
     delivered so far."""
 
@@ -103,8 +103,7 @@ class FileBasedGameShim(CombinationGameShim):
         self._writer = CommandScriptWriter(game_dir, str(seat), trace_dir / "commands.jsonl",
                                            lambda: self._last_tick, disable_command_send)
         reader = TickFileReader(game_dir, trace_dir / "gamestate.jsonl", started_at,
-                                [(trace_dir / "gamestate_filtered.jsonl", VisibilityFilter(seat)),
-                                 (trace_dir / "gamestate_filtered_memory.jsonl", VisibilityFilter(seat, remember_visible=True))])
+                                (trace_dir / "gamestate_filtered.jsonl", VisibilityFilter(seat)))
         reader.on_new_tick(self._confirm)  # registered first, so it runs before the agent's callbacks
         self._ready_written = False
         super().__init__(reader, self._writer)

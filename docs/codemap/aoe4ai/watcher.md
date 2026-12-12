@@ -105,7 +105,6 @@ The Watcher launches each Agent as `uv run --frozen --project <script's folder> 
 | `agent.log` | The Watcher | The Agent's stdout and stderr |
 | `gamestate.jsonl` | `TickFileReader` | The [game log](gameshim.md#game-log) |
 | `gamestate_filtered.jsonl` | `TickFileReader` | The game log narrowed to the Agent's seat, a trial ([filtered game log](gameshim.md#filtered-game-log)) |
-| `gamestate_filtered_memory.jsonl` | `TickFileReader` | The same, with the filter remembering last tick's sight ([filtered game log](gameshim.md#filtered-game-log)) |
 | `commands.jsonl` | `CommandScriptWriter` | The [command trace](gameshim.md#command-trace) |
 
 The agent id is `agent_<seat>`, so a game's trace folders, its ready files and its command scripts share their numbers. The Agent gets it as `--agent-id` and sends it in `hello`, and the Watcher's and Agent's log lines carry it as `agent=<id>`, so a line ties back to its folder. The runs dir is `--runs-dir`, by default the main checkout's `data/runs`, also when the Watcher runs from a git worktree.

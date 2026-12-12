@@ -43,9 +43,8 @@ def test_traces_default_into_the_game_folder_and_an_executed_script_is_confirmed
     trace = tmp_path / "agent_1"
     assert [json.loads(line) for line in (trace / "gamestate.jsonl").read_text(encoding="utf-8").splitlines()] == \
         [LOBBY, tick(1, executed_script=["cmd_0_1"])]
-    for filtered in ("gamestate_filtered.jsonl", "gamestate_filtered_memory.jsonl"):
-        assert [json.loads(line) for line in (trace / filtered).read_text(encoding="utf-8").splitlines()] == \
-            [LOBBY, tick(1, executed_script=["cmd_0_1"])]
+    assert [json.loads(line) for line in (trace / "gamestate_filtered.jsonl").read_text(encoding="utf-8").splitlines()] == \
+        [LOBBY, tick(1, executed_script=["cmd_0_1"])]
     assert json.loads((trace / "commands.jsonl").read_text(encoding="utf-8"))['file'] == "cmd_0_1"
 
 

@@ -1,8 +1,7 @@
-"""`VisibilityFilter`: narrows each recorder tick delta to what one seat's player can see in it.
+"""`VisibilityFilter`: narrows each recorder tick delta to what one seat's player can see.
 
 A trial: the Agent writes its output beside the game log, one line per game log line, so the two
-can be compared after test games. It looks at each delta alone, with no folded game state, to
-measure what a stateless filter drops and so how much history a real one would need.
+can be compared after test games. It keeps no folded game state, only which items the seat sees.
 """
 from __future__ import annotations
 
@@ -17,20 +16,17 @@ PER_PLAYER_FIELDS = ('visible', 'selected', 'on_screen')
 
 class VisibilityFilter:
     """Keeps, from each tick delta: the seat's team's player changes in full and the others'
-    `PUBLIC_PLAYER_FIELDS`; and an item's changes only when the delta itself carries the seat's
-    `visible` key, with its per-player maps cut to that key. An item patch without that key, such
-    as a move of an item already in sight, or a removal (`null`), is dropped: the delta alone can't
-    show the seat sees it. The lobby passes through.
+    `PUBLIC_PLAYER_FIELDS`; and an item's changes only while the seat sees it, with its per-player
+    maps cut to the seat's key. The lobby passes through.
 
-    Without `remember_visible`, the only thing kept across ticks is who the seat is: its player ID
-    and team, from tick 1. With it, the filter also keeps the IDs of the items the seat saw as of
-    the previous tick, from the `visible` keys alone, and keeps an item's patch, removal included,
-    while its ID is in that set."""
+    Across ticks the filter keeps who the seat is (its player ID and team, from tick 1) and the
+    IDs of the items it sees, from the `visible` keys alone: in on the seat's key turning `true`,
+    out on it turning `false` or the item's `null`. An item missing from a delta is unchanged, not
+    gone or out of sight, so it keeps its place."""
 
-    def __init__(self, seat: int, remember_visible: bool = False):
+    def __init__(self, seat: int):
         self._seat = seat
-        self._remember_visible = remember_visible
-        self._visible: Set[str] = set()  # with remember_visible, the items the seat saw last tick
+        self._visible: Set[str] = set()  # the items the seat sees
         self._player: Optional[str] = None
         self._local_player: Optional[str] = None
         self._team: Set[str] = set()  # the seat's team's player IDs
@@ -78,18 +74,22 @@ class VisibilityFilter:
         return out
 
     def _entity(self, item_id: str, patch: Optional[Dict[str, Any]]) -> Any:
-        """The seat's part of one item's patch, or `_DROPPED`."""
+        """The seat's part of one item's patch, or `_DROPPED`: the patch while the seat sees the
+        item, only `{"visible": {seat: false}}` when it leaves sight, and nothing for an item the
+        seat doesn't see."""
         me = self._player
-        seen_before = item_id in self._visible
-        shown = patch is not None and me in patch.get('visible', {})
-        if self._remember_visible:
-            if patch is None or (shown and not patch['visible'][me]):
-                self._visible.discard(item_id)
-            elif shown:
-                self._visible.add(item_id)
-        if patch is None:
-            return None if seen_before else _DROPPED
-        return _narrow(patch, me) if shown or seen_before else _DROPPED
+        seen = item_id in self._visible
+        sees = None if patch is None else patch.get('visible', {}).get(me)
+        if patch is None or sees is False:
+            self._visible.discard(item_id)
+            if not seen:
+                return _DROPPED
+            return None if patch is None else {'visible': {me: False}}
+        if sees:
+            self._visible.add(item_id)
+        elif not seen:
+            return _DROPPED
+        return _narrow(patch, me)
 
     def _find_seat(self, players: Dict[str, Any]) -> None:
         # ponytail: seat N is the Nth lowest player ID, as World_GetPlayerAt numbered them in the
