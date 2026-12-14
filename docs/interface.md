@@ -41,7 +41,8 @@ agent:                               # the agent script's own section
 ```
 
 - **Watcher keys.** Any [Watcher option](#watcher-options) but `config`, without the `--`, with `-` or `_` (`agent-script` or `agent_script`). A value is parsed as the flag's would be; a relative path is from the file's folder. An unknown key or a bad value stops the Watcher with an error. The switches take `true` or `false`.
-- **`agent`.** A mapping the Watcher never reads, for the agent script's own options. `aoe4ai.client.get_agent_config(args.config_file)` returns it as a dict, as YAML parsed it: `{}` without a file or section. An `agent` that isn't a mapping stops the Watcher with an error.
+- **`agent`.** A mapping the Watcher never reads, for the agent script's own options. `aoe4ai.client.get_agent_config(args.config_file, AgentState.assemble(args))` returns it as a dict, its templates filled: `{}` without a file or section. An `agent` that isn't a mapping stops the Watcher with an error.
+- **Templates.** The `agent` section's string values, nested ones included, are templates: each `{KEY}` of `aoe4ai.client.TEMPLATES` becomes that key's value for this agent (its callable runs only when a value uses the key), so one file gives each seat its own value. `{AGENT_ID}` is the seat number: `"agent_{AGENT_ID}"` is `"agent_1"` for seat 1. A value that is one template, `"{AGENT_ID}"`, keeps the template's type (the int `1`); quote it, as YAML reads a bare `{AGENT_ID}` as a mapping. A key with no value (no `AgentState`, its field unset, or not in `TEMPLATES`) is left as written.
 - What an agent needs from the Watcher's options reaches it as a [launch argument](#arguments) (`--game-dir`, `--trace-dir`, `--disable-command-send`), whether it came from the file, a flag or a default, so an agent never reads the Watcher's keys.
 
 ## Agent script contract
@@ -71,7 +72,7 @@ uv run --frozen --project <script's folder> <script> --started-at <iso> --ipc <h
 | `--agent-id agent_<seat>` | This agent's id within its game, sent in `hello` |
 | `--seat <n>` | The player this agent plays, numbered as the log's `Player N` |
 | `--trace-dir <path>` | This agent's own trace folder, `<runs dir>/<date>/<time>/agent_<seat>/`. Holds `agent.log`; pass it to `FileBasedGameShim` for the [trace files](#trace-files) |
-| `--config-file <path>` | The Watcher's config file (its `--config`), as an absolute path; absent when the Watcher has none. Its `agent` section holds the agent script's own options: `aoe4ai.client.get_agent_config(args.config_file)` returns it. Format in [Config file](#config-file) |
+| `--config-file <path>` | The Watcher's config file (its `--config`), as an absolute path; absent when the Watcher has none. Its `agent` section holds the agent script's own options: `aoe4ai.client.get_agent_config(args.config_file, AgentState.assemble(args))` returns it, templates filled. Format in [Config file](#config-file) |
 | `--game-dir <path>` | The game's folder under the recorder's `Scratch/aoe4ai/`, where the mod writes ticks and reads command scripts and ready files |
 | `--player '{"id", "name", "civ", "team"}'` | SessionState, repeated once per player. `id` is the log's player number, `team` the log's team (the tick's `team` plus one). Parsed to `aoe4ai.watcher.session_state.Player`. Join to a tick's `players` by `name` |
 | `--local-player <id>` | SessionState: the `--player` id of the human at this machine. Absent when the Steam name matched no player |
