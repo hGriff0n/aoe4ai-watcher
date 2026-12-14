@@ -45,6 +45,9 @@ Backlog for this repo, carried over from aoe4-ai's `docs/plans/PLAN.md`, `todo.m
 - Provide meta-knowledge as a common API the Watcher serves to agents (a queried API is enough; it has no latency need)
 - Idea: a `game.py` the Watcher launches per game, which launches the agent scripts. It holds the gameshim and a GameState API that serves each agent its visibility-filtered state, so the mod annotates visibility instead of filtering
 - Port mod, game and test attributes to [aoe4world/data](https://github.com/aoe4world/data); look at updating the aoe4-mcp database from it too
+- Lazy agent config: let `get_agent_config` templates read values the Watcher only sends after launch (`session_state` over IPC)
+    - Calling `get_agent_config` again with a fuller `AgentState` doesn't cover it: code that reads a config value may not have what `AgentState.assemble` needs
+    - Open: a config object whose values fill on read from state the client keeps current, and whether a value may change once read
 
 ### Mod test runner
 
