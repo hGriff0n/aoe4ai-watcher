@@ -17,6 +17,7 @@ from typing import Any, Callable, Dict, List, Optional
 import yaml
 
 from aoe4ai.gameshim.provider import TickProvider, TickSnapshot
+from aoe4ai.gameshim.shim import NULL_SEAT, AgentMode
 from aoe4ai.watcher import session_state as statelib
 from aoe4ai.watcher.ipc import Address, Message, Registry, parse_address
 from aoe4ai.watcher.ipc_client import AgentClient
@@ -63,7 +64,7 @@ class AgentState:
 # `{KEY}` in an agent config string value becomes str(fn(state)); a None result, or a key not here,
 # leaves it as written
 TEMPLATES: Dict[str, Callable[[AgentState], Any]] = {
-    'AGENT_ID': lambda state: state.seat,
+    'AGENT_ID': lambda state: "null" if state.seat == NULL_SEAT else state.seat,  # agent_null
 }
 _TEMPLATE = re.compile(r"\{(\w+)\}")
 
@@ -208,7 +209,7 @@ class WatcherIpcClient:
 
     def watch(self, ticks: TickProvider) -> None:
         """Starts the silence timer from `ticks`' live ticks; fast-forwarding ones don't count."""
-        ticks.on_new_tick(self._on_tick)
+        ticks.on_new_tick(self._on_tick, observer=True)
 
     def start(self) -> None:
         self._link.start()
@@ -259,6 +260,10 @@ class WatcherIpcClient:
         except Exception as exc:
             print(f"[WatcherIpcClient] Skipped bad session_state message error={exc}")
             return
+        mode = self.session_state.get('agent_mode', AgentMode.UNSPECIFIED)
+        if found.get('agent_mode') not in (None, mode) and mode != AgentMode.UNSPECIFIED:
+            # fixed for the game once given, as the Gameshim's mode is
+            print(f"[WatcherIpcClient] Skipped agent_mode change; it is fixed for the game agent_mode={found.pop('agent_mode')}")
         self.session_state |= found
         self._fire('session_state', found)
 

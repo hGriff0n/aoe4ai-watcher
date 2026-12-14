@@ -1,3 +1,4 @@
+import argparse
 import json
 import threading
 from pathlib import Path
@@ -5,7 +6,8 @@ from pathlib import Path
 import pytest
 
 from aoe4ai.gameshim.commands import Move
-from aoe4ai.gameshim.shim import FileBasedGameShim
+from aoe4ai.client import add_watcher_args
+from aoe4ai.gameshim.shim import NULL_SEAT, AgentMode, FileBasedGameShim
 from tests.recorder import LOBBY, tick, write
 from tests.test_tick_file_reader import Sink
 
@@ -60,3 +62,88 @@ def test_commands_disabled_are_traced_with_no_script_written(tmp_path: Path) -> 
 def test_no_game_folder_is_a_clear_error() -> None:
     with pytest.raises(ValueError, match="--game-dir"):
         FileBasedGameShim(None, 1)
+
+
+PLAYERS = {"1000": {'name': "me", 'team': 0}, "1001": {'name': "enemy", 'team': 1}}
+UNSEEN = {'owner': "1001", 'blueprint': "unit_spearman", 'position': {'x': 9, 'z': 9},
+          'visible': {"1000": False, "1001": True}}
+
+
+def _game_log(trace: Path) -> list:
+    return [json.loads(line) for line in (trace / "gamestate.jsonl").read_text(encoding="utf-8").splitlines()]
+
+
+def _play(shim: FileBasedGameShim, game: Path, ticks: list, sink: Sink, count: int) -> None:
+    caught_up = threading.Event()
+    shim.on_caught_up(caught_up.set)
+    shim.on_new_tick(sink, observer=True)
+    shim.start()
+    try:
+        write(game / "lobby.json", LOBBY)
+        for t in ticks:
+            write(game / f"tick_{t['tick']:03d}.json", t)
+        sink.wait_for(count)
+    finally:
+        shim.stop()
+
+
+def test_a_seated_agent_and_its_game_log_get_the_seats_view_with_an_item_whole_at_first_sight(tmp_path: Path) -> None:
+    shim = FileBasedGameShim(tmp_path, 1)
+    seen = []
+    shim.on_new_tick(lambda s: seen.append(s.data))
+    ticks = [tick(1, players=PLAYERS, entities={"5": UNSEEN}),
+             tick(2, entities={"5": {'position': {'x': 7}}}),
+             tick(3, entities={"5": {'visible': {"1000": True}}})]
+    _play(shim, tmp_path, ticks, Sink(), 4)
+    assert _game_log(tmp_path / "agent_1") == seen == [
+        LOBBY,
+        tick(1, players={"1000": PLAYERS["1000"], "1001": {'name': "enemy", 'team': 1}}),
+        tick(2),
+        tick(3, entities={"5": {'owner': "1001", 'blueprint': "unit_spearman", 'position': {'x': 7, 'z': 9},
+                                'visible': {"1000": True}}}),
+    ]
+
+
+def test_the_null_agent_logs_the_whole_game_and_runs_none_of_the_agents_code(tmp_path: Path) -> None:
+    shim = FileBasedGameShim(tmp_path, NULL_SEAT, "agent_null", tmp_path / "agent_null")
+    assert shim.mode == AgentMode.SHIM_ONLY  # seat 0 is the null agent's, whatever mode is passed
+    called = []
+    shim.on_new_tick(lambda s: called.append(s))
+    shim.on_caught_up(lambda: called.append("caught up"))
+    with shim.new_batch() as cmds:
+        cmds.add(Move([5], 0, 0))
+    ticks = [tick(1, players=PLAYERS, entities={"5": UNSEEN})]
+    observed = Sink()
+    _play(shim, tmp_path, ticks, observed, 2)
+    assert called == []
+    assert [s.data for s in observed.records] == _game_log(tmp_path / "agent_null") == [LOBBY] + ticks
+    assert list(tmp_path.glob("cmd_*")) == []
+    assert (tmp_path / "agent_null" / "commands.jsonl").read_text(encoding="utf-8") == ""
+
+
+def test_the_mode_is_fixed_once_given_and_separate_from_disabling_command_send(tmp_path: Path) -> None:
+    parser = argparse.ArgumentParser()
+    add_watcher_args(parser)
+    common = ["--ipc", "127.0.0.1:1", "--started-at", "2026-12-12T07:28:18", "--game-dir", str(tmp_path),
+              "--seat", "1", "--agent-id", "agent_1"]
+    given = FileBasedGameShim.from_args(parser.parse_args(common + ["--agent-mode", "full", "--disable-command-send"]))
+    assert (given.mode, given.disable_command_send) == (AgentMode.FULL, True)
+    given.mode = AgentMode.SHIM_ONLY
+    assert given.mode == AgentMode.FULL
+    unset = FileBasedGameShim.from_args(parser.parse_args(common))
+    assert (unset.mode, unset.disable_command_send) == (AgentMode.UNSPECIFIED, False)
+    unset.mode = AgentMode.SEND_DISABLED  # not given at launch: taken once
+    unset.mode = AgentMode.FULL
+    assert unset.mode == AgentMode.SEND_DISABLED
+
+
+def test_send_disabled_runs_the_agent_and_traces_its_batches_unsent(tmp_path: Path) -> None:
+    trace = tmp_path / "agent_1"
+    shim = FileBasedGameShim(tmp_path, 1, mode=AgentMode.SEND_DISABLED)
+    assert not shim.disable_command_send  # the mod's switch stays as it was
+    with shim.new_batch() as cmds:
+        cmds.add(Move([5], 0, 0))
+    shim.stop()
+    assert list(tmp_path.glob("cmd_*")) == []
+    line = json.loads((trace / "commands.jsonl").read_text(encoding="utf-8"))
+    assert (line['file'], line['send_disabled']) == (None, True)

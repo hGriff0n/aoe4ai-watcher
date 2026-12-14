@@ -34,14 +34,10 @@ Backlog for this repo, carried over from aoe4-ai's `docs/plans/PLAN.md`, `todo.m
 
 ### Watcher and library
 
-- Filter each agent's snapshots to its seat's view ([gameshim.md](gameshim.md#multi-agent-isolation)). The mod already records the full state with a per-player `visible` map on every item; the library passes it on unfiltered, and `gamestate.jsonl` should stay unfiltered
-    - Where: in `FileBasedGameShim`, after `TickFileReader` tees each snapshot to the game log and before the agent's callbacks (alongside its confirm hook), so the reader stays seat-agnostic
-    - Open: whether the mod's tick deltas can be used as-is, stripping only the items the seat can't see, or need more processing
-    - Items that leave the seat's view are the likely catch: the agent must keep or drop what it last saw, and an item seen once and not sent again must not vanish
-    - Also strip `selected`, `on_screen` and `view` unless the seat is the local player, and map the seat (`Player N`) to the tick's player id
 - Untangle `disable_command_send` from the Watcher CLI: source it from the config file's `agent` section instead of forwarding it from `--disable-command-send` and `--disable-command-scripts`
     - The recorder switches (`--disable-tick-export`, `--disable-command-scripts`) are there to make the mod workable with alternative game shims, which would then decide their own command sending
     - Forwarding is fine until such a shim exists
+- Possible, once the Watcher sends `session_state` messages: an agent-to-Watcher reply naming the keys it rejected, so the Watcher knows a change wasn't applied instead of assuming it was. An agent rejects an `agent_mode` change once the mode is no longer `unspecified`; on that reply the Watcher would drop `agent_mode` and resend only if the message changed other keys. Today agents send only `hello` and `game_over`, and the Watcher sends no `session_state`
 - Provide meta-knowledge as a common API the Watcher serves to agents (a queried API is enough; it has no latency need)
 - Idea: a `game.py` the Watcher launches per game, which launches the agent scripts. It holds the gameshim and a GameState API that serves each agent its visibility-filtered state, so the mod annotates visibility instead of filtering
 - Port mod, game and test attributes to [aoe4world/data](https://github.com/aoe4world/data); look at updating the aoe4-mcp database from it too

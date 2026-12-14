@@ -35,14 +35,17 @@ TickCallback = Callable[[TickSnapshot], None]
 
 class TickProvider(ABC):
     """Delivers the lobby first, then each tick once, as it arrives, to every `on_new_tick`
-    callback in the order they were registered. Callbacks run on the provider's own thread."""
+    callback in the order they were registered. Callbacks run on the provider's own thread.
+
+    An `observer` callback only watches the stream, as the client's silence timer does: it runs
+    even where the agent's own callbacks are held back (a `Gameshim` in `AgentMode.SHIM_ONLY`)."""
 
     def __init__(self):
         self._on_tick: List[TickCallback] = []
         self._on_caught_up: List[Callable[[], None]] = []
         self._lock = threading.Lock()
 
-    def on_new_tick(self, callback: TickCallback) -> None:
+    def on_new_tick(self, callback: TickCallback, observer: bool = False) -> None:
         with self._lock:
             self._on_tick.append(callback)
 
