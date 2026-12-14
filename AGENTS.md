@@ -8,3 +8,14 @@
 - Measurements and findings go in the PR, never in `docs/`.
 - Before fighting a shell, path or git problem, check `docs/tooling.md`; it lists the quirks earlier sessions hit.
 - The agent script contract (its command line, the IPC messages), the mod's files (`schemas/tick.schema.json`, the ready file, `cmd_<seq>_<seat>.scar`) are an interface other repos build on. A change to them is added alongside the old form, not instead of it.
+- `docs/interface.md` is the entry point for agents in other repos, which read only it and what it links to. Keep it complete and its links narrow, as `.claude/agents/doc-writer.md` says.
+- `main` takes merge commits only (the GitHub setting allows nothing else): aoe4-ai pins this repo's commits as a submodule, and a squash or rebase would leave a pinned SHA unreachable from `main`. Never rewrite `main`'s history.
+
+## Work from an aoe4-ai orchestrator
+
+Work may come from an aoe4-ai orchestrator, as a subagent running in `aoe4-ai/submodules/aoe4ai-watcher` on a branch named after the aoe4-ai branch. Then:
+
+- Follow this repo's rules above.
+- Commit and push to that branch.
+- Reply with the last commit's SHA, or with `blocked: <repo>: <change needed>` plus the evidence.
+- Never edit the parent repo.
