@@ -158,6 +158,7 @@ def test_agent_config_fills_agent_id(tmp_path: Path) -> None:
     assert clientlib.get_agent_config(cfg, clientlib.AgentState(seat=1)) == {
         'log': "logs/1.txt", 'depth': 3, 'peers': [1, "x"], 'nested': {'name': 1}}
     assert clientlib.get_agent_config(cfg)['log'] == "logs/{AGENT_ID}.txt"  # a None value is left as written
+    assert clientlib.get_agent_config(cfg, clientlib.AgentState(seat=0))['log'] == "logs/null.txt"  # agent_null
 
 
 def test_agent_config_runs_only_used_templates_once(tmp_path: Path, monkeypatch) -> None:

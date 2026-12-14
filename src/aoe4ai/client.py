@@ -17,7 +17,7 @@ from typing import Any, Callable, Dict, List, Optional
 import yaml
 
 from aoe4ai.gameshim.provider import TickProvider, TickSnapshot
-from aoe4ai.gameshim.shim import AgentMode
+from aoe4ai.gameshim.shim import NULL_SEAT, AgentMode
 from aoe4ai.watcher import session_state as statelib
 from aoe4ai.watcher.ipc import Address, Message, Registry, parse_address
 from aoe4ai.watcher.ipc_client import AgentClient
@@ -64,7 +64,7 @@ class AgentState:
 # `{KEY}` in an agent config string value becomes str(fn(state)); a None result, or a key not here,
 # leaves it as written
 TEMPLATES: Dict[str, Callable[[AgentState], Any]] = {
-    'AGENT_ID': lambda state: state.seat,
+    'AGENT_ID': lambda state: "null" if state.seat == NULL_SEAT else state.seat,  # agent_null
 }
 _TEMPLATE = re.compile(r"\{(\w+)\}")
 
