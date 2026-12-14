@@ -56,7 +56,7 @@ GAME -- Starting mission:
 - **Map.** Once the `MapGen` block has given biome, layout, size and player count, the game is generated: its map SessionState is kept, and the next `MapGen` line starts a new game. The first `MapGen` line's time of day is the game's `started_at`, dated to the latest moment at or before the Watcher read it, so a line logged before midnight keeps the previous day (`started_at_from`).
 - **Recorder check.** The last `GAME -- Win Condition Name` before the block names the game mode. Only an `aoe4ai2` game (`RECORDER_WIN_CONDITION`) gets Agents. Otherwise, including when no name was read, the Watcher logs `[Session] Skipped game without the recorder win_condition=<name>`, launches nothing and sends nothing for that game. An Agent that gets no ticks anyway runs until the Watcher sends it `game_over` (`superseded`, `shutdown` or `match_end`); silence starts only at the first tick.
 - **Players.** Once the Watcher has read as many `Player N (team T): <name>, <civ>` lines as the player count, it keeps `player` and `local_player`. The local player is the one named in `GAME -- Current Steam name is [<name>]`; with no match only `player` is kept.
-- **Launch.** At `GAME -- Starting mission` the Watcher reads the session folder's newest `DataCRC*.txt`, ignoring one last written before `started_at`. The game writes one `DataCRCNNN.txt` per game at the end of loading, after the `MapGen` block. From it come `game_speed`, `win_conditions` and `fog_of_war`, the lobby slots' teams (`playersetuparray` `team` values) for the kill lookup below, and the lobby options, from which `GameBackend.seats` gives the agent seats (`RecorderModBackend`: every `option_agent_seat_<n>` set to 1, [lobby options](../gamemod/readme.md#lobby-options)); seats above the player count are dropped. The Watcher then launches one Agent per seat with all the SessionState read so far. With no file, or no seat, it logs why and the game is skipped like a non-`aoe4ai2` one. With no file the seats are unknown, so a game whose lobby turned some on stays paused at its start ([agent_wait.md](../gamemod/aoe4ai2/agent_wait.md#sequence)).
+- **Launch.** At `GAME -- Starting mission` the Watcher reads the session folder's newest `DataCRC*.txt`, ignoring one last written before `started_at`. The game writes one `DataCRCNNN.txt` per game at the end of loading, after the `MapGen` block. From it come `game_speed`, `win_conditions` and `fog_of_war`, the lobby slots' teams (`playersetuparray` `team` values) for the kill lookup below, and the lobby options, from which `GameBackend.seats` gives the agent seats (`RecorderModBackend`: every `option_agent_seat_<n>` set to 1, [lobby options](../gamemod/readme.md#lobby-options)); seats above the player count are dropped. The Watcher then launches one Agent per seat, and the [null agent](#agent-processes), with all the SessionState read so far. With no file, or no seat, it logs why and launches only the null agent, which still gets the game's messages. With no file the seats are unknown, so a game whose lobby turned some on stays paused at its start ([agent_wait.md](../gamemod/aoe4ai2/agent_wait.md#sequence)).
 
 The Agents launch at `Starting mission` rather than at the `MapGen` block because the seats are lobby options, which only `DataCRCNNN.txt` gives the Watcher.
 
@@ -74,7 +74,8 @@ SessionState is what the native logs say about a game that the Agent uses. Each 
 | `--game-speed <n>` | `DataCRCNNN.txt` `option_gamespeed`; the Simrate |
 | `--win-conditions <name,...>` | `DataCRCNNN.txt` `option_win_condition_*` options set to 1 (`conquest`, `regicide`, `religious`, `wonder`) |
 | `--fog-of-war <n>` | `DataCRCNNN.txt` `option_fow` |
-| `--disable-command-send true` | The Watcher's own `--disable-command-send`, not the logs; added to every agent's SessionState in `_launch` |
+| `--agent-mode <mode>` | The Watcher, not the logs (`_agent_args`): `shim_only` for the null agent; for a seat `full`, or `send_disabled` with the Watcher's `--observer-mode` |
+| `--disable-command-send true` | The Watcher, not the logs: given to every agent with the Watcher's own `--disable-command-send` or `--disable-command-scripts` |
 
 To join these players to the recorder's tick `players`, match by `name`: the log numbers players in `World_GetPlayerAt` order from 1, while `players` is keyed by player ID (`"1003"`), and the log's team is the recorder's `team` plus one.
 
@@ -103,10 +104,12 @@ The Watcher launches each Agent as `uv run --frozen --project <script's folder> 
 | File | Written by | Contents |
 |---|---|---|
 | `agent.log` | The Watcher | The Agent's stdout and stderr |
-| `gamestate.jsonl` | `TickFileReader` | The [game log](gameshim.md#game-log) |
+| `gamestate.jsonl` | `TickFileReader` | The [game log](gameshim.md#game-log): the seat's view for a seated Agent, the whole game for the null agent ([Visibility filter](gameshim.md#visibility-filter)) |
 | `commands.jsonl` | `CommandScriptWriter` | The [command trace](gameshim.md#command-trace) |
 
-The agent id is `agent_<seat>`, so a game's trace folders, its ready files and its command scripts share their numbers. The Agent gets it as `--agent-id` and sends it in `hello`, and the Watcher's and Agent's log lines carry it as `agent=<id>`, so a line ties back to its folder. The runs dir is `--runs-dir`, by default the main checkout's `data/runs`, also when the Watcher runs from a git worktree.
+The agent id is `agent_<seat>`, so a game's trace folders, its ready files and its command scripts share their numbers.
+
+**Null agent.** After the seats, `_launch` starts one more process of the agent script for every game, seats or none: `--seat 0` (`NULL_SEAT`, no player), agent id and trace folder `agent_null`, and `--agent-mode shim_only`; `FileBasedGameShim` runs seat 0 in `shim_only` mode without the visibility filter. Its `gamestate.jsonl` is the whole, unfiltered game, so every recorder game leaves one full game log however many seats it has. It takes no decisions, sends no commands and writes no ready file ([Agent modes](gameshim.md#agent-modes)); it gets every IPC message, sits in the Agent table and exits like the others. The Agent gets it as `--agent-id` and sends it in `hello`, and the Watcher's and Agent's log lines carry it as `agent=<id>`, so a line ties back to its folder. The runs dir is `--runs-dir`, by default the main checkout's `data/runs`, also when the Watcher runs from a git worktree.
 
 Once per game, before launching, the Watcher adds `GameBackend.agent_args(started_at)` to every Agent's arguments. `RecorderModBackend`'s is `--game-dir`: it names the game's folder and creates it (`claim_game_dir(started_at)`), zero-padded to four digits, where `n` is `last_game.txt`'s number, 0 when the file is missing or unreadable, as the recorder reads it:
 
@@ -115,7 +118,7 @@ Once per game, before launching, the Watcher adds `GameBackend.agent_args(starte
 
 Every Agent of the game gets the folder as `--game-dir` and its seat as `--seat`, and writes its ready file there for the mod's start-of-game wait ([agent_wait.md](../gamemod/aoe4ai2/agent_wait.md)).
 
-The Watcher keeps a table of every Agent whose process is still running, keyed by game id, the game's `started_at` (`AgentServer.games`). A game holds one Agent per agent seat, each with its own connection and queue. Only one game runs at a time: the newest game is current, and `Session` messages go to its Agents.
+The Watcher keeps a table of every Agent whose process is still running, keyed by game id, the game's `started_at` (`AgentServer.games`). A game holds one Agent per agent seat plus the null agent, each with its own connection and queue. Only one game runs at a time: the newest game is current, and `Session` messages go to its Agents.
 
 - **New game.** Before launching, the Watcher sends `game_over` `superseded` to every Agent in the table whose game isn't over (`_close_agents`). A disconnected one gets it when it reconnects.
 - **Exit.** Each poll drops the Agents whose process has exited. One that exited before its game was over is that player disconnecting, logged as `game_over reason=agent_exit`. Ending the match in AoE4 belongs to the Command channel.

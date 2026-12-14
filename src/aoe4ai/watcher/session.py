@@ -205,7 +205,8 @@ class Session:
 
     def _on_starting_mission(self, at: Optional[str], m: re.Match) -> None:
         """Launches an Agent for each agent seat the lobby turned on, up to the game's player
-        count. The seats are lobby options, which the game writes to DataCRC by now."""
+        count, and the Watcher's null agent, which every recorder game gets, seats or not. The
+        seats are lobby options, which the game writes to DataCRC by now."""
         game = self.game
         if game is None or not game.generated or game.started:
             return
@@ -214,20 +215,17 @@ class Session:
             return
         text = self._datacrc(game.at)
         if text is None:
-            game.skipped = True
             if not self._priming:
-                print("[Session] No DataCRC for this game, so no agent seats; launched no agents")
-            return
-        crc = read_datacrc(text)
-        game.slot_teams = crc.slot_teams
-        game.state |= crc.state
-        seats = self._seats(crc.options)
-        game.seats = [n for n in seats if n <= (game.player_count or 0)]
-        if not game.seats:
-            game.skipped = True
-            if not self._priming:
-                print(f"[Session] No agent seats among the game's players seats={seats} players={game.player_count}")
-            return
+                print("[Session] No DataCRC for this game, so no agent seats; launching only the null agent")
+        else:
+            crc = read_datacrc(text)
+            game.slot_teams = crc.slot_teams
+            game.state |= crc.state
+            seats = self._seats(crc.options)
+            game.seats = [n for n in seats if n <= (game.player_count or 0)]
+            if not game.seats and not self._priming:
+                print(f"[Session] No agent seats among the game's players seats={seats} players={game.player_count}; "
+                      "launching only the null agent")
         game.launched = True
         if not self._priming:
             print(f"[Session] Game started at={game.at} layout={game.state['map_layout']} seats={game.seats}")

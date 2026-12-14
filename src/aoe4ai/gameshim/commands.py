@@ -79,14 +79,15 @@ class CommandSender(ABC):
         self._disabled = disabled
 
     @contextmanager
-    def new_batch(self) -> Iterator[CommandBatch]:
+    def new_batch(self, hold: bool = False) -> Iterator[CommandBatch]:
         """Sends the block's commands when it closes. A block that raises sends nothing, and an
-        empty one sends nothing either."""
+        empty one sends nothing either. With `hold`, the batch is traced as `disable_command_send`
+        traces it, without sending: how a `Gameshim` in `AgentMode.SEND_DISABLED` holds its batches."""
         batch = CommandBatch()
         yield batch
         if not batch.commands:
             return
-        disabled = self._disabled
+        disabled = self._disabled or hold
         name = None if disabled else self._send(batch.commands)
         if (name is not None or disabled) and self._trace:
             self._trace.put({'tick': self._tick(), 'file': name, 'send_disabled': disabled,

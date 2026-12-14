@@ -14,8 +14,8 @@
 
 | Program | Script | Lifetime | Job |
 |---|---|---|---|
-| Watcher | `python -m aoe4ai` | One per machine, long-running | Follows the game's log, launches an Agent for each Agent seat of each new game and relays game-level signals (pause, player killed, game over) to them. See [watcher.md](watcher.md) |
-| Agent | `--agent-script` | One per Agent seat of a game | Another repo's script on this library: reads the game through a `TickProvider`, sends its seat's commands through a `CommandSender` and talks to the Watcher through `WatcherIpcClient`. Launched by the Watcher, never by hand; a game already running when the Watcher starts gets its Agents too |
+| Watcher | `python -m aoe4ai` | One per machine, long-running | Follows the game's log, launches an Agent for each Agent seat of each new game, plus a null agent that logs the whole game, and relays game-level signals (pause, player killed, game over) to them. See [watcher.md](watcher.md) |
+| Agent | `--agent-script` | One per Agent seat of a game, plus the null agent | Another repo's script on this library: reads the game through a `TickProvider`, sends its seat's commands through a `CommandSender` and talks to the Watcher through `WatcherIpcClient`. Launched by the Watcher, never by hand; a game already running when the Watcher starts gets its Agents too |
 
 ```
 AoE4 ──writes──▶ LogFiles/AoE4_<session>/warnings.*.txt, DataCRCNNN.txt   (native logs)

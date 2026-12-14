@@ -6,7 +6,7 @@ Code for the AoE4 mods is under `gamemod/`, one folder per mod: `aoe4ai2` record
 
 The Python package under `src/aoe4ai/`, a uv project at the repo root with tests in `tests/`:
 
-- `watcher/` and `__main__.py`: the Watcher (`python -m aoe4ai`), which follows AoE4's logs and launches an agent script per Agent seat of each recorder game.
+- `watcher/` and `__main__.py`: the Watcher (`python -m aoe4ai`), which follows AoE4's logs and launches an agent script per Agent seat of each recorder game, plus a null agent that logs the whole game.
 - `gameshim/` and `client.py`: the library an agent script in another repo uses to read the game, send it commands and talk to the Watcher.
 
 The contract between the two sides is [interface.md](interface.md); internals are in [codemap/aoe4ai/readme.md](codemap/aoe4ai/readme.md).
