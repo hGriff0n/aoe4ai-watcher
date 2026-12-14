@@ -187,7 +187,7 @@ Every command is a dataclass subclassing `Aoe4Command`, whose `to_dict()` gives 
 One object for an agent's seat that is both a `TickProvider` and a `CommandSender`, plus `ready()`. `ready()` tells the game this agent decides from the next tick; the mod holds the game at its start, paused behind a "Waiting for the agent" message, until every agent seat is ready. Call it once caught up.
 
 - `CombinationGameShim(ticks, commands, ready=None, mode=AgentMode.UNSPECIFIED)` joins any provider and sender, and calls `ready` once on the first `ready()`. `stop()` stops the provider, then flushes the command trace.
-- `FileBasedGameShim(game_dir, seat, agent_id=None, trace_dir=None, started_at=None, disable_command_send=False, mode=AgentMode.UNSPECIFIED)` is the recorder mod's: a `TickFileReader` and a `CommandScriptWriter` on `game_dir` for `seat`. It confirms each tick's executed scripts before the tick reaches the agent's callbacks. For every seat but `0`, each snapshot is narrowed to the seat's view before the game log and the callbacks see it ([Visibility filter](codemap/aoe4ai/gameshim.md#visibility-filter)); seat `0` runs in `shim_only` mode, unfiltered. `ready()` writes `agent_<seat>.json` to the game folder, retrying on the next call when the write fails. `agent_id` defaults to `agent_<seat>`, `trace_dir` to `<game_dir>/agent_<seat>/`. A `game_dir` of `None` (no `--game-dir`) raises `ValueError`.
+- `FileBasedGameShim(game_dir, seat, agent_id=None, trace_dir=None, started_at=None, disable_command_send=False, mode=AgentMode.UNSPECIFIED)` is the recorder mod's: a `TickFileReader` and a `CommandScriptWriter` on `game_dir` for `seat`. It confirms each tick's executed scripts before the tick reaches the agent's callbacks. For every seat but `0`, each snapshot is narrowed to the seat's view before the game log and the callbacks see it ([Visibility filter](#visibility-filter)); seat `0` runs in `shim_only` mode, unfiltered. `ready()` writes `agent_<seat>.json` to the game folder, retrying on the next call when the write fails. `agent_id` defaults to `agent_<seat>`, `trace_dir` to `<game_dir>/agent_<seat>/`. A `game_dir` of `None` (no `--game-dir`) raises `ValueError`.
 - `FileBasedGameShim.from_args(args)` builds one from arguments parsed with `add_watcher_args`, with the mode and `disable_command_send` they give.
 
 `AgentMode` says how much of the agent runs. `mode` is fixed for the game: it takes a new value only while it is `UNSPECIFIED`, and any other change is logged and ignored.
@@ -200,6 +200,18 @@ One object for an agent's seat that is both a `TickProvider` and a `CommandSende
 | `SHIM_ONLY` (`shim_only`) | Only `observer` `on_new_tick` callbacks; no `on_caught_up` callback, so `ready()` is never called | Neither sent nor traced |
 
 `disable_command_send` is separate: it stops sending because the mod won't run command scripts, whatever the mode, and traces the batches instead.
+
+#### Visibility filter
+
+For every seat but 0, each snapshot is narrowed to the seat's view; `gamestate.jsonl` and the callbacks both get the narrowed one. A snapshot the filter fails on is logged as `[TickFileReader] Dropped snapshot the transform failed on` and dropped, never delivered unfiltered.
+
+- **Seat's player.** Seat `n` is the `n`th lowest player ID in the first tick with `players`, assumed to match `World_GetPlayerAt` order; its team is the players sharing its `team` there. With no such player (seat 0 included) it logs `[VisibilityFilter] No player for seat=<n>`, drops every item and tries again on the next tick with `players`.
+- **Players.** The seat's team's changes in full; the others' `name`, `race`, `team`, `alive` and `age`.
+- **Sight.** The IDs of the items the seat sees, from the `visible` keys alone: an item goes in when the seat's key turns `true`, and out when it turns `false` or the item is `null`. The recorder sends nothing for an item that didn't change, so an item missing from a delta keeps its place.
+- **Items.** While the seat sees an item, its patch is kept, with or without a `visible` key, with `visible`, `selected` and `on_screen` cut to the seat's key; a removal (`null`) is kept too. When it leaves sight only `{"visible": {"<seat's player>": false}}` is sent. Nothing is sent for an item the seat doesn't see: one first reported unseen, a patch whose `visible` lacks the seat's key, or a removal out of sight.
+- **Rest.** The lobby passes through. `view` only when the seat's player is the lobby's `local_player`; `executed_script` only the seat's scripts; `events` and `errors` unfiltered.
+
+**An item coming into sight is sent whole.** Whenever the seat's `visible` key turns `true`, at its first sighting or at any later one, the filtered tick holds the item's whole current state, not the recorder's patch for that tick. The recorder sends an item in full only at its first poll, so an Agent reading the unfiltered stream gets a reappearing item as a patch; the filtered stream resends every field instead. It is still a merge patch onto what the Agent holds, so folding works the same, but an item that flickers in and out of sight costs its whole state each time it reappears.
 
 #### Trace files
 
