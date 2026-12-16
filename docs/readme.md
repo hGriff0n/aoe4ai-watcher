@@ -10,17 +10,11 @@ The public contract for an agent script in another repo (launch, arguments, IPC 
 
 ### Code Documentation
 
-Source code documentation is in `docs/codemap/`, following the source's folder structure. Each folder has a `readme.md` with routing for the directory.
-
-- Recorder mod and engine data dump mod: [codemap/gamemod/](codemap/gamemod/readme.md)
-- The `aoe4ai` package (Watcher, Game backend, IPC, TickProvider, CommandSender, Gameshim, Traces): [codemap/aoe4ai/](codemap/aoe4ai/readme.md)
-- Mod test runner: [codemap/modtest-framework/](codemap/modtest-framework/readme.md)
-- Scripts: the civ coverage audit, [codemap/scripts/civ-audit.md](codemap/scripts/civ-audit.md)
-- The tick and lobby file format: [schemas/tick.schema.json](../schemas/tick.schema.json)
+`docs/codemap/` documents the source code, one folder per source folder; start at [codemap/readme.md](codemap/readme.md).
 
 ### Style Guides
 
-`docs/styleguide/` has one file per language (`python.md`, `scar.md`) plus `general.md`.
+`docs/styleguide/` has one file per language (`python.md`, `scar.md`) plus `general.md`. `docs/styleguide/docs/` holds guides for writing docs, mirroring `docs/`: `docs/<x>.md` follows `styleguide/docs/<x>.md`, and a file under `docs/<x>/<y>/` follows `styleguide/docs/<x>/<y>.md`, falling back to `styleguide/docs/<x>.md`.
 
 ### Glossary
 
@@ -29,14 +23,27 @@ For definitions of project terms, read [glossary.md](./glossary.md).
 ### Build, run and test
 
 - One-time setup after cloning: [setup.md](./setup.md)
-- Building the mods, the package and the Mod test runner, running the Watcher, and running `scripts/`: `docs/building.md`
+- Building the mods, the package and the Mod test runner, running the Watcher, and running `scripts/`: [building.md](./building.md)
 - Running and writing tests: [testing.md](./testing.md)
 - Tool and shell quirks: [tooling.md](./tooling.md)
 
-### Plans
+### Plans and research
 
-`docs/plans/` holds plans for work not done yet: [todo.md](plans/todo.md) is the backlog and [optimizations.md](plans/optimizations.md) the only place optimization plans go. Plans are scratchpads and go stale as work lands: don't read them to learn how the system works or what it does today. For that, read the codemap, `docs/interface.md` and the code; read a plan only when working on that plan.
+`docs/plans/` holds work not done yet and `docs/research/` what we don't know yet. Both are scratchpads that go stale as work lands: read a plan when working on it, and a note when a codemap page links it or when planning how to close a gap.
 
-### Research
+Where an idea, open question, guess or follow-up goes:
 
-`docs/research/` holds research notes and data the code relies on; `docs/research/readme.md` routes them. They are not authoritative: read them when a codemap page links them or when planning how to close a gap.
+| What | Goes in |
+|---|---|
+| Committed work | The backlog, [plans/readme.md](plans/readme.md), usually with a GitHub issue; one too big for an entry gets a spec in `plans/specs/` |
+| An optimization not committed to | [plans/optimizations.md](plans/optimizations.md) |
+| Any other idea not committed to | [plans/ideas.md](plans/ideas.md) |
+| A guess a fake or Simulator mechanic implements | A row of [assumed-behaviors.md](codemap/modtest-framework/assumed-behaviors.md) |
+| A guess other shipped code relies on | A note in the codemap doc for that code, next to the behavior it shapes, plus an entry for checking it in `unknown_gameplay.md` or `scratch.md` below, so the check isn't lost |
+| A game behavior nobody knows | [research/unknown_gameplay.md](research/unknown_gameplay.md) |
+| A research idea or exploration not committed to | [research/scratch.md](research/scratch.md) |
+| A question someone has committed to probing | Its own folder under `docs/research/` |
+
+### Decisions
+
+`docs/adr/` holds one record per major decision or reversal of established practice.
