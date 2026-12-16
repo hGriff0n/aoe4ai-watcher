@@ -1,0 +1,16 @@
+# Writing research notes
+
+A research note records what was found when it was written. It is not authoritative: once the code relies on a finding, the codemap states it and links the note. So, unlike the rest of `docs/`, a note keeps findings, measurements and run results, dated or tied to the run that produced them.
+
+## Layout
+
+One folder per question, `docs/research/<topic>/`:
+
+| Path | Holds |
+|---|---|
+| `readme.md` | The question, a link to its plan, its status (in progress, answered, abandoned), and a table of the folder's files |
+| `drafts/` | Reports and catalogs being written up |
+| `data/` | Raw or parsed results the drafts cite |
+| `code/` | Scripts that produce or parse `data/` |
+
+A new topic gets a line in `docs/research/readme.md`: the question in one sentence and its status. Keep that line's status current when the topic's changes.
