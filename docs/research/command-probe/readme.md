@@ -1,6 +1,6 @@
 # Command probe
 
-Question: which `LocalCommand_*` functions send a working player command from a mod script, and with what arguments? Plan: [command-probe.md](../../plans/command-probe.md). Status: in progress. Runs 1 and 2 are in [data/run_report.md](data/run_report.md).
+Question: which `LocalCommand_*` functions send a working player command from a mod script, and with what arguments? Plan: [drafts/command-probe.md](drafts/command-probe.md). Status: in progress. Runs 1 and 2 are in [data/run_report.md](data/run_report.md).
 
 Copied from aoe4-ai's unmerged `claude/command-probe` branch (e1635cf, PR #23). The probe module and its tests below live on that branch and are not in this repo yet.
 

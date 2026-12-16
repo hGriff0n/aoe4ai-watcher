@@ -1,8 +1,19 @@
-# Optimizations
 
-The one place optimization plans are written down and tracked. Other docs and code comments state how things work today and link here instead of describing a possible speed-up.
+### Watcher / Library
 
-## Visibility filter
+- **Smaller reappearances:** An item coming back into a seat's sight is resent whole ([gameshim.md](../codemap/aoe4ai/gameshim.md#visibility-filter)). Sending only what changed since the seat last saw the item would need the seat's last-seen copy of each item it saw. Not planned before the `game.py` direction.
+- **Query IPC Message:** Allow the agents to proactively ask the watcher/game server for information when they need it
 
-- **One shared reader per game.** Every seated Agent's `VisibilityFilter` folds every item's full state from the same tick files, so the whole game is folded once per seat. One reader per game, such as the `game.py` idea in [todo.md](todo.md), would fold once and push each Agent its seat-filtered updates, replacing each Agent's `TickFileReader` and fold. The Agents would then take their ticks from it instead of from the game folder. Not planned before the `game.py` direction.
-- **Smaller reappearances.** An item coming back into a seat's sight is resent whole ([gameshim.md](../codemap/aoe4ai/gameshim.md#visibility-filter)). Sending only what changed since the seat last saw the item would need the seat's last-seen copy of each item it saw. Not planned before the `game.py` direction.
+### Recorder mod
+
+- **Trimming Area Checks:** Ensure spawning landmarks/buildings/techs/etc are searching in the minimum necessary area.
+- **Reduce Polling Scope:** `GE_ConstructionComplete` re-reads every building for the constructing player. We can probably just check the constructed building, with a civ-plugin hook in case there are any buildings that apply additional effects to surrounding entities.
+    - Gate conversion and Mongol unpacking fire it on the changed entity, so those need only that entity. Before relying on it, check when a gate's blueprint actually changes relative to its `core_convert_to_gate` ability, and whether opening, closing or locking a gate fires anything
+- **Narrow Veterancy Re-reads:** A veterancy upgrade re-reads every item of its owner, though it changes one unit line (TODO at `recorder.scar`'s `_RereadOwnerHook`). The upgrade's name doesn't say which line (`upgrade_unit_hospitaller_3_tem` changes `unit_knight_hospitaller_*`), so a plugin or base-data map from upgrade to unit blueprints would be needed.
+    - Re-reading only on veterancy upgrades assumes no other upgrade changes a unit's blueprint. Confirm it against base data before narrowing further: no upgrade outside the plugins' `veterancy` lists should name a unit blueprint to swap to
+- **Reduce Polling Frequency:** `aoe4ai2` defaults to polling entities every tick, only using alternative strategies for specific situations (like trees/etc). We can probably extend that to other entities, like buildings, that don't change much between ticks.
+    - Buildings in particular only really change when built/damaged/garrisoned/age_up
+        - Gates also have open/close/lock, but those are basically unused anyways
+    - Built/garrison/age_up can also likely be switched to event-driven updates
+    - Would need some integration with civ-plugins (Mongols, Byzantium, Malians)
+    - Auditing script would also need to be updated as it currently relies on `poll_all`

@@ -1,0 +1,40 @@
+# AoE4 AI - Todo Lists
+
+Ongoing work and committed plans for the repository. These should generally be matched with github issues.
+
+See [optimizations.md](./optimizations.md) for todos/plans focused on performance-optimizations. See [ideas](./ideas.md) for theoretical ideas that are not currently committed to implementing. See [research](../research/readme.md) for ongoing research tasks and reports. See [unknown gameplay](../research/unknown_gameplay.md) for questions about game behavior (primarily for improving modtest-framework fidelity) and [research scratch](../research/scratch.md) for research ideas.
+
+### Watcher and Library
+
+- Provide messaging functionality for agent's to return error status to watchers
+    - Currently, the agent's can reject `session_state` messages in certain conditions (ie. changing `agent_mode` when it isn't `unspecified`)
+    - If there are other `session_state` changes in the same request, those are also dropped with no way for the watcher to know they weren't applied
+    - Not an issue currently - the watcher doesn't send `session_state` messages as all information is known by agent launch
+- Add "meta-knowledge" API
+    - What should the API look like?
+        - Currently leaning towards GraphQL
+        - Needs to be extensible for adding questions in the future
+        - Probably needs to be versioned to deal with patch changes
+            - Although patches don't generally completely revamp civ play
+    - Watcher exposes a general local API server for agents to connect to for general gameplay/meta information
+        - Stuff like "build orders for civ X", common strategies, "enemy civ scouting report", etc
+        - Not session-scoped as it is not carrying game-specific information
+    - Provide internal database schema and base db file as release artifact
+
+### Recorder (and other game mods)
+
+- (Research) Figure out what commands we can send ([probe](../research/command-probe/readme.md))
+    - Can we even use `LocalCommand` for non-seat 1 players?
+    - If not, how would agents for other seats send commands?
+- (Research) Figure out if we should use networking commands instead of `LocalCommand`
+- (Research) Investigate how useful `AI_*` commands are for taking actions
+- (Research) Alternative ways of reading gamestate and sending commands than `aoe4ai2`
+    - Directly reading game memory
+    - Similar approach to `AoE2 Control`
+        - Slightly explored in aoe4-ai PR #24
+    - computer-use input (clicks/hotkeys/etc)
+    - Screen capture (not likely)
+
+### Modtest Framework
+
+See [modtest.md](./modtest.md).
