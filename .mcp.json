@@ -1,11 +1,7 @@
 {
     "mcpServers": {
         "aoe4-modding-mcp": {
-            "command": "py",
-            "args": [
-                "-m",
-                "aoe4_mcp.server"
-            ]
+            "command": "aoe4-mcp"
         }
     }
 }
