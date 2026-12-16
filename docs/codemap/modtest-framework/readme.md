@@ -1,8 +1,8 @@
 # Mod test runner
 
-`modtest-framework/` is the Mod test runner: a uv project whose package `modtest` (under `src/modtest/`) runs a mod's SCAR in a Lua 5.3 host (lupa's `lua53`) against fake SCAR API functions over a test-authored World, without the game. Its own tests are in `modtest-framework/tests/`; `tests/test_example_mod.py` runs `gamemod/aoe4ai2` end to end and is the model for mod tests; `tests/test_command_scripts.py` runs the `aoe4ai` package's command scripts through it. How to write and run a mod test is in [testing.md](../../testing.md#writing-mod-tests).
+`modtest-framework/` is the Mod test runner: a uv project whose package `modtest` (under `src/modtest/`) runs a mod's SCAR in a Lua 5.3 host (lupa's `lua53`) against fake SCAR API functions over a test-authored World, without the game. Its own tests are in `modtest-framework/tests/`. Mod tests live in each mod's `tests/`: `gamemod/aoe4ai2/tests/test_example_mod.py` runs `gamemod/aoe4ai2` end to end and is the model for mod tests; `gamemod/aoe4ai2/tests/test_command_scripts.py` runs the `aoe4ai` package's command scripts through it. How to write mod tests is in [writing_tests.md](writing_tests.md) and how to run a mod test is in [testing.md](../../testing.md).
 
-Run everything with `cd modtest-framework && uv run pytest`.
+`cd modtest-framework && uv run pytest` runs only the framework's own tests; each mod's tests run from its own folder ([testing.md](../../testing.md)).
 
 | Module | Doc | Responsibility |
 |---|---|---|
@@ -16,7 +16,7 @@ Run everything with `cd modtest-framework && uv run pytest`.
 
 ## What the modules share
 
-- **Three layers.** The Simulator (mechanics and the state primitives in `sim/ops.py`) is the engine; the Lua host, and later the Arena, are its clients; a test is the fixture layer on top, written as Arrange, Act, Assert ([sim.md](sim.md), [testing.md](../../testing.md#writing-mod-tests)).
+- **Three layers.** The Simulator (mechanics and the state primitives in `sim/ops.py`) is the engine; the Lua host, and later the Arena, are its clients; a test is the fixture layer on top, written as Arrange, Act, Assert ([sim.md](sim.md), [writing_tests.md](writing_tests.md)).
 - **No simulation in the fakes.** A fake does what the call itself does, at once, and the World keeps the result (`Squad_CreateAndSpawnToward` adds a squad; `Entity_Destroy` removes one). A command that starts a process (move, attack, build, train) is captured and, by itself, changes nothing. What happens between ticks is the Simulator's ([sim.md](sim.md)): every `Runner` is built on one, which simulates what its enabled mechanics cover (straight-line movement, placing and building up buildings, gathering to drop-offs, training with rally points, research, the age a landmark grants, and the resources and population these move) and nothing else: no combat, vision or pathfinding. With none enabled it only advances time. A fake's change that a mechanic or a test also makes goes through the same primitive in `sim/ops.py` ([fakes.md](fakes.md#adding-a-fake)). Engine behavior still needs in-game verification.
 - **Handles.** Mods see World records through handles: Lua tables carrying the record's ID with the game's metatable (see [env.md](env.md#handles)). A handle stays usable as a value after its record is destroyed, and any fake given it then raises.
 - **Three exceptions reach a test** (all exported from `modtest`): `NotFaked` when the mod calls a dumped function nobody has faked yet (the message names it; add a fake, see [fakes.md](fakes.md#adding-a-fake)); `ScarError` when a fake gets an argument no source allows or a state the game would fail on; `ImportNotFound` when `import` names neither a mod file nor a game script. Inside Lua they are ordinary errors, so a mod's `pcall` catches them.

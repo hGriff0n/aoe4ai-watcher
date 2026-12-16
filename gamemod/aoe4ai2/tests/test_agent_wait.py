@@ -6,7 +6,7 @@ from typing import Iterable
 
 from modtest import Runner, World
 
-MOD_ROOT = Path(__file__).resolve().parents[2] / "gamemod" / "aoe4ai2" / "assets" / "scar"
+MOD_ROOT = Path(__file__).resolve().parents[1] / "assets" / "scar"
 UI = "AoE4AIAgentWait"
 
 

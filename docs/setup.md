@@ -2,7 +2,14 @@ Steps to take when setting up the repository after cloning; these only need to b
 
 ### AoE4 MCP and Database
 
-This project uses the [AoE4 MCP](https://github.com/heartmove/aoe4-mcp/blob/master/README.en.md) for AoE4-modding specific coding directions. The MCP answers some questions from an indexed database, kept as the `index.sanitized.sqlite3` asset of this repo's `aoe4-db` release. `scripts/fetch-aoe4-db.sh` (or `scripts/fetchaoedb.ps1` on Windows) downloads it to `~/.aoe4-mcp/`; the SessionStart hook in `.claude/settings.json` runs the shell script on every session start.
+This project uses the [AoE4 MCP](https://github.com/heartmove/aoe4-mcp/blob/master/README.en.md) for providing AoE4-modding specific coding directions. `.mcp.json` registers it as `aoe4-modding-mcp`, launched with the `aoe4-mcp` command, so that command must be on `PATH`. The server reads `aoe4-mcp.toml` from the repo root, which points `db_path` at `~/.aoe4-mcp/index.sanitized.sqlite3` (`AOE4_MCP_DB_PATH` overrides it).
+
+The DB is the `index.sanitized.sqlite3` asset of this repository's `aoe4-db` release. Claude's SessionStart hook runs `scripts/fetch-aoe4-db.sh`, which downloads it with `gh` when no copy is there yet; run the script by hand to fetch it outside Claude.
+
+#### Local (Windows)
+
+Run `bash scripts/cloud-setup.sh`. It installs the pinned MCP (`AOE4_MCP_REF`) as a uv tool, which puts `aoe4-mcp` in `~/.local/bin`; no clone is needed. Close Claude sessions first: a running server locks the install and uv fails with "Access is denied". Then start a Claude session and ask it to call the `aoe4-modding-mcp` `doctor` tool. Expect `db.ready: true` and `db.sanitized: true`.
+
 
 ### Precommit Hooks
 

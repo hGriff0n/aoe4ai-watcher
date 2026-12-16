@@ -4,7 +4,7 @@ Quirks of this Windows machine and its tools that earlier agent sessions lost ti
 
 ## Shells
 
-- Use Bash (Git Bash) for git, `gh` and the buildscripts. Every hook and script here is bash.
+- Use Bash (Git Bash) for git, `gh` and the buildscripts. Every hook and script here is bash, except `scripts/civ_audit.py` (Python, run through the Mod test runner's environment, [building.md](building.md#civ_auditpy)) and `scripts/fetchaoedb.ps1` (PowerShell, [below](#fetchaoedbps1)).
 - In Bash, write paths as `/c/Users/...`. Backslash paths get mangled: `C:\Users\x` becomes `C:Usersx`.
 - To list a directory, use `ls` or Glob. Read fails on directories.
 
@@ -20,7 +20,7 @@ MCP tools and Node resolve POSIX paths against `C:\`, so `/tmp/foo.png` becomes 
 
 ## Scripts
 
-Buildscripts are bash, using `jq` for JSON. Match the style of the existing `scripts/*.sh`, and don't add Python or Node scripts there unless specifically instructed.
+Buildscripts are bash, using `jq` for JSON. Match the style of the existing `scripts/*.sh`, and don't add Python or Node scripts there unless specifically instructed; `civ_audit.py` and `fetchaoedb.ps1` are the exceptions.
 
 ### `fetchaoedb.ps1`
 

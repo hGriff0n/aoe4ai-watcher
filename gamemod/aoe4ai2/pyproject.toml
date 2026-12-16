@@ -1,0 +1,22 @@
+[project]
+name = "aoe4ai2-tests"
+version = "0.1.0"
+description = "Mod tests for the aoe4ai2 recorder mod, run with the Mod test runner"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "jsonschema>=4.26.0",
+    "modtest",
+    "pytest>=9.2.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+modtest = { path = "../../modtest-framework", editable = true }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

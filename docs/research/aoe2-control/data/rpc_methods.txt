@@ -1,0 +1,3 @@
+﻿probe 2026-11-24T13:51:16.8750768-05:00, pid 25716, listening ports: 35813, 8081
+port 35813: XmlException: Invalid byte encoding.
+port 8081: XmlException: Invalid byte encoding.

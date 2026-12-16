@@ -87,7 +87,7 @@ A squad is `count` member entities sharing its `bp` and `pos`; `add_squad(health
 
 #### Wild animals
 
-A wild animal in the game is a world-owned squad (`owner=None`) with one member entity of the same blueprint, such as `gaia_huntable_deer`. Map animals at the start and animals spawned during the game, such as the High Trade House's deer, have the same shape (`game_0051`). Build one the same way: a squad with `owner=None` and `count=0`, then its member with `add_entity(owner=None, squad=<the squad's id>, resources=...)`, appended to the squad's `entities`. `wild_deer` in `tests/test_example_mod.py` does this. Its food is on the member entity, which is the ID a hunter's `gather_target` and the recorder's node use. A bare entity with no squad is a deposit, such as a berry bush or a gold vein, not an animal.
+A wild animal in the game is a world-owned squad (`owner=None`) with one member entity of the same blueprint, such as `gaia_huntable_deer`. Map animals at the start and animals spawned during the game, such as the High Trade House's deer, have the same shape (`game_0051`). Build one the same way: a squad with `owner=None` and `count=0`, then its member with `add_entity(owner=None, squad=<the squad's id>, resources=...)`, appended to the squad's `entities`. `wild_deer` in `gamemod/aoe4ai2/tests/test_example_mod.py` does this. Its food is on the member entity, which is the ID a hunter's `gather_target` and the recorder's node use. A bare entity with no squad is a deposit, such as a berry bush or a gold vein, not an animal.
 
 ### `Group`
 

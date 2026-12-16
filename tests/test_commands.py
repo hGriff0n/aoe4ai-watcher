@@ -7,7 +7,7 @@ import pytest
 from aoe4ai.gameshim.command_scripts import CommandScriptWriter
 from aoe4ai.gameshim.commands import Aoe4Command, Move
 
-# The script the mod test runs (modtest-framework/tests/test_command_scripts.py), so both sides
+# The script the mod test runs (gamemod/aoe4ai2/tests/test_command_scripts.py), so both sides
 # test the same text
 FIXTURE = Path(__file__).parent / "fixtures" / "cmd_0_1.scar"
 
