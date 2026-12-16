@@ -4,6 +4,8 @@ Steps to take when setting up the repository after cloning; these only need to b
 
 This project uses the [AoE4 MCP](https://github.com/heartmove/aoe4-mcp/blob/master/README.en.md) for AoE4-modding specific coding directions. The MCP answers some questions from an indexed database, kept as the `index.sanitized.sqlite3` asset of this repo's `aoe4-db` release. `scripts/fetch-aoe4-db.sh` (or `scripts/fetchaoedb.ps1` on Windows) downloads it to `~/.aoe4-mcp/`; the SessionStart hook in `.claude/settings.json` runs the shell script on every session start.
 
+Install the pinned MCP with `uv tool install "aoe4-mcp @ git+https://github.com/heartmove/aoe4-mcp@b897bce649d59f2ad7800b005eb70c162e39bc26"`. `aoe4-mcp.toml` at the repo root points `db_path` at `~/.aoe4-mcp/index.sanitized.sqlite3`, where the hook puts the DB; to use an existing copy instead, set `AOE4_MCP_DB_PATH` to it.
+
 ### Precommit Hooks
 
 The repo uses [Prek](https://prek.j178.dev/quickstart/) to run and manage precommits; run `prek install` once to hook it into `git commit`. The config is `.pre-commit-config.yaml` so that [pre-commit](https://pre-commit.com/) can also run it.
