@@ -145,7 +145,7 @@ A `TickProvider` delivers the game's lobby first, then each tick once, as it arr
 
 | Member | Meaning |
 |---|---|
-| `on_new_tick(cb, observer=False)` | `cb(snapshot)` for the lobby and each tick. An `observer` callback only watches the stream, as `WatcherIpcClient.watch` does, and still runs in a `null` agent |
+| `on_new_tick(cb, observer=False)` | `cb(snapshot)` for the lobby and each tick. An `observer` callback only watches the stream, as `WatcherIpcClient.watch` does, and still runs in `shim_only` mode |
 | `on_caught_up(cb)` | `cb()` once, after every snapshot already written when the provider started is delivered (at once when there were none) |
 | `start()` | Begins delivery |
 | `stop()` | Stops delivery; no callback starts after it returns |

@@ -16,7 +16,7 @@ Each Agent writes `agent_<seat>.json` into the game folder once it has caught up
 2. **Next tick** (`AoE4AIWait_Pause`). If every file appeared meanwhile, the message goes and the game runs on. Otherwise the current sim rate is saved (`Misc_GetSimRate`) and the game paused with `Misc_SetSimRate(0)`. The game logs no `SimulationController::Pause` for this pause, so the Agents get no `paused` message. The pause comes a tick after the message because a message added on the tick the game pauses doesn't load.
 3. **Continue** (`AoE4AIWait_Continue`, the button's command). Checks every seat's file. With one missing, nothing changes: the message stays and the game stays paused (`[AOE4AI] continue ignored; no agent for players=<seats>`). With all there, the message goes and the saved rate is restored; pressed before step 2, it cancels the pause.
 
-A paused game runs no rules, so the files are checked only when Continue is pressed. A seat whose Agent never starts (no Watcher running, or the Watcher launched none for the game, [gameshim.md](../../aoe4ai/watcher.md#game-start)) keeps the game paused until the human leaves it.
+A paused game runs no rules, so the files are checked only when Continue is pressed. A seat whose Agent never starts (no Watcher running, or the Watcher launched none for the game, [watcher.md](../../aoe4ai/watcher.md#game-start)) keeps the game paused until the human leaves it.
 
 ## Open questions
 

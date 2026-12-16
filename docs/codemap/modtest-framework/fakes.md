@@ -33,6 +33,7 @@ These fakes follow something seen in the game; the rest of the API is assumed.
 |---|---|---|
 | `Misc_WriteFile(path, text)` | Only paths under `scratch:` (alias matched case-insensitively) are stored, under `Capture.scratch` keyed by the rest of the path; the byte count is returned. Any other path returns 0 and raises nothing, so a wrong path loses data silently | [mod_comms.md](../../research/replay-files/mod_comms.md) |
 | `Misc_ReadFile(path)` | Reads only `scratch:` paths | [mod_comms.md](../../research/replay-files/mod_comms.md) |
+| `Misc_RemoveFile(path)` | Deletes a `scratch:` file | the command executor deleting each script it runs, in game ([commands.md](../gamemod/aoe4ai2/commands.md)) |
 | `Game_LoadTextDataStore(id, path)`, `Game_RetrieveTableData(id, ...)` | The game re-reads the file on every load, so `Load` does nothing and `Retrieve` returns `Capture.datastores[id]` as a new Lua table each call, or nil when the test set none. Only flat tables convert | [mod_comms.md](../../research/replay-files/mod_comms.md) |
 | Object handles | Lua tables with the metatable names, ID fields and `__eq` in [env.md](env.md#handles); `tostring` of a loc string is not its text | `metatables.json` in the globals dump |
 | Blueprint handles | Carry `PropertyBagGroupID`, `PropertyBagGroupModPackID` 0 and `PropertyBagGroupType` | the dump's `SBP`/`EBP` tables |
