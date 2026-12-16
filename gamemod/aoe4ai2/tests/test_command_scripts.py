@@ -11,7 +11,7 @@ from jsonschema import Draft202012Validator
 from modtest import Runner, World
 from modtest.sim import Simulator
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]
 MOD_ROOT = REPO / "gamemod" / "aoe4ai2" / "assets" / "scar"
 MOVE = (REPO / "tests" / "fixtures" / "cmd_0_1.scar").read_text(encoding="utf-8")
 GAME = "aoe4ai/game_0001/"

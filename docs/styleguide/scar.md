@@ -14,7 +14,7 @@ This guide builds on `docs/styleguide/general.md`.
 - **When a screen name is missing, fall back to the raw id as text and log it.** Never error on a missing name.
 - **Use a dev-time import wrapper that can load from an absolute path for hot reload** during development, and switch it back to plain `import` for builds.
 - **Keep the wincondition entry file thin.** It wires each submodule's `OnInit`, `OnStart` and `Stop` together and contains no logic of its own.
-- **Write mod tests with the Mod test runner** ([testing.md](../testing.md#writing-mod-tests)); don't write tests that read `.scar` source bytes. Engine behavior is still verified in-game.
+- **Write mod tests with the Mod test runner** ([writing_tests.md](../codemap/modtest-framework/writing_tests.md)); don't write tests that read `.scar` source bytes. Engine behavior is still verified in-game.
 
 ## File layout
 

@@ -13,4 +13,4 @@ The contract between the two sides is [interface.md](interface.md); internals ar
 
 ### Mod test runner
 
-The mods' tests run without the game through the Mod test runner under `modtest-framework/`: a uv project, package `modtest` under `modtest-framework/src/`, tests (including the mod tests) under `modtest-framework/tests/`. It runs mod SCAR in a Lua 5.3 host against fake SCAR API functions over a test-authored World. See [codemap/modtest-framework/readme.md](codemap/modtest-framework/readme.md) and [testing.md](testing.md#writing-mod-tests).
+The mods' tests run without the game through the Mod test runner under `modtest-framework/`: a uv project, package `modtest` under `modtest-framework/src/`, its own tests under `modtest-framework/tests/`. It runs mod SCAR in a Lua 5.3 host against fake SCAR API functions over a test-authored World. Where each kind of test lives and how to run it is in [testing.md](testing.md). See [codemap/modtest-framework/readme.md](codemap/modtest-framework/readme.md) and [writing_tests.md](codemap/modtest-framework/writing_tests.md).

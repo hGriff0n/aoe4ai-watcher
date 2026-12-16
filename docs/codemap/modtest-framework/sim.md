@@ -4,7 +4,7 @@
 
 1. **The Simulator**: its mechanics and the state primitives in `ops.py` ([below](#state-primitives)).
 2. **Clients**: the `Runner`'s Lua host ([driver.md](driver.md#runner)), which subscribes to the Simulator's events and hooks the mod's rules onto its ticks, and the Arena, when it is built. A client issues commands and changes state only through the primitives; no fake writes a World record itself. A client adds no game behavior of its own: `test_a_runner_and_a_bare_simulator_give_the_same_game` (`tests/test_sim_runner.py`) requires a `Runner` with a mod loaded and a bare Simulator given the same commands to end with the same World, events and Input stream.
-3. **Tests**, the fixture layer, written as Arrange, Act, Assert ([testing.md](../../testing.md#writing-mod-tests)).
+3. **Tests**, the fixture layer, written as Arrange, Act, Assert ([writing_tests.md](writing_tests.md)).
 
 The package reads and changes the World and the blueprint attributes and never imports `env`, `fakes` or lupa, so it runs without a mod or a Lua runtime; keep that boundary when extending it.
 
