@@ -21,6 +21,8 @@
 - Lazy agent config: let `get_agent_config` templates read values the Watcher only sends after launch (`session_state` over IPC)
     - Calling `get_agent_config` again with a fuller `AgentState` doesn't cover it: code that reads a config value may not have what `AgentState.assemble` needs
     - Open: a config object whose values fill on read from state the client keeps current, and whether a value may change once read
+- Replay-file gameshim: `.rec` files are a command stream, so a gameshim that reads them could feed recorded games through the same Agent for reviews and evals
+- More SessionState from `warnings.log`: it also logs age-up start and finish and the AI players' types, each a candidate SessionState key once an Agent has a use for it
 - Add fuzziness to tick information
     - Basically, the agent can currently track exact units throughout the entire game, something human players can only do if they specifically plan for it
     - Additionally, the ai can read exact values for any structure/entity at a glance

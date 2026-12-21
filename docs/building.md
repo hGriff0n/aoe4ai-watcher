@@ -3,6 +3,8 @@
 
 The mod can be built from the command line by following [.claude/skills/aoe4mod-build/SKILL.md](../.claude/skills/aoe4mod-build/SKILL.md), which runs the Content Editor's `EssenceLauncher.exe` with `--build_mod <mod>.aoe4mod --auto_close_burn_window`. The skill's `scripts/` find the launcher in any Steam library: `find-launcher.ps1` on Windows (including Git Bash and WSL) and `find-launcher.sh` on Linux. The Linux build itself isn't supported yet, since the launcher would need to run through Proton or Wine. Alternatively, the essence launcher GUI can be started from Steam to load the requested mod.
 
+Close the AoE4 client before building: while it runs it locks the mod directories, and the build silently doesn't apply.
+
 #### `aoe4ai2`
 
 Build `gamemod/aoe4ai2/aoe4ai2.aoe4mod`. The wincondition `import`s `recorder.scar` and `agent_wait.scar`; `recorder.scar` `import`s `commands.scar` and `civs/civ.scar`, which `import`s every [civ plugin](codemap/gamemod/aoe4ai2/civ_plugins.md). All of them are packaged with the mod and come from whichever checkout built it. Any script edit needs a rebuild.

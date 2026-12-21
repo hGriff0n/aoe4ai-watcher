@@ -1,3 +1,5 @@
+This repo owns everything between a running AoE4 game and an agent script: the `aoe4ai2` mod that exports the game and runs commands, the Watcher, the gameshim library with `FileBasedGameShim` (its implementation over the mod's files), and the agent script contract ([interface.md](interface.md)). The agent script and what it makes of the game live in another repo. The `aoe4dump` mod and the Mod test runner are extras for building and testing the mods.
+
 ### AoE4 Mods
 
 Code for the AoE4 mods is under `gamemod/`, one folder per mod: `aoe4ai2` records each game's lobby and ticks, runs the agents' command scripts and holds the game until every agent is ready; `aoe4dump` exports the engine's global environment for the Mod test runner's data file. See [codemap/gamemod/readme.md](codemap/gamemod/readme.md).
