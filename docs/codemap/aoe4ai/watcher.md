@@ -31,16 +31,20 @@ Lines are read in both formats the game writes, so either file works as test inp
 | `LogFiles/AoE4_<session>/warnings.*.txt` (tailed) | `hh:mm:ss.mmm   `, or blanks for some lines |
 | `<documents root>/warnings.log` | `(I) [hh:mm:ss.mmm] [thread]: ` |
 
-Besides the lines below, the log has each AI player's type and each age-up's start and finish, which the Watcher doesn't read. Its timestamps are wall-clock time only. The recorder's `[AOE4AI] recording to <dir>` line ([recorder.md](../gamemod/aoe4ai2/recorder.md#output-location)) is logged at the recorder's start, so it ties the wall clock to the game's time until the game clock's first gap, such as a pause.
+### Game output the Watcher doesn't use
 
-The game writes other files the Watcher doesn't read:
+No code reads what this section lists.
+
+Besides the lines the Watcher parses, `warnings.*.txt` has each AI player's type and each age-up's start and finish. Its timestamps are wall-clock time only. The recorder's `[AOE4AI] recording to <dir>` line ([recorder.md](../gamemod/aoe4ai2/recorder.md#output-location)) is logged at the recorder's start, in both `warnings.*.txt` and `scarlog.*.txt`, with the same timestamp, so it ties the wall clock to the game's time until the game clock's first gap, such as a pause.
+
+The session folder `LogFiles/AoE4_<session>/` also holds:
 
 | File | Contents |
 |---|---|
 | `DataCRCNNN.txt` | Besides what the [launch](#game-start) reads (game speed, win conditions, fog of war, every lobby option and each slot's `team`): the map's `layout`/`biome`/`size` (PBG IDs), `mapgen_random_seed`, per slot `human`, `race` (PBG ID), `aidiff`, `startingposition` and colour, the player IDs and entity counts. Its `*sum` and `crc` values (`fogofwarsightsum` included) are hashes; what they summarize can't be recovered from them |
 | `mapgen/map01/log.txt` | The `MapGen` parameters again |
-| `scarlog.*.txt` | SCAR `print` output, module registration, victory and defeat |
-| `network`, `simmessages` logs | Nothing useful |
+| `scarlog.*.txt` | SCAR `print` output (so every `[AOE4AI]` line, also in `warnings.*.txt`), module registration, victory and defeat |
+| `network.*.txt`, `simmessages.*.txt` | Nothing useful |
 
 ### Recorder settings
 
