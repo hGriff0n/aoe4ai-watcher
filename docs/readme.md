@@ -10,7 +10,7 @@ The public contract for an agent script in another repo (launch, arguments, IPC 
 
 ### Code Documentation
 
-`docs/codemap/` documents the source code, one folder per source folder; start at [codemap/readme.md](codemap/readme.md). A doc may still repeat the context it needs to stand alone, such as an opening line that echoes its index entry.
+`docs/codemap/` documents the source code, one folder per source folder; start at [codemap/readme.md](codemap/readme.md). A doc may repeat the context it needs to stand alone, such as an opening line that echoes its index entry.
 
 ### Style Guides
 
