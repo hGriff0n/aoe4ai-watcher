@@ -12,6 +12,12 @@ from tests.recorder import LOBBY, tick, write
 from tests.test_tick_file_reader import Sink
 
 
+def _trace(path: Path) -> list:
+    """The file's trace lines, without the `$`-keyed header and config lines."""
+    lines = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    return [line for line in lines if not any(key.startswith("$") for key in line)]
+
+
 def test_ready_writes_the_ready_file_once(tmp_path: Path) -> None:
     shim = FileBasedGameShim(tmp_path, 2, "agent_2")
     ready = tmp_path / "agent_2.json"
@@ -43,9 +49,8 @@ def test_traces_default_into_the_game_folder_and_an_executed_script_is_confirmed
     # the mod left the script; confirm deleted it before the agent saw tick 1
     assert seen == [(None, True), (1, False)]
     trace = tmp_path / "agent_1"
-    assert [json.loads(line) for line in (trace / "gamestate.jsonl").read_text(encoding="utf-8").splitlines()] == \
-        [LOBBY, tick(1, executed_script=["cmd_0_1"])]
-    assert json.loads((trace / "commands.jsonl").read_text(encoding="utf-8"))['file'] == "cmd_0_1"
+    assert _trace(trace / "gamestate.jsonl") == [LOBBY, tick(1, executed_script=["cmd_0_1"])]
+    assert _trace(trace / "commands.jsonl")[0]['file'] == "cmd_0_1"
 
 
 def test_commands_disabled_are_traced_with_no_script_written(tmp_path: Path) -> None:
@@ -55,7 +60,7 @@ def test_commands_disabled_are_traced_with_no_script_written(tmp_path: Path) -> 
         cmds.add(Move([5], 0, 0))
     shim.stop()
     assert list(tmp_path.glob("cmd_*")) == []
-    line = json.loads((trace / "commands.jsonl").read_text(encoding="utf-8"))
+    line = _trace(trace / "commands.jsonl")[0]
     assert (line['file'], line['send_disabled']) == (None, True)
 
 
@@ -70,7 +75,7 @@ UNSEEN = {'owner': "1001", 'blueprint': "unit_spearman", 'position': {'x': 9, 'z
 
 
 def _game_log(trace: Path) -> list:
-    return [json.loads(line) for line in (trace / "gamestate.jsonl").read_text(encoding="utf-8").splitlines()]
+    return _trace(trace / "gamestate.jsonl")
 
 
 def _play(shim: FileBasedGameShim, game: Path, ticks: list, sink: Sink, count: int) -> None:
@@ -118,7 +123,7 @@ def test_the_null_agent_logs_the_whole_game_and_runs_none_of_the_agents_code(tmp
     assert called == []
     assert [s.data for s in observed.records] == _game_log(tmp_path / "agent_null") == [LOBBY] + ticks
     assert list(tmp_path.glob("cmd_*")) == []
-    assert (tmp_path / "agent_null" / "commands.jsonl").read_text(encoding="utf-8") == ""
+    assert _trace(tmp_path / "agent_null" / "commands.jsonl") == []
 
 
 def test_the_mode_is_fixed_once_given_and_separate_from_disabling_command_send(tmp_path: Path) -> None:
@@ -145,5 +150,16 @@ def test_send_disabled_runs_the_agent_and_traces_its_batches_unsent(tmp_path: Pa
         cmds.add(Move([5], 0, 0))
     shim.stop()
     assert list(tmp_path.glob("cmd_*")) == []
-    line = json.loads((trace / "commands.jsonl").read_text(encoding="utf-8"))
+    line = _trace(trace / "commands.jsonl")[0]
     assert (line['file'], line['send_disabled']) == (None, True)
+
+
+def test_a_mode_change_is_recorded_in_every_trace_file(tmp_path: Path) -> None:
+    shim = FileBasedGameShim(tmp_path, 1)
+    shim.disable_command_send = True
+    shim.stop()
+    for name in ("commands", "gamestate"):
+        header, change = [json.loads(line) for line in (tmp_path / "agent_1" / f"{name}.jsonl").read_text(encoding="utf-8").splitlines()]
+        assert header['$component']['config'] == {'seat': 1, 'mode': "unspecified", 'disable_command_send': False}
+        assert change == {'$config': {'seat': 1, 'mode': "unspecified", 'disable_command_send': True},
+                          'component': "gameshim", 'tick': None}

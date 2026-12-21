@@ -14,13 +14,15 @@ from contextlib import contextmanager
 from datetime import datetime
 from enum import StrEnum
 from pathlib import Path
-from typing import Callable, Iterator, List, Optional
+from typing import Any, Callable, Dict, Iterator, List, Optional
 
 from aoe4ai.gameshim.command_scripts import CommandScriptWriter
 from aoe4ai.gameshim.commands import Aoe4Command, CommandBatch, CommandSender
 from aoe4ai.gameshim.provider import TickCallback, TickProvider, TickSnapshot
-from aoe4ai.gameshim.tick_file_reader import TickFileReader
+from aoe4ai.gameshim.tick_file_reader import TickFileReader, game_log_line
 from aoe4ai.gameshim.visibility import VisibilityFilter
+from aoe4ai.observability.component import Component, ComponentDetails
+from aoe4ai.observability.manager import ObservabilityManager
 
 
 # The seat reserved for the Watcher's null agent: no player. It runs in AgentMode.SHIM_ONLY, unfiltered
@@ -126,23 +128,26 @@ class CombinationGameShim(Gameshim):
             self._ready()
 
 
-class FileBasedGameShim(CombinationGameShim):
+class FileBasedGameShim(CombinationGameShim, Component):
     """The recorder mod's `Gameshim`: a `TickFileReader` and a `CommandScriptWriter` on one game
     folder (`--game-dir`, which the Watcher creates before launch) for one seat.
 
     Each tick's `executed_script` goes to `CommandScriptWriter.confirm` before the tick reaches the
     agent's callbacks. `ready()` writes `agent_<seat>.json` to the game folder, which the mod's
-    `agent_wait.scar` waits for. Traces (`gamestate.jsonl`, `commands.jsonl`) go to `trace_dir`,
-    or `<game_dir>/agent_<seat>/` without one; a command batch is traced with the highest tick
-    delivered so far.
+    `agent_wait.scar` waits for. Traces (`gamestate.jsonl`, `commands.jsonl`) come from
+    `observability`, or without one from a manager the shim owns on `trace_dir`, or
+    `<game_dir>/agent_<seat>/` without that; a command batch is traced with the highest tick
+    delivered so far. A change to `mode` or `disable_command_send` is recorded as a config change.
 
     Every snapshot is narrowed to the seat's view by a `VisibilityFilter` before the game log and
     the agent's callbacks see it, except for `NULL_SEAT`: the Watcher's null agent, which plays no
     seat, always runs in `AgentMode.SHIM_ONLY` and logs the whole game."""
+    NAME = "gameshim"
+    VERSION = "1.0.0"
 
     def __init__(self, game_dir: Optional[Path], seat: int, agent_id: Optional[str] = None, trace_dir: Optional[Path] = None,
                  started_at: Optional[datetime] = None, disable_command_send: bool = False,
-                 mode: AgentMode = AgentMode.UNSPECIFIED):
+                 mode: AgentMode = AgentMode.UNSPECIFIED, observability: Optional[ObservabilityManager] = None):
         if game_dir is None:
             raise ValueError("FileBasedGameShim needs the game folder: the Watcher passes it as --game-dir "
                              "when it runs the recorder mod's backend")
@@ -151,22 +156,48 @@ class FileBasedGameShim(CombinationGameShim):
         self._agent_id = agent_id or f"agent_{seat}"
         if seat == NULL_SEAT:
             mode = AgentMode.SHIM_ONLY
-        trace_dir = trace_dir or game_dir / f"agent_{seat}"
-        trace_dir.mkdir(parents=True, exist_ok=True)
+        self._owns_observability = observability is None
+        self._observability = observability or ObservabilityManager(trace_dir or game_dir / f"agent_{seat}")
+        # config() reads the live shim, which isn't built until its traces exist
+        details = ComponentDetails(self.NAME, self.VERSION, __name__,
+                                   _config(seat, AgentMode(mode), disable_command_send))
         self._last_tick: Optional[int] = None
-        self._writer = CommandScriptWriter(game_dir, str(seat), trace_dir / "commands.jsonl",
+        self._writer = CommandScriptWriter(game_dir, str(seat), self._observability.get_trace_writer(details, "commands"),
                                            lambda: self._last_tick, disable_command_send)
-        reader = TickFileReader(game_dir, trace_dir / "gamestate.jsonl", started_at,
-                                None if seat == NULL_SEAT else VisibilityFilter(seat).filter)
+        reader = TickFileReader(game_dir, self._observability.get_trace_writer(details, "gamestate", game_log_line),
+                                started_at, None if seat == NULL_SEAT else VisibilityFilter(seat).filter)
         reader.on_new_tick(self._confirm)  # registered first, so it runs before the agent's callbacks
         self._ready_written = False
         super().__init__(reader, self._writer, mode=mode)
 
     @staticmethod
     def from_args(args: argparse.Namespace) -> FileBasedGameShim:
-        """The shim for arguments parsed with `aoe4ai.client.add_watcher_args`."""
+        """The shim for arguments parsed with `aoe4ai.client.add_watcher_args`. It owns its manager,
+        on the folder `ObservabilityManager.from_args` would pick."""
         return FileBasedGameShim(args.game_dir, args.seat, args.agent_id, args.trace_dir, args.started_at,
                                  bool(args.disable_command_send), args.agent_mode or AgentMode.UNSPECIFIED)
+
+    def config(self) -> Dict[str, Any]:
+        return _config(self._seat, self.mode, self.disable_command_send)
+
+    @CombinationGameShim.mode.setter
+    def mode(self, mode: AgentMode) -> None:
+        CombinationGameShim.mode.fset(self, mode)
+        self._record_config()
+
+    @CombinationGameShim.disable_command_send.setter
+    def disable_command_send(self, disabled: bool) -> None:
+        CombinationGameShim.disable_command_send.fset(self, disabled)
+        self._record_config()
+
+    def _record_config(self) -> None:
+        self._observability.record_config(self.NAME, self.config(), self._last_tick)
+
+    def stop(self) -> None:
+        """Stops delivery, then flushes the traces when the shim built their manager."""
+        super().stop()
+        if self._owns_observability:
+            self._observability.stop()
 
     def _confirm(self, snapshot: TickSnapshot) -> None:
         if snapshot.tick is None:
@@ -188,3 +219,7 @@ class FileBasedGameShim(CombinationGameShim):
                 return
             self._ready_written = True
         print(f"[Gameshim] Wrote ready file path={path}")
+
+
+def _config(seat: int, mode: AgentMode, disable_command_send: bool) -> Dict[str, Any]:
+    return {'seat': seat, 'mode': mode.value, 'disable_command_send': disable_command_send}

@@ -1,0 +1,57 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from aoe4ai.observability.component import ComponentDetails, fingerprint
+from aoe4ai.observability.manager import ObservabilityManager
+
+PLANNER = ComponentDetails("planner", "1.0.0", __name__, {'model': "small"})
+
+
+def _lines(path: Path) -> list:
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+
+
+def test_a_trace_gets_one_writer_and_one_header_first(tmp_path: Path) -> None:
+    manager = ObservabilityManager(tmp_path)
+    writer = manager.get_trace_writer(PLANNER, "plans")
+    assert manager.get_trace_writer(PLANNER, "plans") is writer
+    writer.record_trace({'step': 1})
+    manager.stop()
+    header, line = _lines(tmp_path / "plans.jsonl")
+    assert header['$component'] | {'fingerprint': None} == \
+        {'name': "planner", 'version': "1.0.0", 'fingerprint': None, 'config': {'model': "small"}, 'children': []}
+    assert line == {'step': 1}
+
+
+def test_a_new_config_under_the_same_name_lands_in_every_file_of_the_component(tmp_path: Path) -> None:
+    manager = ObservabilityManager(tmp_path)
+    manager.get_trace_writer(PLANNER, "plans")
+    manager.get_trace_writer(ComponentDetails("planner", "1.0.0", __name__, {'model': "big"}), "prompts")
+    manager.record_config("planner", {'model': "huge"}, tick=4)
+    manager.stop()
+    assert [line.get('$config') for line in _lines(tmp_path / "plans.jsonl")] == [None, {'model': "big"}, {'model': "huge"}]
+    assert _lines(tmp_path / "prompts.jsonl")[0]['$component']['config'] == {'model': "big"}
+    assert _lines(tmp_path / "prompts.jsonl")[1] == {'$config': {'model': "huge"}, 'component': "planner", 'tick': 4}
+
+
+def test_the_same_name_with_another_version_raises(tmp_path: Path) -> None:
+    manager = ObservabilityManager(tmp_path)
+    manager.get_trace_writer(PLANNER, "plans")
+    with pytest.raises(ValueError, match="planner"):
+        manager.get_trace_writer(ComponentDetails("planner", "2.0.0", __name__), "plans")
+    manager.stop()
+
+
+def test_the_fingerprint_follows_a_locally_imported_helper(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    package = tmp_path / "fp_pkg"
+    package.mkdir()
+    (package / "__init__.py").write_text("", encoding="utf-8")
+    (package / "main.py").write_text("import json\nfrom fp_pkg import helper\n", encoding="utf-8")
+    (package / "helper.py").write_text("X = 1\n", encoding="utf-8")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    before = fingerprint("fp_pkg.main")
+    (package / "helper.py").write_text("X = 2\n", encoding="utf-8")
+    fingerprint.cache_clear()
+    assert fingerprint("fp_pkg.main") != before

@@ -1,0 +1,115 @@
+"""`ObservabilityManager`: hands out an agent's trace writers and stamps each file with the
+component that writes it.
+
+Every trace file starts with a `$component` header line; a config change appends a `$config` line
+to every file of that component. Readers skip any line with a `$`-prefixed top-level key.
+"""
+from __future__ import annotations
+
+import argparse
+import importlib.metadata
+import json
+import threading
+import dataclasses
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional
+
+from aoe4ai.observability.component import ComponentConfig, ComponentDetails, fingerprint
+from aoe4ai.observability.writers.trace import TraceWriter
+
+
+def _library_version() -> Optional[str]:
+    try:
+        return importlib.metadata.version("aoe4ai")
+    except importlib.metadata.PackageNotFoundError:
+        return None
+
+
+def _stamp(details: ComponentDetails) -> Dict[str, Any]:
+    """The header's `$component` value: the component with its fingerprint, children nested."""
+    return {'name': details.name, 'version': details.version, 'fingerprint': fingerprint(details.module),
+            'config': details.config, 'children': [_stamp(c) for c in details.children]}
+
+
+@dataclass
+class _Owner:
+    """A component seen by this manager and the trace files it writes."""
+    details: ComponentDetails
+    fingerprint: str
+    traces: List[str] = field(default_factory=list)
+
+
+class ObservabilityManager:
+    """Owns one agent's trace folder. Writers come only from here, so every file gets its header."""
+
+    def __init__(self, trace_dir: Path):
+        self._trace_dir = trace_dir
+        self._lock = threading.Lock()  # the shim's reader thread and the agent's thread both call in
+        self._writers: Dict[str, TraceWriter] = {}
+        self._owners: Dict[str, _Owner] = {}
+        self._library = _library_version()
+
+    @staticmethod
+    def from_args(args: argparse.Namespace) -> ObservabilityManager:
+        """The manager for arguments parsed with `aoe4ai.client.add_watcher_args`: `--trace-dir`, or
+        `<game-dir>/agent_<seat>/` without one."""
+        if args.trace_dir is not None:
+            return ObservabilityManager(args.trace_dir)
+        if args.game_dir is None:
+            raise ValueError("ObservabilityManager needs --trace-dir or --game-dir")
+        return ObservabilityManager(args.game_dir / f"agent_{args.seat}")
+
+    def get_trace_writer(self, details: ComponentDetails, trace: str,
+                         encode: Callable[[Any], str] = json.dumps) -> TraceWriter:
+        """The writer for `<trace_dir>/<trace>.jsonl`. The same `trace` always gets the same writer;
+        a new one writes the component's header first. A component name seen before with another
+        config records the new config, as `record_config` does; with another version or code it
+        raises `ValueError`."""
+        with self._lock:
+            owner = self._owner(details)
+            writer = self._writers.get(trace)
+            if writer is not None:
+                return writer
+            self._trace_dir.mkdir(parents=True, exist_ok=True)
+            writer = TraceWriter(self._trace_dir / f"{trace}.jsonl", f"[ObservabilityManager] Trace trace={trace}", encode)
+            writer._record_meta({'$component': _stamp(owner.details), '$library': self._library})
+            self._writers[trace] = writer
+            owner.traces.append(trace)
+            return writer
+
+    def record_config(self, name: str, config: ComponentConfig, tick: Optional[int] = None) -> None:
+        """Appends `{"$config", "component", "tick"}` to every trace file of component `name`, when
+        `config` differs from its last one."""
+        with self._lock:
+            owner = self._owners.get(name)
+            if owner is None:
+                print(f"[ObservabilityManager] Skipped config of a component without traces component={name}")
+                return
+            self._record_config(owner, config, tick)
+
+    def stop(self) -> None:
+        """Flushes and stops every writer."""
+        with self._lock:
+            writers = list(self._writers.values())
+        for writer in writers:
+            writer.stop()
+
+    def _owner(self, details: ComponentDetails) -> _Owner:
+        owner = self._owners.get(details.name)
+        if owner is None:
+            owner = _Owner(dataclasses.replace(details), fingerprint(details.module))  # its config changes later
+            self._owners[details.name] = owner
+            return owner
+        if (details.version, fingerprint(details.module)) != (owner.details.version, owner.fingerprint):
+            raise ValueError(f"Component {details.name} is already registered as version {owner.details.version} "
+                             f"with other code; got version {details.version} from {details.module}")
+        self._record_config(owner, details.config, None)
+        return owner
+
+    def _record_config(self, owner: _Owner, config: ComponentConfig, tick: Optional[int]) -> None:
+        if config == owner.details.config:
+            return
+        owner.details.config = config
+        for trace in owner.traces:
+            self._writers[trace]._record_meta({'$config': config, 'component': owner.details.name, 'tick': tick})
