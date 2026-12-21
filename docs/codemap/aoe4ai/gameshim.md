@@ -10,7 +10,7 @@
 | `command_scripts.py` | `CommandScriptWriter`, the `CommandSender` over the mod's command scripts |
 | `shim.py` | `Gameshim`, `CombinationGameShim` and `FileBasedGameShim` |
 | `visibility.py` | `VisibilityFilter`, which narrows each tick delta to one seat's view ([Visibility filter](#visibility-filter)) |
-| `trace.py` | `TraceWriter`, which appends an Agent's trace lines to a JSONL file off the caller's thread |
+| `trace.py` | Re-exports `TraceWriter`, now in [observability](observability.md#traces), for old imports |
 
 ## TickProvider
 
@@ -29,9 +29,9 @@ The reader reads only the game folder it is given (`--game-dir`, which the Watch
 
 ### Game log
 
-Given a path (`gamestate.jsonl` in the Agent's `--trace-dir`), `TickFileReader` appends every snapshot it delivers to it as one JSON line, in delivery order: the lobby first, then the ticks, a late tick where it was delivered. Each line is the snapshot's file text re-serialized, with the tick's `errors` attached when it has any, so a game log replays the game without the tick files, which a ring overwrites.
+Given a path or a `TraceWriter` (`gamestate.jsonl` in the Agent's `--trace-dir`), `TickFileReader` appends every snapshot it delivers to it as one JSON line, in delivery order: the lobby first, then the ticks, a late tick where it was delivered. Each line is the snapshot's file text re-serialized, with the tick's `errors` attached when it has any, so a game log replays the game without the tick files, which a ring overwrites.
 
-A `TraceWriter` writes it ([Traces](#traces)), logging as `[TickFileReader] Game log`.
+A `TraceWriter` writes it ([Traces](#traces)) with `game_log_line`; one the reader opens from a path logs as `[TickFileReader] Game log`, and only that one is stopped by the reader's `stop`.
 
 ### Visibility filter
 
@@ -54,7 +54,7 @@ What the seat sees is part of the contract, in [interface.md](../../interface.md
 
 ### Command trace
 
-Given a path (`commands.jsonl` in the Agent's `--trace-dir`), each closed batch that was sent, or held back by `disable_command_send`, is appended as one line; its fields are in [interface.md](../../interface.md#trace-files). A batch whose send failed isn't traced. A `TraceWriter` writes it, logging as `[CommandSender] Command trace`.
+Given a path or a `TraceWriter` (`commands.jsonl` in the Agent's `--trace-dir`), each closed batch that was sent, or held back by `disable_command_send`, is appended as one line; its fields are in [interface.md](../../interface.md#trace-files). A batch whose send failed isn't traced. A `TraceWriter` writes it; one the sender opens from a path logs as `[CommandSender] Command trace`, and only that one is stopped by the sender's `stop`.
 
 ## Gameshim
 
@@ -66,4 +66,4 @@ Given a path (`commands.jsonl` in the Agent's `--trace-dir`), each closed batch 
 
 ## Traces
 
-`TraceWriter` appends one line per item from a daemon thread, so the caller pays only for a queue put and disk speed never delays the Agent. A line that fails to encode or write is logged (`<label> write failed`) and skipped. A file that can't be opened logs `<label> disabled` and turns that trace off; the Agent is unaffected. `stop` waits up to 1 s, so lines still queued behind a slow disk are lost, and the last line can be cut short.
+`FileBasedGameShim` is component `gameshim` and gets both writers from an `ObservabilityManager`: the one passed as `observability`, or one it builds on its trace folder, owns and stops. Its `config()` reads the live shim, so the details for the writers are built from the constructor's arguments, before the reader and sender exist. The `mode` and `disable_command_send` setters call `record_config` with the highest tick delivered. The manager, the header and `$config` lines, `TraceWriter` and the version lock are in [observability.md](observability.md).

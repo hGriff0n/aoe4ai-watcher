@@ -21,6 +21,12 @@
 - Lazy agent config: let `get_agent_config` templates read values the Watcher only sends after launch (`session_state` over IPC)
     - Calling `get_agent_config` again with a fuller `AgentState` doesn't cover it: code that reads a config value may not have what `AgentState.assemble` needs
     - Open: a config object whose values fill on read from state the client keeps current, and whether a value may change once read
+- Fingerprint third-party dependencies in trace headers
+    - `fingerprint` skips site-packages, so a dependency upgrade doesn't show in a component's header
+    - Upgrade path: add a hash of the agent project's `uv.lock` to the header
+- Per-instance component names for two `FileBasedGameShim`s on one `ObservabilityManager`
+    - Both would be component `gameshim` and write the same `gamestate`/`commands` files
+    - Not a case today: one Agent per process, each with its own manager
 - Add fuzziness to tick information
     - Basically, the agent can currently track exact units throughout the entire game, something human players can only do if they specifically plan for it
     - Additionally, the ai can read exact values for any structure/entity at a glance

@@ -8,7 +8,8 @@
 | `config.py` | This page | Defaults the Watcher's options fall back to |
 | `client.py` | [watcher.md](watcher.md#ipc) | `WatcherIpcClient`: the agent script's link to the Watcher, its arguments and the silence timeout |
 | `watcher/` | [watcher.md](watcher.md) | The Watcher, the Game backend, `Session`, SessionState, the recorder's datastore and IPC |
-| `gameshim/` | [gameshim.md](gameshim.md) | `TickProvider`, `CommandSender`, `Gameshim` and their recorder mod implementations, and the trace writer |
+| `gameshim/` | [gameshim.md](gameshim.md) | `TickProvider`, `CommandSender`, `Gameshim` and their recorder mod implementations |
+| `observability/` | [observability.md](observability.md) | `ObservabilityManager`, `TraceWriter`, `Component` and its fingerprint, and the version lock |
 
 ## Two programs
 

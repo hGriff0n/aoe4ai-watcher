@@ -159,7 +159,7 @@ A `TickSnapshot` is one lobby or tick:
 | `late` | The tick's number is below one already delivered: it arrived out of order |
 | `fast_forwarding` | It was written before the provider started, by a game that ran before the agent launched: history to catch up on, not a moment to decide in |
 
-`TickFileReader(game_dir, game_log=None, started_at=None, transform=None)` (`aoe4ai.gameshim.tick_file_reader`) is the provider over the recorder's files in `--game-dir`. Files last written before `started_at` are skipped; given `game_log`, it appends each delivered snapshot to it as a JSON line. Given `transform`, each snapshot's `data` goes through it before it is logged and delivered; a snapshot it raises on is logged and dropped. Ticks the recorder's ring overwrote before they were read are lost, logged as `[TickFileReader] Gap ticks=a..b`.
+`TickFileReader(game_dir, game_log=None, started_at=None, transform=None)` (`aoe4ai.gameshim.tick_file_reader`) is the provider over the recorder's files in `--game-dir`. Files last written before `started_at` are skipped; given `game_log`, it appends each delivered snapshot to it as a JSON line. `game_log` is a path, whose writer the reader opens and stops itself, or a [`TraceWriter`](#observabilitymanager-aoe4aiobservabilitymanager) from `get_trace_writer(..., encode=tick_file_reader.game_log_line)`, which its manager stops. Given `transform`, each snapshot's `data` goes through it before it is logged and delivered; a snapshot it raises on is logged and dropped. Ticks the recorder's ring overwrote before they were read are lost, logged as `[TickFileReader] Gap ticks=a..b`.
 
 ### `CommandSender` (`aoe4ai.gameshim.commands`)
 
@@ -176,19 +176,20 @@ The batch is sent when the block closes. An empty block, or one that raises, sen
 |---|---|
 | `new_batch(hold=False)` | Context manager yielding a `CommandBatch` with `add(command)`. With `hold`, the batch is traced, not sent, as `disable_command_send` would; a `Gameshim` passes it in `send_disabled` mode |
 | `disable_command_send` | Constructor argument and settable property. While set, a closed batch is traced but never reaches the game: for when the mod won't run command scripts. Separate from a `Gameshim`'s `mode` |
-| `stop()` | Flushes the command trace |
+| `stop()` | Flushes the command trace when it was given as a path |
 
 Every command is a dataclass subclassing `Aoe4Command`, whose `to_dict()` gives its class name as `type`, then its fields. `Move(squads, x, z, y=0.0)` walks the squads to the position; it is the only command until the command set is settled.
 
-`CommandScriptWriter(game_dir, seat: str, trace=None, tick=..., disable_command_send=False)` (`aoe4ai.gameshim.command_scripts`) is the sender for the recorder mod: each batch becomes one SCAR script in the game folder that the mod runs on its next tick. A command whose squad or entity is gone by then is skipped and reported in that tick's `errors`. `FileBasedGameShim` builds and confirms one; a script uses it directly only without the shim.
+`CommandScriptWriter(game_dir, seat: str, trace=None, tick=..., disable_command_send=False)` (`aoe4ai.gameshim.command_scripts`) is the sender for the recorder mod: each batch becomes one SCAR script in the game folder that the mod runs on its next tick. A command whose squad or entity is gone by then is skipped and reported in that tick's `errors`. `trace` is a path, whose writer the sender opens and stops itself, or a [`TraceWriter`](#observabilitymanager-aoe4aiobservabilitymanager), which its manager stops. `FileBasedGameShim` builds and confirms one; a script uses it directly only without the shim.
 
 ### `Gameshim` (`aoe4ai.gameshim.shim`)
 
 One object for an agent's seat that is both a `TickProvider` and a `CommandSender`, plus `ready()`. `ready()` tells the game this agent decides from the next tick; the mod holds the game at its start, paused behind a "Waiting for the agent" message, until every agent seat is ready. Call it once caught up.
 
 - `CombinationGameShim(ticks, commands, ready=None, mode=AgentMode.UNSPECIFIED)` joins any provider and sender, and calls `ready` once on the first `ready()`. `stop()` stops the provider, then flushes the command trace.
-- `FileBasedGameShim(game_dir, seat, agent_id=None, trace_dir=None, started_at=None, disable_command_send=False, mode=AgentMode.UNSPECIFIED)` is the recorder mod's: a `TickFileReader` and a `CommandScriptWriter` on `game_dir` for `seat`. It confirms each tick's executed scripts before the tick reaches the agent's callbacks. For every seat but `0`, each snapshot is narrowed to the seat's view before the game log and the callbacks see it ([Visibility filter](#visibility-filter)); seat `0` runs in `shim_only` mode, unfiltered. `ready()` writes `agent_<seat>.json` to the game folder, retrying on the next call when the write fails. `agent_id` defaults to `agent_<seat>`, `trace_dir` to `<game_dir>/agent_<seat>/`. A `game_dir` of `None` (no `--game-dir`) raises `ValueError`.
-- `FileBasedGameShim.from_args(args)` builds one from arguments parsed with `add_watcher_args`, with the mode and `disable_command_send` they give.
+- `FileBasedGameShim(game_dir, seat, agent_id=None, trace_dir=None, started_at=None, disable_command_send=False, mode=AgentMode.UNSPECIFIED, observability=None)` is the recorder mod's: a `TickFileReader` and a `CommandScriptWriter` on `game_dir` for `seat`. It confirms each tick's executed scripts before the tick reaches the agent's callbacks. For every seat but `0`, each snapshot is narrowed to the seat's view before the game log and the callbacks see it ([Visibility filter](#visibility-filter)); seat `0` runs in `shim_only` mode, unfiltered. `ready()` writes `agent_<seat>.json` to the game folder, retrying on the next call when the write fails. `agent_id` defaults to `agent_<seat>`, `trace_dir` to `<game_dir>/agent_<seat>/`. A `game_dir` of `None` (no `--game-dir`) raises `ValueError`.
+- `observability` is the [`ObservabilityManager`](#observabilitymanager-aoe4aiobservabilitymanager) its [trace files](#trace-files) come from, as component `gameshim`; the caller stops it after the shim. Without one the shim builds a manager on `trace_dir` and its `stop()` stops it.
+- `FileBasedGameShim.from_args(args)` builds one from arguments parsed with `add_watcher_args`, with the mode and `disable_command_send` they give, and a manager of its own on the folder `ObservabilityManager.from_args` picks.
 
 `AgentMode` says how much of the agent runs. `mode` is fixed for the game: it takes a new value only while it is `UNSPECIFIED`, and any other change is logged and ignored.
 
@@ -215,7 +216,14 @@ For every seat but 0, each snapshot is narrowed to the seat's view; `gamestate.j
 
 #### Trace files
 
-`FileBasedGameShim` writes these files in `trace_dir`, off the caller's thread. A line the disk can't take is logged and skipped; the agent never waits on it.
+`FileBasedGameShim` writes these files in its manager's folder (`trace_dir` when it builds its own), off the caller's thread. A line the disk can't take is logged and skipped; the agent never waits on it.
+
+**Meta lines.** Every trace file an `ObservabilityManager` writes, these two and an agent's own, holds meta lines between its data lines. A reader skips any line with a top-level key starting with `$`; data lines keep the shapes below.
+
+- **Header.** Each process that opens the file first appends `{"$component": <component>, "$library": <aoe4ai's package version, or null>}`, so line 1 is a header and a file appended to by a later process holds another one where that process began. `<component>` is `{"name", "version", "fingerprint", "config", "children"}`: the component writing the file, its semver `VERSION`, the sha256 of its code ([`fingerprint`](#observabilitymanager-aoe4aiobservabilitymanager)), its config at the time, and its sub-components in the same shape.
+- **Config change.** `{"$config": <config>, "component": <name>, "tick": <int or null>}` is appended to every file of the component when its config changes; the lines after it were written under the new config.
+
+Both files are written by component `gameshim` (`FileBasedGameShim`), whose config is `{"seat", "mode", "disable_command_send"}`. Setting `mode` or `disable_command_send` on the shim appends a `$config` line when the value changes, with `tick` the highest tick delivered so far, `null` before the first.
 
 | File | Contents |
 |---|---|
@@ -230,6 +238,26 @@ For every seat but 0, each snapshot is narrowed to the seat's view; `gamestate.j
 | `commands` | Each command's `to_dict()` |
 
 A batch that failed to write its script is left out.
+
+### `ObservabilityManager` (`aoe4ai.observability.manager`)
+
+Hands out one agent's trace writers and stamps each trace file with the component that writes it ([Meta lines](#trace-files)). `aoe4ai.observability` exports it, `Component`, `ComponentDetails` and `fingerprint`. Writers come only from a manager; never build a `TraceWriter` yourself.
+
+| Member | Meaning |
+|---|---|
+| `ObservabilityManager(trace_dir)` | A manager writing into `trace_dir`, created on the first writer |
+| `ObservabilityManager.from_args(args)` | The manager for arguments parsed with `add_watcher_args`: on `--trace-dir`, else `<game-dir>/agent_<seat>/`. Raises `ValueError` without either |
+| `get_trace_writer(details, trace, encode=json.dumps)` | The `TraceWriter` for `<trace_dir>/<trace>.jsonl`, `details` being a `ComponentDetails`. A new writer writes the header first; asking again for the same `trace` returns the same writer, so code without a place to keep it can ask on every call. A component name seen before with another config records that config as `record_config` does; with another version or fingerprint it raises `ValueError` |
+| `record_config(name, config, tick=None)` | Appends a `$config` line to every trace file of component `name` when `config` differs from its last one. A name with no trace files yet is logged and skipped |
+| `stop()` | Flushes and stops every writer it handed out |
+
+`TraceWriter` (`aoe4ai.observability.writers.trace`; `aoe4ai.gameshim.trace` still exports it) has `record_trace(item)`, which queues one line, `encode(item)`, and returns at once. A file that can't be opened turns the writer off, and a line that fails to encode or write is skipped, both logged; neither raises.
+
+A component is described by:
+
+- **`Component`** (`aoe4ai.observability.component`), the base for a class that writes traces. A subclass sets `NAME` and `VERSION` (semver, bumped with every change to its code), and can override `config()`, the settings that change what it produces (model, prompt, seat, ...), and `children()`, its sub-components as `ComponentDetails`. `details()` returns it as `ComponentDetails`, to pass to `get_trace_writer`.
+- **`ComponentDetails(name, version, module, config={}, children=[])`**, the same as plain data, for code without a `Component` class. `module` is the dotted module name its fingerprint starts from, usually `__name__`.
+- **`fingerprint(module)`**, the sha256 of the module's source and of every module it imports, transitively, from outside the stdlib and site-packages, with line endings normalized. A change to the component's own code or a local helper changes it, even without a `VERSION` bump; a third-party package upgrade doesn't.
 
 ## Minimal agent script
 

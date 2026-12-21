@@ -228,15 +228,17 @@ def read_log(path):
     blueprint in it: an item's, or an event's such as an ability or upgrade)."""
     races, player, items, unknown, seen = {}, set(), set(), set(), set()
     owners = {}  # item ID -> owner; a merge patch sends owner only at first sight
-    me = None
+    me, lobby = None, True
     with open(path, encoding="utf-8") as f:
-        for n, line in enumerate(f):
+        for line in f:
             try:
                 snap = json.loads(line)
             except ValueError:
                 continue
-            if n == 0:
-                me = snap.get("local_player")
+            if any(key.startswith("$") for key in snap):
+                continue  # the trace's header and config lines
+            if lobby:
+                me, lobby = snap.get("local_player"), False
                 continue
             seen.update(BP.findall(line))
             for pid, fields in (snap.get("players") or {}).items():
