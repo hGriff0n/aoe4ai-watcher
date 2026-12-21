@@ -31,7 +31,7 @@ Lines are read in both formats the game writes, so either file works as test inp
 | `LogFiles/AoE4_<session>/warnings.*.txt` (tailed) | `hh:mm:ss.mmm   `, or blanks for some lines |
 | `<documents root>/warnings.log` | `(I) [hh:mm:ss.mmm] [thread]: ` |
 
-Besides the lines below, the log has each AI player's type and each age-up's start and finish, which the Watcher doesn't read. Its timestamps are wall-clock time only. The recorder's `[AOE4AI] recording to <dir>` line ([recorder.md](../gamemod/aoe4ai2/recorder.md#output-location)) is logged at the recorder's start, so it ties the wall clock to the game's time.
+Besides the lines below, the log has each AI player's type and each age-up's start and finish, which the Watcher doesn't read. Its timestamps are wall-clock time only. The recorder's `[AOE4AI] recording to <dir>` line ([recorder.md](../gamemod/aoe4ai2/recorder.md#output-location)) is logged at the recorder's start, so it ties the wall clock to the game's time until the game clock's first gap, such as a pause.
 
 The game writes other files the Watcher doesn't read:
 
