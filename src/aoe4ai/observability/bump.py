@@ -3,8 +3,11 @@
     python -m aoe4ai.observability.bump <component name, class name or source file> <major|minor|patch>
 
 A project is the folder of the nearest `pyproject.toml`; its lock is `tests/component_versions.json`,
-`{name: {implementation: {version: fingerprint}}}`, an implementation being a class name. Components
-are read from the source, not imported: a class with a string literal `NAME` and `VERSION`.
+`{name: {implementation: {version: fingerprint}}}`, an implementation being a class name. An
+implementation is a top-level `Component` subclass with a `NAME`, usually inherited from its
+component's interface, and a `VERSION`, a string literal of its own. A class with a `NAME` and no
+`VERSION` is an interface. `NAME`s come from importing the project's modules, so every file that
+defines a subclass of anything is run, without its `if __name__ == "__main__":` part.
 `lock_errors` is the check a project's version lock test runs.
 """
 import argparse
@@ -17,7 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from aoe4ai.observability.component import fingerprint, source_file
+from aoe4ai.observability.component import Component, fingerprint, source_file
 
 Lock = Dict[str, Dict[str, Dict[str, str]]]  # {name: {implementation: {version: fingerprint}}}
 
@@ -36,11 +39,12 @@ class _Source:
     name: str
     implementation: str  # the class name
     path: Path
-    version: Optional[ast.Constant]  # None without a string literal `VERSION`
+    version: Optional[ast.Constant]  # None without a string literal `VERSION` in its own body
 
     def version_text(self) -> str:
         if self.version is None:
-            raise BumpError(f"Component {self.name} has no VERSION string literal path={self.path}")
+            raise BumpError(f"{self.name} ({self.implementation}) needs a VERSION string literal in its own class body "
+                            f"path={self.path}")
         return self.version.value
 
 
@@ -67,16 +71,36 @@ def _literal(cls: ast.ClassDef, attribute: str) -> Optional[ast.Constant]:
     return None
 
 
-def _is_component(cls: ast.ClassDef) -> bool:
-    name = _literal(cls, "NAME")
-    bases = [ast.unparse(base).split(".")[-1] for base in cls.bases]
-    return bool(name and name.value) and (_literal(cls, "VERSION") is not None or "Component" in bases)
+def _import_name(path: Path) -> str:
+    """The module name `path` is imported by, made importable."""
+    root = path.parent
+    while (root / "__init__.py").exists():
+        root = root.parent
+    if str(root) not in sys.path:
+        sys.path.insert(0, str(root))
+    module = ".".join(path.relative_to(root).with_suffix("").parts)
+    importlib.invalidate_caches()
+    imported = source_file(module)
+    if Path(imported).resolve() != path.resolve():
+        raise BumpError(f"{module} is imported from {imported}, not {path}: run this in that file's own project")
+    return module
 
 
 def _components_in(path: Path) -> List[_Source]:
-    classes = [node for node in ast.walk(ast.parse(path.read_bytes())) if isinstance(node, ast.ClassDef)]
-    return [_Source(_literal(cls, "NAME").value, cls.name, path, _literal(cls, "VERSION"))
-            for cls in classes if _is_component(cls)]
+    """The implementations `path` defines. One that only inherits a `VERSION` is among them, without one."""
+    classes = [node for node in ast.parse(path.read_bytes()).body if isinstance(node, ast.ClassDef) and node.bases]
+    if not classes:
+        return []
+    try:
+        module = importlib.import_module(_import_name(path))
+    except (Exception, SystemExit) as exc:
+        raise BumpError(f"Can't look for components in {path}: importing it failed: {exc!r}") from exc
+    found = []
+    for node in classes:
+        cls = getattr(module, node.name, None)
+        if isinstance(cls, type) and issubclass(cls, Component) and cls.NAME and cls.VERSION:
+            found.append(_Source(cls.NAME, node.name, path, _literal(node, "VERSION")))
+    return found
 
 
 def _components(project: Path) -> List[_Source]:
@@ -88,7 +112,7 @@ def _components(project: Path) -> List[_Source]:
                    and not d.startswith(".")
                    and not (folder / d / "pyproject.toml").exists()]
         for file in files:
-            if file.endswith(".py"):
+            if file.endswith(".py") and file != "__main__.py":  # importing one may run it
                 found += _components_in(folder / file)
     return found
 
@@ -118,19 +142,9 @@ def _select(target: str) -> _Source:
 ###
 
 def _fingerprint(path: Path) -> str:
-    """The fingerprint of `path` as it is on disk now, under the module name it is imported by."""
-    root = path.parent
-    while (root / "__init__.py").exists():
-        root = root.parent
-    if str(root) not in sys.path:
-        sys.path.insert(0, str(root))
-    module = ".".join(path.relative_to(root).with_suffix("").parts)
-    importlib.invalidate_caches()
-    imported = source_file(module)
-    if Path(imported).resolve() != path.resolve():
-        raise BumpError(f"{module} is imported from {imported}, not {path}: run this in that file's own project")
+    """The fingerprint of `path` as it is on disk now."""
     fingerprint.cache_clear()
-    return fingerprint(module)
+    return fingerprint(_import_name(path))
 
 
 def _lock_path(project: Path) -> Path:
@@ -157,7 +171,11 @@ def lock_errors(project: Path) -> List[str]:
     names = [c.name for c in components]
     errors = []
     for component in components:
-        version = component.version_text()
+        try:
+            version = component.version_text()
+        except BumpError as exc:
+            errors.append(str(exc))
+            continue
         locked = lock.get(component.name, {}).get(component.implementation)
         if locked == {version: _fingerprint(component.path)}:
             continue

@@ -37,8 +37,9 @@ class ComponentDetails:
 
 
 class Component:
-    """Base for a class that writes traces: subclasses set `NAME` and `VERSION` (semver) and bump
-    `VERSION` with every code change, which the version lock test enforces."""
+    """Base for a class that writes traces. A component's interface sets `NAME` once; each
+    implementation inherits it, sets its own `VERSION` (semver) and bumps that with every code
+    change, which the version lock test enforces. The class name is its `implementation`."""
     NAME: str = ""
     VERSION: str = ""
 
