@@ -2,7 +2,7 @@
 
 Written by the [civ audit](../../../scripts/civ-audit.md) from [`chinese.scar`](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar), base data and the game logs; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).
 
-Every blueprint base data gives this race and fewer than half the races, under the code that handles it: Unaccounted 11, Traits: `^building_.*_chi` 26, Traits: `^unit_official` 1, Mechanic: Tax 4, Veterancy 13, Core: units 55, Core: abilities 4, Core: stat technologies 9.
+Every blueprint base data gives this race and fewer than half the races, under the code that handles it: Unaccounted 10, Traits: `^building_.*_chi` 26, Traits: `^unit_official` 1, Mechanic: Tax 4, Veterancy 13, Nothing to record 1, Core: units 55, Core: abilities 4, Core: stat technologies 9.
 
 ## Unaccounted
 
@@ -10,12 +10,6 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
 
 - `building_landmark_age1_academy_control_chi`: Imperial Academy
   - Description: Nearby buildings generate 100% more Gold from taxes. Imperial Officials produced here cost 30% less resources and can drop off taxes at this building.
-  - Evidence: no influences; no effects; no HUD key shares a word
-  - Coverage: not covered.
-  - Source: none
-  - Last covered in game: not seen
-- `building_landmark_age1_gatehouse_control_chi`: Barbican of the Sun
-  - Description: Fires a long range hand cannon and adds arrowslits while garrisoned. Can be upgraded with weaponry and offers vision into Stealth Forests. Imperial Officials can drop off taxes at this building.
   - Evidence: no influences; no effects; no HUD key shares a word
   - Coverage: not covered.
   - Source: none
@@ -72,7 +66,7 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
   - Description: Add defensive handcannon slits to this structure and increases garrison arrow range by +1. Only one weapon emplacement can be added.
   - Coverage: not covered.
   - Source: none
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-12/08-28-16
 
 ## Traits: `^building_.*_chi`
 
@@ -127,12 +121,12 @@ Every item whose blueprint matches `^building_.*_chi` has `additional_carry_gold
   - Description: Increases maximum Population by 40. A maximum of 3 Villages can be constructed.
   - Coverage: Polled every tick (`_PollAll`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`_AddItemKeys`).
   - Source: [chinese.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L32), [recorder.scar:596](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L596)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-22/11-52-40
 - `building_econ_food_control_chi`: Mill
   - Description: Villagers can drop off Food at this building. Houses technologies to improve Food gathering. Generates tax each time a resource is dropped off.
   - Coverage: Polled every tick (`_PollAll`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`_AddItemKeys`).
   - Source: [chinese.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L32), [recorder.scar:596](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L596)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-22/11-52-40
 - `building_econ_market_control_chi`: Market
   - Description: Allows the buying and selling of resources and produces the Trader. Generates tax each time a Trader is produced.
   - Coverage: Polled every tick (`_PollAll`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`_AddItemKeys`).
@@ -142,22 +136,22 @@ Every item whose blueprint matches `^building_.*_chi` has `additional_carry_gold
   - Description: Villagers can drop off Stone and Gold at this building. Houses technologies to improve mining. Generates tax each time a resource is dropped off.
   - Coverage: Polled every tick (`_PollAll`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`_AddItemKeys`).
   - Source: [chinese.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L32), [recorder.scar:596](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L596)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-22/11-52-40
 - `building_econ_wood_control_chi`: Lumber Camp
   - Description: Villagers can drop off Wood at this building. Houses technologies to improve Wood gathering. Generates tax each time a resource is dropped off.
   - Coverage: Polled every tick (`_PollAll`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`_AddItemKeys`).
   - Source: [chinese.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L32), [recorder.scar:596](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L596)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-22/11-52-40
 - `building_house_control_chi`: House
   - Description: Increases your maximum Population.
   - Coverage: Polled every tick (`_PollAll`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`_AddItemKeys`).
   - Source: [chinese.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L32), [recorder.scar:596](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L596)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-22/11-52-40
 - `building_resource_farm_chi`: Farm
   - Description: Harvestable Food source. Use a Villager to gather Food from the Farm. Only one Villager can work each Farm.
   - Coverage: Polled every tick (`_PollAll`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`_AddItemKeys`).
   - Source: [chinese.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L32), [recorder.scar:596](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L596)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-22/11-52-40
 - `building_tech_unit_infantry_control_chi`: Blacksmith
   - Description: Houses technology to improve infantry and cavalry. Generates tax each time a technology completes.
   - Coverage: Polled every tick (`_PollAll`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`_AddItemKeys`).
@@ -172,7 +166,7 @@ Every item whose blueprint matches `^building_.*_chi` has `additional_carry_gold
   - Description: All Resources can be dropped off here. Produces Villagers, Scouts, Officials, and increases your maximum Population. Adds additional attacks while garrisoned. Capital Town Centers can detect stealth or disguises.
   - Coverage: Polled every tick (`_PollAll`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`_AddItemKeys`).
   - Source: [chinese.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L32), [recorder.scar:596](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L596)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-22/11-52-40
 - `building_town_center_chi`: Town Center
   - Description: All Resources can be dropped off here. Produces Villagers, Scouts, Officials, and increases your maximum Population. Adds additional attacks while garrisoned. Non-Capital Town Centers can't detect stealth or disguises.
   - Coverage: Polled every tick (`_PollAll`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`_AddItemKeys`).
@@ -182,12 +176,12 @@ Every item whose blueprint matches `^building_.*_chi` has `additional_carry_gold
   - Description: Produces cavalry military units. Generates tax each time a unit or research is produced.
   - Coverage: Polled every tick (`_PollAll`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`_AddItemKeys`).
   - Source: [chinese.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L32), [recorder.scar:596](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L596)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-22/11-52-40
 - `building_unit_infantry_control_chi`: Barracks
   - Description: Produces melee infantry units. Generates tax each time a unit or research is produced.
   - Coverage: Polled every tick (`_PollAll`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`_AddItemKeys`).
   - Source: [chinese.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L32), [recorder.scar:596](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L596)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-22/11-52-40
 - `building_unit_naval_chi`: Dock
   - Description: Produces naval units. Automatically repairs nearby damaged naval units. Capable of holding up to three fishing ships. Generates Tax each time a unit or research is produced.
   - Coverage: Polled every tick (`_PollAll`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`_AddItemKeys`).
@@ -197,7 +191,7 @@ Every item whose blueprint matches `^building_.*_chi` has `additional_carry_gold
   - Description: Produces ranged infantry units. Generates tax each time a unit or research is produced.
   - Coverage: Polled every tick (`_PollAll`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`_AddItemKeys`).
   - Source: [chinese.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L32), [recorder.scar:596](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L596)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-22/11-52-40
 - `building_unit_religious_control_chi`: Monastery
   - Description: Produces religious units. Generates tax each time a unit or research is produced. Starting in the Castle Age (III), religious units can pick up Relics and place them in this building to generate Gold.
   - Coverage: Polled every tick (`_PollAll`), with `additional_carry_gold_amount` read from its state model by the trait `^building_.*_chi` (`_AddItemKeys`).
@@ -257,14 +251,14 @@ Officials collect tax from buildings and carry it to a drop-off: the gold an off
   - Carried by: `unit_official_1_chi`
   - Coverage: Officials collect tax from buildings and carry it to a drop-off: the gold an official carries and a building's uncollected tax are their additional_carry_gold_amount, read every tick by the traits. Recorded through `additional_carry_gold_amount`.
   - Source: [chinese.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L35), [chinese.scar:31](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L31), [chinese.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L32)
-  - Last covered in game: 2026-12-09/15-28-01
+  - Last covered in game: 2026-12-12/08-28-16
 - `official_auto_collect_tax_toggle_chi`: Automatic Tax Collection (Off)
   - Description: Orders the Imperial Official to automatically collect taxes from nearby buildings.
   - Carried by: `unit_official_1_chi`
   - Coverage: Every part covered:
     - "Orders the Imperial Official to automatically collect taxes from nearby buildings.": mechanic: Tax: Officials collect tax from buildings and carry it to a drop-off: the gold an official carries and a building's uncollected tax are their additional_carry_gold_amount, read every tick by the traits. Recorded through `additional_carry_gold_amount`.
   - Source: [chinese.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L35), [chinese.scar:31](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L31), [chinese.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L32)
-  - Last covered in game: 2026-12-09/15-28-01
+  - Last covered in game: 2026-12-12/08-28-16
 - `official_collect_tax_target_chi`: Collect Tax
   - Description: Orders the Imperial Official to collect from a building that has accumulated tax (Gold).
   - Carried by: `unit_official_1_chi`
@@ -278,7 +272,7 @@ Officials collect tax from buildings and carry it to a drop-off: the gold an off
   - Coverage: Every part covered:
     - "Drop off tax Gold at a Town Center.": mechanic: Tax: Officials collect tax from buildings and carry it to a drop-off: the gold an official carries and a building's uncollected tax are their additional_carry_gold_amount, read every tick by the traits. Recorded through `additional_carry_gold_amount`.
   - Source: [chinese.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L35), [chinese.scar:31](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L31), [chinese.scar:32](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L32)
-  - Last covered in game: 2026-12-09/15-28-01
+  - Last covered in game: 2026-12-12/08-28-16
 
 ## Core: units
 
@@ -353,7 +347,7 @@ Every player's squads are read in full every tick. Code: [recorder.scar:892](../
   - Description: Fast cavalry effective at raiding, flanking, and countering ranged units. + High movement speed - Weak against melee units - Countered by Spearmen
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
   - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-22/11-52-40
 - `unit_horseman_3_chi`: Veteran Horseman
   - Description: Fast cavalry effective at raiding, flanking, and countering ranged units. + High movement speed - Weak against melee units - Countered by Spearmen
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
@@ -483,7 +477,7 @@ Every player's squads are read in full every tick. Code: [recorder.scar:892](../
   - Description: Lightly armed cavalry effective at exploring the world, hunting wildlife, and herding Sheep. + Able to see into Stealth Forests + Health regeneration + High movement speed - Very weak in combat
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
   - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
-  - Last covered in game: 2026-12-09/15-28-01
+  - Last covered in game: 2026-12-22/11-52-40
 - `unit_siege_tower_3_chi`: Siege Tower
   - Description: Tall infantry transport with no combat capability. Allows garrisoned infantry to be unloaded directly onto Stone Walls. + High ranged armor - Cannot attack - Slow movement speed
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
@@ -553,7 +547,7 @@ Every player's squads are read in full every tick. Code: [recorder.scar:892](../
   - Description: Gathers Wood, Food, Stone, and Gold. Builds and repairs buildings and can repair siege engines and naval units. - Weak in combat
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
   - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-22/11-52-40
 - `unit_workshop_ram_3_chi`: Battering Ram
   - Description: Durable infantry transport effective against buildings and walls. + High ranged armor + High health - Takes bonus damage from melee attacks - Can only attack buildings - Slow movement speed
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
@@ -619,7 +613,7 @@ Every `veterancy` entry becomes an `on_upgrade` hook (`_LoadPlugins`) that re-re
   - Carried by: `building_unit_ranged_control_chi`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`_RereadOwnerHook`).
   - Source: [chinese.scar:45](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L45), [recorder.scar:1247](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1247)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-12/08-28-16
 - `upgrade_unit_archer_4`: Upgrade to Elite
   - Description: Upgrade Veteran Archers to Elite Archers.
   - Carried by: `building_unit_ranged_control_chi`
@@ -679,7 +673,7 @@ Every `veterancy` entry becomes an `on_upgrade` hook (`_LoadPlugins`) that re-re
   - Carried by: `building_unit_infantry_control_chi`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`_RereadOwnerHook`).
   - Source: [chinese.scar:55](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L55), [recorder.scar:1247](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1247)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-12/08-28-16
 - `upgrade_unit_spearman_3`: Upgrade to Veteran
   - Description: Upgrade Hardened Spearmen to Veteran Spearmen.
   - Carried by: `building_unit_infantry_control_chi`
@@ -692,3 +686,14 @@ Every `veterancy` entry becomes an `on_upgrade` hook (`_LoadPlugins`) that re-re
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`_RereadOwnerHook`).
   - Source: [chinese.scar:57](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L57), [recorder.scar:1247](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1247)
   - Last covered in game: not seen
+
+## Nothing to record
+
+Listed in `none_needed`, each with why; the recorder doesn't report them as unknown civ content (`_CheckKnown`). Code: [recorder.scar:1256](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1256).
+
+- `building_landmark_age1_gatehouse_control_chi`: Barbican of the Sun
+  - Description: Fires a long range hand cannon and adds arrowslits while garrisoned. Can be upgraded with weaponry and offers vision into Stealth Forests. Imperial Officials can drop off taxes at this building.
+  - Evidence: no influences; no effects; no HUD key shares a word
+  - Coverage: Needs nothing from the recorder: Barbican of the Sun: its weapons and vision are stats the recorder doesn't record, a garrisoned squad records where it is, and its tax is read by the ^building_.*_chi trait (game_0083).
+  - Source: [chinese.scar:60](../../../../../gamemod/aoe4ai2/assets/scar/civs/chinese.scar#L60), [recorder.scar:1256](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1256)
+  - Last covered in game: 2026-12-22/11-52-40

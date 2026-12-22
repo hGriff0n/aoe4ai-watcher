@@ -2,7 +2,7 @@
 
 Written by the [civ audit](../../../scripts/civ-audit.md) from [`english.scar`](../../../../../gamemod/aoe4ai2/assets/scar/civs/english.scar), base data and the game logs; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).
 
-Every blueprint base data gives this race and fewer than half the races, under the code that handles it: Unaccounted 9, Veterancy 11, Core: units 58, Core: buildings 23, Core: abilities 20, Core: stat technologies 7.
+Every blueprint base data gives this race and fewer than half the races, under the code that handles it: Unaccounted 8, Veterancy 11, Nothing to record 1, Core: units 58, Core: buildings 23, Core: abilities 20, Core: stat technologies 7.
 
 ## Unaccounted
 
@@ -10,12 +10,6 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
 
 - `building_landmark_age1_westminster_abbey_eng`: Abbey of Kings
   - Description: Heals all nearby friendly units that are out of combat by +6 every 1 seconds. May also Crown a King, a powerful cavalry leader with a healing aura. Queues production of a free King upon completion.
-  - Evidence: no influences; no effects; no HUD key shares a word
-  - Coverage: not covered.
-  - Source: none
-  - Last covered in game: not seen
-- `building_landmark_age1_westminster_hall_eng`: Council Hall
-  - Description: Acts as an Archery Range with all units and technologies. Works +100% faster. Longbowmen produced from this landmark are -5% cheaper.
   - Evidence: no influences; no effects; no HUD key shares a word
   - Coverage: not covered.
   - Source: none
@@ -31,7 +25,7 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
   - Evidence: no influences; no effects; HUD keys sharing a word: `jiangnan_tower_unit_index`
   - Coverage: not covered.
   - Source: none
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-22/09-50-30
 - `building_landmark_age3_whitehall_palace_eng`: Wynguard Palace
   - Description: Allows production of 4 battalions: Wynguard Army, Wynguard Rangers, Wynguard Raiders, and Wynguard Footmen.
   - Evidence: no influences; no effects; no HUD key shares a word
@@ -89,13 +83,13 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
   - Carried by: `unit_earl_harold_cmp_eng`, `unit_footman_wynguard_4_eng`, `unit_king_harold_cmp_eng`, `unit_manatarms_1_eng`, `unit_manatarms_2_eng`, `unit_manatarms_3_eng`, `unit_manatarms_4_eng`, `unit_raider_dane`, `unit_scout_1_eng`, `unit_shield_villager_cmp_eng`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data says it changes only stats (lineOfSight), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1321](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1321)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-22/11-52-40
 - `deploy_palings`: Place Palings
   - Description: Enemy cavalry are stunned for 2.5 seconds and take 19 damage.
   - Carried by: `unit_archer_2_eng`, `unit_archer_3_eng`, `unit_archer_4_eng`, `unit_ranger_wynguard_4_eng`, `unit_willikin_cmp_eng`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data says it changes only stats (meleeAttack), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1321](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1321)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-22/11-52-40
 - `district_spec_siege_projectile_eng`: district_spec_siege_projectile_eng
   - Description: none in base data
   - Carried by: no unit of this race in base data
@@ -167,7 +161,7 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
   - Carried by: `building_econ_food_control_eng`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data says it changes only stats (foodGatherRate), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:1321](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1321)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-22/11-52-40
 - `naval_hold_unload`: Unload Garrison
   - Description: Unloads all squads in garrison at target position.
   - Carried by: `unit_naval_transport_ship_2_eng`, `unit_workshop_ram_3_eng`
@@ -230,7 +224,7 @@ Every player's buildings are read in full every tick, and a finished constructio
   - Description: Villagers can drop off Food at this building. Houses technologies to improve Food gathering.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
   - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892), [recorder.scar:1308](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1308)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-22/11-52-40
 - `building_econ_market_control_eng`: Market
   - Description: Allows the buying and selling of resources and produces the Trader.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
@@ -240,27 +234,27 @@ Every player's buildings are read in full every tick, and a finished constructio
   - Description: Villagers can drop off Stone and Gold at this building. Houses technologies to improve mining.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
   - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892), [recorder.scar:1308](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1308)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-22/11-52-40
 - `building_econ_wood_control_eng`: Lumber Camp
   - Description: Villagers can drop off Wood at this building. Houses technologies to improve Wood gathering.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
   - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892), [recorder.scar:1308](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1308)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-22/11-52-40
 - `building_house_control_eng`: House
   - Description: Increases your maximum Population.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
   - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892), [recorder.scar:1308](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1308)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-22/11-52-40
 - `building_resource_farm_eng`: Farm
   - Description: Harvestable Food source. Use a Villager to gather Food from the Farm. Only one Villager can work each Farm.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
   - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892), [recorder.scar:1308](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1308)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-22/11-52-40
 - `building_tech_unit_infantry_control_eng`: Blacksmith
   - Description: Houses technology to improve infantry and cavalry.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
   - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892), [recorder.scar:1308](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1308)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-22/11-52-40
 - `building_tech_university_control_eng`: University
   - Description: Houses advanced technology that benefit the civilization.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
@@ -270,7 +264,7 @@ Every player's buildings are read in full every tick, and a finished constructio
   - Description: All Resources can be dropped off here. Produces Villagers, Scouts, and increases your maximum Population. Adds additional attacks while garrisoned. Network of Castles: Nearby enemies trigger an alarm that increases defenders' attack speed. Capital Town Centers can detect units stealth or disguises.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
   - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892), [recorder.scar:1308](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1308)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-22/11-52-40
 - `building_town_center_eng`: Town Center
   - Description: All Resources can be dropped off here. Produces Villagers, Scouts, and increases your Population. Adds additional attacks while garrisoned. Network of Castles: Nearby enemies trigger an alarm that increases defenders' attack speed. Non-Capital Town Centers can't detect stealth or disguises.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
@@ -285,7 +279,7 @@ Every player's buildings are read in full every tick, and a finished constructio
   - Description: Produces melee infantry units.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
   - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892), [recorder.scar:1308](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1308)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-22/11-52-40
 - `building_unit_naval_eng`: Dock
   - Description: Produces naval units. Automatically repairs nearby damaged naval units. Capable of holding up to three Fishing Ships.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
@@ -320,7 +314,7 @@ Every player's squads are read in full every tick. Code: [recorder.scar:892](../
   - Description: Cheap long-ranged infantry with good damage vs. unarmored targets. + Long range + Can construct Palings to fend off cavalry charges - Slow movement speed - Countered by Horsemen
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
   - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-22/11-52-40
 - `unit_archer_3_eng`: Veteran Longbowman
   - Description: Cheap long-ranged infantry with good damage vs. unarmored targets. + Long range + Can construct Palings to fend off cavalry charges - Slow movement speed - Countered by Horsemen
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
@@ -425,12 +419,12 @@ Every player's squads are read in full every tick. Code: [recorder.scar:892](../
   - Description: Tough infantry with good damage. + High armor - Slow movement - Countered by Knights, Lancers, and Crossbowmen
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
   - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-12/13-51-58
 - `unit_manatarms_2_eng`: Early Man-at-Arms
   - Description: Tough infantry with good damage. + High armor - Slow movement - Countered by Knights, Lancers, and Crossbowmen
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
   - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-22/11-52-40
 - `unit_manatarms_3_eng`: Man-at-Arms
   - Description: Tough infantry with good damage. + High armor - Slow movement - Countered by Knights, Lancers, and Crossbowmen
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
@@ -515,7 +509,7 @@ Every player's squads are read in full every tick. Code: [recorder.scar:892](../
   - Description: Lightly armed cavalry effective at exploring the world, hunting wildlife, and herding Sheep. + Able to see into Stealth Forests + Health regeneration + High movement speed - Very weak in combat
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
   - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-22/11-52-40
 - `unit_shield_villager_cmp_eng`: Militia
   - Description: Infantry with low damage and survivability.
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
@@ -530,7 +524,7 @@ Every player's squads are read in full every tick. Code: [recorder.scar:892](../
   - Description: Infantry best used against mounted units. + Anti-cavalry specialist + Additional damage against Elephants - Weak against heavy infantry - Countered by Archers
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
   - Source: [recorder.scar:892](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L892)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-22/11-52-40
 - `unit_spearman_3_eng`: Veteran Spearman
   - Description: Infantry best used against mounted units. + Anti-cavalry specialist + Additional damage against Elephants - Weak against heavy infantry - Countered by Archers
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
@@ -687,7 +681,7 @@ Every `veterancy` entry becomes an `on_upgrade` hook (`_LoadPlugins`) that re-re
   - Carried by: `building_unit_infantry_control_eng`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`_RereadOwnerHook`).
   - Source: [english.scar:29](../../../../../gamemod/aoe4ai2/assets/scar/civs/english.scar#L29), [recorder.scar:1247](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1247)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-22/11-52-40
 - `upgrade_unit_manatarms_3_eng`: Upgrade to Man-at-Arms
   - Description: Upgrade Early Men-at-Arms to Men-at-Arms.
   - Carried by: `building_unit_infantry_control_eng`
@@ -712,3 +706,14 @@ Every `veterancy` entry becomes an `on_upgrade` hook (`_LoadPlugins`) that re-re
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`_RereadOwnerHook`).
   - Source: [english.scar:33](../../../../../gamemod/aoe4ai2/assets/scar/civs/english.scar#L33), [recorder.scar:1247](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1247)
   - Last covered in game: not seen
+
+## Nothing to record
+
+Listed in `none_needed`, each with why; the recorder doesn't report them as unknown civ content (`_CheckKnown`). Code: [recorder.scar:1256](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1256).
+
+- `building_landmark_age1_westminster_hall_eng`: Council Hall
+  - Description: Acts as an Archery Range with all units and technologies. Works +100% faster. Longbowmen produced from this landmark are -5% cheaper.
+  - Evidence: no influences; no effects; no HUD key shares a word
+  - Coverage: Needs nothing from the recorder: Council Hall: an Archery Range; its faster work and cheaper longbowmen are stats the recorder doesn't record, and its units are polled like any others (game_0083).
+  - Source: [english.scar:36](../../../../../gamemod/aoe4ai2/assets/scar/civs/english.scar#L36), [recorder.scar:1256](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar#L1256)
+  - Last covered in game: 2026-12-22/11-52-40
