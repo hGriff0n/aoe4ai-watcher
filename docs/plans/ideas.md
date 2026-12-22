@@ -25,6 +25,8 @@
 - Fingerprint third-party dependencies in trace headers
     - `fingerprint` skips site-packages, so a dependency upgrade doesn't show in a component's header
     - Upgrade path: add a hash of the agent project's `uv.lock` to the header
+- RAII-style ownership of a trace writer, so a replaced implementation can't still be writing after a [swap](../interface.md#swapping-an-implementation)
+    - Worth doing if that becomes a problem
 - SessionState keys from the `warnings.log` lines the Watcher doesn't read yet ([watcher.md](../codemap/aoe4ai/watcher.md#game-output-the-watcher-doesnt-use))
 - Add fuzziness to tick information
     - Basically, the agent can currently track exact units throughout the entire game, something human players can only do if they specifically plan for it

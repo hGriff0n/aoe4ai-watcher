@@ -12,10 +12,13 @@ The formats and the API are in [interface.md](../interface.md#trace-files).
 - **The stamp is a header line in each trace file**, not a separate manifest per agent, so a trace file carries its own version wherever it is copied. Meta lines use keys starting with `$`, so a reader skips them all with one check.
 - **Config is recorded too, changes during a game included.** A change is recorded through the manager by component name, so code that holds no writer can record it.
 - **Sub-components nest in their parent's entry**, each with its own version, fingerprint and config.
-- **A trace file belongs to one component.** Callers share a file only when they are the same component, so one header describes every line under it.
+- **A trace file belongs to one component name.** Implementation A must be replaceable by implementation B of the same component, so the name alone is the identity: another name can't write the file, and another implementation, version, code or set of sub-components under the same name is a swap, recorded by a new header.
 - **The caller builds the `ObservabilityManager` and passes it in.** `FileBasedGameShim` keeps to the game's files, and the agent's own components trace through the same manager.
 
 ## Consequences
 
+- A header applies only to the lines up to the next one, so a reader can't take line 1 for the whole file.
+- Nothing stops a replaced implementation from still writing under the new header. [ideas.md](../plans/ideas.md#watcher--library) has an ownership idea.
 - A change to a shared helper forces a bump of every component that imports it, directly or not. An editable `aoe4ai` install counts as local code, so a library change does this to an agent repo's components too.
+- `VERSION` literals stay out of the fingerprint, so a bump never forces another.
 - Third-party packages aren't covered: a dependency upgrade changes no fingerprint. [ideas.md](../plans/ideas.md#watcher--library) has the upgrade path.
