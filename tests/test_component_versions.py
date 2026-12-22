@@ -1,51 +1,75 @@
-"""Version lock: a library Component's code can't change without a `VERSION` bump."""
+"""Version lock: a library component's code can't change without a `VERSION` bump."""
 import json
+import sys
 from pathlib import Path
-from typing import Dict, List
 
-import aoe4ai.gameshim.shim as _  # registers FileBasedGameShim as a Component subclass
-from aoe4ai.observability.component import Component, fingerprint
+import pytest
 
-LOCK = Path(__file__).with_name("component_versions.json")
+from aoe4ai.observability.bump import BumpError, bump, lock_errors
 
-
-def _components(base: type = Component) -> List[type]:
-    """The library's components: named subclasses defined in `aoe4ai`."""
-    found = []
-    for sub in base.__subclasses__():
-        found += [sub] if sub.NAME and sub.__module__.startswith("aoe4ai.") else []
-        found += _components(sub)
-    return found
-
-
-def lock_errors(components: List[type], lock: Dict[str, dict]) -> List[str]:
-    """One message per component whose (version, fingerprint) isn't the locked one."""
-    errors = []
-    for component in components:
-        entry = {'version': component.VERSION, 'fingerprint': fingerprint(component.__module__)}
-        locked = lock.get(component.NAME)
-        if locked == entry:
-            continue
-        if locked is not None and locked['version'] == component.VERSION:
-            errors.append(f"{component.NAME}'s code changed without a version bump: bump {component.__name__}.VERSION "
-                          f"past {component.VERSION}; this test then prints the entry to paste")
-            continue
-        errors.append(f"Paste into {LOCK.name}: {json.dumps({component.NAME: entry})}")
-    return errors
+PLANNER = b"from bump_pkg import helper\r\n\r\n\r\nclass Planner:\r\n    NAME = 'planner'\r\n    VERSION: str = '1.2.3'  # caf\xc3\xa9\r\n"
+CRITIC = b"import bump_pkg.planner\n\n\nclass Critic:\n    NAME = \"critic\"\n    VERSION = \"0.1.0\"\n"
 
 
 def test_every_library_component_matches_the_lock() -> None:
-    lock = json.loads(LOCK.read_text(encoding="utf-8"))
-    errors = lock_errors(_components(), lock)
+    errors = lock_errors(Path(__file__).parents[1])
     assert not errors, "\n".join(errors)
 
 
-class _Probe(Component):
-    NAME = "probe"
-    VERSION = "1.0.0"
+@pytest.fixture
+def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A project whose `critic` component imports its `planner`, which imports a helper."""
+    package = tmp_path / "src" / "bump_pkg"
+    package.mkdir(parents=True)
+    (tmp_path / "pyproject.toml").write_text("", encoding="utf-8")
+    (package / "__init__.py").write_bytes(b"")
+    (package / "helper.py").write_bytes(b"X = 1\n")
+    (package / "planner.py").write_bytes(PLANNER)
+    (package / "critic.py").write_bytes(CRITIC)
+    monkeypatch.delitem(sys.modules, "bump_pkg", raising=False)  # an earlier test's copy
+    monkeypatch.syspath_prepend(str(tmp_path / "src"))
+    monkeypatch.chdir(tmp_path)
+    return tmp_path
 
 
-def test_a_code_change_without_a_bump_fails() -> None:
-    errors = lock_errors([_Probe], {'probe': {'version': "1.0.0", 'fingerprint': "old"}})
-    assert errors == ["probe's code changed without a version bump: bump _Probe.VERSION past 1.0.0; "
-                      "this test then prints the entry to paste"]
+def _versions(project: Path) -> dict:
+    lock = json.loads((project / "tests" / "component_versions.json").read_text(encoding="utf-8"))
+    return {name: entry['version'] for name, entry in lock.items()}
+
+
+def test_a_bump_rewrites_only_the_version_and_names_the_components_it_makes_stale(project: Path) -> None:
+    planner = project / "src" / "bump_pkg" / "planner.py"
+    assert ["Run: uv run python -m aoe4ai.observability.bump" in e for e in lock_errors(project)] == [True, True]
+    bump("planner")
+    bump("critic")
+    assert lock_errors(project) == []
+    (planner.parent / "helper.py").write_bytes(b"X = 2\n")
+    assert len(lock_errors(project)) == 2  # both reach the helper
+    bump("critic", "patch")
+    done = bump(str(planner), "minor")
+    assert planner.read_bytes() == PLANNER.replace(b"1.2.3", b"1.3.0")
+    assert _versions(project) == {'planner': "1.3.0", 'critic': "0.1.1"}
+    assert "critic" in done[1]
+    assert [error.split()[0] for error in lock_errors(project)] == ["critic"]
+
+
+@pytest.mark.parametrize("source, target, level, match", [
+    (PLANNER, "planner", None, "give a level"),
+    (PLANNER, "nobody", "patch", "No component"),
+    (PLANNER.replace(b"'1.2.3'", b"make()").replace(b"Planner:", b"Planner(Component):"), "planner", "patch", "no VERSION"),
+    (PLANNER + CRITIC, "src/bump_pkg/planner.py", "patch", "Several components"),
+])
+def test_a_component_that_cant_be_bumped_changes_nothing(project: Path, source: bytes, target: str, level: str, match: str) -> None:
+    bump("planner")
+    planner = project / "src" / "bump_pkg" / "planner.py"
+    planner.write_bytes(source)
+    with pytest.raises(BumpError, match=match):
+        bump(target, level)
+    assert planner.read_bytes() == source
+    assert _versions(project) == {'planner': "1.2.3"}
+
+
+def test_a_dry_run_writes_nothing(project: Path) -> None:
+    assert bump("planner", "major", dry_run=True) == ["(+) planner 1.2.3 -> 2.0.0"]
+    assert (project / "src" / "bump_pkg" / "planner.py").read_bytes() == PLANNER
+    assert not (project / "tests").exists()

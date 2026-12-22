@@ -73,7 +73,8 @@ class _LocalFinder(modulefinder.ModuleFinder):
         return super().load_module(fqname, fp, pathname, file_info)
 
 
-def _source_file(module: str) -> str:
+def source_file(module: str) -> str:
+    """The file `module` is imported from."""
     loaded = sys.modules.get(module)
     return getattr(loaded, '__file__', None) or importlib.util.find_spec(module).origin
 
@@ -84,7 +85,7 @@ def fingerprint(module: str) -> str:
     stdlib and site-packages: local helpers and a path-installed `aoe4ai` count. Line endings are
     normalized, so a CRLF checkout hashes the same."""
     finder = _LocalFinder()
-    finder.run_script(_source_file(module))
+    finder.run_script(source_file(module))
     files = {module if name == "__main__" else name: m.__file__
              for name, m in finder.modules.items() if m.__file__}
     digest = hashlib.sha256()
