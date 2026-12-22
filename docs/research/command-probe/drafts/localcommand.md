@@ -9,14 +9,14 @@ The dump has 63 functions with this prefix. Signatures come from `Essence_ScarFu
 | Name | What it is |
 |---|---|
 | [run 1][r1], [run 2][r2], [run 3][r3] | Probe sessions, reported in [run_report.md](../data/run_report.md). "Log id=N" points at a result line in that run's log that the report doesn't cover |
-| 12-09 | Recorded game `2026-12-09/15-28-01`: Chinese, no opponent |
+| 12-09 | Recorded game `2026-12-09/15-28-01`: Zhu Xi's Legacy, a Chinese variant, no opponent |
 | 12-12 Ottoman | `2026-12-12/08-28-16`: against an Intermediate AI |
 | 12-12 English | `2026-12-12/13-51-58`: against an Intermediate AI |
 | 12-22 Hard | `2026-12-22/09-50-30`: English against a Hard AI |
 | 12-22 Hardest | `2026-12-22/11-52-40`: English against a Hardest AI |
 | `game_NNNN` | Earlier recordings, in [recorder-issues.md](../../replay-files/recorder-issues.md) |
 
-The recorded games are in the aoe4-ai repo's `data/runs/`, which isn't committed. They and run 2 show orders the player gave through the UI. A command event names the command type, the actor and sometimes the target. It doesn't name the blueprint, the `cmdparam` or whether the order was shift-queued. AI players fire no command events, but their abilities do appear, so an ability counts as a player's order only when the player's own unit used it.
+The recorded games are in the aoe4-ai repo's `data/runs/`, which isn't committed. They and run 2 show orders the player gave through the UI. A command event names the command type, the actor and sometimes the target. It doesn't name the blueprint, the `cmdparam` or whether the order was shift-queued. AI players fire no command events, but their abilities do appear, and units also use some abilities by themselves. So a recorded ability counts as a player's order only when the human's own unit used it after an ability order.
 
 What the probe's `detail` field reads limits what its results show:
 
@@ -178,9 +178,9 @@ Squad abilities are sent as `SCMD_Ability` (72) and entity abilities as `CMD_Abi
 | same | `villager_repair` | Probably | The villager was already busy ([run 3][r3]), and `SCMD_DefaultAction` followed 3 s later | [repair building](journeys.md#repair-a-building) |
 | same | `monk_statetree_deposit_relic` | Player only | 12-12 Ottoman | [relic](journeys.md#pick-up-and-deposit-a-relic) |
 | same | `monk_shinto_deposit_sacred_object_jpn` | Player only | [Run 2][r2] | [relic](journeys.md#pick-up-and-deposit-a-relic) |
-| same | `scout_drop_off_herd_at_entity` | Player only | Four recorded games, onto a town center | [scout's sheep](journeys.md#drop-off-the-scouts-sheep-at-a-town-center) |
+| same | `scout_drop_off_herd_at_entity` | Untested | Only AI opponents' scouts use it, in the four recorded games with an opponent | [scout's sheep](journeys.md#drop-off-the-scouts-sheep-at-a-town-center) |
 | same | `monk_capture_holy_site` | Player only | 12-12 Ottoman, onto the `holy_site` entity | [holy site, convert, heal](journeys.md#capture-a-holy-site-convert-or-heal) |
-| `SquadSquadAbility(P, sg, sg2, bp, false, false)` | `monk_heal_target` | Player only | 12-12 Ottoman, onto a friendly unit | [holy site, convert, heal](journeys.md#capture-a-holy-site-convert-or-heal) |
+| `SquadSquadAbility(P, sg, sg2, bp, false, false)` | `monk_heal_target` | Untested | Fired once on a player's monk, onto a friendly unit, with no order for it (12-12 Ottoman) | [holy site, convert, heal](journeys.md#capture-a-holy-site-convert-or-heal) |
 | same | `villager_repair` | Untested | Its description covers siege engines | [repair siege](journeys.md#repair-a-ram-or-siege-with-villagers) |
 | `SquadPosAbility(P, sg, pos, bp, false, false)` | `monk_statetree_drop_relic` | Player only | [Run 2][r2] | [relic](journeys.md#pick-up-and-deposit-a-relic) |
 | `SquadAbility(P, sg, bp, false, false)` | `core_formation_wedge`, `core_formation_line` | Probably | Sent in [run 3][r3]; nothing reads formation. Players use them too | [formation](journeys.md#change-formation) |
@@ -191,7 +191,7 @@ Squad abilities are sent as `SCMD_Ability` (72) and entity abilities as `CMD_Abi
 | same | `villager_town_bell`, `villager_return_to_work` | Player only | `game_0003`, `game_0011`. The game may send these itself after `town_center_town_bell` | [garrison](journeys.md#garrison-villagers-in-the-nearest-building), [ungarrison](journeys.md#ungarrison-and-return-to-previous-work) |
 | `EntityAbility(P, eg, bp, false, false)` | `core_market_sell_wood` | Blocked | Sent once to a market. Resources were unchanged after 1 s and still unchanged 6 s later ([run 3][r3] and its log) | [market](journeys.md#buy-or-sell-at-the-market) |
 | same | `core_market_buy_<res>`, `core_market_sell_<res>`, and `_bulk` forms | Player only | [Run 2][r2], 12-09 | [market](journeys.md#buy-or-sell-at-the-market) |
-| same | `military_school_<unit>_production_ott` | Player only | 12-12 Ottoman | [switch production](journeys.md#switch-what-a-building-produces) |
+| same | `military_school_<unit>_production_ott` | Player only | 12-12 Ottoman, for horsemen, archers and handcannoneers | [switch production](journeys.md#switch-what-a-building-produces) |
 | same | `town_center_town_bell` | Player only | `game_0003`, `game_0011` | [garrison](journeys.md#garrison-villagers-in-the-nearest-building) |
 
 An ability's own folder in the base data (`timed`, `modal`, `toggle`) doesn't settle its target: `force_dropoff` and `town_center_town_bell` are `modal` and take none.

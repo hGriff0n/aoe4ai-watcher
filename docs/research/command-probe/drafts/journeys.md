@@ -16,7 +16,7 @@ A combination, such as "hide villagers during a raid, then resume work", is a se
 | Probably | The script sent it, but the evidence is weak. The entry says why |
 | Partly | Some steps are confirmed and others aren't |
 | Player only | Seen as a player's own order. Not confirmed from script |
-| Untested | Neither sent nor seen |
+| Untested | Not sent from script, nor seen as a human player's order |
 | Blocked | Every variant the script sent had no effect or raised an error |
 
 A journey's status covers the whole journey, so one with a working first step can still be "Partly".
@@ -31,7 +31,7 @@ A journey's status covers the whole journey, so one with a working first step ca
 | [Force villagers to drop off](#force-villagers-to-drop-off) | Player only | Never sent from script |
 | [Hunt deer, or eat sheep and carcasses](#hunt-deer-or-eat-sheep-and-carcasses) | Probably | The sheep order was sent to a villager that was already busy. Deer and carcasses weren't tried |
 | [Move or stop sheep by hand](#move-or-stop-sheep-by-hand) | Player only | The same calls work on units, but none was sent to a sheep |
-| [Drop off the scout's sheep at a town center](#drop-off-the-scouts-sheep-at-a-town-center) | Player only | Never sent from script |
+| [Drop off the scout's sheep at a town center](#drop-off-the-scouts-sheep-at-a-town-center) | Untested | Never sent from script, nor seen from a human. AI opponents use the ability |
 | [Buy or sell at the market](#buy-or-sell-at-the-market) | Blocked | The player form raises an error. The market form was sent once and changed nothing |
 | [Run a trade route](#run-a-trade-route) | Player only | No run had a trader |
 | [Send tribute](#send-tribute) | Untested | The arguments aren't known, and no recorded game had an ally |
@@ -91,7 +91,7 @@ A journey's status covers the whole journey, so one with a working first step ca
 | [Garrison villagers in the nearest building](#garrison-villagers-in-the-nearest-building) | Works | Into a town center. Which of two calls did it is open |
 | [Ungarrison and return to previous work](#ungarrison-and-return-to-previous-work) | Probably | The unload was sent and may have worked. Going back to work wasn't tried |
 | [Pick up and deposit a relic](#pick-up-and-deposit-a-relic) | Partly | The pickup works. The deposit was never sent |
-| [Capture a holy site, convert or heal](#capture-a-holy-site-convert-or-heal) | Player only | Never sent from script |
+| [Capture a holy site, convert or heal](#capture-a-holy-site-convert-or-heal) | Player only | Never sent from script. Healing wasn't seen as an order |
 
 **Abilities and other**
 
@@ -216,12 +216,12 @@ Confirm: the sheep's `position` reaches the point, or stays put while the scout 
 
 ### Drop off the scout's sheep at a town center
 
-**Player only.** Never sent from script
+**Untested.** Never sent from script, nor seen from a human. AI opponents use the ability
 
 1. Take the scout that has sheep following it, and the town center, mill or other scout to leave them at.
 2. Fire the scout's herd ability on that building.
 
-Players use `scout_drop_off_herd_at_entity` on their town center in four of the five recorded games. The sheep then get ability orders of their own (12-09), which the game may send itself.
+The AI opponent's scout uses `scout_drop_off_herd_at_entity` in all four recorded games with an opponent. No human's scout does. In 12-09 the human's scout got one `SCMD_Ability` order onto a village, but the event doesn't name the ability and none followed it.
 
 Next: `SquadEntityAbility(P, sg, eg, scout_drop_off_herd_at_entity, false, false)`. Its target can also be a scout, which would need `SquadSquadAbility`. Mongol khans have `khan_drop_off_herd_at_entity`. The plain alternative is to walk the scout to the town center and [stop the sheep](#move-or-stop-sheep-by-hand).
 
@@ -382,9 +382,9 @@ Confirm: `GE_UpgradeStart`, then `GE_UpgradeComplete`.
 1. Find the building with a production mode, such as the Ottoman military school.
 2. Fire the ability for the wanted unit or mode.
 
-A player switched military schools five times (12-12 Ottoman). Zhu Xi's Prefecture (`toggle_jiangnan_*`) and Macedonian Varangian production work the same way. For an ordinary building, "switching" means [cancelling](#cancel-a-queued-unit-or-research) and queueing something else.
+A player switched military schools to horsemen, archers and handcannoneers (12-12 Ottoman). A new school starts on spearmen without an order. Zhu Xi's Prefecture (`toggle_jiangnan_*`) and Macedonian Varangian production work the same way. For an ordinary building, "switching" means [cancelling](#cancel-a-queued-unit-or-research) and queueing something else.
 
-Next: `EntityAbility(P, eg, military_school_spearmen_production_ott, false, false)`; the same call on a toggle that is already on.
+Next: `EntityAbility(P, eg, military_school_horsemen_production_ott, false, false)`; the same call on a toggle that is already on.
 
 Confirm: `GE_AbilityExecuted`, then the unit that comes out. The mode itself isn't recorded.
 
@@ -764,13 +764,13 @@ Confirm: `held_item` becomes 1, then 0 at the building.
 
 ### Capture a holy site, convert or heal
 
-**Player only.** Never sent from script
+**Player only.** Never sent from script. Healing wasn't seen as an order
 
 | Goal | Ability | Seen |
 |---|---|---|
-| Capture a holy site | `monk_capture_holy_site`, onto the site | 12-12 Ottoman, four times |
+| Capture a holy site | `monk_capture_holy_site`, onto the site | 12-12 Ottoman: ordered at least once. The ability fired four times, on two monks |
 | Convert | `monk_conversion`, no target: it takes enemies in range | 12-12 Ottoman, once |
-| Heal | `monk_heal_target`, onto a friendly unit | 12-12 Ottoman, once |
+| Heal | `monk_heal_target`, onto a friendly unit | Untested. It fired once on a player's monk with no order for it (12-12 Ottoman), so the monk probably healed by itself |
 
 Next: `SquadEntityAbility(P, sg, eg, monk_capture_holy_site, false, false)`; `SquadAbility(P, sg, monk_conversion, false, false)`; `SquadSquadAbility(P, sg, sg2, monk_heal_target, false, false)`. Walking a monk onto the site may be enough to capture it.
 
@@ -788,7 +788,7 @@ The actor and the target decide the function:
 |---|---|---|
 | None or itself | `SquadAbility(P, sg, bp, false, false)`: Probably (formations, [run 3][r3]) | `EntityAbility(P, eg, bp, false, false)`: sent once, [no effect](#buy-or-sell-at-the-market) |
 | Point | `SquadPosAbility(P, sg, pos, bp, false, false)`: Player only (relic drop, [run 2][r2]) | `EntityPosAbility(P, eg, pos, bp, false, false)`: Untested |
-| Unit | `SquadSquadAbility(P, sg, sg2, bp, false, false)`: Player only (heal, 12-12 Ottoman) | `EntityTargetSquadAbility(P, eg, squadId, bp, false, false)`: Untested |
+| Unit | `SquadSquadAbility(P, sg, sg2, bp, false, false)`: Untested | `EntityTargetSquadAbility(P, eg, squadId, bp, false, false)`: Untested |
 | Building or object | `SquadEntityAbility(P, sg, eg, bp, false, false)`: Works (`pickup_relic`, [run 1][r1]) | `EntityTargetEntityAbility(P, eg, entityId, bp, false, false)`: Untested |
 
 One working ability shows that the function works, not that every ability with that target does. Test each one a journey needs.
