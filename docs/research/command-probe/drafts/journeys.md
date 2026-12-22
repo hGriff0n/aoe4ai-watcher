@@ -2,7 +2,7 @@
 
 What a player wants to do, the steps it takes, and which commands we have for each step. Use the index to see what isn't covered yet.
 
-Each fact has one home. This file holds steps, calls, their status and what to test next. What was observed, and why it is weak, is in [localcommand.md](localcommand.md), which each status under an entry links. The channels nobody has tried are in [ai.md](ai.md) and [other-channels.md](other-channels.md).
+This file decides what works: its labels are the verdict on a journey, a step, or a call used for that step. [localcommand.md](localcommand.md) holds the facts they rest on. Its own labels are about a function, command type or ability in general, so they can differ from the label for one use here. The channels nobody has tried are in [ai.md](ai.md) and [other-channels.md](other-channels.md).
 
 Naval play isn't covered for now: ships, docks, fishing, transports and naval abilities have no entries.
 
@@ -20,7 +20,7 @@ A combination, such as "hide villagers during a raid, then resume work", is a se
 | Untested | no | Not seen as a human player's order either | send it |
 | Partly | some steps | For a whole journey only: at least one step works and another isn't confirmed | the other steps |
 
-A call that was sent takes a "yes" label even when players give the same order. When several calls were tried for one step, the step takes the best label among them, in the table's order.
+A call that was sent takes a "yes" label even when players give the same order. When several calls were tried for one step, the step takes the best label among them, in the table's order, leaving out a call that can't do the step at all.
 
 A journey's status is in the index only and covers the whole journey, so one with a working first step can still be "Partly".
 
@@ -33,9 +33,9 @@ A journey's status is in the index only and covers the whole journey, so one wit
 | [Reassign villagers to a resource](#reassign-villagers-to-a-resource) | Partly | Idle villagers start gathering. Moving busy ones to another resource is inconclusive |
 | [Force villagers to drop off](#force-villagers-to-drop-off) | Player only | Never sent from script |
 | [Hunt deer, or eat sheep and carcasses](#hunt-deer-or-eat-sheep-and-carcasses) | Inconclusive | The sheep order was sent to a villager that was already busy. Deer and carcasses weren't tried |
-| [Move or stop sheep by hand](#move-or-stop-sheep-by-hand) | Player only | The same calls work on units, but none was sent to a sheep |
+| [Move or stop sheep by hand](#move-or-stop-sheep-by-hand) | Player only | Moving works on units. Stopping was sent only to units that were already idle. Neither was sent to a sheep |
 | [Drop off the scout's sheep at a town center](#drop-off-the-scouts-sheep-at-a-town-center) | Untested | Never sent from script, nor seen from a human. AI opponents use the ability |
-| [Buy or sell at the market](#buy-or-sell-at-the-market) | Failed | On a single try: one sale through the market changed nothing. The player form raises an error |
+| [Buy or sell at the market](#buy-or-sell-at-the-market) | Failed | One sale through the market changed nothing, on a single try |
 | [Run a trade route](#run-a-trade-route) | Player only | No run had a trader |
 | [Send tribute](#send-tribute) | Untested | The arguments aren't known. One recorded game had an ally (`game_0014`), and its notes mention no tribute |
 
@@ -101,13 +101,13 @@ A journey's status is in the index only and covers the whole journey, so one wit
 | Journey | Status | What's missing |
 |---|---|---|
 | [Use a unit or building ability](#use-a-unit-or-building-ability) | Partly | One targeted unit ability works. No other form is confirmed |
-| [Use civ-specific buttons and abilities](#use-civ-specific-buttons-and-abilities) | Player only | Many were seen from players. None was sent from script |
+| [Use civ-specific buttons and abilities](#use-civ-specific-buttons-and-abilities) | Player only | Many were seen in players' games. None was sent from script |
 | [Delete my own unit or building](#delete-my-own-unit-or-building) | Partly | Deleting a unit works. A building wasn't tried |
 | [Surrender](#surrender) | Untested | No run or recorded game has it |
 
 ## How to read an entry
 
-Calls leave out the `LocalCommand_` prefix. `P` is the player, `sg` and `sg2` are SGroups, `eg` and `eg2` are EGroups, `pos` is a position and `bp` a blueprint. Booleans and other arguments are written as sent; [Arguments](localcommand.md#arguments) says what they mean. Each status links to the section of localcommand.md with that call's evidence. A call under "Next" has never been sent, or has never been sent in a way that shows a result.
+Calls leave out the `LocalCommand_` prefix. `P` is the player, `sg` and `sg2` are SGroups, `eg` and `eg2` are EGroups, `pos` is a position and `bp` a blueprint. Booleans and other arguments are written as sent; [Arguments](localcommand.md#arguments) says what they mean. Each label links to the section of localcommand.md with the facts behind it. A call under "Next" has never been sent, or has never been sent in a way that shows a result.
 
 Runs are [run 1][r1], [run 2][r2] and [run 3][r3]. Recorded games go by the names in [localcommand.md](localcommand.md#evidence).
 
@@ -226,7 +226,7 @@ Confirm: the sheep's `position` settles by the building.
 
 | Tried | Status |
 |---|---|
-| `PlayerAbility(P, P, core_market_buy_food, false)`, and `core_market_sell_wood` | [Failed](localcommand.md#player-functions) |
+| `PlayerAbility(P, P, core_market_buy_food, false)`, and `core_market_sell_wood` | [Inconclusive](localcommand.md#player-functions), and can't do this step: the market owns these abilities, not the player |
 | `EntityAbility(P, eg, core_market_sell_wood, false, false)` | [Failed](localcommand.md#abilities), on a single try |
 
 `EntityAbility` is still the best candidate, because players use the market's own ability.
@@ -715,7 +715,7 @@ By type:
 | Upgrade as a choice | Ottoman Imperial Council, wings, commanderies | `EntityUpgrade` or `PlayerUpgrade` |
 | No button | auras, passive healing, automatic spawns | none: place the unit or building |
 
-The types, and the function for each, are inferred from the abilities' names and descriptions. [localcommand.md](localcommand.md#civ-abilities-seen-from-players) lists the ones seen in players' games.
+The types, and the function for each, are inferred from the abilities' names and descriptions. [localcommand.md](localcommand.md#civ-abilities-seen-in-players-games) lists the ones seen in players' games.
 
 By civ, from the [civ pages](../../../codemap/gamemod/aoe4ai2/civs/readme.md), which give each ability's blueprint, description and carriers. The columns are the base data's own kinds. Always-on abilities and naval ones are left out, and so are abilities most civs share. Some listed for a civ come from mercenaries it can hire, and some may be unused.
 
@@ -747,7 +747,7 @@ By civ, from the [civ pages](../../../codemap/gamemod/aoe4ai2/civs/readme.md), w
 
 Other civ actions that aren't in this list, because the base data files them as always-on or as upgrades: Abbasid golden ages and wings, Ayyubid villager and trader swaps, French and Jeanne trade resource choice, Ottoman vizier points.
 
-The Mongol row's Pack Up (`pack_landmark_mon`) and Unpack (`unpack_building_wonder_age3_stupa_mon`) are landmark abilities, and no Mongol unit or building carries them in the base data. Ordinary buildings use `pack_building_mon` and `unpack_building_*`, which the civ page doesn't list. In `game_0024` the player [ordered the unpacking](localcommand.md#civ-abilities-seen-from-players) on the packed building's squad with the building as target, which fits `SquadEntityAbility` (inferred).
+The Mongol row's Pack Up (`pack_landmark_mon`) and Unpack (`unpack_building_wonder_age3_stupa_mon`) are landmark abilities, and no Mongol unit or building carries them in the base data. Ordinary buildings use `pack_building_mon` and `unpack_building_*`, which the civ page doesn't list. In `game_0024` the player [ordered the unpacking](localcommand.md#civ-abilities-seen-in-players-games) on the packed building's squad with the building as target, which fits `SquadEntityAbility` (inferred).
 
 Next: one ability per type, starting with `SquadEntityAbility(P, sg, eg, official_supervise_building_target_chi, false, false)`, since the function works for relics.
 
