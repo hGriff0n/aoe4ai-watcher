@@ -1,4 +1,4 @@
-"""Version lock: a library component's code can't change without a `VERSION` bump."""
+"""Version lock: a library component's code can't change without its lock entry."""
 import json
 import subprocess
 import sys

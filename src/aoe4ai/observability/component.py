@@ -30,8 +30,9 @@ class ComponentDetails:
 
 class Component:
     """Base for a class that writes traces. A component's interface sets `NAME` once; each
-    implementation inherits it, sets its own `VERSION` (semver) and bumps that with every code
-    change, which the version lock test enforces. The class name is its `implementation`."""
+    implementation inherits it and sets its own `VERSION` (semver), bumped once per branch that
+    changes its code. The version lock test fails while the lock entry doesn't match the code. The
+    class name is its `implementation`."""
     NAME: str = ""
     VERSION: str = ""
 

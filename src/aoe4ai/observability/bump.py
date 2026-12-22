@@ -1,10 +1,10 @@
 """Bumps one component's `VERSION` and its entry in the project's version lock:
 
-    python -m aoe4ai.observability.bump <component name, class name or source file> <major|minor|patch>
+    python -m aoe4ai.observability.bump <component name, class name or source file> [major|minor|patch]
 
-Leave the level out to record a component new to the lock, or changed code under a `VERSION` that isn't
-on main yet. `lock_errors` is the check a project's
-version lock test runs. The rules are in docs/component-versions.md.
+Leave the level out to record a component new to the lock, or changed code under a `VERSION` that
+isn't on main yet. `lock_errors` is the check a project's version lock test runs. The rules are in
+docs/component-versions.md.
 """
 import argparse
 import ast
