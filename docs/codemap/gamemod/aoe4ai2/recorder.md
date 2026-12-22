@@ -32,13 +32,14 @@ With `enable_tick_export` off, `AoE4AI_Start` writes no tick from its `AoE4AI_St
 
 ## `lobby.json`
 
-Written by `AoE4AI_OnInit`, so the agent can start planning during loading. Players arrive with tick 1.
+Written by `AoE4AI_OnInit`, so the agent can start planning during loading. The players' fields arrive with tick 1.
 
 The map name is not recorded: We have not found a SCAR method for getting it (`getmapname` is documented but absent from the actual environment). For generated maps the game logs it in `Documents/My Games/Age of Empires IV/warnings.log` as `MapGen -- Generating with layout <name>` (e.g. `dry_arabia`); take the last such line before `lobby.json` appears. The mod can't read that file itself, since `Misc_ReadFile` is confined to `scratch:`.
 
 | Field | Type | Meaning |
 |---|---|---|
 | `local_player` | string | Player ID of the human at this machine: whose selection, screen and camera are recorded, and the only key of `selected` and `on_screen` ([Entity fields](#entity-fields)) |
+| `seats` | object | Seat number (`"1"` to `"n"`, the player's `World_GetPlayerAt` number) → player ID, the key of a tick's `players`, for every player, agent seat or not: `{"1": "1003", "2": "1005"}`. Must use the same lookup as `commands.scar` uses for a script's `P` ([commands.md](commands.md#scripts)), or an Agent sees one player's view and commands another |
 | `map.width`, `map.length` | number | Map size in world units, the bounds for item positions. `view` positions can fall outside them |
 
 ## `tick_NNN.json`
@@ -82,7 +83,7 @@ Each tick reads every field of every player.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `name` | string | Display name; joins the players named in the game's log ([watcher.md](../../aoe4ai/watcher.md#sessionstate)) |
+| `name` | string | Display name. Join to the players in the game's log through [`seats`](#lobbyjson) ([watcher.md](../../aoe4ai/watcher.md#sessionstate)) |
 | `race` | string | Civilization name |
 | `team` | integer | Team number; equal values are allies, who share sight and one value in each item's `visible` |
 | `alive` | boolean | Whether the player is still in the game |
