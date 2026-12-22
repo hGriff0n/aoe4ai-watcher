@@ -42,7 +42,7 @@ One resolver turns a key into a kind of thing, trying the kinds the slot accepts
 | squads or entities | a type tag or blueprint name, `cg1` for a control group, `mouse` |
 | position | `mouse`, `mark`, `home`, `home:30,0` (metres toward the map centre, then to the side), `x,z`, or any squads or entities key |
 
-- **Blueprint names** are tried as a unit or building type first, then with the player's civ suffix, then exactly, then with the `upgrade_` prefixes for a tech. The civ suffix goes before the exact name because a generic blueprint such as `building_defense_palisade` resolves but builds nothing.
+- **Blueprint names** are tried as a unit or building type first, then with the player's civ suffix, then exactly, then with the `upgrade_` prefixes for a tech. The civ suffix goes before the exact name because of what happened with the [generic palisade](localcommand.md#player-functions).
 - **Instances** match in the world by owner, and a prefix overrides the slot's owner: `own:`, `ally:`, `enemy:` or `neutral:`. A target is the nearest match. `who` takes every match, or the nearest `n` with `:n`, idle ones first. `idle:` keeps only idle ones. A key that names a building can match more buildings than the one meant.
 
 ## Commands

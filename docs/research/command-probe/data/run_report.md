@@ -15,7 +15,7 @@ Log: `LogFiles/AoE4_11_23_10h-04m-18s/scarlog.2026-11-23.10-04-18.txt`.
 | attackmove | position | `SquadPos/SCMD_AttackMove` | `SquadAttackMovePos/SCMD_AttackMove` | check |
 | attack | position | `SquadPositionAttack` | | check, for one archer squad that went from idle to busy and one spearman squad that went from busy to idle. Whether either attacked is in [Attacking the ground](../drafts/localcommand.md#attacking-the-ground) |
 | gather | resource entity | `SquadEntity/SCMD_Gather` | | check |
-| garrison | building | `SquadEntity/SCMD_Load`, then `SquadEntityLoad/SCMD_Load` | | seen; both were sent, so which one worked is open. The check's 3 s window was too short |
+| garrison | building | `SquadEntity/SCMD_Load`, then `SquadEntityLoad/SCMD_Load` | | seen; both were sent. The check's 3 s window was too short |
 | rally | position | `EntityPos/CMD_RallyPoint` | | seen. The rally check reads nothing |
 | relic | pick up | `SquadEntityAbility@pickup_relic` | `SquadEntity/SCMD_PickUpSimItem` | check |
 | delete | squad | `Squad/SCMD_Destroy` | | check |
@@ -33,32 +33,32 @@ Also found:
 
 Log: `LogFiles/AoE4_11_24_10h-27m-21s/scarlog.2026-11-24.10-27-21.txt`. `CmdProbe_Monitor()` on, every order given through the UI. Enum numbers are named from the dump's `enums`. The event payload names the command, its actor and its target, but not the blueprint or any `cmdparam`, so this run confirms command types and target kinds, not full arguments.
 
-| UI action | Event command | Actor → target | What it says for the probe |
+| UI action | Event command | Actor → target | Matching call |
 |---|---|---|---|
-| move | `SCMD_Move` (62) | squad → position | matches `SquadPos/SCMD_Move`; run 1 confirmed `SquadMovePos` |
-| attack-move | `SCMD_AttackMove` (71) | squad → position | matches `SquadPos/SCMD_AttackMove`, confirmed in run 1 |
-| stop | `SCMD_Stop` (63) | squad, no target | matches `Squad/SCMD_Stop` |
-| hold position | `SCMD_HoldPosition` (109) | squad, no target | matches `Squad/SCMD_HoldPosition` |
-| patrol | `SCMD_AddPatrolPoint` (116) | squad → position | one click sent only `SCMD_AddPatrolPoint`, no `SCMD_Patrol`; the probe's cell sends both |
-| garrison | `SCMD_Load` (73) | squad → own town center | `SquadEntity/SCMD_Load`, the first of run 1's two cells |
-| gather sheep | `SCMD_Gather` (105) | villager → **squad** (`gaia_herdable_sheep_brown`) | herdables are squads, so gather needs `SquadSquad/SCMD_Gather`; the probe only has an entity target |
-| trade | `SCMD_Trade` (108) | trade cart → `building_trade_post_east` | matches `SquadEntity/SCMD_Trade`. The target is a neutral trade post, outside the slot's `friendly` owner |
-| relic pick-up | `SCMD_Ability` (72) → `pickup_relic` | monk → relic entity | matches run 1's `SquadEntityAbility@pickup_relic` |
-| relic drop | `SCMD_Ability` → `monk_statetree_drop_relic` | monk → position | a `SquadPosAbility` |
-| sacred object deposit (Japanese) | `SCMD_Ability` → `monk_shinto_deposit_sacred_object_jpn` | monk → mining camp | a `SquadEntityAbility`; civ-specific |
-| formation line, wedge, spread | `SCMD_Ability` → `core_formation_line`/`_wedge`/`_spread` | squad, no target | formations are abilities: `SquadAbility` |
-| delete (probably) | `SCMD_Ability` → `core_unit_death` | squad, no target | the UI may delete through an ability; run 1 confirmed `Squad/SCMD_Destroy` too |
-| train unit | `CMD_BuildSquad` (3) | building | matches `EntityBuildSquad` |
-| research | `CMD_Upgrade` (16) | building | matches `EntityUpgrade` |
-| cancel production | `CMD_CancelProduction` (5) | town center | the same type run 1 sent through `Entity/CMD_CancelProduction` with no effect; the queue index, if any, isn't in the payload |
-| rally | `CMD_RallyPoint` (12) | building → position | matches `EntityPos/CMD_RallyPoint`, seen in run 1 |
-| buy, sell | `CMD_Ability` (14) → `core_market_buy_food`, `core_market_buy_wood`, `core_market_sell_food` | **market entity**, self | the market owns the ability, so buy/sell are `EntityAbility@core_market_<buy\|sell>_<res>` on the market, not `PlayerAbility` (run 1's error) |
-| build | `PCMD_PlaceAndConstructEntities` (123) | player | no squads or blueprint in the payload. There's no `LocalCommand_PlayerPlaceAndConstructEntities`, only the `Planned` variant the probe already tries |
+| move | `SCMD_Move` (62) | squad → position | `SquadPos/SCMD_Move` |
+| attack-move | `SCMD_AttackMove` (71) | squad → position | `SquadPos/SCMD_AttackMove` |
+| stop | `SCMD_Stop` (63) | squad, no target | `Squad/SCMD_Stop` |
+| hold position | `SCMD_HoldPosition` (109) | squad, no target | `Squad/SCMD_HoldPosition` |
+| patrol | `SCMD_AddPatrolPoint` (116), one per click, with no `SCMD_Patrol` | squad → position | `SquadPos/SCMD_AddPatrolPoint` |
+| garrison | `SCMD_Load` (73) | squad → own town center | `SquadEntity/SCMD_Load` |
+| gather sheep | `SCMD_Gather` (105) | villager → **squad** (`gaia_herdable_sheep_brown`) | `SquadSquad/SCMD_Gather` |
+| trade | `SCMD_Trade` (108) | trade cart → `building_trade_post_east`, which is neutral | `SquadEntity/SCMD_Trade` |
+| relic pick-up | `SCMD_Ability` (72) → `pickup_relic` | monk → relic entity | `SquadEntityAbility@pickup_relic` |
+| relic drop | `SCMD_Ability` → `monk_statetree_drop_relic` | monk → position | `SquadPosAbility` |
+| sacred object deposit (Japanese) | `SCMD_Ability` → `monk_shinto_deposit_sacred_object_jpn` | monk → mining camp | `SquadEntityAbility` |
+| formation line, wedge, spread | `SCMD_Ability` → `core_formation_line`/`_wedge`/`_spread` | squad, no target | `SquadAbility` |
+| delete (probably) | `SCMD_Ability` → `core_unit_death` | squad, no target | `SquadAbility` |
+| train unit | `CMD_BuildSquad` (3) | building | `EntityBuildSquad` |
+| research | `CMD_Upgrade` (16) | building | `EntityUpgrade` |
+| cancel production | `CMD_CancelProduction` (5). The queue index, if any, isn't in the payload | town center | `Entity/CMD_CancelProduction` |
+| rally | `CMD_RallyPoint` (12) | building → position | `EntityPos/CMD_RallyPoint` |
+| buy, sell | `CMD_Ability` (14) → `core_market_buy_food`, `core_market_buy_wood`, `core_market_sell_food` | **market entity**, self | `EntityAbility@core_market_<buy\|sell>_<res>`, sent from the market |
+| build | `PCMD_PlaceAndConstructEntities` (123), with no squads or blueprint in the payload | player | none: no `LocalCommand_*` has this name except the `Planned` variant |
 
 Also found:
 
-- Every squad order from the UI comes between `PCMD_FormationSquadGroupCreateBegin` (146) and `PCMD_FormationSquadGroupCreateEnd` (148), which match `LocalCommand_BeginSendingSquadCommandsAsFormation`/`LocalCommand_EndSendingSquadCommandsAsFormation`. Run 1's squad commands worked without them, so they probably only set how a group moves together.
-- No stance events: the player can't set a combat stance in AoE4, so the probe has no `stance` command.
+- Every squad order from the UI comes between `PCMD_FormationSquadGroupCreateBegin` (146) and `PCMD_FormationSquadGroupCreateEnd` (148), which match `LocalCommand_BeginSendingSquadCommandsAsFormation`/`LocalCommand_EndSendingSquadCommandsAsFormation`.
+- No stance events: the player can't set a combat stance in AoE4.
 - Some events come from the game, not the player: landmark spawner abilities, `samurai_shield_jpn`, the ram's `melee_vulnerability_ram`, and sheep following a scout (`SCMD_Ability` from a `gaia_herdable_sheep`).
 
 ## Run 3: 2026-11-24, Byzantine (Macedonian) and English, Age III
@@ -90,5 +90,5 @@ Log: `LogFiles/AoE4_11_24_11h-55m-58s/scarlog.2026-11-24.11-55-58.txt`. The sequ
 Also found:
 
 - The player reported that apart from cancel and the spearman most steps eventually worked, without going step by step.
-- The selection still overrode `queue` twice despite the setup text; `queue` now ignores the selection and searches producers.
+- The selection still overrode `queue` twice despite the setup text.
 - `town_center` matched up to 4 own entities as English in Age III, so instance keys that name a building can pick up more than the building meant.

@@ -97,10 +97,10 @@ Mouse clicks and key presses sent to the game window. Every journey a player can
 
 The costs: it takes the mouse and keyboard from a human at the same machine, needs the game in front, is slow, and depends on resolution, hotkeys and what is on screen. It also needs a map position turned into a screen position.
 
-Use it as the fallback for a journey that stays Blocked. It is an open item in the [backlog](../../../plans/readme.md).
+Use it as the fallback for a journey that stays Failed. It is an open item in the [backlog](../../../plans/readme.md).
 
 ## RPC
 
 The game ships with an RPC channel its editor uses. Its client has about 200 typed calls, among them orders such as `SquadGatherCommand` and `EntityQueueBuildItem`. No connection to it has worked, and it needs dev flags that only work offline. The [AoE2Control report](../../aoe2-control/drafts/report.md#an-official-rpc-channel-exists) has the details and the next steps.
 
-If it opens, compare its method list with the [Blocked and Untested journeys](journeys.md#index) first.
+If it opens, compare its method list with the [Failed and Untested journeys](journeys.md#index) first.
