@@ -14,9 +14,11 @@ run from a checkout of this repo after `uv sync`, starts the Watcher. It runs un
 
 Each option is a flag or a key in the [config file](#config-file); a flag wins over the file, the file over the default.
 
+A relative path in any option, flag or config file key alike, is from the directory the Watcher was started in, wherever the config file is. So one config file works from any git worktree: `agent_script: harness/aoe4_agent.py` runs the agent of the worktree the Watcher is started in. Paths become absolute at startup, so agents always get absolute ones (`--config-file`, `--trace-dir`, `--game-dir`).
+
 | Option | Default | Meaning |
 |---|---|---|
-| `--config <file>` | None | The [config file](#config-file). Its absolute path reaches every agent as `--config-file` |
+| `--config <file>` | None | The [config file](#config-file). It reaches every agent as `--config-file` |
 | `--agent-script <path>` | Required, as a flag or in the config file | The agent script launched per agent seat, as [Launch](#launch) describes |
 | `--documents-root <path>` | `~/Documents/My Games/Age of Empires IV` | The game's Documents folder, holding `LogFiles/` and the recorder's `Scratch/aoe4ai/`. Set it when Documents is redirected |
 | `--data-dir <path>` | The main checkout's `data/`, also from a git worktree | Where the Watcher writes its output. Each agent's `--trace-dir` is `<data-dir>/runs/<YYYY-MM-DD>/<HH-MM-SS>/<agent id>/`, from the `--started-at` time, so naming the agent repo's `data/` puts its runs where its own tools read them |
@@ -41,7 +43,7 @@ agent:                               # the agent script's own section
   model: small
 ```
 
-- **Watcher keys.** Any [Watcher option](#watcher-options) but `config`, without the `--`, with `-` or `_` (`agent-script` or `agent_script`). A value is parsed as the flag's would be; a relative path is from the file's folder. An unknown key or a bad value stops the Watcher with an error. The switches take `true` or `false`.
+- **Watcher keys.** Any [Watcher option](#watcher-options) but `config`, without the `--`, with `-` or `_` (`agent-script` or `agent_script`). A value is parsed as the flag's would be, [relative paths](#watcher-options) included. An unknown key or a bad value stops the Watcher with an error. The switches take `true` or `false`.
 - **`agent`.** A mapping the Watcher never reads, for the agent script's own options. `aoe4ai.client.get_agent_config(args.config_file, AgentState.assemble(args))` returns it as a dict, its templates filled: `{}` without a file or section. An `agent` that isn't a mapping stops the Watcher with an error.
 - **Templates.** The `agent` section's string values, nested ones included, are templates: each `{KEY}` of `aoe4ai.client.TEMPLATES` becomes that key's value for this agent (its callable runs only when a value uses the key), so one file gives each seat its own value. `{AGENT_ID}` is the seat number, or `null` for the null agent's seat 0: `"agent_{AGENT_ID}"` is `"agent_1"` for seat 1 and `"agent_null"` for seat 0. A value that is one template, `"{AGENT_ID}"`, keeps the template's type (the int `1`); quote it, as YAML reads a bare `{AGENT_ID}` as a mapping. A key with no value (no `AgentState`, its field unset, or not in `TEMPLATES`) is left as written.
 - What an agent needs from the Watcher's options reaches it as a [launch argument](#arguments) (`--game-dir`, `--trace-dir`, `--agent-mode`, `--disable-command-send`), whether it came from the file, a flag or a default, so an agent never reads the Watcher's keys.
