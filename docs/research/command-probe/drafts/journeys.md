@@ -16,8 +16,8 @@ A combination, such as "hide villagers during a raid, then resume work", is a se
 | Probably | yes | Something points to this order working, such as a unit that reacted, but it doesn't prove the effect | confirm the effect |
 | Inconclusive | yes | Nothing points either way, because the test had a likely mistake or its check couldn't see the effect. The result says nothing about the call | fix the test and rerun it |
 | Failed | yes | Nothing happened or it raised an error, and we know of no mistake in the test | a different call or different arguments |
-| Player only | no | Seen as a player's own order | send it |
-| Untested | no | Not seen as a human player's order either | send it |
+| Player only | no | Only seen from the human player. Whether the Agent can do the same through commands hasn't been validated, and the player may not have ordered it directly | send it |
+| Untested | no | Not seen from the human player either | send it |
 | Partly | some steps | For a whole journey only: at least one step works and another isn't confirmed | the other steps |
 
 A call that was sent takes a "yes" label even when players give the same order. When several calls were tried for one step, the step takes the best label among them, in the table's order, leaving out a call that can't do the step at all.
@@ -32,7 +32,7 @@ A journey's status is in the index only and covers the whole journey, so one wit
 |---|---|---|
 | [Reassign villagers to a resource](#reassign-villagers-to-a-resource) | Partly | Idle villagers start gathering. Moving busy ones to another resource is inconclusive |
 | [Force villagers to drop off](#force-villagers-to-drop-off) | Player only | Never sent from script |
-| [Hunt deer, or eat sheep and carcasses](#hunt-deer-or-eat-sheep-and-carcasses) | Inconclusive | The sheep order was sent to a villager that was already busy. Deer and carcasses weren't tried |
+| [Hunt deer, or eat sheep and carcasses](#hunt-deer-or-eat-sheep-and-carcasses) | Inconclusive | The sheep order was sent to a villager that was already busy. Deer and carcasses were never sent from script |
 | [Move or stop sheep by hand](#move-or-stop-sheep-by-hand) | Player only | Moving works on units. Stopping was sent only to units that were already idle. Neither was sent to a sheep |
 | [Drop off the scout's sheep at a town center](#drop-off-the-scouts-sheep-at-a-town-center) | Untested | Never sent from script, nor seen from a human. AI opponents use the ability |
 | [Buy or sell at the market](#buy-or-sell-at-the-market) | Failed | One sale through the market changed nothing, on a single try |
@@ -94,7 +94,7 @@ A journey's status is in the index only and covers the whole journey, so one wit
 | [Garrison villagers in the nearest building](#garrison-villagers-in-the-nearest-building) | Works | Into a town center, with two calls sent one after the other. Which one did it is open |
 | [Ungarrison and return to previous work](#ungarrison-and-return-to-previous-work) | Inconclusive | The unload was sent, but the check can't see it. Going back to work wasn't tried |
 | [Pick up and deposit a relic](#pick-up-and-deposit-a-relic) | Partly | The pickup works. The deposit was never sent |
-| [Capture a holy site, convert or heal](#capture-a-holy-site-convert-or-heal) | Player only | Never sent from script. Healing wasn't seen as an order |
+| [Capture a holy site, convert or heal](#capture-a-holy-site-convert-or-heal) | Player only | Never sent from script. The one heal seen had no order for it |
 
 **Abilities and other**
 
@@ -121,7 +121,7 @@ Remember each villager's `gather_target` before moving it, if it has to go back 
 
 ### Find a target
 
-- **Resources:** wood, food and gold nodes were found by type, nearest first. Trees, mines and berries are entities. Sheep are squads, so they need the `SquadSquad…` form ([run 2][r2]).
+- **Resources:** wood, food and gold nodes were found by type, nearest first. Trees, mines and berries are entities. Sheep, deer and their carcasses are squads, so they need the [`SquadSquad…` form](localcommand.md#command-types).
 - **Neutral targets:** relics, trade posts and holy sites belong to no player.
 - **Ground:** a position has to be on the map. For a building it also has to be free and visible.
 - **Blueprints:** use the civ's own name, such as `building_defense_palisade_eng`. The generic name resolves but may not be buildable.
@@ -190,10 +190,11 @@ Confirm: the player's resources rise as the villager reaches the building. The c
 | Target | Tried | Status |
 |---|---|---|
 | Own sheep (a squad) | `SquadSquad(P, sg, SCMD_Gather, sg2, false)` | [Inconclusive](localcommand.md#command-types) |
-| Deer or boar | not tried | Untested |
-| Carcass | not tried | Untested |
+| Deer | not tried | [Player only](localcommand.md#command-types) |
+| Boar | not tried | Untested |
+| Carcass of a sheep or deer | not tried | [Player only](localcommand.md#command-types) |
 
-Next: the sheep call with idle villagers; `SquadEntity(P, sg, SCMD_Gather, eg, false)` on a deer and on a carcass. A scout has its own `pickup_carcass`, `drop_attached_entity` and `scout_set_dropoff_target` abilities.
+Next: the sheep call with idle villagers; the same call on a deer, a boar and a carcass. A scout has its own `pickup_carcass`, `drop_attached_entity` and `scout_set_dropoff_target` abilities.
 
 Confirm: `gather_target` names the animal or its carcass.
 
@@ -673,7 +674,7 @@ Confirm: `held_item` becomes 1, then 0 at the building.
 |---|---|---|
 | Capture a holy site | `monk_capture_holy_site`, onto the site | [Player only](localcommand.md#abilities) |
 | Convert | `monk_conversion`, no target | [Player only](localcommand.md#abilities) |
-| Heal | `monk_heal_target`, onto a friendly unit | [Untested](localcommand.md#abilities) |
+| Heal | `monk_heal_target`, onto a friendly unit | [Player only](localcommand.md#abilities) |
 
 Next: `SquadEntityAbility(P, sg, eg, monk_capture_holy_site, false, false)`; `SquadAbility(P, sg, monk_conversion, false, false)`; `SquadSquadAbility(P, sg, sg2, monk_heal_target, false, false)`. Walking a monk onto the site may be enough to capture it.
 
@@ -689,7 +690,7 @@ The actor and the target decide the function:
 |---|---|---|
 | None or itself | `SquadAbility(P, sg, bp, false, false)`: [Inconclusive](localcommand.md#abilities) (formations) | `EntityAbility(P, eg, bp, false, false)`: [Failed](localcommand.md#abilities) (one [market sale](#buy-or-sell-at-the-market)) |
 | Point | `SquadPosAbility(P, sg, pos, bp, false, false)`: [Player only](localcommand.md#abilities) (relic drop) | `EntityPosAbility(P, eg, pos, bp, false, false)`: Untested |
-| Unit | `SquadSquadAbility(P, sg, sg2, bp, false, false)`: Untested | `EntityTargetSquadAbility(P, eg, squadId, bp, false, false)`: Untested |
+| Unit | `SquadSquadAbility(P, sg, sg2, bp, false, false)`: [Player only](localcommand.md#abilities) (heal) | `EntityTargetSquadAbility(P, eg, squadId, bp, false, false)`: Untested |
 | Building or object | `SquadEntityAbility(P, sg, eg, bp, false, false)`: [Works](localcommand.md#abilities) (`pickup_relic`) | `EntityTargetEntityAbility(P, eg, entityId, bp, false, false)`: Untested |
 
 One working ability shows that the function works, not that every ability with that target does. Test each one a journey needs.
