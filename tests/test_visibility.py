@@ -13,7 +13,7 @@ def _seen(*players: bool) -> dict:
 
 
 def test_the_seat_gets_only_what_it_sees() -> None:
-    f = VisibilityFilter(seat=1, player_id="1000")
+    f = VisibilityFilter(seat=1)
     assert f.filter(LOBBY) == LOBBY
     steps = [
         # the seat's team in full, the enemy's public fields; an item first reported unseen sends nothing
@@ -52,7 +52,7 @@ def test_the_seat_gets_only_what_it_sees() -> None:
 
 
 def test_a_first_tick_without_every_player_still_gives_the_seat_its_own_view() -> None:
-    f = VisibilityFilter(seat=2, player_id="1001")
+    f = VisibilityFilter(seat=2)
     f.filter(LOBBY)
     # 1000 is missing, and no team is known: the seat's own player in full, the rest's public fields
     assert f.filter(check("tick", tick(1, players={"1001": {'resources': {'food': 90}},
@@ -66,7 +66,16 @@ def test_a_first_tick_without_every_player_still_gives_the_seat_its_own_view() -
         {'tick': 3, 'players': {"1000": {'resources': {'food': 1}}, "1001": {'resources': {'food': 1}}}}
 
 
-def test_an_unknown_player_id_gives_no_item_no_view_and_only_public_player_fields() -> None:
-    f = VisibilityFilter(seat=1, player_id=None)
+def test_a_lobby_without_the_seat_gives_no_item_no_view_and_only_public_player_fields(capsys) -> None:
+    f = VisibilityFilter(seat=1)
+    f.filter(check("lobby", {'map': LOBBY['map']}))  # a mod build that writes no seats
+    assert "No player ID in the lobby for seat=1" in capsys.readouterr().out
     assert f.filter(check("tick", tick(1, players=PLAYERS, view={'zoom': 1}, entities={"1": _seen(True, True, True)}))) == \
         {'tick': 1, 'players': {p: {'name': v['name'], 'team': v['team'], 'age': 1} for p, v in PLAYERS.items()}}
+
+
+def test_the_seats_player_is_the_lobbys_whatever_the_id_order() -> None:
+    f = VisibilityFilter(seat=1)
+    f.filter(check("lobby", LOBBY | {'seats': {"1": "1002", "2": "1000", "3": "1001"}}))
+    assert f.filter(check("tick", tick(1, entities={"1": _seen(True, True, False), "2": _seen(False, False, True)}))) == \
+        {'tick': 1, 'entities': {"2": {'visible': {"1002": True}}}}

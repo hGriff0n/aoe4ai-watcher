@@ -35,16 +35,13 @@ class DataCrc:
     slot_teams: List[int]
     # Every lobby option, optionkey to optionvalue
     options: Dict[str, str] = field(default_factory=dict)
-    # Lobby slot, as an index into slot_teams, to the player ID the game gave its player (playermap)
-    player_ids: Dict[int, str] = field(default_factory=dict)
 
 
 def read_datacrc(text: str) -> DataCrc:
     """Reads the SessionState and slot teams from a DataCRCNNN.txt dump."""
     options: Dict[str, str] = {}
     slot_teams = []
-    player_ids = {}
-    key = slot = None
+    key = None
     for line in text.splitlines():
         m = _KV.match(line)
         if not m:
@@ -58,10 +55,6 @@ def read_datacrc(text: str) -> DataCrc:
             options[name] = value
         elif name == 'team':
             slot_teams.append(int(value))
-        elif name == 'setupindex':
-            slot = int(value)
-        elif name == 'simid' and slot is not None:
-            player_ids[slot] = value
     found = {}
     if 'option_gamespeed' in options:
         found['game_speed'] = int(options['option_gamespeed'])
@@ -70,7 +63,7 @@ def read_datacrc(text: str) -> DataCrc:
     wins = [k.removeprefix(_WIN_CONDITION) for k, v in options.items() if k.startswith(_WIN_CONDITION) and v == "1"]
     if wins:
         found['win_conditions'] = wins
-    return DataCrc(state=found, slot_teams=slot_teams, options=options, player_ids=player_ids)
+    return DataCrc(state=found, slot_teams=slot_teams, options=options)
 
 
 ###
@@ -127,7 +120,6 @@ class Session:
         self.steam_name: Optional[str] = None
         self.win_condition: Optional[str] = None
         self.game: Optional[_Game] = None
-        self._slot_names: Dict[int, str] = {}  # the starting game's lobby slot, from 0, to player name
         self._priming = False  # replaying: launches are the replay's, not real, so they aren't logged
 
     def prime(self, text: str) -> None:
@@ -175,10 +167,6 @@ class Session:
 
     def _on_win_condition(self, at: Optional[str], m: re.Match) -> None:
         self.win_condition = m.group(1)
-        self._slot_names = {}  # this line opens a game's block of lobby slots
-
-    def _on_slot(self, at: Optional[str], m: re.Match) -> None:
-        self._slot_names[int(m.group(1))] = m.group(2)
 
     def _on_mapgen(self, at: Optional[str], m: re.Match) -> None:
         key, value = m.groups()
@@ -233,7 +221,6 @@ class Session:
             crc = read_datacrc(text)
             game.slot_teams = crc.slot_teams
             game.state |= crc.state
-            self._find_player_ids(game, crc)
             seats = self._seats(crc.options)
             game.seats = [n for n in seats if n <= (game.player_count or 0)]
             if not game.seats and not self._priming:
@@ -243,16 +230,6 @@ class Session:
         if not self._priming:
             print(f"[Session] Game started at={game.at} layout={game.state['map_layout']} seats={game.seats}")
         self._launch(dict(game.state), game.at, game.seats)
-
-    def _find_player_ids(self, game: _Game, crc: DataCrc) -> None:
-        """Gives each player the ID of the lobby slot with its name. A name on several slots, or a
-        slot whose team isn't the player's, leaves it None."""
-        for player in game.players:
-            slots = [slot for slot, name in self._slot_names.items() if name == player.name]
-            if len(slots) == 1 and crc.slot_teams[slots[0]:slots[0] + 1] == [player.team - 1]:
-                player.player_id = crc.player_ids.get(slots[0])
-            if player.player_id is None and not self._priming:
-                print(f"[Session] No player ID for player={player.id} name={player.name} slots={slots}")
 
     def _on_pause(self, at: Optional[str], m: re.Match) -> None:
         if self._in_game():
@@ -322,7 +299,6 @@ class Session:
 _HANDLERS = [
     (re.compile(r"GAME -- Current Steam name is \[(.*)\]"), Session._on_steam_name),
     (re.compile(r"GAME -- Win Condition Name: (\S+)"), Session._on_win_condition),
-    (re.compile(r"GAME -- (?:Human|AI) Player: (\d+) (.*) -?\d+ \d+ \S+$"), Session._on_slot),
     (re.compile(r"MapGen -- Generating with (biome|layout|size|player count) (\S+)"), Session._on_mapgen),
     (re.compile(r"Player (\d+) \(team (\d+)\): (.*), ([^,]+)$"), Session._on_player),
     (re.compile(r"GAME -- Starting mission"), Session._on_starting_mission),

@@ -47,15 +47,6 @@ moddllsetup:
     human: [ false <0> ]
     team: [ 1 ]
   }
-  playermap:
-  {
-    index: [ 0 ]
-    setupindex: [ 0 ]
-    simid: [ 1004 ]
-    index: [ 1 ]
-    setupindex: [ 1 ]
-    simid: [ 1003 ]
-  }
 }
 """
 
@@ -65,8 +56,6 @@ HEAD = """\
 
 LOAD = """\
 07:28:12.641   GAME -- Win Condition Name: aoe4ai2
-07:28:12.641   GAME -- Human Player: 0 hGriff0n 15561431 10001 english
-07:28:12.641   GAME -- AI Player: 1 2 A.I. Intermediate -1 10001 japanese_ha_sen
 07:28:18.265   MapGen -- Generating with biome subtropical_eastern
 07:28:18.265   MapGen -- Generating with layout dry_arabia
 07:28:18.265   MapGen -- Generating with size map_size_416
@@ -109,8 +98,8 @@ class Recorder:
             self.session.feed(line)
 
 
-PLAYERS = [Player(id=1, name="2 A.I. Intermediate", civ="japanese_ha_sen", team=2, player_id="1003"),
-           Player(id=2, name="hGriff0n", civ="english", team=1, player_id="1004")]
+PLAYERS = [Player(id=1, name="2 A.I. Intermediate", civ="japanese_ha_sen", team=2),
+           Player(id=2, name="hGriff0n", civ="english", team=1)]
 
 
 def test_launches_the_agent_seats_on_starting_mission_with_its_session_state() -> None:
@@ -127,21 +116,6 @@ def test_launches_the_agent_seats_on_starting_mission_with_its_session_state() -
                      'game_speed': 2, 'fog_of_war': 0, 'win_conditions': ["conquest", "religious"]}
     assert len(r.launches) == 1
     assert r.messages == []
-
-
-def test_player_ids_come_from_the_players_own_lobby_slot() -> None:
-    def ids(datacrc: str, load: str = LOAD) -> list:
-        r = Recorder(datacrc)
-        r.feed(HEAD + load)
-        return [p.player_id for p in r.launches[0][0]['player']]
-
-    # playermap in another order than the slots, as the game often writes it
-    swapped = DATACRC.replace("setupindex: [ 0 ]", "setupindex: [ x ]").replace("setupindex: [ 1 ]", "setupindex: [ 0 ]")
-    assert ids(swapped.replace("setupindex: [ x ]", "setupindex: [ 1 ]")) == ["1004", "1003"]
-    # none rather than a guess: no playermap, two slots of one name, slots on other teams than the players
-    assert ids(DATACRC.split("  playermap:")[0]) == [None, None]
-    assert ids(DATACRC, LOAD.replace("2 A.I. Intermediate", "hGriff0n")) == [None, None]
-    assert ids(DATACRC.replace("team: [ 0 ]", "team: [ 5 ]")) == ["1003", None]
 
 
 def test_no_agent_seat_or_no_datacrc_still_launches_for_the_null_agent() -> None:
@@ -257,7 +231,6 @@ def test_read_datacrc() -> None:
     crc = read_datacrc(DATACRC)
     assert crc.state == {'game_speed': 2, 'fog_of_war': 0, 'win_conditions': ["conquest", "religious"]}
     assert crc.slot_teams == [0, 1]
-    assert crc.player_ids == {0: "1004", 1: "1003"}
     assert RecorderModBackend(Path(), 0).seats(crc.options) == [2, 3]
 
 

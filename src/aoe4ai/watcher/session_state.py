@@ -9,21 +9,18 @@ from __future__ import annotations
 import argparse
 import json
 from dataclasses import asdict, dataclass
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 from aoe4ai.gameshim.shim import AgentMode
 
 
 @dataclass
 class Player:
-    """One `Player N (team T): <name>, <civ>` line. `id` is the log's player number N,
-    `player_id` the game's own ID for the player, the key of the recorder's tick `players`; None
-    when the Watcher couldn't find it."""
+    """One `Player N (team T): <name>, <civ>` line. `id` is the log's player number N."""
     id: int
     name: str
     civ: str
     team: int
-    player_id: Optional[str] = None
 
     @staticmethod
     def parse_arg(raw: str) -> Player:
@@ -37,10 +34,7 @@ class Player:
             value = data.get(key)
             if not isinstance(value, kind) or isinstance(value, bool):
                 raise argparse.ArgumentTypeError(f"Player field {key} must be {kind.__name__}: {raw}")
-        player_id = data.get('player_id')
-        if player_id is not None and not isinstance(player_id, str):
-            raise argparse.ArgumentTypeError(f"Player field player_id must be str: {raw}")
-        return Player(id=data['id'], name=data['name'], civ=data['civ'], team=data['team'], player_id=player_id)
+        return Player(id=data['id'], name=data['name'], civ=data['civ'], team=data['team'])
 
     def to_arg(self) -> str:
         """Inverse of `parse_arg`."""
@@ -65,7 +59,7 @@ def _flag(raw: str) -> bool:
 def add_session_state_args(parser: argparse.ArgumentParser) -> None:
     """Adds one argument per SessionState key. A key is added here when the Agent first uses it."""
     parser.add_argument("--player", type=Player.parse_arg, action="append",
-                        help='One per player: {"id": 2, "name": "...", "civ": "english", "team": 1, "player_id": "1003"}')
+                        help='One per player: {"id": 2, "name": "...", "civ": "english", "team": 1}')
     parser.add_argument("--local-player", type=int, help="The --player id of the human at this machine")
     parser.add_argument("--map-layout", help="MapGen layout, e.g. dry_arabia")
     parser.add_argument("--map-biome", help="MapGen biome")

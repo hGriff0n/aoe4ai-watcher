@@ -10,7 +10,6 @@ from aoe4ai.gameshim.commands import Move
 from aoe4ai.client import add_watcher_args
 from aoe4ai.gameshim.shim import NULL_SEAT, AgentMode, FileBasedGameShim
 from aoe4ai.observability.manager import ObservabilityManager
-from aoe4ai.watcher.session_state import Player
 from tests.recorder import LOBBY, tick, write
 from tests.test_tick_file_reader import Sink
 
@@ -107,7 +106,7 @@ def _play(shim: FileBasedGameShim, traces: ObservabilityManager, game: Path, tic
 
 
 def test_a_seated_agent_and_its_game_log_get_the_seats_view_with_an_item_whole_at_first_sight(tmp_path: Path, traces: ObservabilityManager) -> None:
-    shim = FileBasedGameShim(tmp_path, 1, traces, player_id="1000")
+    shim = FileBasedGameShim(tmp_path, 1, traces)
     seen = []
     shim.on_new_tick(lambda s: seen.append(s.data))
     ticks = [tick(1, players=PLAYERS, entities={"5": UNSEEN}),
@@ -171,19 +170,6 @@ def test_send_disabled_runs_the_agent_and_traces_its_batches_unsent(tmp_path: Pa
     assert list(tmp_path.glob("cmd_*")) == []
     line = _trace(trace / "commands.jsonl")[0]
     assert (line['file'], line['send_disabled']) == (None, True)
-
-
-def test_the_seats_player_id_comes_from_its_player_argument(tmp_path: Path) -> None:
-    parser = argparse.ArgumentParser()
-    add_watcher_args(parser)
-    game = [Player(1, "enemy", "english", 2, "1001"), Player(2, "me", "french", 1, "1000")]
-    args = parser.parse_args(["--ipc", "127.0.0.1:1", "--started-at", "2026-12-12T07:28:18", "--game-dir", str(tmp_path),
-                              "--seat", "2", "--agent-id", "agent_2", "--trace-dir", str(tmp_path / "agent_2")] + [x for p in game for x in ("--player", p.to_arg())])
-    traces = ObservabilityManager.from_args(args)
-    seen = {'visible': {"1000": True}}
-    _play(FileBasedGameShim.from_args(args, traces), traces, tmp_path, [tick(1, players=PLAYERS, entities={"5": seen})],
-          Sink(), 2)
-    assert _game_log(tmp_path / "agent_2")[1]['entities'] == {"5": seen}
 
 
 def test_a_mode_change_is_recorded_in_every_trace_file(tmp_path: Path, traces: ObservabilityManager) -> None:

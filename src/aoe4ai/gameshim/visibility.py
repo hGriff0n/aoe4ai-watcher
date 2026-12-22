@@ -19,19 +19,17 @@ class VisibilityFilter:
     maps cut to the seat's key; at the seat's first sight of an item, its whole current state. The
     lobby passes through.
 
-    The seat's player is `player_id`, the game's own ID and the key of the tick's `players`. With
-    none given the seat has no team and sees no item and no view.
+    The seat's player is the one the lobby's `seats` gives, by the ID that keys the tick's `players`.
+    With none there the seat has no team and sees no item and no view.
 
     Across ticks the filter keeps each player's last reported team, every item's full state,
     folded from every tick's patches, and the IDs of the items the seat sees, from the `visible`
-    keys alone: in on the seat's key turning `true`, out on it turning `false` or the item's `null`. An item missing from a delta is unchanged, not gone or out of sight, so
-    it keeps its place."""
+    keys alone: in on the seat's key turning `true`, out on it turning `false` or the item's
+    `null`. An item missing from a delta is unchanged, not gone or out of sight, so it keeps its place."""
 
-    def __init__(self, seat: int, player_id: Optional[str]):
+    def __init__(self, seat: int):
         self._seat = seat
-        self._player = player_id
-        if player_id is None:
-            print(f"[VisibilityFilter] No player ID for seat={seat}; dropping every item")
+        self._player: Optional[str] = None  # from the lobby, which arrives before every tick
         self._visible: Set[str] = set()  # the items the seat sees
         # ponytail: every seated Agent folds the whole game's items itself; see docs/plans/optimizations.md
         self._entities: Dict[str, Dict[str, Any]] = {}  # item ID -> full state
@@ -41,6 +39,9 @@ class VisibilityFilter:
     def filter(self, data: Dict[str, Any]) -> Dict[str, Any]:
         if 'tick' not in data:
             self._local_player = data.get('local_player')
+            self._player = data.get('seats', {}).get(str(self._seat))
+            if self._player is None:
+                print(f"[VisibilityFilter] No player ID in the lobby for seat={self._seat}; dropping every item")
             return data
         out: Dict[str, Any] = {'tick': data['tick']}
         self._teams |= {player_id: p['team'] for player_id, p in data.get('players', {}).items() if 'team' in p}
