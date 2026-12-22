@@ -74,12 +74,12 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
 
 ## Hooks: berry mills
 
-A mill that adds food to the berry bushes near it when built: every bush is re-read, a superset. Code: [civ.scar:145](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L145).
+A mill that adds food to the berry bushes near it when built: every bush is re-read, a superset. Code: [civ.scar:Civ_BerryMill](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar).
 
 - `building_econ_food_control_abb`: Mill
   - Description: Villagers can drop off Food at this building. Houses technologies to improve Food gathering. Constructing the Mill near Berry Bushes increases the amount of Food available by +100.
   - Coverage: Runs its `on_built` hook at GE_ConstructionComplete, from `Civ_BerryMill`: adds 100 food to the berry bushes near it when built
-  - Source: [abbasid.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/abbasid.scar#L24), [civ.scar:145](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L145)
+  - Source: [abbasid.scar:24](../../../../../gamemod/aoe4ai2/assets/scar/civs/abbasid.scar#L24), [civ.scar:Civ_BerryMill](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar)
   - Last covered in game: not seen
 
 ## Core: buildings

@@ -231,14 +231,14 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
 
 ## Hooks: re-read nodes by trait
 
-A hook that re-reads, within a second, every polled node with that trait. Code: [civ.scar:139](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L139).
+A hook that re-reads, within a second, every polled node with that trait. Code: [civ.scar:Civ_RecheckTrait](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar).
 
 - `upgrade_add_economy_wing_castle_a_abb_ha_01`: Growth (Imperial Economic Wing)
   - Description: Constructs the Economic Wing. Upon completion, grants 10 Villagers and all Villagers work +10% faster.
   - Coverage: Every part covered:
     - "Constructs the Economic Wing.": core: buildings: Every player's buildings are read in full every tick, and a finished construction re-reads its owner's blueprints. Landmarks and wonders are left to plugins.
     - "Upon completion, grants 10 Villagers and all Villagers work +10% faster.": core: units: Every player's squads are read in full every tick.; core: stats: Base data names every effect, and each is a stat: hp (`hitpoints`) and resources (`goldGeneration`) are read every tick, the rest isn't recorded.
-  - Source: [ayyubid.scar:37](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L37), [civ.scar:139](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L139), [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_CommonFields](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ReadResources](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
+  - Source: [ayyubid.scar:37](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L37), [civ.scar:Civ_RecheckTrait](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar), [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_CommonFields](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ReadResources](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
   - Last covered in game: not seen
 - `upgrade_add_economy_wing_castle_b_abb_ha_01`: Industry (Imperial Economic Wing)
   - Description: Constructs the Economic Wing. Upon completion, awards 2000 Wood and 1000 Stone. Villagers construct buildings +50% faster.
@@ -246,7 +246,7 @@ A hook that re-reads, within a second, every polled node with that trait. Code: 
     - "Constructs the Economic Wing.": core: buildings: Every player's buildings are read in full every tick, and a finished construction re-reads its owner's blueprints. Landmarks and wonders are left to plugins.
     - "Upon completion, awards 2000 Wood and 1000 Stone.": core: resources: Every player's resources are read every tick, so resources it awards or generates are recorded as they arrive.
     - "Villagers construct buildings +50% faster.": core: stats: Base data names every effect, and each is a stat: hp (`hitpoints`) and resources (`goldGeneration`) are read every tick, the rest isn't recorded.
-  - Source: [ayyubid.scar:38](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L38), [civ.scar:139](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L139), [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ReadResources](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_CommonFields](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
+  - Source: [ayyubid.scar:38](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L38), [civ.scar:Civ_RecheckTrait](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar), [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ReadResources](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_CommonFields](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
   - Last covered in game: not seen
 - `upgrade_add_economy_wing_dark_a_abb_ha_01`: Growth (Feudal Economic Wing)
   - Description: Constructs the Economic Wing. Upon completion, grants 3 Villagers. Orchards gain 50 additional food.
@@ -254,7 +254,7 @@ A hook that re-reads, within a second, every polled node with that trait. Code: 
     - "Constructs the Economic Wing.": core: buildings: Every player's buildings are read in full every tick, and a finished construction re-reads its owner's blueprints. Landmarks and wonders are left to plugins.
     - "Upon completion, grants 3 Villagers.": core: units: Every player's squads are read in full every tick.
     - "Orchards gain 50 additional food.": on_upgrade: Runs its `on_upgrade` hook at GE_UpgradeComplete, from `Civ_RecheckTrait` (berry): Economic wings: the wing taken at any age-up offers a choice between options, one of which adds food to orchards, the berry bushes under a mill's influence not yet gathered out. Each wing has one blueprint per age it is taken in (dark: the Feudal age-up, feudal: Castle, castle: Imperial, imperial: the bonus wing) and per option (a, b). Every economic wing re-reads every bush, a superset that can't miss the orchard option, whichever blueprint it is.
-  - Source: [ayyubid.scar:33](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L33), [civ.scar:139](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L139), [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
+  - Source: [ayyubid.scar:33](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L33), [civ.scar:Civ_RecheckTrait](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar), [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
   - Last covered in game: not seen
 - `upgrade_add_economy_wing_dark_b_abb_ha_01`: Industry (Feudal Economic Wing)
   - Description: Constructs the Economic Wing. Upon completion, awards 400 Wood. Villagers construct buildings +30% faster.
@@ -262,7 +262,7 @@ A hook that re-reads, within a second, every polled node with that trait. Code: 
     - "Constructs the Economic Wing.": core: buildings: Every player's buildings are read in full every tick, and a finished construction re-reads its owner's blueprints. Landmarks and wonders are left to plugins.
     - "Upon completion, awards 400 Wood.": core: resources: Every player's resources are read every tick, so resources it awards or generates are recorded as they arrive.
     - "Villagers construct buildings +30% faster.": core: stats: Base data names every effect, and each is a stat: hp (`hitpoints`) and resources (`goldGeneration`) are read every tick, the rest isn't recorded.
-  - Source: [ayyubid.scar:34](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L34), [civ.scar:139](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L139), [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ReadResources](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_CommonFields](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
+  - Source: [ayyubid.scar:34](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L34), [civ.scar:Civ_RecheckTrait](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar), [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ReadResources](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_CommonFields](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
   - Last covered in game: not seen
 - `upgrade_add_economy_wing_feudal_a_abb_ha_01`: Growth (Castle Economic Wing)
   - Description: Constructs the Economic Wing. Upon completion, grants 7 Villagers. Orchards gain 100 additional food.
@@ -270,7 +270,7 @@ A hook that re-reads, within a second, every polled node with that trait. Code: 
     - "Constructs the Economic Wing.": core: buildings: Every player's buildings are read in full every tick, and a finished construction re-reads its owner's blueprints. Landmarks and wonders are left to plugins.
     - "Upon completion, grants 7 Villagers.": core: units: Every player's squads are read in full every tick.
     - "Orchards gain 100 additional food.": on_upgrade: Runs its `on_upgrade` hook at GE_UpgradeComplete, from `Civ_RecheckTrait` (berry): Economic wings: the wing taken at any age-up offers a choice between options, one of which adds food to orchards, the berry bushes under a mill's influence not yet gathered out. Each wing has one blueprint per age it is taken in (dark: the Feudal age-up, feudal: Castle, castle: Imperial, imperial: the bonus wing) and per option (a, b). Every economic wing re-reads every bush, a superset that can't miss the orchard option, whichever blueprint it is.
-  - Source: [ayyubid.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L35), [civ.scar:139](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L139), [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
+  - Source: [ayyubid.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L35), [civ.scar:Civ_RecheckTrait](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar), [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
   - Last covered in game: not seen
 - `upgrade_add_economy_wing_feudal_b_abb_ha_01`: Industry (Castle Economic Wing)
   - Description: Constructs the Economic Wing. Upon completion, awards 900 Wood and 400 Stone. Villagers construct buildings +40% faster.
@@ -278,14 +278,14 @@ A hook that re-reads, within a second, every polled node with that trait. Code: 
     - "Constructs the Economic Wing.": core: buildings: Every player's buildings are read in full every tick, and a finished construction re-reads its owner's blueprints. Landmarks and wonders are left to plugins.
     - "Upon completion, awards 900 Wood and 400 Stone.": core: resources: Every player's resources are read every tick, so resources it awards or generates are recorded as they arrive.
     - "Villagers construct buildings +40% faster.": core: stats: Base data names every effect, and each is a stat: hp (`hitpoints`) and resources (`goldGeneration`) are read every tick, the rest isn't recorded.
-  - Source: [ayyubid.scar:36](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L36), [civ.scar:139](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L139), [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ReadResources](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_CommonFields](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
+  - Source: [ayyubid.scar:36](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L36), [civ.scar:Civ_RecheckTrait](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar), [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ReadResources](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_CommonFields](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
   - Last covered in game: not seen
 - `upgrade_add_economy_wing_imperial_a_abb_ha_01`: Growth (Bonus Economic Wing)
   - Description: Constructs the Economic Wing. Upon completion, grants 10 Villagers and all Villagers work +10% faster.
   - Coverage: Every part covered:
     - "Constructs the Economic Wing.": core: buildings: Every player's buildings are read in full every tick, and a finished construction re-reads its owner's blueprints. Landmarks and wonders are left to plugins.
     - "Upon completion, grants 10 Villagers and all Villagers work +10% faster.": core: units: Every player's squads are read in full every tick.; core: stats: Base data names every effect, and each is a stat: hp (`hitpoints`) and resources (`goldGeneration`) are read every tick, the rest isn't recorded.
-  - Source: [ayyubid.scar:39](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L39), [civ.scar:139](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L139), [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_CommonFields](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ReadResources](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
+  - Source: [ayyubid.scar:39](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L39), [civ.scar:Civ_RecheckTrait](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar), [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_CommonFields](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ReadResources](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
   - Last covered in game: not seen
 - `upgrade_add_economy_wing_imperial_b_abb_ha_01`: Industry (Bonus Economic Wing)
   - Description: Constructs the Economic Wing. Upon completion, awards 2800 Wood and 900 Stone. Villagers construct buildings +50% faster.
@@ -293,17 +293,17 @@ A hook that re-reads, within a second, every polled node with that trait. Code: 
     - "Constructs the Economic Wing.": core: buildings: Every player's buildings are read in full every tick, and a finished construction re-reads its owner's blueprints. Landmarks and wonders are left to plugins.
     - "Upon completion, awards 2800 Wood and 900 Stone.": core: resources: Every player's resources are read every tick, so resources it awards or generates are recorded as they arrive.
     - "Villagers construct buildings +50% faster.": core: stats: Base data names every effect, and each is a stat: hp (`hitpoints`) and resources (`goldGeneration`) are read every tick, the rest isn't recorded.
-  - Source: [ayyubid.scar:40](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L40), [civ.scar:139](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L139), [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ReadResources](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_CommonFields](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
+  - Source: [ayyubid.scar:40](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L40), [civ.scar:Civ_RecheckTrait](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar), [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ReadResources](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_CommonFields](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
   - Last covered in game: not seen
 
 ## Hooks: berry mills
 
-A mill that adds food to the berry bushes near it when built: every bush is re-read, a superset. Code: [civ.scar:145](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L145).
+A mill that adds food to the berry bushes near it when built: every bush is re-read, a superset. Code: [civ.scar:Civ_BerryMill](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar).
 
 - `building_econ_food_control_abb_ha_01`: Mill
   - Description: Villagers can drop off Food at this building. Houses technologies to improve Food gathering. Constructing the Mill near Berry Bushes increases the amount of Food available by +100.
   - Coverage: Runs its `on_built` hook at GE_ConstructionComplete, from `Civ_BerryMill`: adds 100 food to the berry bushes near it when built
-  - Source: [ayyubid.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L25), [civ.scar:145](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L145)
+  - Source: [ayyubid.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L25), [civ.scar:Civ_BerryMill](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar)
   - Last covered in game: 2026-12-22/09-50-30
 
 ## Core: buildings

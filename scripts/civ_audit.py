@@ -379,13 +379,13 @@ def line_of(path, text, definition=False):
 
 
 def resolve(ref):
-    """A "<file under scar/>:<symbol>" reference as (path, line), line None when the file doesn't
-    define the symbol. For recorder.scar line is the symbol itself: pages name its functions, so an
-    edit there doesn't move their links."""
+    """A "<file under scar/>:<symbol>" reference as (path, symbol), symbol None when the file
+    doesn't define it. Pages name the symbol, not its line, so an edit to the file doesn't move their
+    links."""
     file, _, symbol = ref.partition(":")
     path = SCAR + file
-    line = line_of(path, symbol, definition=True) if os.path.exists(os.path.join(REPO, path)) else None
-    return path, symbol if line and file == "recorder.scar" else line
+    defined = os.path.exists(os.path.join(REPO, path)) and line_of(path, symbol, definition=True)
+    return path, symbol if defined else None
 
 
 def matches(entry, bp):
@@ -556,7 +556,7 @@ def comments(path):
 
 
 def link(where):
-    """A markdown link from a civ page to a (path, line) of the mod, line as `resolve` gives it."""
+    """A markdown link from a civ page to a (path, line) of the mod, or to a (path, symbol) `resolve` gives."""
     path, line = where
     if not line:
         return f"`{path}` (not found)"

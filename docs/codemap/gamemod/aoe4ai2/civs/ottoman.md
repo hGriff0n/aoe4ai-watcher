@@ -83,7 +83,7 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
 
 ## Hooks: spawners
 
-A landmark that spawns world-owned nodes no spawn event reports (2026-12-02): the ground within k.radius is searched at its pulses, every k.every s, for node blueprints containing k.match, adding the ones not yet polled, until k.want are found (nil: while it stands). Code: [civ.scar:154](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L154).
+A landmark that spawns world-owned nodes no spawn event reports (2026-12-02): the ground within k.radius is searched at its pulses, every k.every s, for node blueprints containing k.match, adding the ones not yet polled, until k.want are found (nil: while it stands). Code: [civ.scar:Civ_Spawner](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar).
 
 - `building_landmark_age1_cifte_minareli_medrese_ott`: Twin Minaret Medrese
   - Description: Acts as a Mill. Grows 4 Berry Bushes which can be harvested +50% faster. Berry Bushes are regrown after 120 seconds if depleted.
@@ -92,7 +92,7 @@ A landmark that spawns world-owned nodes no spawn event reports (2026-12-02): th
     - "Acts as a Mill.": core: buildings: Every player's buildings are read in full every tick, and a finished construction re-reads its owner's blueprints. Landmarks and wonders are left to plugins.
     - "Grows 4 Berry Bushes which can be harvested +50% faster.": on_built: Runs its `on_built` hook at GE_ConstructionComplete, from `Civ_Spawner` (every=10, match=cifte_orchard, radius=20, want=4): grows 4 orchards (berry bushes) one by one, about 40 s apart
     - "Berry Bushes are regrown after 120 seconds if depleted.": trait: cifte_orchard: The trait `cifte_orchard` gives the `refills` trait (`_BpTraits`).
-  - Source: [ottoman.scar:30](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L30), [civ.scar:154](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L154), [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [ottoman.scar:26](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L26)
+  - Source: [ottoman.scar:30](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L30), [civ.scar:Civ_Spawner](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar), [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [ottoman.scar:26](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L26)
   - Last covered in game: 2026-12-12/08-28-16
 
 ## Core: buildings

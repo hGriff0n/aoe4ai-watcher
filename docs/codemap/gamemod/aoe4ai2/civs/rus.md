@@ -87,7 +87,7 @@ Some sentences of the description are covered, by a `parts` entry, and some aren
     - "Generates Gold like a Hunting Cabin with the value increased by +400%, without claiming any trees.": not covered
     - "Spawns a Huntable Deer every 60 seconds.": not covered
     - "Villagers can drop off Food at this building.": not covered
-  - Source: [rus.scar:30](../../../../../gamemod/aoe4ai2/assets/scar/civs/rus.scar#L30), [civ.scar:154](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L154)
+  - Source: [rus.scar:30](../../../../../gamemod/aoe4ai2/assets/scar/civs/rus.scar#L30), [civ.scar:Civ_Spawner](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar)
   - Last covered in game: not seen
 
 ## Core: buildings

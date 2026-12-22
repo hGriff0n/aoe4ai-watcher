@@ -140,7 +140,7 @@ Some sentences of the description are covered, by a `parts` entry, and some aren
 
 ## Hooks: boosters
 
-A landmark that adds to the nodes and trees within k.radius every k.every s, k.count times. They don't move, so they're found once, with their amounts; each pulse reads them within a second. A node still at its first amount at the second pulse is out of reach: dropped. Not at the first, which matches that amount too if the first boost landed before it was read. Code: [civ.scar:172](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L172).
+A landmark that adds to the nodes and trees within k.radius every k.every s, k.count times. They don't move, so they're found once, with their amounts; each pulse reads them within a second. A node still at its first amount at the second pulse is out of reach: dropped. Not at the first, which matches that amount too if the first boost landed before it was read. Code: [civ.scar:Civ_Booster](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar).
 
 - `building_landmark_age1_meditation_gardens_control_chi_ha_01`: Meditation Gardens
   - Description: Increases the resource value of nearby gold veins, stone outcroppings, and berry bushes by +5% every 30 seconds up to a maximum of +60%. Trees are increased at a lesser rate of +2.5% up to +30%. After 330 seconds, generates resources equal to 5% of the current resources in those nearby deposits. Additionally generates 5% of the maximum resources of each deposit when fully gathered.
@@ -150,7 +150,7 @@ A landmark that adds to the nodes and trees within k.radius every k.every s, k.c
     - "Trees are increased at a lesser rate of +2.5% up to +30%.": on_built: Runs its `on_built` hook at GE_ConstructionComplete, from `Civ_Booster` (count=12, every=30, radius=40): adds to the gold, stone, berries and trees within 8 tiles on a 30 s cadence, 12 times, through its aura ability. radius: 8 tiles of 4 units plus the landmark's half-width; too wide is pruned
     - "After 330 seconds, generates resources equal to 5% of the current resources in those nearby deposits.": core: resources: Every player's resources are read every tick, so resources it awards or generates are recorded as they arrive.
     - "Additionally generates 5% of the maximum resources of each deposit when fully gathered.": core: resources: Every player's resources are read every tick, so resources it awards or generates are recorded as they arrive.
-  - Source: [zhu_xi.scar:31](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L31), [civ.scar:172](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L172), [recorder.scar:_ReadResources](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
+  - Source: [zhu_xi.scar:31](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L31), [civ.scar:Civ_Booster](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar), [recorder.scar:_ReadResources](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
   - Last covered in game: 2026-12-12/08-28-16
 - `meditation_gardens_resource_generation`: Bounty of Solitude
   - Description: Increases the resource value of nearby gold veins, stone outcroppings, and berry bushes by +5% every 30 seconds up to a maximum of +60%. Trees are increased at a lesser rate of +2.5% up to +30%. After 330 seconds, generates resources equal to 5% of the current resources in those nearby deposits. Additionally generates 5% of the maximum resources of each deposit when fully gathered.
@@ -160,7 +160,7 @@ A landmark that adds to the nodes and trees within k.radius every k.every s, k.c
     - "Trees are increased at a lesser rate of +2.5% up to +30%.": on_built: Runs the `building_landmark_age1_meditation_gardens_control_chi_ha_01` `on_built` hook at GE_ConstructionComplete, from `Civ_Booster` (count=12, every=30, radius=40): adds to the gold, stone, berries and trees within 8 tiles on a 30 s cadence, 12 times, through its aura ability. radius: 8 tiles of 4 units plus the landmark's half-width; too wide is pruned
     - "After 330 seconds, generates resources equal to 5% of the current resources in those nearby deposits.": core: resources: Every player's resources are read every tick, so resources it awards or generates are recorded as they arrive.
     - "Additionally generates 5% of the maximum resources of each deposit when fully gathered.": core: resources: Every player's resources are read every tick, so resources it awards or generates are recorded as they arrive.
-  - Source: [zhu_xi.scar:31](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L31), [civ.scar:172](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar#L172), [recorder.scar:_ReadResources](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
+  - Source: [zhu_xi.scar:31](../../../../../gamemod/aoe4ai2/assets/scar/civs/zhu_xi.scar#L31), [civ.scar:Civ_Booster](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar), [recorder.scar:_ReadResources](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
   - Last covered in game: 2026-12-12/08-28-16
 
 ## Traits: `^building_.*_chi`

@@ -14,7 +14,7 @@ It also writes one page per plugin to [`docs/codemap/gamemod/aoe4ai2/civs/`](../
   - Last covered in game: <the newest game log with the blueprint> | not seen
 ```
 
-A game covers a blueprint when it appears in its `gamestate.jsonl`: an item's `blueprint`, or an event's, such as an ability or upgrade. Links to `recorder.scar` name the function without a line number (`[recorder.scar:_PollAll](...)`); links into the plugin files and `civ.scar` carry line numbers. The pages depend on the plugins, `civ.scar`, the names of `recorder.scar`'s functions, base data and the game logs read, so rerun the audit with every runs dir that has games and commit the pages with any change to those.
+A game covers a blueprint when it appears in its `gamestate.jsonl`: an item's `blueprint`, or an event's, such as an ability or upgrade. A link resolved from a `<file>:<symbol>` reference, a hook maker's included, names the symbol without a line number (`[recorder.scar:_PollAll](...)`); only links to plugin entries carry one. The pages depend on the plugins, the symbol names in `recorder.scar` and `civ.scar`, the comments above `civ.scar`'s hook makers, base data and the game logs read, so rerun the audit with every runs dir that has games and commit the pages with any change to those.
 
 It reads:
 
