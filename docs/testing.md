@@ -19,7 +19,7 @@ Read [writing_tests.md](codemap/modtest-framework/writing_tests.md) if you need 
 
 `uv run pytest` at the repo root runs the `aoe4ai` tests (`tests/`); `uv run` syncs the environment first. They need no game: they feed `Session` sample log and `DataCRCNNN.txt` text, and write recorder files into `tmp_path` through `tests/recorder.py`, whose `write()` fails a test when the file breaks `schemas/tick.schema.json`.
 
-`tests/test_component_versions.py` fails when a library `Component`'s code changes without a `VERSION` bump; its message gives the command that bumps it ([interface.md](interface.md#component-versions-aoe4aiobservabilitybump)).
+`tests/test_component_versions.py` fails when a library `Component`'s code changes without a `VERSION` bump; its message gives the command that bumps it ([component-versions.md](component-versions.md#bump-a-component)).
 
 #### Mod tests
 

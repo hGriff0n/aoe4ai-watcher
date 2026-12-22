@@ -2,13 +2,8 @@
 
     python -m aoe4ai.observability.bump <component name, class name or source file> <major|minor|patch>
 
-A project is the folder of the nearest `pyproject.toml`; its lock is `component_versions.json` there,
-`{name: {implementation: {version: fingerprint}}}`, an implementation being a class name. An
-implementation is a top-level `Component` subclass with a `NAME`, usually inherited from its
-component's interface, and a `VERSION`, a string literal of its own. A class with a `NAME` and no
-`VERSION` is an interface. `NAME`s come from importing the project's modules, so every file that
-defines a subclass of anything is run, without its `if __name__ == "__main__":` part.
-`lock_errors` is the check a project's version lock test runs.
+Leave the level out to record a component new to the lock. `lock_errors` is the check a project's
+version lock test runs. The rules are in docs/component-versions.md.
 """
 import argparse
 import ast

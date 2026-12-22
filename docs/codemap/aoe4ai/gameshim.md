@@ -10,7 +10,6 @@
 | `command_scripts.py` | `CommandScriptWriter`, the `CommandSender` over the mod's command scripts |
 | `shim.py` | `Gameshim`, `CombinationGameShim` and `FileBasedGameShim` |
 | `visibility.py` | `VisibilityFilter`, which narrows each tick delta to one seat's view ([Visibility filter](#visibility-filter)) |
-| `trace.py` | Re-exports `TraceWriter`, now in [observability](observability.md#traces), for old imports |
 
 ## TickProvider
 
@@ -29,9 +28,9 @@ The reader reads only the game folder it is given (`--game-dir`, which the Watch
 
 ### Game log
 
-Given a path or a `TraceWriter` (`gamestate.jsonl` in the Agent's `--trace-dir`), `TickFileReader` appends every snapshot it delivers to it as one JSON line, in delivery order: the lobby first, then the ticks, a late tick where it was delivered. Each line is the snapshot's file text re-serialized, with the tick's `errors` attached when it has any, so a game log replays the game without the tick files, which a ring overwrites.
+Given a `TraceWriter` (`gamestate.jsonl` in the Agent's `--trace-dir`), `TickFileReader` appends every snapshot it delivers to it as one JSON line, in delivery order: the lobby first, then the ticks, a late tick where it was delivered. Each line is the snapshot's file text re-serialized, with the tick's `errors` attached when it has any, so a game log replays the game without the tick files, which a ring overwrites.
 
-A `TraceWriter` writes it ([Traces](#traces)) with `game_log_line`; one the reader opens from a path logs as `[TickFileReader] Game log`, and only that one is stopped by the reader's `stop`.
+The writer ([Traces](observability.md#traces)) encodes with `game_log_line`; its manager opens and stops it, not the reader.
 
 ### Visibility filter
 
@@ -54,7 +53,7 @@ What the seat sees is part of the contract, in [interface.md](../../interface.md
 
 ### Command trace
 
-Given a path or a `TraceWriter` (`commands.jsonl` in the Agent's `--trace-dir`), each closed batch that was sent, or held back by `disable_command_send`, is appended as one line; its fields are in [interface.md](../../interface.md#trace-files). A batch whose send failed isn't traced. A `TraceWriter` writes it; one the sender opens from a path logs as `[CommandSender] Command trace`, and only that one is stopped by the sender's `stop`.
+Given a `TraceWriter` (`commands.jsonl` in the Agent's `--trace-dir`), each closed batch that was sent, or held back by `disable_command_send`, is appended as one line; its fields are in [interface.md](../../interface.md#trace-files). A batch whose send failed isn't traced. The writer's manager opens and stops it, not the sender.
 
 ## Gameshim
 
@@ -64,6 +63,6 @@ Given a path or a `TraceWriter` (`commands.jsonl` in the Agent's `--trace-dir`),
 
 `AgentMode` (`shim.py`) and what each mode runs are in [interface.md](../../interface.md#gameshim-aoe4aigameshimshim). `CombinationGameShim` wraps each non-`observer` `on_new_tick` and every `on_caught_up` callback in a check of `mode` at delivery, and its `new_batch` yields a batch that goes nowhere in `shim_only` mode, so a null Agent's batches are neither sent nor traced; in `send_disabled` it passes `hold` to the sender's `new_batch`, which traces the batch as `disable_command_send` would. `mode` is fixed for the game: the setter takes a mode only while it is `unspecified`, and logs (`[Gameshim] Mode is fixed for the game`) and ignores any other change; `WatcherIpcClient` likewise drops a `session_state` message that would change an `agent_mode` other than `unspecified`. `disable_command_send` is the sender's own switch for when the mod won't run command scripts, unrelated to the mode. A `shim_only` Agent never runs its `on_caught_up` callbacks, so it never writes a ready file. `FileBasedGameShim` runs `NULL_SEAT` (0) in `shim_only` mode whatever it is passed, since seat 0 is no player ([Agent processes](watcher.md#agent-processes)).
 
-## Traces
+## Trace component
 
 `FileBasedGameShim` is component `gameshim` and gets both writers from the `ObservabilityManager` it is passed, which its caller stops. Its `config()` reads the live shim, so the details for the writers are built from the constructor's arguments, before the reader and sender exist. The `mode` and `disable_command_send` setters call `record_config` with the highest tick delivered. The manager, the header and `$config` lines, `TraceWriter` and the version lock are in [observability.md](observability.md).

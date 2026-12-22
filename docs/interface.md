@@ -161,7 +161,7 @@ A `TickSnapshot` is one lobby or tick:
 | `late` | The tick's number is below one already delivered: it arrived out of order |
 | `fast_forwarding` | It was written before the provider started, by a game that ran before the agent launched: history to catch up on, not a moment to decide in |
 
-`TickFileReader(game_dir, game_log=None, started_at=None, transform=None)` (`aoe4ai.gameshim.tick_file_reader`) is the provider over the recorder's files in `--game-dir`. Files last written before `started_at` are skipped; given `game_log`, it appends each delivered snapshot to it as a JSON line. `game_log` is a path, whose writer the reader opens and stops itself, or a [`TraceWriter`](#observabilitymanager-aoe4aiobservabilitymanager) from `get_trace_writer(..., encode=tick_file_reader.game_log_line)`, which its manager stops. Given `transform`, each snapshot's `data` goes through it before it is logged and delivered; a snapshot it raises on is logged and dropped. Ticks the recorder's ring overwrote before they were read are lost, logged as `[TickFileReader] Gap ticks=a..b`.
+`TickFileReader(game_dir, game_log=None, started_at=None, transform=None)` (`aoe4ai.gameshim.tick_file_reader`) is the provider over the recorder's files in `--game-dir`. Files last written before `started_at` are skipped; given `game_log`, it appends each delivered snapshot to it as a JSON line. `game_log` is a [`TraceWriter`](#observabilitymanager-aoe4aiobservabilitymanager) from `get_trace_writer(..., encode=tick_file_reader.game_log_line)`, which its manager opens and stops. Given `transform`, each snapshot's `data` goes through it before it is logged and delivered; a snapshot it raises on is logged and dropped. Ticks the recorder's ring overwrote before they were read are lost, logged as `[TickFileReader] Gap ticks=a..b`.
 
 ### `CommandSender` (`aoe4ai.gameshim.commands`)
 
@@ -178,17 +178,16 @@ The batch is sent when the block closes. An empty block, or one that raises, sen
 |---|---|
 | `new_batch(hold=False)` | Context manager yielding a `CommandBatch` with `add(command)`. With `hold`, the batch is traced, not sent, as `disable_command_send` would; a `Gameshim` passes it in `send_disabled` mode |
 | `disable_command_send` | Constructor argument and settable property. While set, a closed batch is traced but never reaches the game: for when the mod won't run command scripts. Separate from a `Gameshim`'s `mode` |
-| `stop()` | Flushes the command trace when it was given as a path |
 
 Every command is a dataclass subclassing `Aoe4Command`, whose `to_dict()` gives its class name as `type`, then its fields. `Move(squads, x, z, y=0.0)` walks the squads to the position; it is the only command until the command set is settled.
 
-`CommandScriptWriter(game_dir, seat: str, trace=None, tick=..., disable_command_send=False)` (`aoe4ai.gameshim.command_scripts`) is the sender for the recorder mod: each batch becomes one SCAR script in the game folder that the mod runs on its next tick. A command whose squad or entity is gone by then is skipped and reported in that tick's `errors`. `trace` is a path, whose writer the sender opens and stops itself, or a [`TraceWriter`](#observabilitymanager-aoe4aiobservabilitymanager), which its manager stops. `FileBasedGameShim` builds and confirms one; a script uses it directly only without the shim.
+`CommandScriptWriter(game_dir, seat: str, trace=None, tick=..., disable_command_send=False)` (`aoe4ai.gameshim.command_scripts`) is the sender for the recorder mod: each batch becomes one SCAR script in the game folder that the mod runs on its next tick. A command whose squad or entity is gone by then is skipped and reported in that tick's `errors`. `trace` is a [`TraceWriter`](#observabilitymanager-aoe4aiobservabilitymanager) from `get_trace_writer`, which its manager opens and stops. `FileBasedGameShim` builds and confirms one; a script uses it directly only without the shim.
 
 ### `Gameshim` (`aoe4ai.gameshim.shim`)
 
 One object for an agent's seat that is both a `TickProvider` and a `CommandSender`, plus `ready()`. `ready()` tells the game this agent decides from the next tick; the mod holds the game at its start, paused behind a "Waiting for the agent" message, until every agent seat is ready. Call it once caught up.
 
-- `CombinationGameShim(ticks, commands, ready=None, mode=AgentMode.UNSPECIFIED)` joins any provider and sender, and calls `ready` once on the first `ready()`. `stop()` stops the provider, then flushes the command trace.
+- `CombinationGameShim(ticks, commands, ready=None, mode=AgentMode.UNSPECIFIED)` joins any provider and sender, and calls `ready` once on the first `ready()`. `stop()` stops the provider.
 - `FileBasedGameShim(game_dir, seat, observability, agent_id=None, started_at=None, disable_command_send=False, mode=AgentMode.UNSPECIFIED)` is the recorder mod's: a `TickFileReader` and a `CommandScriptWriter` on `game_dir` for `seat`. It confirms each tick's executed scripts before the tick reaches the agent's callbacks. For every seat but `0`, each snapshot is narrowed to the seat's view before the game log and the callbacks see it ([Visibility filter](#visibility-filter)); seat `0` runs in `shim_only` mode, unfiltered. `ready()` writes `agent_<seat>.json` to the game folder, retrying on the next call when the write fails. `agent_id` defaults to `agent_<seat>`. A `game_dir` of `None` (no `--game-dir`) raises `ValueError`.
 - `observability` is the [`ObservabilityManager`](#observabilitymanager-aoe4aiobservabilitymanager) its [trace files](#trace-files) come from, as component `gameshim`. The caller builds it and stops it after `shim.stop()`; the shim never does.
 - `FileBasedGameShim.from_args(args, observability)` builds one from arguments parsed with `add_watcher_args`, with the mode and `disable_command_send` they give.
@@ -222,7 +221,7 @@ For every seat but 0, each snapshot is narrowed to the seat's view; `gamestate.j
 
 **Meta lines.** Every trace file an `ObservabilityManager` writes, these two and an agent's own, holds meta lines between its data lines. A reader skips any line with a top-level key starting with `$`; data lines keep the shapes below.
 
-- **Header.** Each process that opens the file first appends `{"$component": <component>, "$library": <aoe4ai's package version, or null>}`, so line 1 is a header. Another one follows mid-file where a later process began, or where another implementation of the component [took over](#swapping-an-implementation); each header applies to the lines after it. `<component>` is `{"name", "implementation", "version", "fingerprint", "config", "children"}`: the component writing the file, which implementation of it (a class name, or a module name for code without a class), its semver `VERSION`, the [fingerprint](#component-versions-aoe4aiobservabilitybump) of its code recorded at that version's bump (`null` when there is none), its config at the time, and its sub-components in the same shape.
+- **Header.** Each process that opens the file first appends `{"$component": <component>, "$library": <aoe4ai's package version, or null>}`, so line 1 is a header. Another one follows mid-file where a later process began, or where another implementation of the component [took over](#swapping-an-implementation); each header applies to the lines after it. `<component>` is `{"name", "implementation", "version", "fingerprint", "config", "children"}`: the component writing the file, which implementation of it (a class name, or a module name for code without a class), its semver `VERSION`, the [fingerprint](component-versions.md#fingerprint) of its code recorded at that version's bump (`null` when there is none), its config at the time, and its sub-components in the same shape.
 - **Config change.** `{"$config": <config>, "component": <name>, "tick": <int or null>}` is appended to every file of the component when its config changes; the lines after it were written under the new config.
 
 Both files are written by component `gameshim` (`FileBasedGameShim`), whose config is `{"seat", "mode", "disable_command_send"}`. Setting `mode` or `disable_command_send` on the shim appends a `$config` line when the value changes, with `tick` the highest tick delivered so far, `null` before the first.
@@ -253,12 +252,14 @@ Hands out one agent's trace writers and stamps each trace file with the componen
 | `record_config(name, config, tick=None)` | Appends a `$config` line to every trace file of component `name` when `config` differs from its last one. A name with no trace files yet is logged and skipped |
 | `stop()` | Flushes and stops every writer it handed out |
 
-`TraceWriter` (`aoe4ai.observability.writers.trace`; `aoe4ai.gameshim.trace` still exports it) has `record_trace(item)`, which queues one line, `encode(item)`, and returns at once. A file that can't be opened turns the writer off, and a line that fails to encode or write is skipped, both logged; neither raises.
+`TraceWriter` (`aoe4ai.observability.writers.trace`) has `record_trace(item)`, which queues one line, `encode(item)`, and returns at once. A file that can't be opened turns the writer off, and a line that fails to encode or write is skipped, both logged; neither raises.
 
 A component is described by:
 
-- **`Component`** (`aoe4ai.observability.component`), the base for a class that writes traces. A component's interface subclasses it and sets `NAME` once; each implementation inherits the name and sets only its own `VERSION` (semver, [bumped](#component-versions-aoe4aiobservabilitybump) with every change to its code), as in the [example](#defining-a-component). The `implementation` in the header is always the class name, not a field to set. A subclass can override `config()`, the settings that change what it produces (model, prompt, seat, ...), and `children()`, its sub-components as `ComponentDetails`. `details()` returns it as `ComponentDetails`, to pass to `get_trace_writer`.
+- **`Component`** (`aoe4ai.observability.component`), the base for a class that writes traces. A component's interface subclasses it and sets `NAME` once; each implementation inherits the name and sets only its own `VERSION` (semver, [bumped](component-versions.md#bump-a-component) with every change to its code), as in the [example](#defining-a-component). The `implementation` in the header is always the class name, not a field to set. A subclass can override `config()`, the settings that change what it produces (model, prompt, seat, ...), and `children()`, its sub-components as `ComponentDetails`. `details()` returns it as `ComponentDetails`, to pass to `get_trace_writer`.
 - **`ComponentDetails(name, version, module, config={}, children=[], implementation="")`**, the same as plain data, for code without a `Component` class. `module` is the dotted name of the imported module that defines it, usually `__name__`; its file locates the version lock. `implementation` defaults to `module`; `Component.details()` gives the class name. The bump script records only classes, so code without one has a `null` fingerprint.
+
+The version lock, the script that bumps a component (`aoe4ai.observability.bump`) and the test that catches a missing bump are in [component-versions.md](component-versions.md).
 
 #### Defining a component
 
@@ -295,38 +296,6 @@ One implementation of a component can replace another during a run: call `get_tr
 
 - The new implementation's items must suit the `encode` each file was opened with.
 - Stop the replaced implementation first; nothing else does. Lines it still writes land under the new header, its `record_config` calls count as the component's, and its next `get_trace_writer` call swaps it back in.
-
-### Component versions (`aoe4ai.observability.bump`)
-
-A project's version lock, `component_versions.json` next to its `pyproject.toml`, is `{name: {implementation: {version: fingerprint}}}`, an implementation being a class name, with only the current version of each. Commit it: trace headers read their fingerprints from it, and with it a test can fail when a component's code changes without a `VERSION` bump. The bump script and `lock_errors`, the check for that test, work in any repo that installs `aoe4ai`:
-
-```
-uv run python -m aoe4ai.observability.bump <component name | class name | source .py file> [major|minor|patch] [--dry-run]
-```
-
-- **Fingerprint.** The sha256 of the component's module and of every module it imports, transitively, from outside the stdlib and site-packages, with line endings normalized and `VERSION = "x.y.z"` literals in class bodies left out. A change to the component's own code or a local helper changes it; a version bump alone or a third-party package upgrade doesn't.
-- **In the header.** The fingerprint is looked up by name, implementation and version in the lock of the project that defines the component, the nearest `pyproject.toml` above its module's file; each child is looked up in its own project. It is the one recorded at the last bump, not a hash of the running code: a run on code edited since then carries the previous fingerprint, which only the lock test catches. Each lock is read once per process.
-- **No locked fingerprint.** The header has `null`, and `[ObservabilityManager] No locked fingerprint` is logged once per component version, when the version was never recorded, the lock or the project is missing, or the component has no class. `aoe4ai`'s own components get `null` too unless it is an editable install: a wheel doesn't carry the lock.
-- **Bump.** Sets `VERSION` in the source and the component's lock entry together, after the code change is done: any later edit needs another bump. Leave the level out to record a component the lock doesn't have at its current version. Either way, lock entries of implementations that no longer exist are dropped, each printed as a `(-)` line.
-- **Level.** `major` when existing readers of the component's traces break; `minor` when its behaviour or trace output changes compatibly; `patch` when neither changes, such as a refactor or a helper change with no effect.
-- **Several matches.** A name with several implementations, or a file with several components, is an error listing the classes and their files: give the class name instead. Two implementations of one name need different class names even in different files, or they share a lock entry.
-- **Shared code.** A change to a helper makes every component that imports it stale, and each needs its own bump. Bumping a component never makes another stale.
-- **Project.** The folder of the nearest `pyproject.toml` above the file, or above the current directory for a component or class name. The lock is in that folder.
-- **What it finds.** An implementation is a `Component` subclass at a module's top level with a `NAME` and a `VERSION`. `NAME` can come from any base, in another module or an installed library such as `aoe4ai`. `VERSION` must be a string literal in the class's own body, where the script rewrites it: an implementation that only inherits one from another implementation, or computes it, is reported as needing its own.
-- **What it imports.** Every project file that defines a top-level class with a base is imported, so the project's dependencies must be installed and an entry script needs the `if __name__ == "__main__":` guard. A file whose import fails raises a `BumpError` naming it, from `lock_errors` too. Skipped are `__main__.py`, `tests/`, `venv/`, `node_modules/`, folders starting with `.` and nested projects. This holds for every bump, also one given a source file.
-- **What it misses.** These pass without an error, unless the lock still has an entry for the class: a class with a `NAME` and no `VERSION` in it or its bases, which counts as an interface even if it's an implementation that forgot its `VERSION`; a class with a `VERSION` and no `NAME`; a class that isn't at a module's top level; a component that exists only as a `ComponentDetails`.
-- **Lock test.** `lock_errors(project)` returns one message per implementation that doesn't match the lock and per lock entry whose implementation no longer exists, each with the fix. A repo's own test asserts there are none:
-
-```python
-from pathlib import Path
-
-from aoe4ai.observability.bump import lock_errors
-
-
-def test_every_component_matches_the_lock() -> None:
-    errors = lock_errors(Path(__file__).parents[1])  # the folder holding pyproject.toml
-    assert not errors, "\n".join(errors)
-```
 
 ## Minimal agent script
 

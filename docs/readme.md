@@ -4,6 +4,10 @@ This repo is how a program sees and drives a running AoE4 game: the recorder mod
 
 The public contract for an agent script in another repo (launch, arguments, IPC messages and the `aoe4ai` library), and the route to what is known about the game, is [interface.md](interface.md). Agent-side code needs nothing else from this repo.
 
+#### Component versions
+
+The version lock, bumping a component's `VERSION` and the test that catches a missing bump, in this repo or any that installs `aoe4ai`, are in [component-versions.md](component-versions.md).
+
 #### Architecture
 
 [architecture.md](./architecture.md) is the top-level guide to how the code is organized and how the parts are used together.
