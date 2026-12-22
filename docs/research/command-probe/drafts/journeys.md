@@ -178,7 +178,7 @@ Confirm: `gather_target` names a node of the new resource.
 
 The ability is `force_dropoff`: [Player only](localcommand.md#abilities).
 
-Next: `SquadAbility(P, sg, force_dropoff, false, false)`. If that fails, `SquadEntity(P, sg, SCMD_Gather, eg, false)` onto the drop-off building, which [a player did](localcommand.md#command-types).
+Next: `SquadAbility(P, sg, force_dropoff, false, false)`. If that fails, `SquadEntity(P, sg, SCMD_Gather, eg, false)` onto the drop-off building, which [players do](localcommand.md#command-types).
 
 Confirm: the player's resources rise as the villager reaches the building. The carried amount can't be read.
 
