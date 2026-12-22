@@ -137,6 +137,7 @@ Each command takes up to three slots, in a fixed order that `CmdProbe_List()` pr
 | `squads` | any unit type tag or unit blueprint name | nearest matching squads in the world |
 | `entities` | any building or object type tag, blueprint name, or `sheep`, `berry`, `deer`, `tree`, `relic`, `farm` | nearest matching entities in the world |
 | `position` | `mouse`, `mark`, `home`, `"x,z"`, or any `squads`/`entities` key | the coordinates, or the found instance's position |
+| `player` | `p1`…`p8`, `ally`, `enemy` | the player in that slot, or the nearest one with that relationship |
 
 The same key can resolve to several kinds. Each command slot lists the kinds it accepts, in order of preference. The resolver tries them in that order, and the first one that resolves wins.
 
@@ -179,6 +180,7 @@ The function depends on the `where`/`what` kind, plus whether the actors are squ
 | `hold` | who (`squads`, own) | `Squad` `SCMD_HoldPosition` |
 | `ability` | what (`ability`), where (none, `position`, `entities`, `squads`), who (`squads`, `entities` or the player) | Actor kind picks `Squad*`, `Entity*` or `Player*`. The `where` kind picks the variant: none → `SquadAbility` / `EntityAbility` / `PlayerAbility` · `position` → `SquadPosAbility` / `EntityPosAbility` / `PlayerPosAbility` · `entities` → `SquadEntityAbility` / `EntityTargetEntityAbility` · `squads` → `SquadSquadAbility` / `EntityTargetSquadAbility` |
 | `buy` / `sell` | what (`resource`) | `PlayerAbility` `core_market_buy_<res>` / `core_market_sell_<res>` |
+| `tribute` | what (`resource`), amount, where (`player`) | `PlayerExt` `PCMD_ResourceDonation` |
 | `cancel` | who (`entities` own, a building or a foundation) | producing building → `Entity` `CMD_CancelProduction` → `Player` `PCMD_CancelProduction` · foundation → `EntityEntity` `CMD_CancelConstruction` |
 | `delete` | who (`squads` or `entities`, own) | squads → `Squad` `SCMD_Destroy` · entities → `Entity` `CMD_Destroy` |
 | `mark` | where (`position`) | none: stores the point for `build` walls and `patrol` |
@@ -226,7 +228,7 @@ Each command names the change it expects and how long to wait:
 | active command changes | `attack`, `gather`, `repair`, `trade`, `relic`, `stop`, `hold`, `stance`, `ability` | 3 s |
 | actors disappear into the holder | `garrison` | 3 s |
 | a new foundation appears | `build` | 5 s |
-| resources change | `buy`, `sell` | 1 s |
+| resources change | `buy`, `sell`, `tribute` | 1 s |
 | the actor is gone | `delete` | 1 s |
 | rally position changes | `rally` | 0.5 s |
 
