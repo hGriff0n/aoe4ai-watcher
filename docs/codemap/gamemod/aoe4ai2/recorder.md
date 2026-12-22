@@ -34,7 +34,7 @@ With `enable_tick_export` off, `AoE4AI_Start` writes no tick from its `AoE4AI_St
 
 Written by `AoE4AI_OnInit`, so the agent can start planning during loading. The players' fields arrive with tick 1.
 
-The map name is not recorded: We have not found a SCAR method for getting it (`getmapname` is documented but absent from the actual environment). For generated maps the game logs it in `Documents/My Games/Age of Empires IV/warnings.log` as `MapGen -- Generating with layout <name>` (e.g. `dry_arabia`); take the last such line before `lobby.json` appears. The mod can't read that file itself, since `Misc_ReadFile` is confined to `scratch:`.
+The map name is not recorded: We have not found a SCAR method for getting it (`getmapname` is documented but absent from the actual environment). For a generated map the game logs it ([session logs](../../../game-files.md#session-logs)); take the last `layout` line before `lobby.json` appears. The mod can't read the log itself, since `Misc_ReadFile` is confined to `scratch:`.
 
 | Field | Type | Meaning |
 |---|---|---|
