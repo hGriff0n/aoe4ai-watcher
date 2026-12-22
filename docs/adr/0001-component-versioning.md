@@ -8,7 +8,8 @@ Improving or fixing a component from its traces needs the exact version and sett
 
 The formats and the API are in [interface.md](../interface.md#trace-files), the versioning rules in [component-versions.md](../component-versions.md).
 
-- **Hand-written semver plus an automatic source fingerprint.** Semver alone drifts silently from the code. A fingerprint alone doesn't say whether a change is breaking. Nothing can pick the level automatically, so a human or agent picks it, and a test fails until a changed component is bumped.
+- **Hand-written semver plus an automatic source fingerprint.** Semver alone drifts silently from the code. A fingerprint alone doesn't say whether a change is breaking. Nothing can pick the level automatically, so a human or agent picks it, and a test fails until a changed component's lock entry matches its code.
+- **One bump per branch.** A component's version goes up at most once between main and a merge; later edits on the branch [re-record its fingerprint](../component-versions.md#bump-a-component). Main only ever sees merged versions, so a bump for every edit would burn versions and levels no reader of main sees.
 - **The header's fingerprint comes from the committed [version lock](../component-versions.md#version-lock)**, not from hashing at startup. Hashing scans every local module a component imports while the game waits paused, and the lock already holds the result.
 - **`VERSION` literals stay out of the fingerprint**, so a bump never forces another.
 - **A component's interface names it, its implementations version themselves.** The class name is the `implementation`, so nobody writes it by hand and it can't disagree with the code.
@@ -21,10 +22,11 @@ The formats and the API are in [interface.md](../interface.md#trace-files), the 
 ## Consequences
 
 - A header applies only to the lines up to the next one, so a reader can't take line 1 for the whole file.
-- A run on code edited since the last bump carries the previous fingerprint. The lock test catches the missing bump before merge.
+- Traces from two builds on one branch share a version; only the fingerprint tells them apart.
+- A run on code edited since its fingerprint was last recorded carries the previous one. The lock test catches the stale entry before merge.
 - The lock is runtime data: without it the agent plays on, and nothing ties its traces to the exact code.
 - Nothing stops a replaced implementation from still writing under the new header. [ideas.md](../plans/ideas.md#watcher--library) has an ownership idea.
-- A change to a shared helper forces a bump of every component that imports it, and a library change does this to the components of an agent repo with an editable `aoe4ai` install.
+- A change to a shared helper forces a bump or a re-record of every component that imports it, and a library change does this to the components of an agent repo with an editable `aoe4ai` install.
 - Resolving an inherited `NAME` means importing the project's modules, so the bump script and the lock test need its dependencies installed and entry scripts that are safe to import.
 - An implementation that forgot its `VERSION` looks like an interface, so the lock test can [miss it](../component-versions.md#what-the-bump-script-finds).
 - A third-party upgrade changes no fingerprint. [ideas.md](../plans/ideas.md#watcher--library) has the upgrade path.

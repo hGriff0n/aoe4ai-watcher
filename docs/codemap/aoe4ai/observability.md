@@ -37,7 +37,7 @@ Nothing the manager or the shim imports may import `fingerprint.py` or `bump.py`
 
 The `_VERSION` pattern leaves every indented semver `VERSION` literal out of the hash, in all hashed files. Without that, bumping a component would make those that import it stale, and two that import each other could never both match the lock.
 
-`gameshim`'s fingerprint starts at `aoe4ai.gameshim.shim`, so it covers every `aoe4ai` module that one imports, transitively: the reader, the command writer, the visibility filter and this package, without `fingerprint.py` and `bump.py`. A change to any of them needs a `FileBasedGameShim.VERSION` bump.
+`gameshim`'s fingerprint starts at `aoe4ai.gameshim.shim`, so it covers every `aoe4ai` module that one imports, transitively: the reader, the command writer, the visibility filter and this package, without `fingerprint.py` and `bump.py`. A change to any of them makes `FileBasedGameShim`'s lock entry stale.
 
 ### Version lock
 

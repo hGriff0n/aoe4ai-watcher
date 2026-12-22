@@ -1,5 +1,6 @@
 """Version lock: a library component's code can't change without a `VERSION` bump."""
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -130,6 +131,49 @@ def test_a_component_that_cant_be_bumped_changes_nothing(project: Path, source: 
         bump(target, level)
     assert rules.read_bytes() == source
     assert _versions(project) == {'planner': {'Rules': ["1.2.3"]}}
+
+
+def _put_on_main(project: Path) -> None:
+    """Commits the project and points `origin/main` at it."""
+    for args in (["init"], ["add", "."], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-m", "main"],
+                 ["update-ref", "refs/remotes/origin/main", "HEAD"]):
+        subprocess.run(["git", "-C", str(project), *args], check=True, capture_output=True)
+
+
+def test_changed_code_is_recorded_again_under_a_version_that_isnt_on_main(project: Path) -> None:
+    _put_on_main(project)  # without a lock
+    bump("planner")
+    _write(project, "helper.py", b"X = 2\n")
+    lock = project / "component_versions.json"
+    stale = lock.read_bytes()
+    assert bump("planner", dry_run=True) == ["(*) planner (Rules) 1.2.3"]
+    assert lock.read_bytes() == stale
+    assert bump("planner") == ["(*) planner (Rules) 1.2.3"]
+    assert _versions(project) == {'planner': {'Rules': ["1.2.3"]}}
+    assert not any("planner" in error for error in lock_errors(project))
+
+    _put_on_main(project)
+    bump("planner", "patch")  # main's lock has only 1.2.3
+    _write(project, "helper.py", b"X = 3\n")
+    assert bump("planner") == ["(*) planner (Rules) 1.2.4"]
+
+
+def test_changed_code_under_a_version_on_main_needs_a_level(project: Path) -> None:
+    bump("planner")
+    _put_on_main(project)
+    _write(project, "helper.py", b"X = 2\n")
+    with pytest.raises(BumpError, match="1.2.3 is on main: give a level"):
+        bump("planner")
+
+
+def test_changed_code_isnt_recorded_when_main_cant_be_read(project: Path) -> None:
+    bump("planner")
+    lock = (project / "component_versions.json").read_bytes()
+    _write(project, "helper.py", b"X = 2\n")
+    subprocess.run(["git", "init", str(project)], check=True, capture_output=True)  # no origin/main
+    with pytest.raises(BumpError, match="Can't tell whether .* is on main"):
+        bump("planner")
+    assert (project / "component_versions.json").read_bytes() == lock
 
 
 def test_a_dry_run_writes_nothing(project: Path) -> None:

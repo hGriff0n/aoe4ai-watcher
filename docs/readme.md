@@ -6,7 +6,7 @@ The public contract for an agent script in another repo (launch, arguments, IPC 
 
 #### Component versions
 
-The version lock, bumping a component's `VERSION` and the test that catches a missing bump, in this repo or any that installs `aoe4ai`, are in [component-versions.md](component-versions.md).
+The version lock, bumping a component's `VERSION` and the test that catches a stale lock entry, in this repo or any that installs `aoe4ai`, are in [component-versions.md](component-versions.md).
 
 #### Architecture
 
