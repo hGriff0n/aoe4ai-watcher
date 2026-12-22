@@ -44,6 +44,14 @@ def test_the_same_name_with_another_version_raises(tmp_path: Path) -> None:
     manager.stop()
 
 
+def test_another_component_asking_for_an_owned_trace_raises(tmp_path: Path) -> None:
+    manager = ObservabilityManager(tmp_path)
+    manager.get_trace_writer(PLANNER, "plans")
+    with pytest.raises(ValueError, match="planner.*critic"):
+        manager.get_trace_writer(ComponentDetails("critic", "1.0.0", __name__), "plans")
+    manager.stop()
+
+
 def test_the_fingerprint_follows_a_locally_imported_helper(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     package = tmp_path / "fp_pkg"
     package.mkdir()

@@ -2,14 +2,24 @@ import argparse
 import json
 import threading
 from pathlib import Path
+from typing import Iterator
 
 import pytest
 
 from aoe4ai.gameshim.commands import Move
 from aoe4ai.client import add_watcher_args
 from aoe4ai.gameshim.shim import NULL_SEAT, AgentMode, FileBasedGameShim
+from aoe4ai.observability.manager import ObservabilityManager
 from tests.recorder import LOBBY, tick, write
 from tests.test_tick_file_reader import Sink
+
+
+@pytest.fixture
+def traces(tmp_path: Path) -> Iterator[ObservabilityManager]:
+    """The manager on `agent_1/`, which a test stops before reading its files."""
+    manager = ObservabilityManager(tmp_path / "agent_1")
+    yield manager
+    manager.stop()
 
 
 def _trace(path: Path) -> list:
@@ -18,8 +28,8 @@ def _trace(path: Path) -> list:
     return [line for line in lines if not any(key.startswith("$") for key in line)]
 
 
-def test_ready_writes_the_ready_file_once(tmp_path: Path) -> None:
-    shim = FileBasedGameShim(tmp_path, 2, "agent_2")
+def test_ready_writes_the_ready_file_once(tmp_path: Path, traces: ObservabilityManager) -> None:
+    shim = FileBasedGameShim(tmp_path, 2, traces, "agent_2")
     ready = tmp_path / "agent_2.json"
     shim.ready()
     assert json.loads(ready.read_text(encoding="utf-8")) == {'agent': "agent_2"}
@@ -28,8 +38,8 @@ def test_ready_writes_the_ready_file_once(tmp_path: Path) -> None:
     assert not ready.exists()
 
 
-def test_traces_default_into_the_game_folder_and_an_executed_script_is_confirmed_first(tmp_path: Path) -> None:
-    shim = FileBasedGameShim(tmp_path, 1)
+def test_an_executed_script_is_confirmed_before_the_agent_sees_its_tick(tmp_path: Path, traces: ObservabilityManager) -> None:
+    shim = FileBasedGameShim(tmp_path, 1, traces)
     with shim.new_batch() as cmds:
         cmds.add(Move([5], 0, 0))
     seen = []
@@ -46,6 +56,7 @@ def test_traces_default_into_the_game_folder_and_an_executed_script_is_confirmed
         sink.wait_for(2)
     finally:
         shim.stop()
+        traces.stop()
     # the mod left the script; confirm deleted it before the agent saw tick 1
     assert seen == [(None, True), (1, False)]
     trace = tmp_path / "agent_1"
@@ -53,20 +64,21 @@ def test_traces_default_into_the_game_folder_and_an_executed_script_is_confirmed
     assert _trace(trace / "commands.jsonl")[0]['file'] == "cmd_0_1"
 
 
-def test_commands_disabled_are_traced_with_no_script_written(tmp_path: Path) -> None:
-    trace = tmp_path / "runs" / "agent_1"
-    shim = FileBasedGameShim(tmp_path, 1, trace_dir=trace, disable_command_send=True)
+def test_commands_disabled_are_traced_with_no_script_written(tmp_path: Path, traces: ObservabilityManager) -> None:
+    trace = tmp_path / "agent_1"
+    shim = FileBasedGameShim(tmp_path, 1, traces, disable_command_send=True)
     with shim.new_batch() as cmds:
         cmds.add(Move([5], 0, 0))
     shim.stop()
+    traces.stop()
     assert list(tmp_path.glob("cmd_*")) == []
     line = _trace(trace / "commands.jsonl")[0]
     assert (line['file'], line['send_disabled']) == (None, True)
 
 
-def test_no_game_folder_is_a_clear_error() -> None:
+def test_no_game_folder_is_a_clear_error(traces: ObservabilityManager) -> None:
     with pytest.raises(ValueError, match="--game-dir"):
-        FileBasedGameShim(None, 1)
+        FileBasedGameShim(None, 1, traces)
 
 
 PLAYERS = {"1000": {'name': "me", 'team': 0}, "1001": {'name': "enemy", 'team': 1}}
@@ -78,7 +90,7 @@ def _game_log(trace: Path) -> list:
     return _trace(trace / "gamestate.jsonl")
 
 
-def _play(shim: FileBasedGameShim, game: Path, ticks: list, sink: Sink, count: int) -> None:
+def _play(shim: FileBasedGameShim, traces: ObservabilityManager, game: Path, ticks: list, sink: Sink, count: int) -> None:
     caught_up = threading.Event()
     shim.on_caught_up(caught_up.set)
     shim.on_new_tick(sink, observer=True)
@@ -90,16 +102,17 @@ def _play(shim: FileBasedGameShim, game: Path, ticks: list, sink: Sink, count: i
         sink.wait_for(count)
     finally:
         shim.stop()
+        traces.stop()
 
 
-def test_a_seated_agent_and_its_game_log_get_the_seats_view_with_an_item_whole_at_first_sight(tmp_path: Path) -> None:
-    shim = FileBasedGameShim(tmp_path, 1)
+def test_a_seated_agent_and_its_game_log_get_the_seats_view_with_an_item_whole_at_first_sight(tmp_path: Path, traces: ObservabilityManager) -> None:
+    shim = FileBasedGameShim(tmp_path, 1, traces)
     seen = []
     shim.on_new_tick(lambda s: seen.append(s.data))
     ticks = [tick(1, players=PLAYERS, entities={"5": UNSEEN}),
              tick(2, entities={"5": {'position': {'x': 7}}}),
              tick(3, entities={"5": {'visible': {"1000": True}}})]
-    _play(shim, tmp_path, ticks, Sink(), 4)
+    _play(shim, traces, tmp_path, ticks, Sink(), 4)
     assert _game_log(tmp_path / "agent_1") == seen == [
         LOBBY,
         tick(1, players={"1000": PLAYERS["1000"], "1001": {'name': "enemy", 'team': 1}}),
@@ -109,8 +122,8 @@ def test_a_seated_agent_and_its_game_log_get_the_seats_view_with_an_item_whole_a
     ]
 
 
-def test_the_null_agent_logs_the_whole_game_and_runs_none_of_the_agents_code(tmp_path: Path) -> None:
-    shim = FileBasedGameShim(tmp_path, NULL_SEAT, "agent_null", tmp_path / "agent_null")
+def test_the_null_agent_logs_the_whole_game_and_runs_none_of_the_agents_code(tmp_path: Path, traces: ObservabilityManager) -> None:
+    shim = FileBasedGameShim(tmp_path, NULL_SEAT, traces, "agent_null")
     assert shim.mode == AgentMode.SHIM_ONLY  # seat 0 is the null agent's, whatever mode is passed
     called = []
     shim.on_new_tick(lambda s: called.append(s))
@@ -119,11 +132,11 @@ def test_the_null_agent_logs_the_whole_game_and_runs_none_of_the_agents_code(tmp
         cmds.add(Move([5], 0, 0))
     ticks = [tick(1, players=PLAYERS, entities={"5": UNSEEN})]
     observed = Sink()
-    _play(shim, tmp_path, ticks, observed, 2)
+    _play(shim, traces, tmp_path, ticks, observed, 2)
     assert called == []
-    assert [s.data for s in observed.records] == _game_log(tmp_path / "agent_null") == [LOBBY] + ticks
+    assert [s.data for s in observed.records] == _game_log(tmp_path / "agent_1") == [LOBBY] + ticks
     assert list(tmp_path.glob("cmd_*")) == []
-    assert _trace(tmp_path / "agent_null" / "commands.jsonl") == []
+    assert _trace(tmp_path / "agent_1" / "commands.jsonl") == []
 
 
 def test_the_mode_is_fixed_once_given_and_separate_from_disabling_command_send(tmp_path: Path) -> None:
@@ -131,33 +144,39 @@ def test_the_mode_is_fixed_once_given_and_separate_from_disabling_command_send(t
     add_watcher_args(parser)
     common = ["--ipc", "127.0.0.1:1", "--started-at", "2026-12-12T07:28:18", "--game-dir", str(tmp_path),
               "--seat", "1", "--agent-id", "agent_1"]
-    given = FileBasedGameShim.from_args(parser.parse_args(common + ["--agent-mode", "full", "--disable-command-send"]))
+    args = parser.parse_args(common + ["--agent-mode", "full", "--disable-command-send"])
+    traces = ObservabilityManager.from_args(args)
+    given = FileBasedGameShim.from_args(args, traces)
     assert (given.mode, given.disable_command_send) == (AgentMode.FULL, True)
     given.mode = AgentMode.SHIM_ONLY
     assert given.mode == AgentMode.FULL
-    unset = FileBasedGameShim.from_args(parser.parse_args(common))
+    unset = FileBasedGameShim.from_args(parser.parse_args(common), traces)
     assert (unset.mode, unset.disable_command_send) == (AgentMode.UNSPECIFIED, False)
     unset.mode = AgentMode.SEND_DISABLED  # not given at launch: taken once
     unset.mode = AgentMode.FULL
     assert unset.mode == AgentMode.SEND_DISABLED
+    traces.stop()
+    assert (tmp_path / "agent_1" / "commands.jsonl").exists()  # no --trace-dir: under the game folder
 
 
-def test_send_disabled_runs_the_agent_and_traces_its_batches_unsent(tmp_path: Path) -> None:
+def test_send_disabled_runs_the_agent_and_traces_its_batches_unsent(tmp_path: Path, traces: ObservabilityManager) -> None:
     trace = tmp_path / "agent_1"
-    shim = FileBasedGameShim(tmp_path, 1, mode=AgentMode.SEND_DISABLED)
+    shim = FileBasedGameShim(tmp_path, 1, traces, mode=AgentMode.SEND_DISABLED)
     assert not shim.disable_command_send  # the mod's switch stays as it was
     with shim.new_batch() as cmds:
         cmds.add(Move([5], 0, 0))
     shim.stop()
+    traces.stop()
     assert list(tmp_path.glob("cmd_*")) == []
     line = _trace(trace / "commands.jsonl")[0]
     assert (line['file'], line['send_disabled']) == (None, True)
 
 
-def test_a_mode_change_is_recorded_in_every_trace_file(tmp_path: Path) -> None:
-    shim = FileBasedGameShim(tmp_path, 1)
+def test_a_mode_change_is_recorded_in_every_trace_file(tmp_path: Path, traces: ObservabilityManager) -> None:
+    shim = FileBasedGameShim(tmp_path, 1, traces)
     shim.disable_command_send = True
     shim.stop()
+    traces.stop()
     for name in ("commands", "gamestate"):
         header, change = [json.loads(line) for line in (tmp_path / "agent_1" / f"{name}.jsonl").read_text(encoding="utf-8").splitlines()]
         assert header['$component']['config'] == {'seat': 1, 'mode': "unspecified", 'disable_command_send': False}

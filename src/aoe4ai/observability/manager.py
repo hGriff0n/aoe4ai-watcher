@@ -65,8 +65,12 @@ class ObservabilityManager:
         """The writer for `<trace_dir>/<trace>.jsonl`. The same `trace` always gets the same writer;
         a new one writes the component's header first. A component name seen before with another
         config records the new config, as `record_config` does; with another version or code it
-        raises `ValueError`."""
+        raises `ValueError`. So does a `trace` that another component's name already writes."""
         with self._lock:
+            for other in self._owners.values():
+                if trace in other.traces and other.details.name != details.name:
+                    raise ValueError(f"Trace {trace} belongs to component {other.details.name}; "
+                                     f"component {details.name} can't write it")
             owner = self._owner(details)
             writer = self._writers.get(trace)
             if writer is not None:

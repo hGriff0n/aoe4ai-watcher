@@ -135,9 +135,9 @@ class FileBasedGameShim(CombinationGameShim, Component):
     Each tick's `executed_script` goes to `CommandScriptWriter.confirm` before the tick reaches the
     agent's callbacks. `ready()` writes `agent_<seat>.json` to the game folder, which the mod's
     `agent_wait.scar` waits for. Traces (`gamestate.jsonl`, `commands.jsonl`) come from
-    `observability`, or without one from a manager the shim owns on `trace_dir`, or
-    `<game_dir>/agent_<seat>/` without that; a command batch is traced with the highest tick
-    delivered so far. A change to `mode` or `disable_command_send` is recorded as a config change.
+    `observability`, which the caller builds and stops after the shim; a command batch is traced
+    with the highest tick delivered so far. A change to `mode` or `disable_command_send` is recorded
+    as a config change.
 
     Every snapshot is narrowed to the seat's view by a `VisibilityFilter` before the game log and
     the agent's callbacks see it, except for `NULL_SEAT`: the Watcher's null agent, which plays no
@@ -145,9 +145,9 @@ class FileBasedGameShim(CombinationGameShim, Component):
     NAME = "gameshim"
     VERSION = "1.0.0"
 
-    def __init__(self, game_dir: Optional[Path], seat: int, agent_id: Optional[str] = None, trace_dir: Optional[Path] = None,
-                 started_at: Optional[datetime] = None, disable_command_send: bool = False,
-                 mode: AgentMode = AgentMode.UNSPECIFIED, observability: Optional[ObservabilityManager] = None):
+    def __init__(self, game_dir: Optional[Path], seat: int, observability: ObservabilityManager,
+                 agent_id: Optional[str] = None, started_at: Optional[datetime] = None,
+                 disable_command_send: bool = False, mode: AgentMode = AgentMode.UNSPECIFIED):
         if game_dir is None:
             raise ValueError("FileBasedGameShim needs the game folder: the Watcher passes it as --game-dir "
                              "when it runs the recorder mod's backend")
@@ -156,8 +156,7 @@ class FileBasedGameShim(CombinationGameShim, Component):
         self._agent_id = agent_id or f"agent_{seat}"
         if seat == NULL_SEAT:
             mode = AgentMode.SHIM_ONLY
-        self._owns_observability = observability is None
-        self._observability = observability or ObservabilityManager(trace_dir or game_dir / f"agent_{seat}")
+        self._observability = observability
         # config() reads the live shim, which isn't built until its traces exist
         details = ComponentDetails(self.NAME, self.VERSION, __name__,
                                    _config(seat, AgentMode(mode), disable_command_send))
@@ -171,10 +170,10 @@ class FileBasedGameShim(CombinationGameShim, Component):
         super().__init__(reader, self._writer, mode=mode)
 
     @staticmethod
-    def from_args(args: argparse.Namespace) -> FileBasedGameShim:
-        """The shim for arguments parsed with `aoe4ai.client.add_watcher_args`. It owns its manager,
-        on the folder `ObservabilityManager.from_args` would pick."""
-        return FileBasedGameShim(args.game_dir, args.seat, args.agent_id, args.trace_dir, args.started_at,
+    def from_args(args: argparse.Namespace, observability: ObservabilityManager) -> FileBasedGameShim:
+        """The shim for arguments parsed with `aoe4ai.client.add_watcher_args`, tracing through
+        `observability`, usually `ObservabilityManager.from_args(args)`."""
+        return FileBasedGameShim(args.game_dir, args.seat, observability, args.agent_id, args.started_at,
                                  bool(args.disable_command_send), args.agent_mode or AgentMode.UNSPECIFIED)
 
     def config(self) -> Dict[str, Any]:
@@ -192,12 +191,6 @@ class FileBasedGameShim(CombinationGameShim, Component):
 
     def _record_config(self) -> None:
         self._observability.record_config(self.NAME, self.config(), self._last_tick)
-
-    def stop(self) -> None:
-        """Stops delivery, then flushes the traces when the shim built their manager."""
-        super().stop()
-        if self._owns_observability:
-            self._observability.stop()
 
     def _confirm(self, snapshot: TickSnapshot) -> None:
         if snapshot.tick is None:
