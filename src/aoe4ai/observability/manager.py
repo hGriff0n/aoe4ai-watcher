@@ -7,6 +7,7 @@ to every file of that component. Readers skip any line with a `$`-prefixed top-l
 from __future__ import annotations
 
 import argparse
+import copy
 import importlib.metadata
 import json
 import threading
@@ -26,10 +27,11 @@ def _library_version() -> Optional[str]:
 
 
 def _stamp(details: ComponentDetails) -> Dict[str, Any]:
-    """The header's `$component` value: the component with its fingerprint, children nested."""
+    """The header's `$component` value: the component with its fingerprint, children nested.
+    The config is copied, so a caller changing its own dict in place still counts as a change."""
     return {'name': details.name, 'implementation': details.implementation, 'version': details.version,
             'fingerprint': fingerprint(details.module),
-            'config': details.config, 'children': [_stamp(c) for c in details.children]}
+            'config': copy.deepcopy(details.config), 'children': [_stamp(c) for c in details.children]}
 
 
 @dataclass
@@ -126,6 +128,7 @@ class ObservabilityManager:
     def _record_config(self, owner: _Owner, config: ComponentConfig, tick: Optional[int]) -> None:
         if config == owner.stamp['config']:
             return
+        config = copy.deepcopy(config)
         owner.stamp = owner.stamp | {'config': config}
         for trace in owner.traces:
             self._writers[trace]._record_meta({'$config': config, 'component': owner.stamp['name'], 'tick': tick})

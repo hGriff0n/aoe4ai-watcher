@@ -70,6 +70,19 @@ def test_a_swapped_implementation_gets_one_header_in_every_file_of_the_component
     assert headers("scores") == [header_b, header_a]
 
 
+def test_a_config_changed_in_place_is_recorded(tmp_path: Path) -> None:
+    manager = ObservabilityManager(tmp_path)
+    config = {'model': "small"}
+    manager.get_trace_writer(ComponentDetails("planner", "1.0.0", __name__, config), "plans")
+    for model in ("big", "huge"):
+        config['model'] = model
+        manager.record_config("planner", config)
+    manager.stop()
+    header, *changes = _lines(tmp_path / "plans.jsonl")
+    assert header['$component']['config'] == {'model': "small"}
+    assert [line['$config'] for line in changes] == [{'model': "big"}, {'model': "huge"}]
+
+
 def test_another_component_asking_for_an_owned_trace_raises(tmp_path: Path) -> None:
     manager = ObservabilityManager(tmp_path)
     manager.get_trace_writer(PLANNER, "plans")
