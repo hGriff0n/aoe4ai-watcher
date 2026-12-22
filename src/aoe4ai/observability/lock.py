@@ -1,8 +1,8 @@
 """The version lock: a project's `component_versions.json`, next to its `pyproject.toml`, with the
-fingerprint of each component implementation's code at its last version bump.
+fingerprint of each component implementation's code as last recorded.
 
-`bump.py` writes it before merge; trace headers read it, so a run on code edited since the last bump
-carries that bump's fingerprint.
+`bump.py` writes it before merge; trace headers read it, so a run on code edited since then
+carries the recorded fingerprint.
 """
 import functools
 import json
