@@ -2,7 +2,7 @@ This repo is how a program sees and drives a running AoE4 game: the recorder mod
 
 ### Agent interface
 
-The public contract for an agent script in another repo (launch, arguments, IPC messages and the `aoe4ai` library) is [interface.md](interface.md). Agent-side code needs nothing else from this repo.
+The public contract for an agent script in another repo (launch, arguments, IPC messages and the `aoe4ai` library), and the route to what is known about the game, is [interface.md](interface.md). Agent-side code needs nothing else from this repo.
 
 #### Architecture
 
@@ -44,8 +44,7 @@ Where an idea, open question, guess or follow-up goes:
 | Any other idea not committed to | [plans/ideas.md](plans/ideas.md) |
 | A guess a fake or Simulator mechanic implements | A row of [assumed-behaviors.md](codemap/modtest-framework/assumed-behaviors.md) |
 | A guess other shipped code relies on | A note in the codemap doc for that code, next to the behavior it shapes, plus an entry for checking it in `unknown_gameplay.md` or `scratch.md` below, so the check isn't lost |
-| A game file, or what one holds | [game-files.md](game-files.md) |
-| Any other known game behavior no code relies on yet | The codemap doc of the code nearest to it, in a section that says the code doesn't use it |
+| A known game fact, gameplay or meta-gameplay, including a game file and what it holds | A doc linked from [interface.md](interface.md#game-knowledge): game files in [game-files.md](game-files.md). A codemap doc that relies on the fact links there instead of restating it |
 | A game behavior nobody knows | [research/unknown_gameplay.md](research/unknown_gameplay.md) |
 | A research idea or exploration not committed to | [research/scratch.md](research/scratch.md) |
 | A question someone has committed to probing | Its own folder under `docs/research/` |

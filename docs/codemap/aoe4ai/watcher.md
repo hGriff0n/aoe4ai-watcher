@@ -32,7 +32,7 @@ On `run()` the Watcher calls `GameBackend.setup()`; `RecorderModBackend`'s write
 
 ### Game start
 
-A game's load shows in the log as, in order:
+A game's load shows in the log as, in order ([session logs](../../game-files.md#session-logs) has what each line means):
 
 ```
 GAME -- Win Condition Name: aoe4ai2
@@ -55,7 +55,7 @@ GAME -- Starting mission:
 
 The Agents launch at `Starting mission` rather than at the `MapGen` block because the seats are lobby options, which only `DataCRCNNN.txt` gives the Watcher.
 
-The launch needs the `MapGen` block. Every game in the logs on hand that logged a `GAME -- Win Condition Name` also logged a `MapGen` block, except two `rogue_mode` games on scenario maps (`GAME -- Scenario: data:scenarios\rogue\...`), which logged none. An `aoe4ai2` game with no `MapGen` block launches no Agent.
+The launch needs the `MapGen` block, which a game on a scenario map may not log. An `aoe4ai2` game with no `MapGen` block launches no Agent.
 
 ### SessionState
 
@@ -76,20 +76,20 @@ To join these players to the recorder's tick `players`, match by `name`: the log
 
 ### Signals
 
-After `GAME -- Starting mission`, the Watcher sends the current game's Agents:
+After `GAME -- Starting mission`, the Watcher sends the current game's Agents (the lines are in [session logs](../../game-files.md#session-logs)):
 
 | Line | Message |
 |---|---|
 | `SimulationController::Pause 1` / `Pause 0` | `paused` / `resumed` |
 | `World_KillPlayer - Player [<slot>] killed ...` followed by `Player [<name>] killed on game tick [<n>] due to [<reason>]` | `player_killed`, with the player found by slot |
-| `Player [<name>] killed on game tick [<n>] due to [<reason>]` alone | `player_killed`, with the player found by name. A quit logs only this line, with reason `network abort` |
+| `Player [<name>] killed on game tick [<n>] due to [<reason>]` alone | `player_killed`, with the player found by name, as for a quit |
 | `GAME OVER` | `game_over` `match_end`, with `winners` and `losers` from the preceding `Core_SetPlayerVictorious() - Player <n> wins` and `Core_SetPlayerDefeated() - Player <n> defeated` lines |
-| `GameObj::ShutdownGameObj` | `game_over` `shutdown`, unless this game already got a `game_over`. In the logs on hand it follows every game, whether it reached a result or the player quit, except one (10/17) whose log ends without it |
+| `GameObj::ShutdownGameObj` | `game_over` `shutdown`, unless this game already got a `game_over` |
 
 Kills before `Starting mission` are the tick-0 `unused player` slots and send nothing. The log names a player three ways:
 
 - **Player number**, in `Player N (team T)` and `Core_SetPlayer*` lines: the `--player` id.
-- **Slot**, in `World_KillPlayer` lines: the order of `playersetuparray` in `DataCRCNNN.txt`, from 1. `_player_in_slot` maps a slot to the one player whose team is the slot's `team` plus one, so it finds the player only in a 1v1; otherwise the kill falls back to the name.
+- **Slot**, in `World_KillPlayer` lines. `_player_in_slot` maps a slot to the one player whose team is the slot's `team` plus one, so it finds the player only in a 1v1; otherwise the kill falls back to the name.
 - **Name**, in `Player [<name>] killed` lines.
 
 ### Agent processes
