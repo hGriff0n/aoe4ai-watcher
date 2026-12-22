@@ -15,7 +15,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
-from aoe4ai.observability.component import ComponentConfig, ComponentDetails, fingerprint
+from aoe4ai.observability.component import ComponentConfig, ComponentDetails
+from aoe4ai.observability.lock import locked_fingerprint
 from aoe4ai.observability.writers.trace import TraceWriter
 
 
@@ -27,10 +28,10 @@ def _library_version() -> Optional[str]:
 
 
 def _stamp(details: ComponentDetails) -> Dict[str, Any]:
-    """The header's `$component` value: the component with its fingerprint, children nested.
+    """The header's `$component` value: the component with its locked fingerprint, children nested.
     The config is copied, so a caller changing its own dict in place still counts as a change."""
     return {'name': details.name, 'implementation': details.implementation, 'version': details.version,
-            'fingerprint': fingerprint(details.module),
+            'fingerprint': locked_fingerprint(details.name, details.implementation, details.version, details.module),
             'config': copy.deepcopy(details.config), 'children': [_stamp(c) for c in details.children]}
 
 
@@ -67,8 +68,8 @@ class ObservabilityManager:
         a new one writes the component's header first. Raises `ValueError` for a `trace` that another
         component name already writes.
 
-        A component name seen before with another implementation, version, code or sub-components is
-        a swap: the new header is appended to every file the name owns. With only another config, it
+        A component name seen before with another implementation, version or sub-components is a
+        swap: the new header is appended to every file the name owns. With only another config, it
         records the config as `record_config` does. Nothing stops the replaced implementation from
         writing on, under the new header. `encode` counts only when the writer is new."""
         with self._lock:

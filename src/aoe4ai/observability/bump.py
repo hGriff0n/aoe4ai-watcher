@@ -2,7 +2,7 @@
 
     python -m aoe4ai.observability.bump <component name, class name or source file> <major|minor|patch>
 
-A project is the folder of the nearest `pyproject.toml`; its lock is `tests/component_versions.json`,
+A project is the folder of the nearest `pyproject.toml`; its lock is `component_versions.json` there,
 `{name: {implementation: {version: fingerprint}}}`, an implementation being a class name. An
 implementation is a top-level `Component` subclass with a `NAME`, usually inherited from its
 component's interface, and a `VERSION`, a string literal of its own. A class with a `NAME` and no
@@ -13,16 +13,15 @@ defines a subclass of anything is run, without its `if __name__ == "__main__":` 
 import argparse
 import ast
 import importlib
-import json
 import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import List, Optional
 
-from aoe4ai.observability.component import Component, fingerprint, source_file
-
-Lock = Dict[str, Dict[str, Dict[str, str]]]  # {name: {implementation: {version: fingerprint}}}
+from aoe4ai.observability.component import Component
+from aoe4ai.observability.fingerprint import fingerprint, source_file
+from aoe4ai.observability.lock import find_project, load_lock, lock_path, save_lock
 
 LEVELS = ["major", "minor", "patch"]
 _COMMAND = "uv run python -m aoe4ai.observability.bump"
@@ -52,11 +51,11 @@ class _Source:
 # Finding components
 ###
 
-def _find_project(start: Path) -> Path:
-    for folder in [start, *start.parents]:
-        if (folder / "pyproject.toml").exists():
-            return folder
-    raise BumpError(f"No pyproject.toml in or above {start}")
+def _project_of(start: Path) -> Path:
+    project = find_project(start)
+    if project is None:
+        raise BumpError(f"No pyproject.toml in or above {start}")
+    return project
 
 
 def _literal(cls: ast.ClassDef, attribute: str) -> Optional[ast.Constant]:
@@ -117,23 +116,15 @@ def _components(project: Path) -> List[_Source]:
     return found
 
 
-def _select(target: str) -> _Source:
+def _select(target: str, project: Path, components: List[_Source]) -> _Source:
     """The one component class `target` names, by source file, component name or class name."""
-    if target.endswith(".py"):
-        path = Path(target).resolve()
-        if not path.is_file():
-            raise BumpError(f"No file {path}")
-        found = _components_in(path)
-        where = str(path)
-    else:
-        project = _find_project(Path.cwd())
-        found = [c for c in _components(project) if target in (c.name, c.implementation)]
-        where = f"{project} for name={target}"
+    path = Path(target).resolve() if target.endswith(".py") else None
+    found = [c for c in components if c.path == path or target in (c.name, c.implementation)]
     if not found:
-        raise BumpError(f"No component in {where}")
+        raise BumpError(f"No component {target} in {project}")
     if len(found) > 1:
         listed = ", ".join(f"{c.implementation} (component {c.name}, {c.path})" for c in found)
-        raise BumpError(f"Several components in {where}; give a class name: {listed}")
+        raise BumpError(f"Several components match {target}; give a class name: {listed}")
     return found[0]
 
 
@@ -147,26 +138,11 @@ def _fingerprint(path: Path) -> str:
     return fingerprint(_import_name(path))
 
 
-def _lock_path(project: Path) -> Path:
-    return project / "tests" / "component_versions.json"
-
-
-def _load_lock(path: Path) -> Lock:
-    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-
-
-def _save_lock(lock: Lock, path: Path) -> None:
-    """Inverse of `_load_lock`, one line per component."""
-    newline = "\r\n" if path.exists() and b"\r\n" in path.read_bytes() else "\n"
-    entries = ",\n".join(f"  {json.dumps(name)}: {json.dumps(entry)}" for name, entry in lock.items())
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(f"{{\n{entries}\n}}\n", encoding="utf-8", newline=newline)
-
-
 def lock_errors(project: Path) -> List[str]:
     """One message per component class of `project` whose version and fingerprint aren't the locked
-    ones, with the command that fixes it."""
-    lock = _load_lock(_lock_path(project))
+    ones, with the command that fixes it, and per locked class that no longer exists."""
+    path = lock_path(project)
+    lock = load_lock(path)
     components = _components(project)
     names = [c.name for c in components]
     errors = []
@@ -186,6 +162,11 @@ def lock_errors(project: Path) -> List[str]:
         else:
             errors.append(f"{label} {version} doesn't match the version lock ({', '.join(locked)}): "
                           f"its code or VERSION changed. Run: {command} <{'|'.join(LEVELS)}>")
+    existing = {(c.name, c.implementation) for c in components}
+    errors += [f"{name} ({implementation}) is in the version lock but not in the project: "
+               f"remove its entry from {path}, or bump any component, which drops it"
+               for name, implementations in lock.items()
+               for implementation in implementations if (name, implementation) not in existing]
     return errors
 
 
@@ -211,27 +192,38 @@ def _write_version(component: _Source, version: str) -> None:
     component.path.write_bytes(b"".join(lines))
 
 
-def bump(target: str, level: Optional[str] = None, dry_run: bool = False) -> str:
+def bump(target: str, level: Optional[str] = None, dry_run: bool = False) -> List[str]:
     """Bumps component `target` by `level` in its source and lock, or records a component the lock
-    doesn't have at its current version without one. Returns what it did."""
-    component = _select(target)
-    lock_path = _lock_path(_find_project(component.path.parent))
-    lock = _load_lock(lock_path)
-    implementations = lock.setdefault(component.name, {})
-    is_locked = component.implementation in implementations
+    doesn't have at its current version without one. Lock entries of classes that no longer exist are
+    dropped. Returns what it did, a line each."""
+    project = _project_of(Path(target).resolve().parent if target.endswith(".py") else Path.cwd())
+    components = _components(project)
+    component = _select(target, project, components)
+    lock = load_lock(lock_path(project))
+    is_locked = component.implementation in lock.get(component.name, {})
     label = f"{component.name} ({component.implementation})"
     old = component.version_text()
     if level is None and is_locked:
         raise BumpError(f"{label} is in the version lock already: give a level, {', '.join(LEVELS)}")
     new = _next_version(old, level) if level else old
     locked = _fingerprint(component.path)  # before writing, so a component that can't be hashed changes nothing
+    if level and not dry_run:
+        _write_version(component, new)
+        locked = _fingerprint(component.path)  # differs only for a `VERSION` that `fingerprint` doesn't leave out
+    done = [f"{'(*)' if is_locked else '(+)'} {label} {f'{old} -> {new}' if level else new}"]
+
+    lock.setdefault(component.name, {})[component.implementation] = {new: locked}
+    existing = {(c.name, c.implementation) for c in components}
+    for name, implementations in list(lock.items()):
+        for implementation in list(implementations):
+            if (name, implementation) not in existing:
+                del implementations[implementation]
+                done.append(f"(-) {name} ({implementation}) no longer exists")
+        if not implementations:
+            del lock[name]
     if not dry_run:
-        if level:
-            _write_version(component, new)
-            locked = _fingerprint(component.path)  # differs only for a `VERSION` that `fingerprint` doesn't leave out
-        implementations[component.implementation] = {new: locked}
-        _save_lock(lock, lock_path)
-    return f"{'(*)' if is_locked else '(+)'} {label} {f'{old} -> {new}' if level else new}"
+        save_lock(lock, lock_path(project))
+    return done
 
 
 def main() -> None:
@@ -245,7 +237,7 @@ def main() -> None:
         done = bump(args.component, args.level, args.dry_run)
     except BumpError as exc:
         sys.exit(f"[Bump] {exc}")
-    print(done)
+    print("\n".join(done))
 
 
 if __name__ == "__main__":

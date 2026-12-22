@@ -56,7 +56,7 @@ def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 def _versions(project: Path) -> dict:
-    lock = json.loads((project / "tests" / "component_versions.json").read_text(encoding="utf-8"))
+    lock = json.loads((project / "component_versions.json").read_text(encoding="utf-8"))
     return {name: {cls: list(entry) for cls, entry in classes.items()} for name, classes in lock.items()}
 
 
@@ -92,6 +92,18 @@ def test_two_implementations_of_one_interface_are_bumped_by_class_name(project: 
     assert lock_errors(project) == []
 
 
+def test_a_deleted_implementation_is_reported_and_the_next_bump_drops_it(project: Path) -> None:
+    _write(project, "model.py", MODEL)
+    bump("Model")
+    bump("Rules")
+    bump("critic")
+    (project / "src" / "bump_pkg" / "model.py").unlink()
+    errors = lock_errors(project)
+    assert len(errors) == 1 and "planner (Model)" in errors[0]
+    assert bump("critic", "patch")[1:] == ["(-) planner (Model) no longer exists"]
+    assert lock_errors(project) == []
+
+
 def test_an_implementation_that_only_inherits_a_version_is_reported(project: Path) -> None:
     _write(project, "fast.py", b"from bump_pkg.rules import Rules\n\n\nclass FastRules(Rules):\n    pass\n")
     assert any("(FastRules) needs a VERSION" in error for error in lock_errors(project))
@@ -121,6 +133,6 @@ def test_a_component_that_cant_be_bumped_changes_nothing(project: Path, source: 
 
 
 def test_a_dry_run_writes_nothing(project: Path) -> None:
-    assert bump("planner", "major", dry_run=True) == "(+) planner (Rules) 1.2.3 -> 2.0.0"
+    assert bump("planner", "major", dry_run=True) == ["(+) planner (Rules) 1.2.3 -> 2.0.0"]
     assert (project / "src" / "bump_pkg" / "rules.py").read_bytes() == RULES
-    assert not (project / "tests").exists()
+    assert not (project / "component_versions.json").exists()

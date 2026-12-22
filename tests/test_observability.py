@@ -1,9 +1,13 @@
 import json
+import subprocess
+import sys
+import types
 from pathlib import Path
 
 import pytest
 
-from aoe4ai.observability.component import Component, ComponentDetails, fingerprint
+from aoe4ai.observability.component import Component, ComponentDetails
+from aoe4ai.observability.fingerprint import fingerprint
 from aoe4ai.observability.manager import ObservabilityManager
 
 PLANNER = ComponentDetails("planner", "1.0.0", __name__, {'model': "small"})
@@ -89,6 +93,40 @@ def test_another_component_asking_for_an_owned_trace_raises(tmp_path: Path) -> N
     with pytest.raises(ValueError, match="planner.*critic"):
         manager.get_trace_writer(ComponentDetails("critic", "1.0.0", __name__), "plans")
     manager.stop()
+
+
+def test_the_header_takes_its_fingerprint_from_the_components_own_lock(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    (tmp_path / "pyproject.toml").write_text("", encoding="utf-8")
+    (tmp_path / "component_versions.json").write_text('{"planner": {"Rules": {"1.0.0": "abc"}}}', encoding="utf-8")
+    module = types.ModuleType("locked_planner")
+    module.__file__ = str(tmp_path / "locked_planner.py")
+    monkeypatch.setitem(sys.modules, "locked_planner", module)
+
+    def details(version: str, implementation: str) -> ComponentDetails:
+        return ComponentDetails("planner", version, "locked_planner", implementation=implementation)
+
+    unbumped = details("1.1.0", "Rules")
+    unbumped.children = [details("1.0.0", "Rules"), ComponentDetails("nowhere", "1.0.0", "no_such_module")]
+    manager = ObservabilityManager(tmp_path)
+    manager.get_trace_writer(details("1.0.0", "Rules"), "plans")
+    manager.get_trace_writer(unbumped, "plans")
+    manager.stop()
+    locked, missing = [line['$component'] for line in _lines(tmp_path / "plans.jsonl")]
+    assert locked['fingerprint'] == "abc"
+    assert missing['fingerprint'] is None
+    assert [child['fingerprint'] for child in missing['children']] == ["abc", None]
+
+
+def test_a_shim_and_its_manager_scan_no_source() -> None:
+    code = ("import sys, tempfile, pathlib\n"
+            "from aoe4ai.gameshim.shim import FileBasedGameShim\n"
+            "from aoe4ai.observability import ObservabilityManager\n"
+            "folder = pathlib.Path(tempfile.mkdtemp())\n"
+            "manager = ObservabilityManager(folder)\n"
+            "FileBasedGameShim(folder, 1, manager)\n"
+            "manager.stop()\n"
+            "assert 'modulefinder' not in sys.modules\n")
+    subprocess.run([sys.executable, "-c", code], check=True)
 
 
 def test_the_fingerprint_follows_a_locally_imported_helper(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
