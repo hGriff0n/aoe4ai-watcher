@@ -124,7 +124,7 @@ class ObservabilityManager:
         return owner
 
     def _record_header(self, owner: _Owner, trace: str) -> None:
-        self._writers[trace]._record_meta({'$component': owner.stamp, '$library': self._library})
+        self._writers[trace].record_meta({'$component': owner.stamp, '$library': self._library})
 
     def _record_config(self, owner: _Owner, config: ComponentConfig, tick: Optional[int]) -> None:
         if config == owner.stamp['config']:
@@ -132,4 +132,4 @@ class ObservabilityManager:
         config = copy.deepcopy(config)
         owner.stamp = owner.stamp | {'config': config}
         for trace in owner.traces:
-            self._writers[trace]._record_meta({'$config': config, 'component': owner.stamp['name'], 'tick': tick})
+            self._writers[trace].record_meta({'$config': config, 'component': owner.stamp['name'], 'tick': tick})

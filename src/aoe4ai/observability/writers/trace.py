@@ -26,7 +26,7 @@ class TraceWriter:
         """Queues one trace line."""
         self._put(self._encode, item)
 
-    def _record_meta(self, line: Dict[str, Any]) -> None:
+    def record_meta(self, line: Dict[str, Any]) -> None:
         """Queues a `$`-keyed meta line, which `ObservabilityManager` writes whatever `encode` is."""
         self._put(json.dumps, line)
 

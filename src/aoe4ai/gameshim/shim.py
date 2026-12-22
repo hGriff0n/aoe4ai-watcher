@@ -96,9 +96,7 @@ class CombinationGameShim(Gameshim):
         self._ticks.start()
 
     def stop(self) -> None:
-        """Stops delivery, then flushes the command trace."""
         self._ticks.stop()
-        self._commands.stop()
 
     @property
     def disable_command_send(self) -> bool:
