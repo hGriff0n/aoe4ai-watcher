@@ -222,7 +222,7 @@ For every seat but 0, each snapshot is narrowed to the seat's view; `gamestate.j
 
 **Meta lines.** Every trace file an `ObservabilityManager` writes, these two and an agent's own, holds meta lines between its data lines. A reader skips any line with a top-level key starting with `$`; data lines keep the shapes below.
 
-- **Header.** Each process that opens the file first appends `{"$component": <component>, "$library": <aoe4ai's package version, or null>}`, so line 1 is a header. Another one follows mid-file where a later process began, or where another implementation of the component [took over](#swapping-an-implementation); each header applies to the lines after it. `<component>` is `{"name", "implementation", "version", "fingerprint", "config", "children"}`: the component writing the file, which implementation of it (a class name, or a module name for code without a class), its semver `VERSION`, the sha256 of its code ([`fingerprint`](#observabilitymanager-aoe4aiobservabilitymanager)), its config at the time, and its sub-components in the same shape.
+- **Header.** Each process that opens the file first appends `{"$component": <component>, "$library": <aoe4ai's package version, or null>}`, so line 1 is a header. Another one follows mid-file where a later process began, or where another implementation of the component [took over](#swapping-an-implementation); each header applies to the lines after it. `<component>` is `{"name", "implementation", "version", "fingerprint", "config", "children"}`: the component writing the file, which implementation of it (a class name, or a module name for code without a class), its semver `VERSION`, the [fingerprint](#component-versions-aoe4aiobservabilitybump) of its code recorded at that version's bump (`null` when there is none), its config at the time, and its sub-components in the same shape.
 - **Config change.** `{"$config": <config>, "component": <name>, "tick": <int or null>}` is appended to every file of the component when its config changes; the lines after it were written under the new config.
 
 Both files are written by component `gameshim` (`FileBasedGameShim`), whose config is `{"seat", "mode", "disable_command_send"}`. Setting `mode` or `disable_command_send` on the shim appends a `$config` line when the value changes, with `tick` the highest tick delivered so far, `null` before the first.
@@ -243,7 +243,7 @@ A batch that failed to write its script is left out.
 
 ### `ObservabilityManager` (`aoe4ai.observability.manager`)
 
-Hands out one agent's trace writers and stamps each trace file with the component that writes it ([Meta lines](#trace-files)). `aoe4ai.observability` exports it, `Component`, `ComponentDetails` and `fingerprint`. Writers come only from a manager; never build a `TraceWriter` yourself.
+Hands out one agent's trace writers and stamps each trace file with the component that writes it ([Meta lines](#trace-files)). `aoe4ai.observability` exports it, `Component` and `ComponentDetails`. Writers come only from a manager; never build a `TraceWriter` yourself.
 
 | Member | Meaning |
 |---|---|
@@ -258,8 +258,7 @@ Hands out one agent's trace writers and stamps each trace file with the componen
 A component is described by:
 
 - **`Component`** (`aoe4ai.observability.component`), the base for a class that writes traces. A component's interface subclasses it and sets `NAME` once; each implementation inherits the name and sets only its own `VERSION` (semver, [bumped](#component-versions-aoe4aiobservabilitybump) with every change to its code), as in the [example](#defining-a-component). The `implementation` in the header is always the class name, not a field to set. A subclass can override `config()`, the settings that change what it produces (model, prompt, seat, ...), and `children()`, its sub-components as `ComponentDetails`. `details()` returns it as `ComponentDetails`, to pass to `get_trace_writer`.
-- **`ComponentDetails(name, version, module, config={}, children=[], implementation="")`**, the same as plain data, for code without a `Component` class. `module` is the dotted module name its fingerprint starts from, usually `__name__`. `implementation` defaults to `module`; `Component.details()` gives the class name.
-- **`fingerprint(module)`**, the sha256 of the module's source and of every module it imports, transitively, from outside the stdlib and site-packages, with line endings normalized and `VERSION = "x.y.z"` literals in class bodies left out. A change to the component's own code or a local helper changes it, even without a `VERSION` bump; a version bump alone or a third-party package upgrade doesn't.
+- **`ComponentDetails(name, version, module, config={}, children=[], implementation="")`**, the same as plain data, for code without a `Component` class. `module` is the dotted name of the imported module that defines it, usually `__name__`; its file locates the version lock. `implementation` defaults to `module`; `Component.details()` gives the class name. The bump script records only classes, so code without one has a `null` fingerprint.
 
 #### Defining a component
 
@@ -292,29 +291,31 @@ A component with a single implementation can set `NAME` and `VERSION` in one cla
 
 #### Swapping an implementation
 
-One implementation of a component can replace another during a run: call `get_trace_writer` with the new one's details under the same `name`. When the implementation, version, fingerprint or `children` (their config included) differ from the name's last ones, the writers stay and a new header is appended to every file the component owns, also when the call is for a trace the old implementation never opened. The header holds the new config, so no `$config` line comes with it.
+One implementation of a component can replace another during a run: call `get_trace_writer` with the new one's details under the same `name`. When the implementation, version or `children` (their config included) differ from the name's last ones, the writers stay and a new header is appended to every file the component owns, also when the call is for a trace the old implementation never opened. The header holds the new config, so no `$config` line comes with it. Edited code under the same class name and version isn't a swap.
 
 - The new implementation's items must suit the `encode` each file was opened with.
 - Stop the replaced implementation first; nothing else does. Lines it still writes land under the new header, its `record_config` calls count as the component's, and its next `get_trace_writer` call swaps it back in.
 
 ### Component versions (`aoe4ai.observability.bump`)
 
-A repo's version lock, `tests/component_versions.json`, is `{name: {implementation: {version: fingerprint}}}`, an implementation being a class name, with only the current version of each. With it a test can fail when a component's code changes without a `VERSION` bump. The bump script and `lock_errors`, the check for that test, work in any repo that installs `aoe4ai`:
+A project's version lock, `component_versions.json` next to its `pyproject.toml`, is `{name: {implementation: {version: fingerprint}}}`, an implementation being a class name, with only the current version of each. Commit it: trace headers read their fingerprints from it, and with it a test can fail when a component's code changes without a `VERSION` bump. The bump script and `lock_errors`, the check for that test, work in any repo that installs `aoe4ai`:
 
 ```
 uv run python -m aoe4ai.observability.bump <component name | class name | source .py file> [major|minor|patch] [--dry-run]
 ```
 
-- **Bump.** Sets `VERSION` in the source and the component's lock entry together, after the code change is done: any later edit needs another bump. Leave the level out to record a component the lock doesn't have at its current version.
+- **Fingerprint.** The sha256 of the component's module and of every module it imports, transitively, from outside the stdlib and site-packages, with line endings normalized and `VERSION = "x.y.z"` literals in class bodies left out. A change to the component's own code or a local helper changes it; a version bump alone or a third-party package upgrade doesn't.
+- **In the header.** The fingerprint is looked up by name, implementation and version in the lock of the project that defines the component, the nearest `pyproject.toml` above its module's file; each child is looked up in its own project. It is the one recorded at the last bump, not a hash of the running code: a run on code edited since then carries the previous fingerprint, which only the lock test catches. Each lock is read once per process.
+- **No locked fingerprint.** The header has `null`, and `[ObservabilityManager] No locked fingerprint` is logged once per component version, when the version was never recorded, the lock or the project is missing, or the component has no class. `aoe4ai`'s own components get `null` too unless it is an editable install: a wheel doesn't carry the lock.
+- **Bump.** Sets `VERSION` in the source and the component's lock entry together, after the code change is done: any later edit needs another bump. Leave the level out to record a component the lock doesn't have at its current version. Either way, lock entries of implementations that no longer exist are dropped, each printed as a `(-)` line.
 - **Level.** `major` when existing readers of the component's traces break; `minor` when its behaviour or trace output changes compatibly; `patch` when neither changes, such as a refactor or a helper change with no effect.
 - **Several matches.** A name with several implementations, or a file with several components, is an error listing the classes and their files: give the class name instead. Two implementations of one name need different class names even in different files, or they share a lock entry.
 - **Shared code.** A change to a helper makes every component that imports it stale, and each needs its own bump. Bumping a component never makes another stale.
 - **Project.** The folder of the nearest `pyproject.toml` above the file, or above the current directory for a component or class name. The lock is in that folder.
 - **What it finds.** An implementation is a `Component` subclass at a module's top level with a `NAME` and a `VERSION`. `NAME` can come from any base, in another module or an installed library such as `aoe4ai`. `VERSION` must be a string literal in the class's own body, where the script rewrites it: an implementation that only inherits one from another implementation, or computes it, is reported as needing its own.
-- **What it imports.** Every project file that defines a top-level class with a base is imported, so the project's dependencies must be installed and an entry script needs the `if __name__ == "__main__":` guard. A file whose import fails raises a `BumpError` naming it, from `lock_errors` too. Skipped are `__main__.py`, `tests/`, `venv/`, `node_modules/`, folders starting with `.` and nested projects. Given a source file, the script looks in that file only.
-- **What it misses.** These pass without an error: a class with a `NAME` and no `VERSION` in it or its bases, which counts as an interface even if it's an implementation that forgot its `VERSION`; a class with a `VERSION` and no `NAME`; a class that isn't at a module's top level; a component that exists only as a `ComponentDetails`.
-- **Launched script.** Define components in a module the agent script imports, not in the script itself: there the module is `__main__`, and the module name is part of the hash, so the header's fingerprint never matches the lock's.
-- **Lock test.** `lock_errors(project)` returns one message per implementation that doesn't match the lock, each with the command that fixes it. A repo's own test asserts there are none:
+- **What it imports.** Every project file that defines a top-level class with a base is imported, so the project's dependencies must be installed and an entry script needs the `if __name__ == "__main__":` guard. A file whose import fails raises a `BumpError` naming it, from `lock_errors` too. Skipped are `__main__.py`, `tests/`, `venv/`, `node_modules/`, folders starting with `.` and nested projects. This holds for every bump, also one given a source file.
+- **What it misses.** These pass without an error, unless the lock still has an entry for the class: a class with a `NAME` and no `VERSION` in it or its bases, which counts as an interface even if it's an implementation that forgot its `VERSION`; a class with a `VERSION` and no `NAME`; a class that isn't at a module's top level; a component that exists only as a `ComponentDetails`.
+- **Lock test.** `lock_errors(project)` returns one message per implementation that doesn't match the lock and per lock entry whose implementation no longer exists, each with the fix. A repo's own test asserts there are none:
 
 ```python
 from pathlib import Path
