@@ -25,7 +25,8 @@ Also found:
 - The dev console blocks game input while open: `Misc_GetMouseOnTerrain` returned the origin and `Misc_GetMouseOverSquad`/`Misc_GetMouseOverEntity` returned nothing on every call. Every `mouse` key sent units to the map centre.
 - The selection reads from the console (`Misc_GetSelectedSquads`/`Misc_GetSelectedEntities`).
 - Control group keys `cg1`-`cg6` matched hotkeys 1-6.
-- Not run, for lack of setup: `buy`/`sell` (no market), `trade` (no trade cart), attacks on enemy targets (no opponent), relic deposit (needs Castle Age buildings).
+- `buy`/`sell` were sent as `PlayerAbility` and raised an error; [run 2](#run-2-2026-11-24-japanese-monitor-only) shows why.
+- Not run, for lack of setup: `trade` (no trade cart), attacks on enemy targets (no opponent), relic deposit (needs Castle Age buildings).
 - Blueprint keys that didn't resolve for HRE: `wheelbarrow`, `palisade` (the name is `building_defense_palisade_hre`), `trader` (`unit_trade_cart_hre`).
 
 ## Run 2: 2026-11-24, Japanese, monitor only

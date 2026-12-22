@@ -1,5 +1,12 @@
 # Command probe
 
+This is the plan the probe module was built from. For what to test next, [journeys.md](journeys.md) supersedes it: work through the journeys' "Next" lines, not the command × kind checklist in [Validation loop](#validation-loop). Results and signatures are in [localcommand.md](localcommand.md), which also replaces the catalog step 6 describes. Where the runs proved this plan wrong, those two files are right:
+
+- There is no `stance` command to test, since players can't set a stance.
+- The market owns the `buy` and `sell` abilities, so `PlayerAbility` can't send them.
+- The `garrison`, `ungarrison`, `rally` and `ability` checks can't see their effects.
+- Functions marked "not in `.api`" are in it, except the two formation ones.
+
 The villager auto-queue (`LocalCommand_EntityBuildSquad`, commit `4c9c647`) showed a mod script can issue real player commands. This plan finds out which of the engine's command functions work, and with what arguments, by calling them from the in-game console.
 
 ## Inventory
