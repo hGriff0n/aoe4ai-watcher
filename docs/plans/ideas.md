@@ -6,6 +6,7 @@
     - Would drastically simplify the process of collecting data as we can use human v. human games
     - Doesn't seem to be possible currently (observer mods are not for replay)
     - Could probably create a "TAS" agent that just replays a sequence of commands from the replay file
+    - Or, without the game: `.rec` files are a command stream, so a replay-file TickProvider could feed recorded games through the same Agent for reviews and evals
 
 
 ### Watcher / Library
@@ -21,6 +22,7 @@
 - Lazy agent config: let `get_agent_config` templates read values the Watcher only sends after launch (`session_state` over IPC)
     - Calling `get_agent_config` again with a fuller `AgentState` doesn't cover it: code that reads a config value may not have what `AgentState.assemble` needs
     - Open: a config object whose values fill on read from state the client keeps current, and whether a value may change once read
+- SessionState keys from the `warnings.log` lines the Watcher doesn't read yet ([watcher.md](../codemap/aoe4ai/watcher.md#game-output-the-watcher-doesnt-use))
 - Add fuzziness to tick information
     - Basically, the agent can currently track exact units throughout the entire game, something human players can only do if they specifically plan for it
     - Additionally, the ai can read exact values for any structure/entity at a glance

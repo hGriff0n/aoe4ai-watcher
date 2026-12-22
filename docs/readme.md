@@ -10,7 +10,7 @@ The public contract for an agent script in another repo (launch, arguments, IPC 
 
 ### Code Documentation
 
-`docs/codemap/` documents the source code, one folder per source folder; start at [codemap/readme.md](codemap/readme.md).
+`docs/codemap/` documents the source code, one folder per source folder; start at [codemap/readme.md](codemap/readme.md). A doc may repeat the context it needs to stand alone, such as an opening line that echoes its index entry.
 
 ### Style Guides
 
@@ -40,6 +40,7 @@ Where an idea, open question, guess or follow-up goes:
 | Any other idea not committed to | [plans/ideas.md](plans/ideas.md) |
 | A guess a fake or Simulator mechanic implements | A row of [assumed-behaviors.md](codemap/modtest-framework/assumed-behaviors.md) |
 | A guess other shipped code relies on | A note in the codemap doc for that code, next to the behavior it shapes, plus an entry for checking it in `unknown_gameplay.md` or `scratch.md` below, so the check isn't lost |
+| A known game behavior or game file no code relies on yet | The codemap doc of the code nearest to it (the game's logs: [watcher.md](codemap/aoe4ai/watcher.md#game-output-the-watcher-doesnt-use)), in a section that says the code doesn't use it |
 | A game behavior nobody knows | [research/unknown_gameplay.md](research/unknown_gameplay.md) |
 | A research idea or exploration not committed to | [research/scratch.md](research/scratch.md) |
 | A question someone has committed to probing | Its own folder under `docs/research/` |
