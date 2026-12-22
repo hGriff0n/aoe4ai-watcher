@@ -19,46 +19,45 @@ class VisibilityFilter:
     maps cut to the seat's key; at the seat's first sight of an item, its whole current state. The
     lobby passes through.
 
-    Across ticks the filter keeps who the seat is (its player ID and team, from tick 1), every
-    item's full state, folded from every tick's patches, and the IDs of the items the seat sees,
-    from the `visible` keys alone: in on the seat's key turning `true`, out on it turning `false`
-    or the item's `null`. An item missing from a delta is unchanged, not gone or out of sight, so
+    The seat's player is `player_id`, the game's own ID and the key of the tick's `players`. With
+    none given the seat has no team and sees no item and no view.
+
+    Across ticks the filter keeps each player's last reported team, every item's full state,
+    folded from every tick's patches, and the IDs of the items the seat sees, from the `visible`
+    keys alone: in on the seat's key turning `true`, out on it turning `false` or the item's `null`. An item missing from a delta is unchanged, not gone or out of sight, so
     it keeps its place."""
 
-    def __init__(self, seat: int):
+    def __init__(self, seat: int, player_id: Optional[str]):
         self._seat = seat
+        self._player = player_id
+        if player_id is None:
+            print(f"[VisibilityFilter] No player ID for seat={seat}; dropping every item")
         self._visible: Set[str] = set()  # the items the seat sees
         # ponytail: every seated Agent folds the whole game's items itself; see docs/plans/optimizations.md
         self._entities: Dict[str, Dict[str, Any]] = {}  # item ID -> full state
-        self._player: Optional[str] = None
         self._local_player: Optional[str] = None
-        self._team: Set[str] = set()  # the seat's team's player IDs
+        self._teams: Dict[str, int] = {}  # player ID -> team, from the ticks that report it
 
     def filter(self, data: Dict[str, Any]) -> Dict[str, Any]:
         if 'tick' not in data:
             self._local_player = data.get('local_player')
             return data
         out: Dict[str, Any] = {'tick': data['tick']}
-        if self._player is None and data.get('players'):
-            self._find_seat(data['players'])
+        self._teams |= {player_id: p['team'] for player_id, p in data.get('players', {}).items() if 'team' in p}
         players = {}
         for player_id, p in data.get('players', {}).items():
-            kept = p if player_id in self._team else {k: p[k] for k in PUBLIC_PLAYER_FIELDS if k in p}
+            kept = p if self._in_team(player_id) else {k: p[k] for k in PUBLIC_PLAYER_FIELDS if k in p}
             if kept:
                 players[player_id] = kept
         if players:
             out['players'] = players
-        if self._player is None:
-            for item_id, p in data.get('entities', {}).items():
-                self._fold(item_id, p)
-        else:
-            entities = {}
-            for item_id, p in data.get('entities', {}).items():
-                if (change := self._entity(item_id, p)) is not _DROPPED:
-                    entities[item_id] = change
-            if entities:
-                out['entities'] = entities
-        if 'view' in data and self._player == self._local_player:
+        entities = {}
+        for item_id, p in data.get('entities', {}).items():
+            if (change := self._entity(item_id, p)) is not _DROPPED:
+                entities[item_id] = change
+        if entities:
+            out['entities'] = entities
+        if 'view' in data and self._player is not None and self._player == self._local_player:
             out['view'] = data['view']
         # ponytail: events pass through unfiltered; narrow them once the comparison shows which reveal hidden items
         for key in ('events', 'errors'):
@@ -93,16 +92,12 @@ class VisibilityFilter:
             return None
         return merge_patch(self._entities.setdefault(item_id, {}), patch)
 
-    def _find_seat(self, players: Dict[str, Any]) -> None:
-        # ponytail: seat N is the Nth lowest player ID, as World_GetPlayerAt numbered them in the
-        # games seen ("1000" is seat 1); match by name (SessionState --player) if that ever differs
-        ids = sorted(players, key=int)
-        if not 1 <= self._seat <= len(ids):
-            print(f"[VisibilityFilter] No player for seat={self._seat} players={ids}")
-            return
-        self._player = ids[self._seat - 1]
-        team = players[self._player].get('team')
-        self._team = {player_id for player_id, p in players.items() if p.get('team') == team}
+    def _in_team(self, player_id: str) -> bool:
+        """Whether a player is the seat's or, once both teams are known, on its team."""
+        if player_id == self._player:
+            return True
+        team = self._teams.get(self._player)
+        return team is not None and self._teams.get(player_id) == team
 
 
 _DROPPED = object()

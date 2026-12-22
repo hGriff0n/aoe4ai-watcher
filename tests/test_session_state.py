@@ -6,7 +6,7 @@ from aoe4ai.watcher import session_state as statelib
 from aoe4ai.watcher.session_state import Player
 
 STATE = {
-    'player': [Player(id=1, name="2 A.I. Intermediate", civ="japanese_ha_sen", team=2),
+    'player': [Player(id=1, name="2 A.I. Intermediate", civ="japanese_ha_sen", team=2, player_id="1003"),
                Player(id=2, name="hGriff0n", civ="english", team=1)],
     'local_player': 2,
     'map_layout': "dry_arabia",
@@ -35,6 +35,8 @@ def test_session_state_parses_the_same_from_args_and_a_message() -> None:
 def test_player_checks_its_fields() -> None:
     with pytest.raises(argparse.ArgumentTypeError):
         Player.parse_arg('{"id": "1", "name": "x", "civ": "y", "team": 1}')
+    with pytest.raises(argparse.ArgumentTypeError):
+        Player.parse_arg('{"id": 1, "name": "x", "civ": "y", "team": 1, "player_id": 1003}')
     with pytest.raises(argparse.ArgumentTypeError):
         Player.parse_arg('{"id": 1, "name": "x", "team": 1}')
     with pytest.raises(argparse.ArgumentTypeError):

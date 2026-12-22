@@ -141,13 +141,15 @@ class FileBasedGameShim(CombinationGameShim, Component):
 
     Every snapshot is narrowed to the seat's view by a `VisibilityFilter` before the game log and
     the agent's callbacks see it, except for `NULL_SEAT`: the Watcher's null agent, which plays no
-    seat, always runs in `AgentMode.SHIM_ONLY` and logs the whole game."""
+    seat, always runs in `AgentMode.SHIM_ONLY` and logs the whole game. `player_id` is the game's own ID for the
+    seat's player; without it the filter drops every item."""
     NAME = "gameshim"
-    VERSION = "1.1.0"
+    VERSION = "1.2.0"
 
     def __init__(self, game_dir: Optional[Path], seat: int, observability: ObservabilityManager,
                  agent_id: Optional[str] = None, started_at: Optional[datetime] = None,
-                 disable_command_send: bool = False, mode: AgentMode = AgentMode.UNSPECIFIED):
+                 disable_command_send: bool = False, mode: AgentMode = AgentMode.UNSPECIFIED,
+                 player_id: Optional[str] = None):
         if game_dir is None:
             raise ValueError("FileBasedGameShim needs the game folder: the Watcher passes it as --game-dir "
                              "when it runs the recorder mod's backend")
@@ -165,7 +167,7 @@ class FileBasedGameShim(CombinationGameShim, Component):
         self._writer = CommandScriptWriter(game_dir, str(seat), self._observability.get_trace_writer(details, "commands"),
                                            lambda: self._last_tick, disable_command_send)
         reader = TickFileReader(game_dir, self._observability.get_trace_writer(details, "gamestate", game_log_line),
-                                started_at, None if seat == NULL_SEAT else VisibilityFilter(seat).filter)
+                                started_at, None if seat == NULL_SEAT else VisibilityFilter(seat, player_id).filter)
         reader.on_new_tick(self._confirm)  # registered first, so it runs before the agent's callbacks
         self._ready_written = False
         super().__init__(reader, self._writer, mode=mode)
@@ -174,8 +176,10 @@ class FileBasedGameShim(CombinationGameShim, Component):
     def from_args(args: argparse.Namespace, observability: ObservabilityManager) -> FileBasedGameShim:
         """The shim for arguments parsed with `aoe4ai.client.add_watcher_args`, tracing through
         `observability`, usually `ObservabilityManager.from_args(args)`."""
+        player_id = next((p.player_id for p in args.player or [] if p.id == args.seat), None)
         return FileBasedGameShim(args.game_dir, args.seat, observability, args.agent_id, args.started_at,
-                                 bool(args.disable_command_send), args.agent_mode or AgentMode.UNSPECIFIED)
+                                 bool(args.disable_command_send), args.agent_mode or AgentMode.UNSPECIFIED,
+                                 player_id)
 
     def config(self) -> Dict[str, Any]:
         return _config(self._seat, self.mode, self.disable_command_send)

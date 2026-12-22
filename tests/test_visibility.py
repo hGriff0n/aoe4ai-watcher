@@ -13,7 +13,7 @@ def _seen(*players: bool) -> dict:
 
 
 def test_the_seat_gets_only_what_it_sees() -> None:
-    f = VisibilityFilter(seat=1)
+    f = VisibilityFilter(seat=1, player_id="1000")
     assert f.filter(LOBBY) == LOBBY
     steps = [
         # the seat's team in full, the enemy's public fields; an item first reported unseen sends nothing
@@ -49,3 +49,24 @@ def test_the_seat_gets_only_what_it_sees() -> None:
     ]
     for delta, expected in steps:
         assert f.filter(check("tick", delta)) == expected
+
+
+def test_a_first_tick_without_every_player_still_gives_the_seat_its_own_view() -> None:
+    f = VisibilityFilter(seat=2, player_id="1001")
+    f.filter(LOBBY)
+    # 1000 is missing, and no team is known: the seat's own player in full, the rest's public fields
+    assert f.filter(check("tick", tick(1, players={"1001": {'resources': {'food': 90}},
+                                                   "1002": {'age': 2, 'resources': {'food': 40}}},
+                                       entities={"1": _seen(False, True, False), "2": _seen(True, False, True)}))) == \
+        {'tick': 1, 'players': {"1001": {'resources': {'food': 90}}, "1002": {'age': 2}},
+         'entities': {"1": {'visible': {"1001": True}}}}
+    # teams arrive with a later tick; from it on the ally comes in full, also in ticks without `team`
+    f.filter(check("tick", tick(2, players=PLAYERS)))
+    assert f.filter(check("tick", tick(3, players={p: {'resources': {'food': 1}} for p in PLAYERS}))) == \
+        {'tick': 3, 'players': {"1000": {'resources': {'food': 1}}, "1001": {'resources': {'food': 1}}}}
+
+
+def test_an_unknown_player_id_gives_no_item_no_view_and_only_public_player_fields() -> None:
+    f = VisibilityFilter(seat=1, player_id=None)
+    assert f.filter(check("tick", tick(1, players=PLAYERS, view={'zoom': 1}, entities={"1": _seen(True, True, True)}))) == \
+        {'tick': 1, 'players': {p: {'name': v['name'], 'team': v['team'], 'age': 1} for p, v in PLAYERS.items()}}
