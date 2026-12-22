@@ -158,8 +158,9 @@ class FileBasedGameShim(CombinationGameShim, Component):
             mode = AgentMode.SHIM_ONLY
         self._observability = observability
         # config() reads the live shim, which isn't built until its traces exist
-        details = ComponentDetails(self.NAME, self.VERSION, __name__,
-                                   _config(seat, AgentMode(mode), disable_command_send))
+        details = ComponentDetails(self.NAME, self.VERSION, type(self).__module__,
+                                   _config(seat, AgentMode(mode), disable_command_send),
+                                   implementation=type(self).__name__)
         self._last_tick: Optional[int] = None
         self._writer = CommandScriptWriter(game_dir, str(seat), self._observability.get_trace_writer(details, "commands"),
                                            lambda: self._last_tick, disable_command_send)

@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from aoe4ai.observability.component import ComponentDetails, fingerprint
+from aoe4ai.observability.component import Component, ComponentDetails, fingerprint
 from aoe4ai.observability.manager import ObservabilityManager
 
 PLANNER = ComponentDetails("planner", "1.0.0", __name__, {'model': "small"})
@@ -21,7 +21,7 @@ def test_a_trace_gets_one_writer_and_one_header_first(tmp_path: Path) -> None:
     manager.stop()
     header, line = _lines(tmp_path / "plans.jsonl")
     assert header['$component'] | {'fingerprint': None} == \
-        {'name': "planner", 'version': "1.0.0", 'fingerprint': None, 'config': {'model': "small"}, 'children': []}
+        {'name': "planner", 'implementation': __name__, 'version': "1.0.0", 'fingerprint': None, 'config': {'model': "small"}, 'children': []}
     assert line == {'step': 1}
 
 
@@ -36,12 +36,38 @@ def test_a_new_config_under_the_same_name_lands_in_every_file_of_the_component(t
     assert _lines(tmp_path / "prompts.jsonl")[1] == {'$config': {'model': "huge"}, 'component': "planner", 'tick': 4}
 
 
-def test_the_same_name_with_another_version_raises(tmp_path: Path) -> None:
+class _Rules(Component):
+    NAME = "planner"
+    VERSION = "1.0.0"
+
+
+class _Model(_Rules):
+    def config(self) -> dict:
+        return {'model': "big"}
+
+
+@pytest.mark.parametrize("a, b", [
+    (_Rules().details(), _Model().details()),
+    (PLANNER, ComponentDetails("planner", "2.0.0", __name__, {'model': "small"})),
+    (PLANNER, ComponentDetails("planner", "1.0.0", __name__, {'model': "small"}, [ComponentDetails("prompt", "1.0.0", __name__)])),
+])
+def test_a_swapped_implementation_gets_one_header_in_every_file_of_the_component(
+        tmp_path: Path, a: ComponentDetails, b: ComponentDetails) -> None:
     manager = ObservabilityManager(tmp_path)
-    manager.get_trace_writer(PLANNER, "plans")
-    with pytest.raises(ValueError, match="planner"):
-        manager.get_trace_writer(ComponentDetails("planner", "2.0.0", __name__), "plans")
+    writer = manager.get_trace_writer(a, "plans")
+    manager.get_trace_writer(a, "prompts")
+    manager.get_trace_writer(b, "scores")  # a file `a` never opened
+    assert manager.get_trace_writer(b, "plans") is writer
+    manager.get_trace_writer(a, "plans")
     manager.stop()
+
+    def headers(trace: str) -> list:
+        return [(c['implementation'], c['version'], c['config'], len(c['children']))
+                for c in (line['$component'] for line in _lines(tmp_path / f"{trace}.jsonl"))]
+
+    header_a, header_b = [(d.implementation, d.version, d.config, len(d.children)) for d in (a, b)]
+    assert headers("plans") == headers("prompts") == [header_a, header_b, header_a]
+    assert headers("scores") == [header_b, header_a]
 
 
 def test_another_component_asking_for_an_owned_trace_raises(tmp_path: Path) -> None:
