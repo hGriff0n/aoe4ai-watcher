@@ -257,9 +257,38 @@ Hands out one agent's trace writers and stamps each trace file with the componen
 
 A component is described by:
 
-- **`Component`** (`aoe4ai.observability.component`), the base for a class that writes traces. A subclass sets `NAME` and `VERSION` (semver, [bumped](#component-versions-aoe4aiobservabilitybump) with every change to its code), and can override `config()`, the settings that change what it produces (model, prompt, seat, ...), and `children()`, its sub-components as `ComponentDetails`. `details()` returns it as `ComponentDetails`, to pass to `get_trace_writer`.
+- **`Component`** (`aoe4ai.observability.component`), the base for a class that writes traces. A component's interface subclasses it and sets `NAME` once; each implementation inherits the name and sets only its own `VERSION` (semver, [bumped](#component-versions-aoe4aiobservabilitybump) with every change to its code), as in the [example](#defining-a-component). The `implementation` in the header is always the class name, not a field to set. A subclass can override `config()`, the settings that change what it produces (model, prompt, seat, ...), and `children()`, its sub-components as `ComponentDetails`. `details()` returns it as `ComponentDetails`, to pass to `get_trace_writer`.
 - **`ComponentDetails(name, version, module, config={}, children=[], implementation="")`**, the same as plain data, for code without a `Component` class. `module` is the dotted module name its fingerprint starts from, usually `__name__`. `implementation` defaults to `module`; `Component.details()` gives the class name.
 - **`fingerprint(module)`**, the sha256 of the module's source and of every module it imports, transitively, from outside the stdlib and site-packages, with line endings normalized and `VERSION = "x.y.z"` literals in class bodies left out. A change to the component's own code or a local helper changes it, even without a `VERSION` bump; a version bump alone or a third-party package upgrade doesn't.
+
+#### Defining a component
+
+```python
+from abc import ABC, abstractmethod
+
+from aoe4ai.observability import Component
+
+
+class Planner(Component, ABC):  # the interface: a NAME, no VERSION
+    NAME = "planner"
+
+    @abstractmethod
+    def plan(self, snapshot) -> list: ...
+
+
+class RulePlanner(Planner):  # recorded as component "planner", implementation "RulePlanner"
+    VERSION = "1.0.0"
+
+    def plan(self, snapshot) -> list: ...
+
+
+class ModelPlanner(Planner):
+    VERSION = "0.1.0"
+
+    def plan(self, snapshot) -> list: ...
+```
+
+A component with a single implementation can set `NAME` and `VERSION` in one class.
 
 #### Swapping an implementation
 
@@ -277,10 +306,13 @@ uv run python -m aoe4ai.observability.bump <component name | class name | source
 ```
 
 - **Bump.** Sets `VERSION` in the source and the component's lock entry together, after the code change is done: any later edit needs another bump. Leave the level out to record a component the lock doesn't have at its current version.
+- **Level.** `major` when existing readers of the component's traces break; `minor` when its behaviour or trace output changes compatibly; `patch` when neither changes, such as a refactor or a helper change with no effect.
 - **Several matches.** A name with several implementations, or a file with several components, is an error listing the classes and their files: give the class name instead. Two implementations of one name need different class names even in different files, or they share a lock entry.
 - **Shared code.** A change to a helper makes every component that imports it stale, and each needs its own bump. Bumping a component never makes another stale.
 - **Project.** The folder of the nearest `pyproject.toml` above the file, or above the current directory for a component or class name. The lock is in that folder.
-- **What it finds.** Components are read from the source, not imported, so `NAME` and `VERSION` must be string literals in the class's own body; an implementation that inherits either is missed without an error. `tests/`, `venv/`, `node_modules/`, folders starting with `.` and nested projects aren't searched. A component that exists only as a `ComponentDetails` has no class to find, so the lock doesn't cover it.
+- **What it finds.** An implementation is a `Component` subclass at a module's top level with a `NAME` and a `VERSION`. `NAME` can come from any base, in another module or an installed library such as `aoe4ai`. `VERSION` must be a string literal in the class's own body, where the script rewrites it: an implementation that only inherits one from another implementation, or computes it, is reported as needing its own.
+- **What it imports.** Every project file that defines a top-level class with a base is imported, so the project's dependencies must be installed and an entry script needs the `if __name__ == "__main__":` guard. A file whose import fails raises a `BumpError` naming it, from `lock_errors` too. Skipped are `__main__.py`, `tests/`, `venv/`, `node_modules/`, folders starting with `.` and nested projects. Given a source file, the script looks in that file only.
+- **What it misses.** These pass without an error: a class with a `NAME` and no `VERSION` in it or its bases, which counts as an interface even if it's an implementation that forgot its `VERSION`; a class with a `VERSION` and no `NAME`; a class that isn't at a module's top level; a component that exists only as a `ComponentDetails`.
 - **Launched script.** Define components in a module the agent script imports, not in the script itself: there the module is `__main__`, and the module name is part of the hash, so the header's fingerprint never matches the lock's.
 - **Lock test.** `lock_errors(project)` returns one message per implementation that doesn't match the lock, each with the command that fixes it. A repo's own test asserts there are none:
 

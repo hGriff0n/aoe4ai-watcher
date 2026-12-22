@@ -35,4 +35,4 @@ The `_VERSION` pattern leaves every indented semver `VERSION` literal out of the
 
 ### Version lock
 
-`tests/test_component_versions.py` runs `bump.py`'s `lock_errors` on this repo, so it fails when a library component doesn't match `tests/component_versions.json`. The script that fixes it, the lock and what counts as a component are in [interface.md](../../interface.md#component-versions-aoe4aiobservabilitybump).
+`tests/test_component_versions.py` runs `bump.py`'s `lock_errors` on this repo, so it fails when a library component doesn't match `tests/component_versions.json`. `bump.py` parses each file first and imports only those with a top-level class that has a base, so the search doesn't run a project's other scripts. `NAME` comes from the imported class, `VERSION` from the parsed source, because the script rewrites that literal in place. The commands, the lock and what counts as an implementation are in [interface.md](../../interface.md#component-versions-aoe4aiobservabilitybump).
