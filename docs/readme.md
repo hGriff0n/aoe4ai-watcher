@@ -2,11 +2,15 @@ This repo is how a program sees and drives a running AoE4 game: the recorder mod
 
 ### Agent interface
 
-The public contract for an agent script in another repo (launch, arguments, IPC messages and the `aoe4ai` library) is [interface.md](interface.md). Agent-side code needs nothing else from this repo.
+The public contract for an agent script in another repo (launch, arguments, IPC messages and the `aoe4ai` library), and the route to what is known about the game, is [interface.md](interface.md). Agent-side code needs nothing else from this repo.
 
 #### Architecture
 
 [architecture.md](./architecture.md) is the top-level guide to how the code is organized and how the parts are used together.
+
+### Game knowledge
+
+What AoE4 writes under its Documents folder (the session logs, `DataCRCNNN.txt`, `scarlog.*.txt`) and what each file holds is [game-files.md](game-files.md).
 
 ### Code Documentation
 
@@ -40,7 +44,7 @@ Where an idea, open question, guess or follow-up goes:
 | Any other idea not committed to | [plans/ideas.md](plans/ideas.md) |
 | A guess a fake or Simulator mechanic implements | A row of [assumed-behaviors.md](codemap/modtest-framework/assumed-behaviors.md) |
 | A guess other shipped code relies on | A note in the codemap doc for that code, next to the behavior it shapes, plus an entry for checking it in `unknown_gameplay.md` or `scratch.md` below, so the check isn't lost |
-| A known game behavior or game file no code relies on yet | The codemap doc of the code nearest to it (the game's logs: [watcher.md](codemap/aoe4ai/watcher.md#game-output-the-watcher-doesnt-use)), in a section that says the code doesn't use it |
+| A known game fact, gameplay or meta-gameplay, including a game file and what it holds | A doc linked from [interface.md](interface.md#game-knowledge): game files in [game-files.md](game-files.md). A codemap doc that relies on the fact links there instead of restating it |
 | A game behavior nobody knows | [research/unknown_gameplay.md](research/unknown_gameplay.md) |
 | A research idea or exploration not committed to | [research/scratch.md](research/scratch.md) |
 | A question someone has committed to probing | Its own folder under `docs/research/` |
