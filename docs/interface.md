@@ -231,6 +231,10 @@ For every seat but 0, each snapshot is narrowed to the seat's view; `gamestate.j
 
 A batch that failed to write its script is left out.
 
+## Game knowledge
+
+This repo is also the home of what is known about the game itself, gameplay and meta-gameplay alike. Today that is [game-files.md](game-files.md): the files the game writes under its Documents folder and what each holds.
+
 ## Minimal agent script
 
 ```python

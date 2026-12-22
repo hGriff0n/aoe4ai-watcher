@@ -19,32 +19,12 @@
 
 ### Tailing
 
-Each time the client starts, the game makes a `LogFiles/AoE4_<session>/` folder and writes that session's log to `warnings.*.txt` in it, alongside its `DataCRCNNN.txt` files; it also rewrites `<documents root>/warnings.log` with the same lines. The Watcher tails the session folder's `warnings.*.txt`: it opens the log once and holds it open (the game appends to it and never rotates it), and each 0.25 s poll reads what was appended since the last read. `LogFiles/` is rescanned for new session folders only when its mtime changes.
+The Watcher tails the session folder's `warnings.*.txt` ([session logs](../../game-files.md#session-logs)): it opens the log once and holds it open, since the game never rotates it, and each 0.25 s poll reads what was appended since the last read. `LogFiles/` is rescanned for new session folders only when its mtime changes.
 
 - **First poll.** The Watcher follows the newest session folder, by creation time, and passes the log's existing complete lines to `Session.prime`. `prime` feeds them through the usual parsing with launches and messages switched off, so the Steam name and the last game's SessionState are read and nothing from past games is sent. If the last game launched its Agents (its `GAME -- Starting mission` line is in the log, with agent seats) and has no `GAME OVER` or `GameObj::ShutdownGameObj` yet, it then launches that game's Agents again, for the same seats, with all the SessionState read so far. A game still loading launches when its `Starting mission` line arrives, as usual. The log is tailed from there.
 - **New session folder.** The client restarted. `Session.restart()` sends `game_over` `shutdown` to a running game and forgets the Steam name, and the Watcher switches to the new folder's log, read from its start. A Watcher started before the client therefore reads the whole session.
 
-Lines are read in both formats the game writes, so either file works as test input:
-
-| File | Line prefix |
-|---|---|
-| `LogFiles/AoE4_<session>/warnings.*.txt` (tailed) | `hh:mm:ss.mmm   `, or blanks for some lines |
-| `<documents root>/warnings.log` | `(I) [hh:mm:ss.mmm] [thread]: ` |
-
-### Game output the Watcher doesn't use
-
-No code reads what this section lists.
-
-Besides the lines the Watcher parses, `warnings.*.txt` has each AI player's type and each age-up's start and finish. Its timestamps are wall-clock time only. The recorder's `[AOE4AI] recording to <dir>` line ([recorder.md](../gamemod/aoe4ai2/recorder.md#output-location)) is logged at the recorder's start, in both `warnings.*.txt` and `scarlog.*.txt`, with the same timestamp, so it ties the wall clock to the game's time until the game clock's first gap, such as a pause.
-
-The session folder `LogFiles/AoE4_<session>/` also holds:
-
-| File | Contents |
-|---|---|
-| `DataCRCNNN.txt` | Besides what the [launch](#game-start) reads (game speed, win conditions, fog of war, every lobby option and each slot's `team`): the map's `layout`/`biome`/`size` (PBG IDs), `mapgen_random_seed`, per slot `human`, `race` (PBG ID), `aidiff`, `startingposition` and colour, the player IDs and entity counts. Its `*sum` and `crc` values (`fogofwarsightsum` included) are hashes; what they summarize can't be recovered from them |
-| `mapgen/map01/log.txt` | The `MapGen` parameters again |
-| `scarlog.*.txt` | SCAR `print` output (so every `[AOE4AI]` line, also in `warnings.*.txt`), module registration, victory and defeat |
-| `network.*.txt`, `simmessages.*.txt` | Nothing useful |
+Lines are read in both formats the game writes, the tailed file's and `warnings.log`'s, so either file works as test input.
 
 ### Recorder settings
 
@@ -71,7 +51,7 @@ GAME -- Starting mission:
 - **Map.** Once the `MapGen` block has given biome, layout, size and player count, the game is generated: its map SessionState is kept, and the next `MapGen` line starts a new game. The first `MapGen` line's time of day is the game's `started_at`, dated to the latest moment at or before the Watcher read it, so a line logged before midnight keeps the previous day (`started_at_from`).
 - **Recorder check.** The last `GAME -- Win Condition Name` before the block names the game mode. Only an `aoe4ai2` game (`RECORDER_WIN_CONDITION`) gets Agents. Otherwise, including when no name was read, the Watcher logs `[Session] Skipped game without the recorder win_condition=<name>`, launches nothing and sends nothing for that game. An Agent that gets no ticks anyway runs until the Watcher sends it `game_over` (`superseded`, `shutdown` or `match_end`); silence starts only at the first tick.
 - **Players.** Once the Watcher has read as many `Player N (team T): <name>, <civ>` lines as the player count, it keeps `player` and `local_player`. The local player is the one named in `GAME -- Current Steam name is [<name>]`; with no match only `player` is kept.
-- **Launch.** At `GAME -- Starting mission` the Watcher reads the session folder's newest `DataCRC*.txt`, ignoring one last written before `started_at`. The game writes one `DataCRCNNN.txt` per game at the end of loading, after the `MapGen` block. From it come `game_speed`, `win_conditions` and `fog_of_war`, the lobby slots' teams (`playersetuparray` `team` values) for the kill lookup below, and the lobby options, from which `GameBackend.seats` gives the agent seats (`RecorderModBackend`: every `option_agent_seat_<n>` set to 1, [lobby options](../gamemod/readme.md#lobby-options)); seats above the player count are dropped. The Watcher then launches one Agent per seat, and the [null agent](#agent-processes), with all the SessionState read so far. With no file, or no seat, it logs why and launches only the null agent, which still gets the game's messages. With no file the seats are unknown, so a game whose lobby turned some on stays paused at its start ([agent_wait.md](../gamemod/aoe4ai2/agent_wait.md#sequence)).
+- **Launch.** At `GAME -- Starting mission` the Watcher reads the session folder's newest `DataCRC*.txt` ([session folder](../../game-files.md#session-folder)), ignoring one last written before `started_at`. From it come `game_speed`, `win_conditions` and `fog_of_war`, the lobby slots' teams (`playersetuparray` `team` values) for the kill lookup below, and the lobby options, from which `GameBackend.seats` gives the agent seats (`RecorderModBackend`: every `option_agent_seat_<n>` set to 1, [lobby options](../gamemod/readme.md#lobby-options)); seats above the player count are dropped. The Watcher then launches one Agent per seat, and the [null agent](#agent-processes), with all the SessionState read so far. With no file, or no seat, it logs why and launches only the null agent, which still gets the game's messages. With no file the seats are unknown, so a game whose lobby turned some on stays paused at its start ([agent_wait.md](../gamemod/aoe4ai2/agent_wait.md#sequence)).
 
 The Agents launch at `Starting mission` rather than at the `MapGen` block because the seats are lobby options, which only `DataCRCNNN.txt` gives the Watcher.
 
