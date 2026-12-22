@@ -6,6 +6,7 @@
 |---|---|
 | `manager.py` | `ObservabilityManager`: the writers by trace name, the components by name, the header and `$config` lines |
 | `component.py` | `Component`, `ComponentDetails` and `fingerprint` |
+| `bump.py` | The version bump script and `lock_errors`, the version lock's check |
 | `writers/trace.py` | `TraceWriter`, which appends trace lines to a JSONL file off the caller's thread |
 
 ## Manager
@@ -14,7 +15,7 @@ The manager keeps one `TraceWriter` per trace name and, per component name, its 
 
 Meta lines go through the writer's `_record_meta`, always encoded with `json.dumps`, whatever `encode` the trace has: `gamestate.jsonl`'s `game_log_line` takes a `(text, errors)` pair, not a dict.
 
-A component name is one component per manager. Two `FileBasedGameShim`s sharing one passed-in manager would share component `gameshim` and its `gamestate`/`commands` files; one Agent per process never does.
+A trace file belongs to one component, and the component name is the identity: callers with the same name are the same component and share its writers, and another name asking for an owned trace raises `ValueError` ([ADR 0001](../../adr/0001-component-versioning.md)).
 
 ## Traces
 
@@ -32,11 +33,6 @@ A component's header carries a hand-set semver `VERSION` and a `fingerprint` of 
 
 ### Version lock
 
-`tests/test_component_versions.py` checks every named `Component` subclass defined in `aoe4ai` against `tests/component_versions.json`, `{name: {"version", "fingerprint"}}`. It finds subclasses through `__subclasses__()`, so a new library component's module must be imported at the top of the test.
+`tests/test_component_versions.py` runs `bump.py`'s `lock_errors` on this repo, so it fails when a library component doesn't match `tests/component_versions.json`. The script that fixes it, the lock and what counts as a component are in [interface.md](../../interface.md#component-versions-aoe4aiobservabilitybump).
 
-The test fails on any mismatch. Because `VERSION` is in the hashed source, a code change takes two runs:
-
-1. The fingerprint changed and the version didn't: the test says to bump `VERSION`. Bump it.
-2. The version is new: the test prints the entry to paste into `component_versions.json`. Paste it.
-
-A new component skips step 1.
+`VERSION` is in the hashed source, so `bump` writes it first and hashes the file after; `_fingerprint` clears `fingerprint`'s cache to read the new text.

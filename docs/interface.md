@@ -73,7 +73,7 @@ uv run --frozen --project <script's folder> <script> --started-at <iso> --ipc <h
 | `--started-at <iso>` | ISO time of the game's first `MapGen` log line. It is the game's id in IPC; pass it to `FileBasedGameShim` so a reused game folder's old files are skipped |
 | `--agent-id agent_<seat>` | This agent's id within its game, sent in `hello`; `agent_null` for the null agent |
 | `--seat <n>` | The player this agent plays, numbered as the log's `Player N`. `0` is reserved for the null agent: `FileBasedGameShim` filters every other seat's game state to its view and runs seat 0 unfiltered in `shim_only` mode |
-| `--trace-dir <path>` | This agent's own trace folder, `<runs dir>/<date>/<time>/<agent id>/`. Holds `agent.log`; pass it to `FileBasedGameShim` for the [trace files](#trace-files) |
+| `--trace-dir <path>` | This agent's own trace folder, `<runs dir>/<date>/<time>/<agent id>/`. Holds `agent.log` and the [trace files](#trace-files): `ObservabilityManager.from_args` takes it, and `FileBasedGameShim` gets it through that manager |
 | `--config-file <path>` | The Watcher's config file (its `--config`), as an absolute path; absent when the Watcher has none. Its `agent` section holds the agent script's own options: `aoe4ai.client.get_agent_config(args.config_file, AgentState.assemble(args))` returns it, templates filled. Format in [Config file](#config-file) |
 | `--game-dir <path>` | The game's folder under the recorder's `Scratch/aoe4ai/`, where the mod writes ticks and reads command scripts and ready files |
 | `--player '{"id", "name", "civ", "team"}'` | SessionState, repeated once per player. `id` is the log's player number, `team` the log's team (the tick's `team` plus one). Parsed to `aoe4ai.watcher.session_state.Player`. Join to a tick's `players` by `name` |
@@ -187,9 +187,9 @@ Every command is a dataclass subclassing `Aoe4Command`, whose `to_dict()` gives 
 One object for an agent's seat that is both a `TickProvider` and a `CommandSender`, plus `ready()`. `ready()` tells the game this agent decides from the next tick; the mod holds the game at its start, paused behind a "Waiting for the agent" message, until every agent seat is ready. Call it once caught up.
 
 - `CombinationGameShim(ticks, commands, ready=None, mode=AgentMode.UNSPECIFIED)` joins any provider and sender, and calls `ready` once on the first `ready()`. `stop()` stops the provider, then flushes the command trace.
-- `FileBasedGameShim(game_dir, seat, agent_id=None, trace_dir=None, started_at=None, disable_command_send=False, mode=AgentMode.UNSPECIFIED, observability=None)` is the recorder mod's: a `TickFileReader` and a `CommandScriptWriter` on `game_dir` for `seat`. It confirms each tick's executed scripts before the tick reaches the agent's callbacks. For every seat but `0`, each snapshot is narrowed to the seat's view before the game log and the callbacks see it ([Visibility filter](#visibility-filter)); seat `0` runs in `shim_only` mode, unfiltered. `ready()` writes `agent_<seat>.json` to the game folder, retrying on the next call when the write fails. `agent_id` defaults to `agent_<seat>`, `trace_dir` to `<game_dir>/agent_<seat>/`. A `game_dir` of `None` (no `--game-dir`) raises `ValueError`.
-- `observability` is the [`ObservabilityManager`](#observabilitymanager-aoe4aiobservabilitymanager) its [trace files](#trace-files) come from, as component `gameshim`; the caller stops it after the shim. Without one the shim builds a manager on `trace_dir` and its `stop()` stops it.
-- `FileBasedGameShim.from_args(args)` builds one from arguments parsed with `add_watcher_args`, with the mode and `disable_command_send` they give, and a manager of its own on the folder `ObservabilityManager.from_args` picks.
+- `FileBasedGameShim(game_dir, seat, observability, agent_id=None, started_at=None, disable_command_send=False, mode=AgentMode.UNSPECIFIED)` is the recorder mod's: a `TickFileReader` and a `CommandScriptWriter` on `game_dir` for `seat`. It confirms each tick's executed scripts before the tick reaches the agent's callbacks. For every seat but `0`, each snapshot is narrowed to the seat's view before the game log and the callbacks see it ([Visibility filter](#visibility-filter)); seat `0` runs in `shim_only` mode, unfiltered. `ready()` writes `agent_<seat>.json` to the game folder, retrying on the next call when the write fails. `agent_id` defaults to `agent_<seat>`. A `game_dir` of `None` (no `--game-dir`) raises `ValueError`.
+- `observability` is the [`ObservabilityManager`](#observabilitymanager-aoe4aiobservabilitymanager) its [trace files](#trace-files) come from, as component `gameshim`. The caller builds it and stops it after `shim.stop()`; the shim never does.
+- `FileBasedGameShim.from_args(args, observability)` builds one from arguments parsed with `add_watcher_args`, with the mode and `disable_command_send` they give.
 
 `AgentMode` says how much of the agent runs. `mode` is fixed for the game: it takes a new value only while it is `UNSPECIFIED`, and any other change is logged and ignored.
 
@@ -216,7 +216,7 @@ For every seat but 0, each snapshot is narrowed to the seat's view; `gamestate.j
 
 #### Trace files
 
-`FileBasedGameShim` writes these files in its manager's folder (`trace_dir` when it builds its own), off the caller's thread. A line the disk can't take is logged and skipped; the agent never waits on it.
+`FileBasedGameShim` writes these files in its manager's folder, off the caller's thread. A line the disk can't take is logged and skipped; the agent never waits on it.
 
 **Meta lines.** Every trace file an `ObservabilityManager` writes, these two and an agent's own, holds meta lines between its data lines. A reader skips any line with a top-level key starting with `$`; data lines keep the shapes below.
 
@@ -247,7 +247,7 @@ Hands out one agent's trace writers and stamps each trace file with the componen
 |---|---|
 | `ObservabilityManager(trace_dir)` | A manager writing into `trace_dir`, created on the first writer |
 | `ObservabilityManager.from_args(args)` | The manager for arguments parsed with `add_watcher_args`: on `--trace-dir`, else `<game-dir>/agent_<seat>/`. Raises `ValueError` without either |
-| `get_trace_writer(details, trace, encode=json.dumps)` | The `TraceWriter` for `<trace_dir>/<trace>.jsonl`, `details` being a `ComponentDetails`. A new writer writes the header first; asking again for the same `trace` returns the same writer, so code without a place to keep it can ask on every call. A component name seen before with another config records that config as `record_config` does; with another version or fingerprint it raises `ValueError` |
+| `get_trace_writer(details, trace, encode=json.dumps)` | The `TraceWriter` for `<trace_dir>/<trace>.jsonl`, `details` being a `ComponentDetails`. A new writer writes the header first. A trace file belongs to one component: asking again for the same `trace` under the same component name returns the same writer, so code without a place to keep it can ask on every call; another component name raises `ValueError` naming both. A component name seen before with another config records that config as `record_config` does; with another version or fingerprint it raises `ValueError` |
 | `record_config(name, config, tick=None)` | Appends a `$config` line to every trace file of component `name` when `config` differs from its last one. A name with no trace files yet is logged and skipped |
 | `stop()` | Flushes and stops every writer it handed out |
 
@@ -255,9 +255,34 @@ Hands out one agent's trace writers and stamps each trace file with the componen
 
 A component is described by:
 
-- **`Component`** (`aoe4ai.observability.component`), the base for a class that writes traces. A subclass sets `NAME` and `VERSION` (semver, bumped with every change to its code), and can override `config()`, the settings that change what it produces (model, prompt, seat, ...), and `children()`, its sub-components as `ComponentDetails`. `details()` returns it as `ComponentDetails`, to pass to `get_trace_writer`.
+- **`Component`** (`aoe4ai.observability.component`), the base for a class that writes traces. A subclass sets `NAME` and `VERSION` (semver, [bumped](#component-versions-aoe4aiobservabilitybump) with every change to its code), and can override `config()`, the settings that change what it produces (model, prompt, seat, ...), and `children()`, its sub-components as `ComponentDetails`. `details()` returns it as `ComponentDetails`, to pass to `get_trace_writer`.
 - **`ComponentDetails(name, version, module, config={}, children=[])`**, the same as plain data, for code without a `Component` class. `module` is the dotted module name its fingerprint starts from, usually `__name__`.
 - **`fingerprint(module)`**, the sha256 of the module's source and of every module it imports, transitively, from outside the stdlib and site-packages, with line endings normalized. A change to the component's own code or a local helper changes it, even without a `VERSION` bump; a third-party package upgrade doesn't.
+
+### Component versions (`aoe4ai.observability.bump`)
+
+A repo's version lock, `tests/component_versions.json`, holds each component's `{"version", "fingerprint"}` by name, so a test can fail when a component's code changes without a `VERSION` bump. The bump script and `lock_errors`, the check for that test, work in any repo that installs `aoe4ai`:
+
+```
+uv run python -m aoe4ai.observability.bump <component name | source .py file> <major|minor|patch> [--dry-run]
+```
+
+- **Bump.** Sets `VERSION` in the source and the component's lock entry together, after the code change is done: any later edit needs another bump. Leave the level out to record a component the lock doesn't have at its current version. A file with several components needs the name instead.
+- **Other components.** It names the locked components whose code includes the bumped file, and doesn't bump them: bump each one too. `--dry-run` doesn't name them.
+- **Project.** The folder of the nearest `pyproject.toml` above the file, or above the current directory for a name. The lock is in that folder.
+- **What it finds.** Components are read from the source, not imported, so `NAME` and `VERSION` must be string literals in the class body; a class whose `NAME` isn't one is missed without an error. `tests/`, `venv/`, `node_modules/`, folders starting with `.` and nested projects aren't searched. A component that exists only as a `ComponentDetails` has no class to find, so the lock doesn't cover it.
+- **Lock test.** `lock_errors(project)` returns one message per component that doesn't match the lock, each with the command that fixes it. A repo's own test asserts there are none:
+
+```python
+from pathlib import Path
+
+from aoe4ai.observability.bump import lock_errors
+
+
+def test_every_component_matches_the_lock() -> None:
+    errors = lock_errors(Path(__file__).parents[1])  # the folder holding pyproject.toml
+    assert not errors, "\n".join(errors)
+```
 
 ## Minimal agent script
 
@@ -267,6 +292,7 @@ import argparse
 from aoe4ai.client import WatcherIpcClient, add_watcher_args
 from aoe4ai.gameshim.commands import Move
 from aoe4ai.gameshim.shim import FileBasedGameShim
+from aoe4ai.observability import ObservabilityManager
 
 
 def main() -> None:
@@ -275,7 +301,8 @@ def main() -> None:
     args = parser.parse_args()
 
     client = WatcherIpcClient.from_args(args)
-    shim = FileBasedGameShim.from_args(args)
+    observability = ObservabilityManager.from_args(args)
+    shim = FileBasedGameShim.from_args(args, observability)
 
     def on_tick(snapshot):
         if snapshot.tick is None or snapshot.fast_forwarding:
@@ -292,6 +319,7 @@ def main() -> None:
     shim.start()
     client.wait()
     shim.stop()
+    observability.stop()
     client.stop()
 
 

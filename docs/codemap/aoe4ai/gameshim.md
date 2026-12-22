@@ -66,4 +66,4 @@ Given a path or a `TraceWriter` (`commands.jsonl` in the Agent's `--trace-dir`),
 
 ## Traces
 
-`FileBasedGameShim` is component `gameshim` and gets both writers from an `ObservabilityManager`: the one passed as `observability`, or one it builds on its trace folder, owns and stops. Its `config()` reads the live shim, so the details for the writers are built from the constructor's arguments, before the reader and sender exist. The `mode` and `disable_command_send` setters call `record_config` with the highest tick delivered. The manager, the header and `$config` lines, `TraceWriter` and the version lock are in [observability.md](observability.md).
+`FileBasedGameShim` is component `gameshim` and gets both writers from the `ObservabilityManager` it is passed, which its caller stops. Its `config()` reads the live shim, so the details for the writers are built from the constructor's arguments, before the reader and sender exist. The `mode` and `disable_command_send` setters call `record_config` with the highest tick delivered. The manager, the header and `$config` lines, `TraceWriter` and the version lock are in [observability.md](observability.md).

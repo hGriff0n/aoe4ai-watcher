@@ -1,0 +1,21 @@
+# 0001: Component versioning in trace files
+
+## Context
+
+Improving or fixing a component from its traces needs the exact version and settings that produced them. A trace file held only data lines, with nothing about the code that wrote it.
+
+## Decision
+
+The formats and the API are in [interface.md](../interface.md#trace-files).
+
+- **Hand-written semver plus an automatic source fingerprint.** The fingerprint covers the component's module and every local module it imports, transitively, and a test fails until a changed component is bumped. Semver alone drifts silently from the code. A fingerprint alone doesn't say whether a change is breaking. Nothing can pick the level automatically, so a human or agent picks it.
+- **The stamp is a header line in each trace file**, not a separate manifest per agent, so a trace file carries its own version wherever it is copied. Meta lines use keys starting with `$`, so a reader skips them all with one check.
+- **Config is recorded too, changes during a game included.** A change is recorded through the manager by component name, so code that holds no writer can record it.
+- **Sub-components nest in their parent's entry**, each with its own version, fingerprint and config.
+- **A trace file belongs to one component.** Callers share a file only when they are the same component, so one header describes every line under it.
+- **The caller builds the `ObservabilityManager` and passes it in.** `FileBasedGameShim` keeps to the game's files, and the agent's own components trace through the same manager.
+
+## Consequences
+
+- A change to a shared helper forces a bump of every component that imports it, directly or not. An editable `aoe4ai` install counts as local code, so a library change does this to an agent repo's components too.
+- Third-party packages aren't covered: a dependency upgrade changes no fingerprint. [ideas.md](../plans/ideas.md#watcher--library) has the upgrade path.
