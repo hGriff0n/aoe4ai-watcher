@@ -41,7 +41,7 @@ The session folder `LogFiles/AoE4_<session>/` also holds:
 
 | File | Contents |
 |---|---|
-| `DataCRCNNN.txt` | Besides what the [launch](#game-start) reads (game speed, win conditions, fog of war, every lobby option and each slot's `team`): the map's `layout`/`biome`/`size` (PBG IDs), `mapgen_random_seed`, per slot `human`, `race` (PBG ID), `aidiff`, `startingposition` and colour, the player IDs and entity counts. Its `*sum` and `crc` values (`fogofwarsightsum` included) are hashes; what they summarize can't be recovered from them |
+| `DataCRCNNN.txt` | Besides what the [launch](#game-start) reads (game speed, win conditions, fog of war, every lobby option, each slot's `team` and the player IDs): the map's `layout`/`biome`/`size` (PBG IDs), `mapgen_random_seed`, per slot `human`, `race` (PBG ID), `aidiff`, `startingposition` and colour, and entity counts. Its `*sum` and `crc` values (`fogofwarsightsum` included) are hashes; what they summarize can't be recovered from them |
 | `mapgen/map01/log.txt` | The `MapGen` parameters again |
 | `scarlog.*.txt` | SCAR `print` output (so every `[AOE4AI]` line, also in `warnings.*.txt`), module registration, victory and defeat |
 | `network.*.txt`, `simmessages.*.txt` | Nothing useful |
@@ -71,11 +71,20 @@ GAME -- Starting mission:
 - **Map.** Once the `MapGen` block has given biome, layout, size and player count, the game is generated: its map SessionState is kept, and the next `MapGen` line starts a new game. The first `MapGen` line's time of day is the game's `started_at`, dated to the latest moment at or before the Watcher read it, so a line logged before midnight keeps the previous day (`started_at_from`).
 - **Recorder check.** The last `GAME -- Win Condition Name` before the block names the game mode. Only an `aoe4ai2` game (`RECORDER_WIN_CONDITION`) gets Agents. Otherwise, including when no name was read, the Watcher logs `[Session] Skipped game without the recorder win_condition=<name>`, launches nothing and sends nothing for that game. An Agent that gets no ticks anyway runs until the Watcher sends it `game_over` (`superseded`, `shutdown` or `match_end`); silence starts only at the first tick.
 - **Players.** Once the Watcher has read as many `Player N (team T): <name>, <civ>` lines as the player count, it keeps `player` and `local_player`. The local player is the one named in `GAME -- Current Steam name is [<name>]`; with no match only `player` is kept.
-- **Launch.** At `GAME -- Starting mission` the Watcher reads the session folder's newest `DataCRC*.txt`, ignoring one last written before `started_at`. The game writes one `DataCRCNNN.txt` per game at the end of loading, after the `MapGen` block. From it come `game_speed`, `win_conditions` and `fog_of_war`, the lobby slots' teams (`playersetuparray` `team` values) for the kill lookup below, and the lobby options, from which `GameBackend.seats` gives the agent seats (`RecorderModBackend`: every `option_agent_seat_<n>` set to 1, [lobby options](../gamemod/readme.md#lobby-options)); seats above the player count are dropped. The Watcher then launches one Agent per seat, and the [null agent](#agent-processes), with all the SessionState read so far. With no file, or no seat, it logs why and launches only the null agent, which still gets the game's messages. With no file the seats are unknown, so a game whose lobby turned some on stays paused at its start ([agent_wait.md](../gamemod/aoe4ai2/agent_wait.md#sequence)).
+- **Launch.** At `GAME -- Starting mission` the Watcher reads the session folder's newest `DataCRC*.txt`, ignoring one last written before `started_at`. The game writes one `DataCRCNNN.txt` per game at the end of loading, after the `MapGen` block. From it come `game_speed`, `win_conditions` and `fog_of_war`, the lobby slots' teams (`playersetuparray` `team` values) for the kill lookup below, the [player IDs](#player-ids), and the lobby options, from which `GameBackend.seats` gives the agent seats (`RecorderModBackend`: every `option_agent_seat_<n>` set to 1, [lobby options](../gamemod/readme.md#lobby-options)); seats above the player count are dropped. The Watcher then launches one Agent per seat, and the [null agent](#agent-processes), with all the SessionState read so far. With no file, or no seat, it logs why and launches only the null agent, which still gets the game's messages. With no file the seats are unknown, so a game whose lobby turned some on stays paused at its start ([agent_wait.md](../gamemod/aoe4ai2/agent_wait.md#sequence)).
 
 The Agents launch at `Starting mission` rather than at the `MapGen` block because the seats are lobby options, which only `DataCRCNNN.txt` gives the Watcher.
 
 The launch needs the `MapGen` block. Every game in the logs on hand that logged a `GAME -- Win Condition Name` also logged a `MapGen` block, except two `rogue_mode` games on scenario maps (`GAME -- Scenario: data:scenarios\rogue\...`), which logged none. An `aoe4ai2` game with no `MapGen` block launches no Agent.
+
+### Player IDs
+
+At `Starting mission` the Watcher finds each `--player`'s `player_id`, the ID the recorder's ticks use, through the player's lobby slot:
+
+- **Name to slot.** The `GAME -- Human Player: <slot> <name> ...` and `GAME -- AI Player: <slot> <name> ...` lines after `GAME -- Win Condition Name` name each lobby slot, from 0.
+- **Slot to ID.** `DataCRCNNN.txt`'s `playermap` pairs `setupindex`, that slot and the index into `playersetuparray`, with `simid`, the player ID. `playermap`'s own `index` is a different number from the slot.
+
+A player gets the ID of the one slot with its name, when that slot's `team` plus one is the player's team. Otherwise, as when two players share a name, its `player_id` is `None` and the Watcher logs `[Session] No player ID for player=<n> name=<name> slots=[...]`; that player's seat then gets [no items](../../interface.md#visibility-filter).
 
 ### SessionState
 
@@ -83,7 +92,7 @@ SessionState is what the native logs say about a game that the Agent uses. Each 
 
 | Argument | Source |
 |---|---|
-| `--player '{"id": 2, "name": "hGriff0n", "civ": "english", "team": 1}'` (repeated; a list of objects in a message) | `Player N (team T): <name>, <civ>` lines. `id` is the log's player number `N`, the one `Core_SetPlayer*` lines use; `team` is the log's `T`. `Player.parse_arg` checks the four keys and their types |
+| `--player '{"id": 2, "name": "hGriff0n", "civ": "english", "team": 1, "player_id": "1003"}'` (repeated; a list of objects in a message) | `Player N (team T): <name>, <civ>` lines. `id` is the log's player number `N`, the one `Core_SetPlayer*` lines use; `team` is the log's `T`; `player_id` is the game's [player ID](#player-ids), `null` when not found. `Player.parse_arg` checks the keys and their types; `player_id` may be absent |
 | `--local-player <id>` | The `--player` id whose name matches the Steam name |
 | `--map-layout`, `--map-biome`, `--map-size` | `MapGen -- Generating with layout` / `biome` / `size` |
 | `--game-speed <n>` | `DataCRCNNN.txt` `option_gamespeed`; the Simrate |
@@ -92,7 +101,7 @@ SessionState is what the native logs say about a game that the Agent uses. Each 
 | `--agent-mode <mode>` | The Watcher, not the logs (`_agent_args`): `shim_only` for the null agent; for a seat `full`, or `send_disabled` with the Watcher's `--observer-mode` |
 | `--disable-command-send true` | The Watcher, not the logs: given to every agent with the Watcher's own `--disable-command-send` or `--disable-command-scripts` |
 
-To join these players to the recorder's tick `players`, match by `name`: the log numbers players in `World_GetPlayerAt` order from 1, while `players` is keyed by player ID (`"1003"`), and the log's team is the recorder's `team` plus one.
+To join these players to the recorder's tick `players`, match by `player_id`, the key of `players`: `id` is the player's number in `World_GetPlayerAt` order from 1, and the log's team is the recorder's `team` plus one.
 
 ### Signals
 
