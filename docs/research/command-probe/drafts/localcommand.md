@@ -2,7 +2,7 @@
 
 The functions that send an order as the player would. Steps that use them are in [journeys.md](journeys.md); this file holds the evidence for each function. Status labels are defined [there](journeys.md#status).
 
-The dump has 63 functions with this prefix. Signatures come from `Essence_ScarFunctions.api`. A few `*Cheat` build functions are in the `.api` but not in the dump, so they don't exist in the game.
+The dump ([`globals.zip`](../../globals.zip)) has 63 functions with this prefix. Signatures come from `Essence_ScarFunctions.api`. A few `*Cheat` build functions are in the `.api` but not in the dump, so they don't exist in the game.
 
 ## Evidence
 
@@ -20,11 +20,11 @@ The recorded games are in the aoe4-ai repo's `data/runs/`, which isn't committed
 
 What the probe's `detail` field reads limits what its results show:
 
-- For unit orders it has two parts, `a/b`. They look like "is idle" and "has an active command" (inferred: an idle villager sent to gather goes from `true/false` to `false/true`). An order to a unit that is already busy can't change them.
+- For unit orders it has two parts, `a/b`: `Squad_IsIdle` and `Squad_HasActiveCommand` for each squad. An idle villager sent to gather goes from `true/false` to `false/true`. An order to a unit that is already busy can't change them.
 - For garrisoning it counts squads. A garrisoned squad [stays on the list](../../replay-files/recorder-issues.md#garrison), so the count can't show garrisoning or ungarrisoning.
 - For rally points and formations it reads nothing useful.
 
-The "probably works" rows of run 3 rest on the player's overall impression that most steps worked, not on a check.
+For the run 3 orders whose check saw no change, the only support is the player's [overall impression](../data/run_report.md#run-3-2026-11-24-byzantine-macedonian-and-english-age-iii) that most steps worked.
 
 ## Arguments
 
@@ -61,7 +61,7 @@ Every function takes the player first, except the two `MultiTarget` ones, which 
 | `LocalCommand_SquadSquadExt` | `sgroup, squadCommand, target, cmdparam, queued` | Untested | never sent | none |
 | `LocalCommand_SquadEntityLoad` | `sgroup, squadCommand, target, bOverLoad, queued` | Probably | `SCMD_Load`, `bOverLoad` and `queued` `false`. Always sent right after `SquadEntity/SCMD_Load`, so which one garrisons is open ([run 1][r1], [run 3][r3]) | [garrison](journeys.md#garrison-villagers-in-the-nearest-building) |
 | `LocalCommand_SquadSquadLoad` | `sgroup, squadCommand, target, bOverLoad, queued` | Untested | never sent | [garrison ram](journeys.md#garrison-units-inside-a-ram), [other siege](journeys.md#load-or-unload-other-siege) |
-| `LocalCommand_SquadMovePos` | `sgroup, target, queued, reverseMove, split, acceptableProximity` | Works | All flags `false`, proximity `0`. The unit moved toward the point ([run 1][r1], [run 3][r3]). The gameshim library sends this one | [scout](journeys.md#move-a-scout-into-fog-of-war), [reposition](journeys.md#reposition-or-retreat-units), [move sheep](journeys.md#move-or-stop-sheep-by-hand), [house then camp](journeys.md#build-a-house-then-a-mining-camp-with-one-villager) |
+| `LocalCommand_SquadMovePos` | `sgroup, target, queued, reverseMove, split, acceptableProximity` | Works | All flags `false`, proximity `0`. The unit moved toward the point ([run 1][r1], [run 3][r3]). Fog wasn't tested: run 1 sent a scout to the map centre without noting whether that was in the fog, and a cheat had removed the fog in run 3. The gameshim library sends this one | [scout](journeys.md#move-a-scout-into-fog-of-war), [reposition](journeys.md#reposition-or-retreat-units), [move sheep](journeys.md#move-or-stop-sheep-by-hand), [house then camp](journeys.md#build-a-house-then-a-mining-camp-with-one-villager) |
 | `LocalCommand_SquadMovePosFacing` | `sgroup, target, facing, queued, reverseMove, split, acceptableProximity` | Untested | never sent | [reposition](journeys.md#reposition-or-retreat-units) |
 | `LocalCommand_SquadRetreatPos` | `sgroup, target, queued, allowNonInteractiveStages` | Untested | AoE4 has no retreat button; a plain move does the job | [reposition](journeys.md#reposition-or-retreat-units) |
 | `LocalCommand_SquadPath` | `pSGroup, pathName, pathIndex, bFromClosest, loopType, bAttackMove, pauseTime, bMoveForward, queued` | Untested | Follows a named path, which a map script has to define | [patrol](journeys.md#patrol) |
@@ -90,8 +90,8 @@ Every function takes the player first, except the two `MultiTarget` ones, which 
 | `LocalCommand_EntityPosSquad` | `egroup, entityCommand, target, sgroup` | Untested | never sent | none |
 | `LocalCommand_EntityEntity` | `egroup, entityCommand, target` | per command | see [Command types](#command-types) | [queue villagers](journeys.md#queue-villagers-and-rally-them-to-a-resource), [rally](journeys.md#change-a-rally-or-rally-onto-a-friendly-unit), [cancel foundation](journeys.md#cancel-a-foundation) |
 | `LocalCommand_EntitySquad` | `egroup, entityCommand, target` | per command | see [Command types](#command-types) | [rally](journeys.md#change-a-rally-or-rally-onto-a-friendly-unit) |
-| `LocalCommand_EntityBuildSquad` | `egroup, squadPbg` | Works | Villager at a town center: queue `0->1` ([run 3][r3]), food spent ([run 1][r1]). No military unit has been queued yet: every spearman went to a building that wasn't shown to be a barracks. Players send `CMD_BuildSquad` (3) | [queue villagers](journeys.md#queue-villagers-and-rally-them-to-a-resource), [queue military](journeys.md#queue-military-units-and-rally-them-to-a-point), [keep producing](journeys.md#keep-several-buildings-producing) |
-| `LocalCommand_EntityUpgrade` | `egroup, upgrade, instant, queued` | Player only | Players send `CMD_Upgrade` (16) ([run 2][r2]). [Run 3][r3] sent it with `false, false` to the selected building, which may not have been a mill, so it shows nothing | [research](journeys.md#research-a-technology), [age up](journeys.md#age-up), [switch production](journeys.md#switch-what-a-building-produces) |
+| `LocalCommand_EntityBuildSquad` | `egroup, squadPbg` | Works | Villager at a town center: queue `0->1` ([run 3][r3]), food spent ([run 1][r1]). No military unit has been queued yet. A spearman went to the selected town center (run 1, and run 3 as English) and to 15 producers in turn (run 3 as Byzantine), which may not have included a barracks; none took it. Players send `CMD_BuildSquad` (3), at barracks too ([run 2][r2]) | [queue villagers](journeys.md#queue-villagers-and-rally-them-to-a-resource), [queue military](journeys.md#queue-military-units-and-rally-them-to-a-point), [keep producing](journeys.md#keep-several-buildings-producing) |
+| `LocalCommand_EntityUpgrade` | `egroup, upgrade, instant, queued` | Player only | Players send `CMD_Upgrade` (16) ([run 2][r2]). [Run 3][r3] sent it with `false, false` for a mill technology to the selected building, which may not have been a mill and already had one item queued. Nothing was added to the queue, which could be down to the building | [research](journeys.md#research-a-technology), [age up](journeys.md#age-up), [switch production](journeys.md#switch-what-a-building-produces) |
 | `LocalCommand_EntityAbility` | `egroup, abilityPBG, skipCostAndPrereq, queued` | per command | see [Abilities](#abilities) | [market](journeys.md#buy-or-sell-at-the-market), [switch production](journeys.md#switch-what-a-building-produces), [ability](journeys.md#use-a-unit-or-building-ability) |
 | `LocalCommand_EntityPosAbility` | `egroup, pos, abilityPBG, skipCostAndPrereq, queued` | Untested | never sent | [ability](journeys.md#use-a-unit-or-building-ability) |
 | `LocalCommand_EntityPosDirAbility` | `egroup, pos, dir, abilityPBG, skipCostAndPrereq, queued` | Untested | never sent | [ability](journeys.md#use-a-unit-or-building-ability) |
@@ -107,14 +107,14 @@ Every function takes the player first, except the two `MultiTarget` ones, which 
 | `LocalCommand_PlayerPos` | `dest, playerCommand, pos` | Untested | never sent | none |
 | `LocalCommand_PlayerPosExt` | `dest, playerCommand, pos, cmdparam, queued` | Untested | never sent | none |
 | `LocalCommand_PlayerEntity` | `dest, playerCommand, target` | Untested | never sent | [cancel production](journeys.md#cancel-a-queued-unit-or-research) |
-| `LocalCommand_PlayerUpgrade` | `upgrade, instant, queued` | Untested | [Run 3][r3] sent it for a mill technology and nothing was queued, but a player upgrade may not be the right kind. Players send `PCMD_Upgrade` (130) for the Ottoman Imperial Council | [research](journeys.md#research-a-technology), [age up](journeys.md#age-up) |
+| `LocalCommand_PlayerUpgrade` | `upgrade, instant, queued` | Player only | Players send `PCMD_Upgrade` (130) for the Ottoman Imperial Council. [Run 3][r3] sent it with `false, false` for a mill technology, right after `EntityUpgrade`, and nothing was queued on the selected building. A mill technology may not be the right kind for it, so that shows nothing | [research](journeys.md#research-a-technology), [age up](journeys.md#age-up) |
 | `LocalCommand_PlayerAbility` | `dest, abilityPBG, skipCostAndPrereq` | Blocked | Raised "Player doesn't own ability" for the market abilities, which the market owns (run 1 log, id=31 and 32). No player-owned ability has been tried | [market](journeys.md#buy-or-sell-at-the-market), [ability](journeys.md#use-a-unit-or-building-ability) |
 | `LocalCommand_PlayerPosAbility` | `dest, pos, abilityPBG, skipCostAndPrereq` | Untested | never sent | [ability](journeys.md#use-a-unit-or-building-ability) |
 | `LocalCommand_PlayerPosDirAbility` | `dest, pos, dir, abilityPBG, skipCostAndPrereq` | Untested | never sent | [ability](journeys.md#use-a-unit-or-building-ability) |
 | `LocalCommand_PlayerMultiTargetAbility` | `caster, vector<ConstTargetHandle> targets, abilityPBG, skipCostAndPrereq` | Untested | Takes a list of target handles | none |
-| `LocalCommand_PlayerSquadConstructBuilding` | `sgroup, ebp, position, facingPos, queued` | Works | One villager, one house, `queued` `false`: a new foundation ([run 3][r3]). Run 1's attempt had no effect, with the map centre as its target (log id=5) | [place](journeys.md#place-a-building), [house then camp](journeys.md#build-a-house-then-a-mining-camp-with-one-villager), [farms](journeys.md#place-several-farms-with-many-villagers), [build a ram](journeys.md#build-a-ram-with-military-units), [age up](journeys.md#age-up) |
+| `LocalCommand_PlayerSquadConstructBuilding` | `sgroup, ebp, position, facingPos, queued` | Works | One villager, one house, `queued` `false`: a new foundation ([run 3][r3]). Run 1's attempt had no effect, with the map centre as its target (log id=5), which may have been too far or blocked | [place](journeys.md#place-a-building), [house then camp](journeys.md#build-a-house-then-a-mining-camp-with-one-villager), [farms](journeys.md#place-several-farms-with-many-villagers), [build a ram](journeys.md#build-a-ram-with-military-units), [age up](journeys.md#age-up) |
 | `LocalCommand_PlayerPlaceAndConstructEntitiesPlanned` | `ebp, position, facingPos, queued, payOnApply` | Blocked | Sent once, at the map centre: no foundation in 5 s (run 1 log, id=5). The target may have been unbuildable or out of sight, so this is weak. It takes no builders | [place](journeys.md#place-a-building) |
-| `LocalCommand_PlayerSquadConstructFence` | `sgroup, ebp, posStart, posEnd, queued` | Blocked | Sent once with the generic `building_defense_palisade`, not the civ's `building_defense_palisade_eng` ([run 3][r3]) | [wall and gate](journeys.md#build-a-wall-with-a-gate) |
+| `LocalCommand_PlayerSquadConstructFence` | `sgroup, ebp, posStart, posEnd, queued` | Blocked | Sent once with the generic `building_defense_palisade`, not the civ's `building_defense_palisade_eng`: no new building in 5 s ([run 3][r3]). The blueprint may be the only fault | [wall and gate](journeys.md#build-a-wall-with-a-gate) |
 | `LocalCommand_PlayerSquadConstructSlottedSpline` | `sgroup, ebp, posStart, posEnd, queued` | Blocked | As `PlayerSquadConstructFence` | [wall and gate](journeys.md#build-a-wall-with-a-gate) |
 | `LocalCommand_PlayerSquadConstructSlottedSplineDependent` | `sgroup, ebp, position, facingPos, queued` | Untested | "Dependent entity" may mean a gate or tower on a wall (inferred from the name) | [wall and gate](journeys.md#build-a-wall-with-a-gate) |
 | `LocalCommand_PlayerSquadConstructSlottedSplineReplacer` | `sgroup, ebp, position, facingPos, queued` | Untested | "Replacer entity" may mean a gate that replaces a wall piece (inferred from the name) | [wall and gate](journeys.md#build-a-wall-with-a-gate) |
@@ -128,17 +128,19 @@ Every function takes the player first, except the two `MultiTarget` ones, which 
 
 Numbers are the enum values. `P` is the player.
 
+The dump has 56 `SCMD_*` values for squads, 61 `CMD_*` for entities and 22 `PCMD_*` for players. The `.api` names only `DefaultAction`, `Stop`, `Destroy`, `BuildSquad`, `CancelProduction`, `RallyPoint` and `AttackForced` as valid for `LocalCommand_Entity`. Many other `CMD_*` values (`Death`, `Stun`, `Projectile`, `KnockedBack`) look like engine-internal states, and some `PCMD_*` ones are cheats or AI controls (`Cheat*`, `AIPlayer*`). A value that no player action maps to isn't worth sending.
+
 | Call | Order | Status | Evidence | Journeys |
 |---|---|---|---|---|
-| `SquadPos(P, sg, SCMD_Move, pos, false)` | move | Player only | Players send type 62 ([run 2][r2]). `SquadMovePos` does the same from script | [reposition](journeys.md#reposition-or-retreat-units), [move sheep](journeys.md#move-or-stop-sheep-by-hand) |
-| `SquadPos(P, sg, SCMD_AttackMove, pos, false)` | attack-move | Works | The squad moved ([run 1][r1]). Players send type 71 | [attack-move](journeys.md#attack-move) |
+| `SquadPos(P, sg, SCMD_Move, pos, false)` | move | Player only | Players send type 62 ([run 2][r2]). A player moved sheep with 20 of them in 12-09. `SquadMovePos` does the same from script | [reposition](journeys.md#reposition-or-retreat-units), [move sheep](journeys.md#move-or-stop-sheep-by-hand) |
+| `SquadPos(P, sg, SCMD_AttackMove, pos, false)` | attack-move | Works | The squad moved ([run 1][r1]). No enemy was there to fight. Players send type 71, one for up to 60 squads | [attack-move](journeys.md#attack-move) |
 | `SquadPos(P, sg, SCMD_AddPatrolPoint, pos, false)` | patrol | Works | One call patrols between the squad and the point ([run 3][r3]). Players send type 116 and no `SCMD_Patrol` | [patrol](journeys.md#patrol) |
 | `SquadPos(P, sg, SCMD_Patrol, pos, false)`, then `SCMD_AddPatrolPoint` | patrol | Probably | The squad moved, but both points were the map centre (run 1 log, id=26). The first call isn't needed | [patrol](journeys.md#patrol) |
 | `SquadPos(P, sg, SCMD_UnloadSquads, pos, false)` | unload a transport | Untested | Type 75 | [ungarrison ram](journeys.md#ungarrison-units-from-a-ram), [other siege](journeys.md#load-or-unload-other-siege) |
-| `SquadEntity(P, sg, SCMD_Gather, eg, false)` | gather | Works | Idle villagers started on wood ([run 1][r1]) and berries ([run 3][r3]). Sent to busy villagers for food and gold, where the check can't tell. Players send type 105 | [reassign](journeys.md#reassign-villagers-to-a-resource), [hunt and eat](journeys.md#hunt-deer-or-eat-sheep-and-carcasses) |
+| `SquadEntity(P, sg, SCMD_Gather, eg, false)` | gather | Works | Three idle villagers started on wood ([run 1][r1]) and one on berries ([run 3][r3]). Sent to busy villagers for food (run 1) and gold (run 3), where the check can't tell. Players send type 105. One sent it four times onto their own town center (12-12 English), probably to drop off | [reassign](journeys.md#reassign-villagers-to-a-resource), [hunt and eat](journeys.md#hunt-deer-or-eat-sheep-and-carcasses) |
 | `SquadEntity(P, sg, SCMD_Load, eg, false)` | garrison in a building | Works | Seen in [run 1][r1], with `SquadEntityLoad` sent 3 s later, so which call did it is open. Players send type 73 | [garrison](journeys.md#garrison-villagers-in-the-nearest-building) |
-| `SquadEntity(P, sg, SCMD_BuildStructure, eg, false)` | build or join a foundation | Player only | Type 65, in all five recorded games | [add builders](journeys.md#add-builders-to-a-foundation), [build a ram](journeys.md#build-a-ram-with-military-units) |
-| `SquadEntity(P, sg, SCMD_Trade, eg, false)` | trade | Player only | Type 108, onto a neutral trade post ([run 2][r2]). Runs 1 and 3 had no trader | [trade](journeys.md#run-a-trade-route) |
+| `SquadEntity(P, sg, SCMD_BuildStructure, eg, false)` | build or join a foundation | Player only | Type 65, in all five recorded games. In 12-12 English extra units joined a ram's construction with it | [add builders](journeys.md#add-builders-to-a-foundation), [build a ram](journeys.md#build-a-ram-with-military-units) |
+| `SquadEntity(P, sg, SCMD_Trade, eg, false)` | trade | Player only | Type 108, onto a neutral trade post ([run 2][r2]). Run 1 looked for a trader and run 3 for a trade cart, and neither found one | [trade](journeys.md#run-a-trade-route) |
 | `SquadEntity(P, sg, SCMD_Attack, eg, false)` | attack a building | Player only | Type 67, in all four games with an opponent | [attack](journeys.md#attack-a-chosen-unit-or-building) |
 | `SquadEntity(P, sg, SCMD_DefaultAction, eg, false)` | right-click | Probably | Sent for repair, 3 s after `villager_repair`, to a villager that was already busy ([run 3][r3]; the log shows both calls) | [repair building](journeys.md#repair-a-building), [repair siege](journeys.md#repair-a-ram-or-siege-with-villagers) |
 | `SquadEntity(P, sg, SCMD_PickUpSimItem, eg, false)` | pick up a relic | Blocked | The monk stayed idle ([run 1][r1]). Use `pickup_relic` | [relic](journeys.md#pick-up-and-deposit-a-relic) |
@@ -146,21 +148,21 @@ Numbers are the enum values. `P` is the player.
 | `SquadSquad(P, sg, SCMD_Gather, sg2, false)` | eat a sheep | Probably | The villager was already busy ([run 3][r3]). Players send type 105 onto the sheep's squad ([run 2][r2]) | [hunt and eat](journeys.md#hunt-deer-or-eat-sheep-and-carcasses) |
 | `SquadSquad(P, sg, SCMD_Attack, sg2, false)` | attack a unit | Player only | Type 67, in all four games with an opponent | [attack](journeys.md#attack-a-chosen-unit-or-building) |
 | `SquadSquad(P, sg, SCMD_Load, sg2, false)` | load into a ram or siege | Player only | Type 73, archers and handcannoneers onto mangonels (12-12 Ottoman). Rams not seen | [garrison ram](journeys.md#garrison-units-inside-a-ram), [other siege](journeys.md#load-or-unload-other-siege) |
-| `Squad(P, sg, SCMD_Stop, false)` | stop | Player only | Type 63, in every recorded game. The script sent it only to squads that were already idle, in runs 1 and 3 | [hold or stop](journeys.md#hold-or-stop), [move sheep](journeys.md#move-or-stop-sheep-by-hand) |
-| `Squad(P, sg, SCMD_HoldPosition, false)` | hold position | Player only | Type 109, in four recorded games. The script sent it only to squads that were already idle, in runs 1 and 3 | [hold or stop](journeys.md#hold-or-stop) |
+| `Squad(P, sg, SCMD_Stop, false)` | stop | Player only | Type 63, in every recorded game, 22 times to sheep in 12-09. The script sent it only to squads that were already idle, in runs 1 and 3. Run 3 moved the squad first, but it was idle again by then | [hold or stop](journeys.md#hold-or-stop), [move sheep](journeys.md#move-or-stop-sheep-by-hand) |
+| `Squad(P, sg, SCMD_HoldPosition, false)` | hold position | Player only | Type 109, in four recorded games. Sent from script as `SCMD_Stop` was, with the same gap | [hold or stop](journeys.md#hold-or-stop) |
 | `Squad(P, sg, SCMD_Destroy, false)` | delete a unit | Works | The scout was gone ([run 1][r1]). Players' deletes appear to go through `core_unit_death` | [delete](journeys.md#delete-my-own-unit-or-building) |
 | `Squad(P, sg, SCMD_CancelQueuedCommand, false)` | drop a queued order | Untested | Type 112 | none |
-| `Entity(P, eg, CMD_CancelProduction)` | cancel production | Blocked | No change, no refund (runs [1][r1] and [3][r3]). Players send type 5 | [cancel production](journeys.md#cancel-a-queued-unit-or-research) |
+| `Entity(P, eg, CMD_CancelProduction)` | cancel production | Blocked | No change, no refund (runs [1][r1] and [3][r3]). Only units were tried, here and in the two rows below, not research. Players send type 5 | [cancel production](journeys.md#cancel-a-queued-unit-or-research) |
 | `EntityExt(P, eg, CMD_CancelProduction, 0, false)`, and with `1` | cancel one item | Blocked | No change ([run 3][r3]) | [cancel production](journeys.md#cancel-a-queued-unit-or-research) |
 | `Player(P, P, PCMD_CancelProduction)` | cancel production | Blocked | No change (runs 1 and 3) | [cancel production](journeys.md#cancel-a-queued-unit-or-research) |
 | `Entity(P, eg, CMD_CancelConstruction)` | cancel a foundation | Player only | Type 56, in all five recorded games and `game_0013` | [cancel foundation](journeys.md#cancel-a-foundation) |
-| `EntityEntity(P, eg, CMD_CancelConstruction, eg2)` | cancel a foundation | Untested | The plan's guess; the form above has fewer unknowns | [cancel foundation](journeys.md#cancel-a-foundation) |
-| `Entity(P, eg, CMD_Unload)` | empty a building | Probably | Sent in runs 1 and 3; the check can't see it. Not seen from a player | [ungarrison](journeys.md#ungarrison-and-return-to-previous-work) |
+| `EntityEntity(P, eg, CMD_CancelConstruction, eg2)` | cancel a foundation | Untested | The probe's `cancel` sends it before the form above, which has fewer unknowns | [cancel foundation](journeys.md#cancel-a-foundation) |
+| `Entity(P, eg, CMD_Unload)` | empty a building | Probably | Sent in runs 1 and 3, to every own `town_center`; the check can't see it. Not seen from a player | [ungarrison](journeys.md#ungarrison-and-return-to-previous-work) |
 | `EntityPos(P, eg, CMD_UnloadSquads, pos)` | empty a building toward a point | Probably | As above, always with the map centre as `pos`. A player sent type 20 once (12-12 Ottoman) | [ungarrison](journeys.md#ungarrison-and-return-to-previous-work) |
 | `Entity(P, eg, CMD_Destroy)` | delete a building | Untested | Type 2 | [delete](journeys.md#delete-my-own-unit-or-building) |
 | `Entity(P, eg, CMD_Stop)` | stop a building | Untested | Type 1 | none |
 | `EntityPos(P, eg, CMD_RallyPoint, pos)` | rally to a point | Works | Seen ([run 1][r1]). Players send type 12 | [queue military](journeys.md#queue-military-units-and-rally-them-to-a-point), [rally](journeys.md#change-a-rally-or-rally-onto-a-friendly-unit) |
-| `EntityEntity(P, eg, CMD_RallyPoint, eg2)` | rally to a resource, relic or building | Player only | Type 12 with an entity target, for example 12-09 | [queue villagers](journeys.md#queue-villagers-and-rally-them-to-a-resource), [rally](journeys.md#change-a-rally-or-rally-onto-a-friendly-unit) |
+| `EntityEntity(P, eg, CMD_RallyPoint, eg2)` | rally to a resource, relic or building | Player only | Type 12 with an entity target: a resource, a relic, an own building and the building itself (12-09), and once an enemy building (12-22 Hardest) | [queue villagers](journeys.md#queue-villagers-and-rally-them-to-a-resource), [rally](journeys.md#change-a-rally-or-rally-onto-a-friendly-unit) |
 | `EntitySquad(P, eg, CMD_RallyPoint, sg)` | rally to a unit | Probably | Sent in runs 1 and 3; the check reads nothing. Players send type 12 with a squad target (12-09) | [rally](journeys.md#change-a-rally-or-rally-onto-a-friendly-unit) |
 | `EntityEntity(P, eg, CMD_Attack, eg2)`, `EntitySquad(P, eg, CMD_Attack, sg)` | aim a tower, keep or town center | Untested | Type 10 | [attack](journeys.md#attack-a-chosen-unit-or-building) |
 | `Player(P, P, PCMD_Surrender)` | surrender | Untested | Type 141 | [surrender](journeys.md#surrender) |
@@ -175,30 +177,32 @@ Squad abilities are sent as `SCMD_Ability` (72) and entity abilities as `CMD_Abi
 | Call | Ability | Status | Evidence | Journeys |
 |---|---|---|---|---|
 | `SquadEntityAbility(P, sg, eg, bp, false, false)` | `pickup_relic` | Works | The monk went from idle to busy ([run 1][r1]) | [relic](journeys.md#pick-up-and-deposit-a-relic) |
-| same | `villager_repair` | Probably | The villager was already busy ([run 3][r3]), and `SCMD_DefaultAction` followed 3 s later | [repair building](journeys.md#repair-a-building) |
+| same | `villager_repair` | Probably | The villager was already busy ([run 3][r3]), and `SCMD_DefaultAction` followed 3 s later. The target was the house from an earlier step, which may have been unfinished and not damaged. No recorded game has a player's repair | [repair building](journeys.md#repair-a-building) |
 | same | `monk_statetree_deposit_relic` | Player only | 12-12 Ottoman | [relic](journeys.md#pick-up-and-deposit-a-relic) |
 | same | `monk_shinto_deposit_sacred_object_jpn` | Player only | [Run 2][r2] | [relic](journeys.md#pick-up-and-deposit-a-relic) |
-| same | `scout_drop_off_herd_at_entity` | Untested | Only AI opponents' scouts use it, in the four recorded games with an opponent | [scout's sheep](journeys.md#drop-off-the-scouts-sheep-at-a-town-center) |
-| same | `monk_capture_holy_site` | Player only | 12-12 Ottoman, onto the `holy_site` entity | [holy site, convert, heal](journeys.md#capture-a-holy-site-convert-or-heal) |
-| `SquadSquadAbility(P, sg, sg2, bp, false, false)` | `monk_heal_target` | Untested | Fired once on a player's monk, onto a friendly unit, with no order for it (12-12 Ottoman) | [holy site, convert, heal](journeys.md#capture-a-holy-site-convert-or-heal) |
+| same | `scout_drop_off_herd_at_entity` | Untested | Only AI opponents' scouts use it, in the four recorded games with an opponent. In 12-09 the human's scout got one `SCMD_Ability` order onto a village, but no ability followed it | [scout's sheep](journeys.md#drop-off-the-scouts-sheep-at-a-town-center) |
+| same | `monk_capture_holy_site` | Player only | 12-12 Ottoman, onto the `holy_site` entity: ordered at least once. The ability fired four times, on two monks | [holy site, convert, heal](journeys.md#capture-a-holy-site-convert-or-heal) |
+| `SquadSquadAbility(P, sg, sg2, bp, false, false)` | `monk_heal_target` | Untested | Fired once on a player's monk, onto a friendly unit, with no order for it (12-12 Ottoman), so the monk probably healed by itself | [holy site, convert, heal](journeys.md#capture-a-holy-site-convert-or-heal) |
 | same | `villager_repair` | Untested | Its description covers siege engines | [repair siege](journeys.md#repair-a-ram-or-siege-with-villagers) |
 | `SquadPosAbility(P, sg, pos, bp, false, false)` | `monk_statetree_drop_relic` | Player only | [Run 2][r2] | [relic](journeys.md#pick-up-and-deposit-a-relic) |
-| `SquadAbility(P, sg, bp, false, false)` | `core_formation_wedge`, `core_formation_line` | Probably | Sent in [run 3][r3]; nothing reads formation. Players use them too | [formation](journeys.md#change-formation) |
+| `SquadAbility(P, sg, bp, false, false)` | `core_formation_wedge`, `core_formation_line` | Probably | Sent in [run 3][r3]; nothing reads formation. Players use them too. One switched line off again with `SCMD_StopAbility` (12-22 Hard), so a formation may be a toggle | [formation](journeys.md#change-formation) |
 | same | `core_formation_spread` | Player only | [Run 2][r2], 12-12 English, 12-22 Hardest | [formation](journeys.md#change-formation) |
 | same | `force_dropoff` | Player only | Four recorded games, 59 times in 12-12 English | [drop off](journeys.md#force-villagers-to-drop-off) |
 | same | `core_unit_death` | Player only | The unit dies about half a second later ([recorder-issues](../../replay-files/recorder-issues.md#misleading-events)) | [delete](journeys.md#delete-my-own-unit-or-building) |
-| same | `monk_conversion` | Player only | 12-12 Ottoman. The event's target is the monk itself, and the ability converts units in range | [holy site, convert, heal](journeys.md#capture-a-holy-site-convert-or-heal) |
-| same | `villager_town_bell`, `villager_return_to_work` | Player only | `game_0003`, `game_0011`. The game may send these itself after `town_center_town_bell` | [garrison](journeys.md#garrison-villagers-in-the-nearest-building), [ungarrison](journeys.md#ungarrison-and-return-to-previous-work) |
-| `EntityAbility(P, eg, bp, false, false)` | `core_market_sell_wood` | Blocked | Sent once to a market. Resources were unchanged after 1 s and still unchanged 6 s later ([run 3][r3] and its log) | [market](journeys.md#buy-or-sell-at-the-market) |
+| same | `monk_conversion` | Player only | 12-12 Ottoman, once. The event's target is the monk itself, and the ability converts units in range | [holy site, convert, heal](journeys.md#capture-a-holy-site-convert-or-heal) |
+| same | `villager_town_bell`, `villager_return_to_work` | Player only | `game_0003`, `game_0011`. The game may send these itself after `town_center_town_bell`. In `game_0011` the villagers came out after `villager_return_to_work`. An AI's villagers went back to their earlier target 73 times and to another one 50 times (12-22 Hard) | [garrison](journeys.md#garrison-villagers-in-the-nearest-building), [ungarrison](journeys.md#ungarrison-and-return-to-previous-work) |
+| `EntityAbility(P, eg, bp, false, false)` | `core_market_sell_wood` | Blocked | Sent once to a market. Resources were unchanged after 1 s and still unchanged 6 s later ([run 3][r3] and its log). One failed try is thin evidence, since players use the same ability (next row) | [market](journeys.md#buy-or-sell-at-the-market) |
 | same | `core_market_buy_<res>`, `core_market_sell_<res>`, and `_bulk` forms | Player only | [Run 2][r2], 12-09 | [market](journeys.md#buy-or-sell-at-the-market) |
-| same | `military_school_<unit>_production_ott` | Player only | 12-12 Ottoman, for horsemen, archers and handcannoneers | [switch production](journeys.md#switch-what-a-building-produces) |
+| same | `military_school_<unit>_production_ott` | Player only | 12-12 Ottoman, for horsemen, archers and handcannoneers. A new school starts on spearmen without an order | [switch production](journeys.md#switch-what-a-building-produces) |
 | same | `town_center_town_bell` | Player only | `game_0003`, `game_0011` | [garrison](journeys.md#garrison-villagers-in-the-nearest-building) |
+
+Civ abilities also seen from players, without a row because the function for each is only inferred: Supervise and Collect Tax (12-09), Setup Camp (both 12-22 games) and Place Palings (12-22 Hardest).
 
 An ability's own folder in the base data (`timed`, `modal`, `toggle`) doesn't settle its target: `force_dropoff` and `town_center_town_bell` are `modal` and take none.
 
 ## Attacking the ground
 
-Run 1 sent `SquadPositionAttack(P, sg, pos, false, false, "", false)` twice. There was no opponent. The console had broken the mouse read, so both targets were the map centre, (0, 0).
+Run 1 sent `SquadPositionAttack(P, sg, pos, false, false, "", false)` twice. There was no opponent and nothing at the target. The console had broken the mouse read, so both targets were the map centre, (0, 0).
 
 | Log | Actor | `detail` | What it shows |
 |---|---|---|---|

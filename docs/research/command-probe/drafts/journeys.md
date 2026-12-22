@@ -2,7 +2,7 @@
 
 What a player wants to do, the steps it takes, and which commands we have for each step. Use the index to see what isn't covered yet.
 
-Each fact has one home. This file holds steps, results and what to test next. The evidence for each function is in [localcommand.md](localcommand.md), and the channels nobody has tried are in [ai.md](ai.md) and [other-channels.md](other-channels.md).
+Each fact has one home. This file holds steps, calls, their status and what to test next. What was observed, and why it is weak, is in [localcommand.md](localcommand.md), which each status under an entry links. The channels nobody has tried are in [ai.md](ai.md) and [other-channels.md](other-channels.md).
 
 Naval play isn't covered for now: ships, docks, fishing, transports and naval abilities have no entries.
 
@@ -13,13 +13,13 @@ A combination, such as "hide villagers during a raid, then resume work", is a se
 | Status | Meaning |
 |---|---|
 | Works | The script sent it and the effect was confirmed, by the probe's check or by the player watching |
-| Probably | The script sent it, but the evidence is weak. The entry says why |
+| Probably | The script sent it, but the evidence is weak. [localcommand.md](localcommand.md) says why |
 | Partly | Some steps are confirmed and others aren't |
 | Player only | Seen as a player's own order. Not confirmed from script |
 | Untested | Not sent from script, nor seen as a human player's order |
 | Blocked | Every variant the script sent had no effect or raised an error |
 
-A journey's status covers the whole journey, so one with a working first step can still be "Partly".
+A journey's status is in the index only. It covers the whole journey, so one with a working first step can still be "Partly".
 
 ## Index
 
@@ -104,7 +104,7 @@ A journey's status covers the whole journey, so one with a working first step ca
 
 ## How to read an entry
 
-Calls leave out the `LocalCommand_` prefix. `P` is the player, `sg` and `sg2` are SGroups, `eg` and `eg2` are EGroups, `pos` is a position and `bp` a blueprint. Booleans and other arguments are written as sent; [Arguments](localcommand.md#arguments) says what they mean. A call under "Next" has never been sent, or has never been sent in a way that shows a result.
+Calls leave out the `LocalCommand_` prefix. `P` is the player, `sg` and `sg2` are SGroups, `eg` and `eg2` are EGroups, `pos` is a position and `bp` a blueprint. Booleans and other arguments are written as sent; [Arguments](localcommand.md#arguments) says what they mean. Each status links to the section of localcommand.md with that call's evidence. "Not confirmed" there means that this use of the call was sent, or tried on the wrong actor, in a way that shows nothing. A call under "Next" has never been sent, or has never been sent in a way that shows a result.
 
 Runs are [run 1][r1], [run 2][r2] and [run 3][r3]. Recorded games go by the names in [localcommand.md](localcommand.md#evidence).
 
@@ -127,7 +127,7 @@ The dev console blocks mouse input, so a target can't come from the mouse there 
 
 ### Find a capable producer
 
-Choose the building by what it can produce, and check it is finished. Don't use the selection: in [run 3][r3] it sent a spearman to the selected town center and a technology to a building that already had something queued. The probe tried 15 buildings one by one for a spearman and none took it; whether a barracks was among them isn't known. To check a building took an item, compare `Entity_GetProductionQueueSize` before and after.
+Choose the building by what it can produce, and check it is finished. Don't use the selection, which [sent orders to the wrong building](localcommand.md#entity-functions) in run 3. To check a building took an item, compare `Entity_GetProductionQueueSize` before and after.
 
 ### Queued orders
 
@@ -156,16 +156,13 @@ Fields are described in [recorder.md](../../../codemap/gamemod/aoe4ai2/recorder.
 
 ### Reassign villagers to a resource
 
-**Partly.** Idle villagers start gathering. Moving busy ones to another resource was sent but not confirmed
-
 1. [Pick](#pick-actors) `X` villagers and [find](#find-a-target) the resource.
 2. Send them to gather.
 
-| Tried | Result |
+| Tried | Status |
 |---|---|
-| `SquadEntity(P, sg, SCMD_Gather, eg, false)` on wood, three idle villagers | Works ([run 1][r1]) |
-| same, on berries, one idle villager | Works ([run 3][r3]) |
-| same, on food or gold, villagers already busy | Sent. The check reads only idle against busy, so it shows nothing (runs 1 and 3) |
+| `SquadEntity(P, sg, SCMD_Gather, eg, false)`, idle villagers | [Works](localcommand.md#command-types) |
+| same, villagers already busy | [Not confirmed](localcommand.md#command-types) |
 
 Next: move busy villagers from food to gold and read `gather_target`; stone; a farm.
 
@@ -173,27 +170,23 @@ Confirm: `gather_target` names a node of the new resource.
 
 ### Force villagers to drop off
 
-**Player only.** Never sent from script
-
 1. [Pick](#pick-actors) villagers that carry something.
 2. Fire the drop-off ability. Its description says they go to the nearest drop-off and then return to their current action.
 
-Players use `force_dropoff` often, 59 times in one game.
+The ability is `force_dropoff`: [Player only](localcommand.md#abilities).
 
-Next: `SquadAbility(P, sg, force_dropoff, false, false)`. If that fails, `SquadEntity(P, sg, SCMD_Gather, eg, false)` onto the drop-off building: a player sent that four times onto their own town center (12-12 English), probably to drop off.
+Next: `SquadAbility(P, sg, force_dropoff, false, false)`. If that fails, `SquadEntity(P, sg, SCMD_Gather, eg, false)` onto the drop-off building, which [a player did](localcommand.md#command-types).
 
 Confirm: the player's resources rise as the villager reaches the building. The carried amount can't be read.
 
 ### Hunt deer, or eat sheep and carcasses
 
-**Probably.** The sheep order was sent to a villager that was already busy. Deer and carcasses weren't tried
-
 1. [Pick](#pick-actors) villagers and find the animal.
 2. Send them to gather it.
 
-| Target | Tried | Result |
+| Target | Tried | Status |
 |---|---|---|
-| Own sheep (a squad) | `SquadSquad(P, sg, SCMD_Gather, sg2, false)` | Probably ([run 3][r3]). Players send the same type onto the sheep's squad ([run 2][r2]) |
+| Own sheep (a squad) | `SquadSquad(P, sg, SCMD_Gather, sg2, false)` | [Probably](localcommand.md#command-types) |
 | Deer or boar | not tried | Untested |
 | Carcass | not tried | Untested |
 
@@ -203,12 +196,10 @@ Confirm: `gather_target` names the animal or its carcass.
 
 ### Move or stop sheep by hand
 
-**Player only.** The same calls work on units, but none was sent to a sheep
-
 1. Put the sheep's squad in an SGroup.
 2. Move it, or stop it so that it no longer follows the scout.
 
-A player sent sheep 20 `SCMD_Move` and 22 `SCMD_Stop` orders in one game (12-09).
+Players give sheep both orders, `SCMD_Move` and `SCMD_Stop`: [Player only](localcommand.md#command-types).
 
 Next: `SquadMovePos(P, sg, pos, false, false, false, 0)` and `Squad(P, sg, SCMD_Stop, false)` on a sheep that is following a scout.
 
@@ -216,12 +207,10 @@ Confirm: the sheep's `position` reaches the point, or stays put while the scout 
 
 ### Drop off the scout's sheep at a town center
 
-**Untested.** Never sent from script, nor seen from a human. AI opponents use the ability
-
 1. Take the scout that has sheep following it, and the town center, mill or other scout to leave them at.
 2. Fire the scout's herd ability on that building.
 
-The AI opponent's scout uses `scout_drop_off_herd_at_entity` in all four recorded games with an opponent. No human's scout does. In 12-09 the human's scout got one `SCMD_Ability` order onto a village, but the event doesn't name the ability and none followed it.
+The ability is `scout_drop_off_herd_at_entity`: [Untested](localcommand.md#abilities).
 
 Next: `SquadEntityAbility(P, sg, eg, scout_drop_off_herd_at_entity, false, false)`. Its target can also be a scout, which would need `SquadSquadAbility`. Mongol khans have `khan_drop_off_herd_at_entity`. The plain alternative is to walk the scout to the town center and [stop the sheep](#move-or-stop-sheep-by-hand).
 
@@ -229,17 +218,15 @@ Confirm: the sheep's `position` settles by the building.
 
 ### Buy or sell at the market
 
-**Blocked.** The player form raises an error. The market form was sent once and changed nothing
-
 1. Find an own, finished market.
 2. Fire the market's ability for the resource.
 
-| Tried | Result |
+| Tried | Status |
 |---|---|
-| `PlayerAbility(P, P, core_market_buy_food, false)`, and `core_market_sell_wood` | Error: the player doesn't own the ability (run 1 log) |
-| `EntityAbility(P, eg, core_market_sell_wood, false, false)` | No change in any resource after 1 s, nor 6 s later ([run 3][r3] and its log) |
+| `PlayerAbility(P, P, core_market_buy_food, false)`, and `core_market_sell_wood` | [Blocked](localcommand.md#player-functions) |
+| `EntityAbility(P, eg, core_market_sell_wood, false, false)` | [Blocked](localcommand.md#abilities) |
 
-Players do this through the same market ability ([run 2][r2], 12-09), so `EntityAbility` is still the best candidate and one failed try is thin evidence.
+`EntityAbility` is still the best candidate, because players use the market's own ability.
 
 Next: the same call for a buy, with a check of the market's age and the traded amount, and a look for `GE_AbilityExecuted`; the `_bulk` abilities.
 
@@ -247,21 +234,17 @@ Confirm: one resource falls and another rises.
 
 ### Run a trade route
 
-**Player only.** No run had a trader
-
 1. Get a trader from a market.
 2. Send it to a neutral trade post or an ally's market. It then repeats the trip itself.
 3. For French and Abbasid traders, choose the resource they bring back, with a `toggle_trade_resource_<res>` ability.
 
-A player sent `SCMD_Trade` onto a neutral trade post ([run 2][r2]). Run 1 looked for a trader and run 3 for a trade cart, and neither found one.
+The order is `SCMD_Trade`: [Player only](localcommand.md#command-types).
 
 Next: `SquadEntity(P, sg, SCMD_Trade, eg, false)`; rallying a market onto a trade post with `EntityEntity(P, eg, CMD_RallyPoint, eg2)`.
 
 Confirm: `GE_TradeRouteCompleted`, and the income.
 
 ### Send tribute
-
-**Untested.** The arguments aren't known, and no recorded game had an ally
 
 1. Choose the ally, the resource and the amount.
 2. Send the tribute.
@@ -274,17 +257,15 @@ Confirm: both players' resources. The tax may take a share.
 
 ### Queue villagers and rally them to a resource
 
-**Partly.** Queueing and a rally to a point work. A rally onto a resource was never sent
-
 1. [Find](#find-a-capable-producer) the town center.
 2. Queue one villager per call, `X` times.
-3. Rally the town center onto the resource, so new villagers start gathering.
+3. Rally the town center onto the resource, so new villagers start gathering. At a bare point they may stand idle.
 
-| Step | Tried | Result |
+| Step | Call | Status |
 |---|---|---|
-| 2 | `EntityBuildSquad(P, eg, bp)` | Works for one villager (runs 1 and 3) |
-| 3 | `EntityPos(P, eg, CMD_RallyPoint, pos)` | Works for a point ([run 1][r1]). Villagers may stand idle at a bare point |
-| 3 | rally onto a resource, `EntityEntity(P, eg, CMD_RallyPoint, eg2)` | Not sent. Players do it (12-09) |
+| 2 | `EntityBuildSquad(P, eg, bp)`, one villager | [Works](localcommand.md#entity-functions) |
+| 3 | `EntityPos(P, eg, CMD_RallyPoint, pos)`, onto a point | [Works](localcommand.md#command-types) |
+| 3 | `EntityEntity(P, eg, CMD_RallyPoint, eg2)`, onto a resource | [Player only](localcommand.md#command-types) |
 
 Next: step 2 repeated `X` times in one tick; step 3's `EntityEntity` on a tree.
 
@@ -292,35 +273,29 @@ Confirm: the queue size grows by `X`, food falls, and the new villagers get a `g
 
 ### Queue military units and rally them to a point
 
-**Partly.** The function works for villagers and the rally to a point works. No military unit has been queued from script
-
 1. [Find](#find-a-capable-producer) a building that makes the unit.
 2. Queue one unit per call, `X` times.
 3. Rally the building to the point, such as the enemy town center.
 
-| Step | Tried | Result |
+| Step | Tried | Status |
 |---|---|---|
-| 2 | `EntityBuildSquad(P, eg, bp)` with a spearman | Nothing queued in runs 1 and 3. It went to the selected town center, or to buildings that may not have included a barracks |
-| 3 | `EntityPos(P, eg, CMD_RallyPoint, pos)` | Works ([run 1][r1]) |
+| 2 | `EntityBuildSquad(P, eg, bp)` with a spearman | [Not confirmed](localcommand.md#entity-functions): never sent to a known barracks |
+| 3 | `EntityPos(P, eg, CMD_RallyPoint, pos)` | [Works](localcommand.md#command-types) |
 
-Players queue at barracks with the same command type ([run 2][r2]).
-
-Next: a spearman at a known barracks; a rally to a point in the fog; a rally onto an enemy building with `EntityEntity`, which a player did once (12-22 Hardest).
+Next: a spearman at a known barracks; a rally to a point in the fog; a rally onto an enemy building with `EntityEntity`, which [a player did](localcommand.md#command-types).
 
 Confirm: queue size, resources, then the new units' `position`.
 
 ### Change a rally, or rally onto a friendly unit
 
-**Partly.** A rally to a point works. A rally onto a unit was sent but nothing could read it
-
 1. Choose the building and the new target.
 2. Send the rally again. The new one replaces the old.
 
-| Target | Tried | Result |
+| Target | Call | Status |
 |---|---|---|
-| Point | `EntityPos(P, eg, CMD_RallyPoint, pos)` | Works ([run 1][r1]) |
-| Own unit | `EntitySquad(P, eg, CMD_RallyPoint, sg)` | Probably (runs 1 and 3). The check reads nothing |
-| Relic, own building, the building itself | not sent | Player only (12-09) |
+| Point | `EntityPos(P, eg, CMD_RallyPoint, pos)` | [Works](localcommand.md#command-types) |
+| Own unit | `EntitySquad(P, eg, CMD_RallyPoint, sg)` | [Probably](localcommand.md#command-types) |
+| Relic, own building, the building itself | `EntityEntity(P, eg, CMD_RallyPoint, eg2)` | [Player only](localcommand.md#command-types) |
 
 Next: `EntitySquad` onto a scout that then moves, watching where new units go; `EntityEntity(P, eg, CMD_RallyPoint, eg)` with the building as its own target, which may clear the rally.
 
@@ -328,13 +303,11 @@ Confirm: `rally`, and where the next unit goes.
 
 ### Keep several buildings producing
 
-**Partly.** One building queued from script works. Several at once wasn't checked
-
 1. List the finished buildings that can produce.
 2. For each one with an empty or short queue, queue the next unit you can afford.
 3. Repeat.
 
-This is steps 1 and 2 of the two journeys above, in a loop. The villager auto-queue uses the same function.
+This is steps 1 and 2 of the two journeys above, in a loop. Commit `4c9c647` in the aoe4-ai repo added such a loop, which queues villagers at every town center.
 
 Next: several buildings in one EGroup, to see whether one call queues a unit in each or in only one; two buildings in one tick; what happens at the population cap and with too few resources.
 
@@ -342,18 +315,14 @@ Confirm: each building's queue size, or a steady flow of `GE_BuildItemComplete`.
 
 ### Cancel a queued unit or research
 
-**Blocked.** Every player command tried did nothing, though players do this all the time
-
 1. Find the building and the place of the item in its queue.
 2. Cancel it and get the refund.
 
-| Tried | Result |
+| Tried, on units only | Status |
 |---|---|
-| `Entity(P, eg, CMD_CancelProduction)` | No change, no refund (runs 1 and 3) |
-| `EntityExt(P, eg, CMD_CancelProduction, 0, false)`, and with `1` | No change ([run 3][r3]) |
-| `Player(P, P, PCMD_CancelProduction)` | No change (runs 1 and 3) |
-
-Players send `CMD_CancelProduction` too, but the event doesn't show its extra data. Only units were tried, not research.
+| `Entity(P, eg, CMD_CancelProduction)` | [Blocked](localcommand.md#command-types) |
+| `EntityExt(P, eg, CMD_CancelProduction, 0, false)`, and with `1` | [Blocked](localcommand.md#command-types) |
+| `Player(P, P, PCMD_CancelProduction)` | [Blocked](localcommand.md#command-types) |
 
 Next: `EntityExt` with a larger `cmdparam`, in case it is an item ID and not an index; `PlayerEntity(P, P, PCMD_CancelProduction, eg)`; `EntityExt` with `queued` `true`. As a last resort, the direct [`Entity_CancelProductionQueueItem`](other-channels.md#direct-state-functions), which isn't a player command.
 
@@ -361,15 +330,13 @@ Confirm: the queue shrinks and the resources come back. For research, a `GE_Upgr
 
 ### Research a technology
 
-**Player only.** Sent once, to a building that may have been the wrong one
-
 1. [Find](#find-a-capable-producer) the building that offers the technology.
 2. Order the research.
 
-| Tried | Result |
+| Tried | Status |
 |---|---|
-| `EntityUpgrade(P, eg, upgrade_econ_resource_food_harvest_rate_2, false, false)` | Nothing queued, on the selected building, which already had one item queued ([run 3][r3]) |
-| `PlayerUpgrade(P, upgrade_econ_resource_food_harvest_rate_2, false, false)` | Same |
+| `EntityUpgrade(P, eg, upgrade_econ_resource_food_harvest_rate_2, false, false)` | [Player only](localcommand.md#entity-functions) |
+| `PlayerUpgrade(P, upgrade_econ_resource_food_harvest_rate_2, false, false)` | [Player only](localcommand.md#player-functions) |
 
 Next: `EntityUpgrade` on a known mill or blacksmith with an empty queue.
 
@@ -377,12 +344,10 @@ Confirm: `GE_UpgradeStart`, then `GE_UpgradeComplete`.
 
 ### Switch what a building produces
 
-**Player only.** Never sent from script
-
 1. Find the building with a production mode, such as the Ottoman military school.
 2. Fire the ability for the wanted unit or mode.
 
-A player switched military schools to horsemen, archers and handcannoneers (12-12 Ottoman). A new school starts on spearmen without an order. Zhu Xi's Prefecture (`toggle_jiangnan_*`) and Macedonian Varangian production work the same way. For an ordinary building, "switching" means [cancelling](#cancel-a-queued-unit-or-research) and queueing something else.
+The military school's ability is `military_school_<unit>_production_ott`: [Player only](localcommand.md#abilities). Zhu Xi's Prefecture (`toggle_jiangnan_*`) and Macedonian Varangian production work the same way. For an ordinary building, "switching" means [cancelling](#cancel-a-queued-unit-or-research) and queueing something else.
 
 Next: `EntityAbility(P, eg, military_school_horsemen_production_ott, false, false)`; the same call on a toggle that is already on.
 
@@ -392,24 +357,19 @@ Confirm: `GE_AbilityExecuted`, then the unit that comes out. The mode itself isn
 
 ### Place a building
 
-**Works.** One villager, one house, open ground near the town center
-
 1. [Pick](#pick-actors) a builder and find free, visible ground.
 2. Send the build order with the civ's blueprint.
 
-| Tried | Result |
+| Tried | Status |
 |---|---|
-| `PlayerSquadConstructBuilding(P, sg, bp, pos, facingPos, false)` | Works ([run 3][r3]) |
-| same, at the map centre | No foundation in 5 s (run 1 log). The site may have been too far or blocked |
-| `PlayerPlaceAndConstructEntitiesPlanned(P, bp, pos, facingPos, false, false)`, at the map centre | Same |
+| `PlayerSquadConstructBuilding(P, sg, bp, pos, facingPos, false)` | [Works](localcommand.md#player-functions) near the builder's town center, not at the map centre |
+| `PlayerPlaceAndConstructEntitiesPlanned(P, bp, pos, facingPos, false, false)`, at the map centre | [Blocked](localcommand.md#player-functions) |
 
 Next: several builders in `sg`; what happens on blocked ground, in fog, or without the resources. [`AI_FindConstructionLocation`](ai.md#helpers-that-dont-give-orders) may find a legal spot.
 
 Confirm: `GE_ConstructionStart`, and the resources fall.
 
 ### Build a house, then a mining camp with one villager
-
-**Partly.** The first building works. A queued second one was never sent
 
 1. [Place](#place-a-building) the house.
 2. Order the mining camp with the same villager, to start when the house is done.
@@ -421,8 +381,6 @@ Confirm: two foundations, finished in order by one villager.
 
 ### Place several farms with many villagers
 
-**Partly.** One building with one villager works. Many builders and several sites weren't tried
-
 1. Choose the sites around the mill or town center.
 2. Either order one farm per villager, or give the whole group each farm with the later ones queued.
 3. Each builder should start farming when its farm is done.
@@ -433,12 +391,10 @@ Confirm: one foundation per farm, then each villager's `gather_target` names its
 
 ### Add builders to a foundation
 
-**Player only.** Never sent from script
-
 1. [Pick](#pick-actors) villagers.
 2. Send them to the existing foundation.
 
-Players send `SCMD_BuildStructure` onto the foundation in all five recorded games.
+The order is `SCMD_BuildStructure`: [Player only](localcommand.md#command-types).
 
 Next: `SquadEntity(P, sg, SCMD_BuildStructure, eg, false)`; `SCMD_DefaultAction` with the same arguments.
 
@@ -446,20 +402,16 @@ Confirm: the foundation's `hp` rises faster. The new builders' `position` is at 
 
 ### Cancel a foundation
 
-**Player only.** Never sent from script
-
 1. Take the unfinished building.
 2. Cancel it and get the refund.
 
-Players send `CMD_CancelConstruction` in all five recorded games.
+The order is `CMD_CancelConstruction`: [Player only](localcommand.md#command-types).
 
 Next: `Entity(P, eg, CMD_CancelConstruction)`, with the foundation as `eg`.
 
 Confirm: `GE_ConstructionCancelled` and the refund.
 
 ### Build a wall with a gate
-
-**Blocked.** Both palisade calls did nothing, but with the generic blueprint. Gates weren't tried
 
 The goal is a wall from a forest edge to the map edge with a gate in it.
 
@@ -468,12 +420,12 @@ The goal is a wall from a forest edge to the map edge with a gate in it.
 3. Turn one segment into a gate, or place a gate on it.
 4. Check for gaps.
 
-| Step | Tried | Result |
+| Step | Tried | Status |
 |---|---|---|
-| 2 | `PlayerSquadConstructFence(P, sg, bp, posStart, posEnd, false)` with `building_defense_palisade` | No new building in 5 s ([run 3][r3]) |
-| 2 | `PlayerSquadConstructSlottedSpline(P, sg, bp, posStart, posEnd, false)`, same blueprint | Same |
+| 2 | `PlayerSquadConstructFence(P, sg, bp, posStart, posEnd, false)` with `building_defense_palisade` | [Blocked](localcommand.md#player-functions) |
+| 2 | `PlayerSquadConstructSlottedSpline(P, sg, bp, posStart, posEnd, false)`, same blueprint | [Blocked](localcommand.md#player-functions) |
 
-The English player should have used `building_defense_palisade_eng`, so the blueprint may be the only fault. No recorded human built a wall; an AI built 43 segments and 6 gates (12-12 Ottoman), which shows how the finished pieces look.
+No recorded human built a wall; an AI built 43 segments and 6 gates (12-12 Ottoman), which shows how the finished pieces look.
 
 Next: both calls with the civ's blueprint; the `core_convert_to_palisade_gate` and `core_convert_to_gate` abilities on a finished segment with `EntityAbility`; `PlayerSquadConstructSlottedSplineReplacer` with `building_defense_palisade_gate_<civ>`; then the `Planned` variants.
 
@@ -481,17 +433,13 @@ Confirm: a foundation per segment, the gate's blueprint on one of them, and no g
 
 ### Repair a building
 
-**Probably.** The villager was already busy when both calls went out
-
 1. [Pick](#pick-actors) villagers and the damaged building.
 2. Order the repair.
 
-| Tried | Result |
+| Tried | Status |
 |---|---|
-| `SquadEntityAbility(P, sg, eg, villager_repair, false, false)` | No change seen, already busy ([run 3][r3]) |
-| `SquadEntity(P, sg, SCMD_DefaultAction, eg, false)`, 3 s later | Same |
-
-The target was the house from an earlier step, which may have been unfinished and not damaged. No recorded game has a player's repair.
+| `SquadEntityAbility(P, sg, eg, villager_repair, false, false)` | [Probably](localcommand.md#abilities) |
+| `SquadEntity(P, sg, SCMD_DefaultAction, eg, false)` | [Probably](localcommand.md#command-types) |
 
 Next: each call alone, with an idle villager and a building at half health.
 
@@ -499,12 +447,10 @@ Confirm: the building's `hp` rises and resources fall.
 
 ### Repair a ram or siege with villagers
 
-**Untested.** No run or recorded game has it
-
 1. [Pick](#pick-actors) villagers and the damaged siege engine.
 2. Order the repair. The engine should stand still.
 
-`villager_repair` says it repairs siege engines. A ram is a squad, not a building, so the target form differs from [repairing a building](#repair-a-building).
+The ability is [`villager_repair`](localcommand.md#abilities) again. A ram is a squad, not a building, so the target form differs from [repairing a building](#repair-a-building).
 
 Next: `SquadSquadAbility(P, sg, sg2, villager_repair, false, false)`; `SquadEntityAbility` with the ram's member entity in the EGroup; `SquadSquad(P, sg, SCMD_DefaultAction, sg2, false)`. Ottoman handcannoneers have `infantry_repair`, also for siege.
 
@@ -512,21 +458,17 @@ Confirm: the ram's `hp` rises.
 
 ### Build a ram with military units
 
-**Player only.** Never sent from script
-
 1. Research siege engineering if the civ needs it, and [pick](#pick-actors) infantry.
 2. Order the ram near the target.
 3. Send more units to help.
 
-Players built three rams each in 12-12 English and 12-22 Hard. In the first, archers built them and extra units joined with `SCMD_BuildStructure`.
+Players built three rams each in 12-12 English and 12-22 Hard. In the first, archers built them.
 
 Next: `PlayerSquadConstructBuilding(P, sg, bp, pos, facingPos, false)` with infantry as `sg` and the ram's field-construction blueprint, whose name has to be found first; then [add builders](#add-builders-to-a-foundation).
 
 Confirm: a ram squad appears. It [may come without a `GE_BuildItemComplete`](../../replay-files/recorder-issues.md#misleading-events).
 
 ### Age up
-
-**Player only.** Never sent from script
 
 1. Check the cost and choose the option.
 2. Use the civ's way of ageing up:
@@ -548,16 +490,12 @@ Confirm: `GE_UpgradeComplete` for `feudal_age`, `castle_age` or `imperial_age`.
 
 ### Move a scout into fog of war
 
-**Probably.** Moves work, but no run noted whether the target was in the fog
-
 1. [Pick](#pick-actors) the scout and a point in the fog.
 2. Move it. To cover ground, send several points.
 
-| Tried | Result |
+| Tried | Status |
 |---|---|
-| `SquadMovePos(P, sg, pos, false, false, false, 0)`, scout to the map centre | Works as a move ([run 1][r1]) |
-
-Run 3 had the fog removed by a cheat, so its moves say nothing about fog.
+| `SquadMovePos(P, sg, pos, false, false, false, 0)` | [Works](localcommand.md#squad-functions) as a move, not confirmed into fog |
 
 Next: a point known to be unexplored; a point inside a forest or cliff in the fog; several points with `queued` `true`.
 
@@ -565,12 +503,10 @@ Confirm: `position`, and `visible` on what the scout uncovers.
 
 ### Reposition or retreat units
 
-**Works.** A plain move to a point or a friendly unit
-
-| Tried | Result |
+| Tried | Status |
 |---|---|
-| `SquadMovePos(P, sg, pos, false, false, false, 0)` | Works (runs 1 and 3) |
-| `SquadSquad(P, sg, SCMD_Move, sg2, false)`, to a unit | Works ([run 1][r1]) |
+| `SquadMovePos(P, sg, pos, false, false, false, 0)` | [Works](localcommand.md#squad-functions) |
+| `SquadSquad(P, sg, SCMD_Move, sg2, false)`, to a unit | [Works](localcommand.md#command-types) |
 
 Next: `SquadMovePosFacing` to set the direction; several squads at once, with and without the `BeginSendingSquadCommandsAsFormation` and `End…` wrapper.
 
@@ -578,11 +514,9 @@ Confirm: `position`.
 
 ### Patrol
 
-**Works.** Between the unit and one point
-
-| Tried | Result |
+| Tried | Status |
 |---|---|
-| `SquadPos(P, sg, SCMD_AddPatrolPoint, pos, false)` | Works ([run 3][r3]) |
+| `SquadPos(P, sg, SCMD_AddPatrolPoint, pos, false)` | [Works](localcommand.md#command-types) |
 
 Next: a second `SCMD_AddPatrolPoint` for a longer route.
 
@@ -590,17 +524,13 @@ Confirm: `position` goes out and comes back.
 
 ### Hold or stop
 
-**Player only.** The script sent both, but only to units that were already idle
-
 1. [Pick](#pick-actors) the units.
 2. Hold, to stay and fight in place, or stop, to drop the current order.
 
-| Tried | Result |
+| Tried | Status |
 |---|---|
-| `Squad(P, sg, SCMD_HoldPosition, false)` | Sent in runs 1 and 3 to an idle squad, so nothing could change |
-| `Squad(P, sg, SCMD_Stop, false)` | Same |
-
-Run 3 moved the squad first, but it was idle again before each of the two orders went out.
+| `Squad(P, sg, SCMD_HoldPosition, false)` | [Player only](localcommand.md#command-types) |
+| `Squad(P, sg, SCMD_Stop, false)` | [Player only](localcommand.md#command-types) |
 
 Next: send each within a second of a long move, and read `Squad_IsHoldingPosition`.
 
@@ -608,14 +538,10 @@ Confirm: the unit stops short of its target.
 
 ### Change formation
 
-**Probably.** Two of the three were sent, and nothing reads formation
-
-| Tried | Result |
+| Tried | Status |
 |---|---|
-| `SquadAbility(P, sg, core_formation_wedge, false, false)` | Sent ([run 3][r3]) |
-| `SquadAbility(P, sg, core_formation_line, false, false)` | Sent ([run 3][r3]) |
-
-Players use line and spread too. One switched line off again with `SCMD_StopAbility` (12-22 Hard), so a formation may be a toggle.
+| `SquadAbility(P, sg, core_formation_wedge, false, false)` | [Probably](localcommand.md#abilities) |
+| `SquadAbility(P, sg, core_formation_line, false, false)` | [Probably](localcommand.md#abilities) |
 
 Next: `core_formation_spread`; a group of ten units, moved after each change; turning a formation off.
 
@@ -625,12 +551,10 @@ Confirm: `GE_AbilityExecuted`, then the units' positions relative to each other.
 
 ### Attack a chosen unit or building
 
-**Player only.** The probe never had an opponent
-
 1. [Pick](#pick-actors) the attackers and a visible target.
 2. Order the attack.
 
-Players send `SCMD_Attack` onto units and buildings in every recorded game with an opponent.
+The order is `SCMD_Attack`, onto a unit or a building: [Player only](localcommand.md#command-types).
 
 Next: `SquadSquadAttack(P, sg, sg2, false, false, "", false)` for a unit and `SquadEntityAttack(P, sg, eg, false, false, "", false)` for a building; then `SquadSquad` and `SquadEntity` with `SCMD_Attack`. For a tower or keep, the [`CMD_Attack` calls](localcommand.md#command-types). Test a target in the fog too.
 
@@ -638,38 +562,32 @@ Confirm: the target's `hp` falls. The attacker's target isn't recorded, so other
 
 ### Attack-move
 
-**Works.** To a point
-
-| Tried | Result |
+| Tried | Status |
 |---|---|
-| `SquadPos(P, sg, SCMD_AttackMove, pos, false)` | Works ([run 1][r1]), as a move. No enemy was there to fight |
-| `SquadAttackMovePos(P, sg, SCMD_AttackMove, pos, "", false, false)` | No effect |
+| `SquadPos(P, sg, SCMD_AttackMove, pos, false)` | [Works](localcommand.md#command-types) as a move, never past an enemy |
+| `SquadAttackMovePos(P, sg, SCMD_AttackMove, pos, "", false, false)` | [Blocked](localcommand.md#squad-functions) |
 
-Next: an attack-move past an enemy; a large group. A player moved up to 60 squads this way.
+Next: an attack-move past an enemy; a large group.
 
 Confirm: `Squad_IsAttackMoving`, `position`, and a fight on the way.
 
 ### Attack the ground
 
-**Probably.** The call was sent and gave archers an order. Nothing shows they attacked
-
 1. [Pick](#pick-actors) ranged units or siege that can attack the ground.
 2. Order the attack on a point.
 
-| Tried | Result |
+| Tried | Status |
 |---|---|
-| `SquadPositionAttack(P, sg, pos, false, false, "", false)`, archers | An idle squad started an order ([run 1][r1], log id=17) |
-| same, spearmen | No evidence either way (log id=16) |
+| `SquadPositionAttack(P, sg, pos, false, false, "", false)`, archers | [Probably](localcommand.md#attacking-the-ground) |
+| same, spearmen | [Not confirmed](localcommand.md#attacking-the-ground) |
 
-[localcommand.md](localcommand.md#attacking-the-ground) says what the check read and what it leaves open. There was no opponent and nothing at the target, so no damage could have shown.
+There was no opponent and nothing at the target, so there was nothing to check damage on.
 
 Next: a mangonel, aimed at a point next to an own building or a sheep, watched by the player.
 
 Confirm: the player sees shots land, or something at the point loses `hp`.
 
 ### Garrison units inside a ram
-
-**Untested.** No run or recorded game has it
 
 1. Check that the ram can carry units. Base data gives the unload ability to some rams, such as `unit_ram_ayy`, `unit_ram_cru` and `unit_siege_ram_3_lan`; which others can carry isn't established.
 2. Send the infantry into it.
@@ -680,8 +598,6 @@ Confirm: the unit's `garrison` names the ram.
 
 ### Ungarrison units from a ram
 
-**Untested.** No run or recorded game has it
-
 1. Move the ram to where the units should get out.
 2. Unload it.
 
@@ -691,16 +607,11 @@ Confirm: `garrison` is gone from the units.
 
 ### Load or unload other siege
 
-**Player only.** Never sent from script. Siege towers haven't been seen at all
-
 1. Send the units into the siege engine: a siege tower, or a mangonel that can be manned.
 2. For a tower, move it to the wall.
 3. Unload onto the wall or the ground.
 
-| Step | Seen |
-|---|---|
-| 1 | A player sent archers and handcannoneers onto mangonels with `SCMD_Load` (12-12 Ottoman) |
-| 3 | Not seen |
+Step 1 with a mangonel, `SCMD_Load`: [Player only](localcommand.md#command-types). Step 3 hasn't been seen.
 
 Next: `SquadSquad(P, sg, SCMD_Load, sg2, false)` on both; `SquadEntityAbility(P, sg, eg, siege_tower_unload_on_wall, false, false)` for the wall; the [ram](#ungarrison-units-from-a-ram) unload calls for the ground.
 
@@ -710,17 +621,14 @@ Confirm: `garrison` appears and goes, and the units' `position` is on the wall.
 
 ### Garrison villagers in the nearest building
 
-**Works.** Into a town center. Which of two calls did it is open
-
 1. [Pick](#pick-actors) the villagers and remember each one's `gather_target`.
 2. Find the nearest own town center, keep or tower with room.
 3. Send them in. For a raid, the town bell sends everyone at once.
 
-| Tried | Result |
+| Tried, always one after the other | Status |
 |---|---|
-| `SquadEntity(P, sg, SCMD_Load, eg, false)`, then `SquadEntityLoad(P, sg, SCMD_Load, eg, false, false)` 3 s later | Works, seen ([run 1][r1]). Sent the same way in [run 3][r3], with no check that could see it |
-
-Players send the first form.
+| `SquadEntity(P, sg, SCMD_Load, eg, false)` | [Works](localcommand.md#command-types) |
+| `SquadEntityLoad(P, sg, SCMD_Load, eg, false, false)` | [Probably](localcommand.md#squad-functions) |
 
 Next: each call alone; a keep, a tower and a full building; the bell, `EntityAbility(P, eg, town_center_town_bell, false, false)`.
 
@@ -728,17 +636,15 @@ Confirm: `garrison` names the building.
 
 ### Ungarrison and return to previous work
 
-**Probably.** The unload was sent and may have worked. Going back to work wasn't tried
-
 1. Unload the building.
 2. Send each villager back to the `gather_target` it had before, or let the game do it.
 
-| Step | Tried | Result |
+| Step | Tried | Status |
 |---|---|---|
-| 1 | `Entity(P, eg, CMD_Unload)`, to every own `town_center` | Sent in runs 1 and 3. The check can't see it |
-| 1 | `EntityPos(P, eg, CMD_UnloadSquads, pos)`, aimed at the map centre | Same |
+| 1 | `Entity(P, eg, CMD_Unload)` | [Probably](localcommand.md#command-types) |
+| 1 | `EntityPos(P, eg, CMD_UnloadSquads, pos)` | [Probably](localcommand.md#command-types) |
 
-After the town bell, `villager_return_to_work` fires and the villagers come out (`game_0011`). An AI's villagers went back to their earlier target 73 times and to another one 50 times (12-22 Hard), so returning isn't guaranteed.
+After the town bell, `villager_return_to_work` fires and the villagers come out ([Player only](localcommand.md#abilities)). They don't always go back to their earlier target.
 
 Next: each unload call alone; ringing the bell a second time; `SquadAbility(P, sg, villager_return_to_work, false, false)`; `hold_return_to_work` and `global_return_to_work`, whose actors aren't known. The sure way is [gathering](#reassign-villagers-to-a-resource) again.
 
@@ -746,17 +652,15 @@ Confirm: `garrison` is gone, then `gather_target` equals the remembered one.
 
 ### Pick up and deposit a relic
 
-**Partly.** The pickup works. The deposit was never sent
-
 1. Send a monk to the relic.
 2. Send it to an own religious building, or drop the relic on the ground.
 
-| Step | Tried | Result |
+| Step | Call or ability | Status |
 |---|---|---|
-| 1 | `SquadEntityAbility(P, sg, eg, pickup_relic, false, false)` | Works ([run 1][r1]) |
-| 1 | `SquadEntity(P, sg, SCMD_PickUpSimItem, eg, false)` | No effect |
-| 2 | `monk_statetree_deposit_relic`, onto a building | Player only (12-12 Ottoman) |
-| 2 | `monk_statetree_drop_relic`, onto a point | Player only ([run 2][r2]) |
+| 1 | `SquadEntityAbility(P, sg, eg, pickup_relic, false, false)` | [Works](localcommand.md#abilities) |
+| 1 | `SquadEntity(P, sg, SCMD_PickUpSimItem, eg, false)` | [Blocked](localcommand.md#command-types) |
+| 2 | `monk_statetree_deposit_relic`, onto a building | [Player only](localcommand.md#abilities) |
+| 2 | `monk_statetree_drop_relic`, onto a point | [Player only](localcommand.md#abilities) |
 
 Next: `SquadEntityAbility(P, sg, eg, monk_statetree_deposit_relic, false, false)` and `SquadPosAbility(P, sg, pos, monk_statetree_drop_relic, false, false)`. Units that carry relics without a monk may use other abilities.
 
@@ -764,13 +668,11 @@ Confirm: `held_item` becomes 1, then 0 at the building.
 
 ### Capture a holy site, convert or heal
 
-**Player only.** Never sent from script. Healing wasn't seen as an order
-
-| Goal | Ability | Seen |
+| Goal | Ability | Status |
 |---|---|---|
-| Capture a holy site | `monk_capture_holy_site`, onto the site | 12-12 Ottoman: ordered at least once. The ability fired four times, on two monks |
-| Convert | `monk_conversion`, no target: it takes enemies in range | 12-12 Ottoman, once |
-| Heal | `monk_heal_target`, onto a friendly unit | Untested. It fired once on a player's monk with no order for it (12-12 Ottoman), so the monk probably healed by itself |
+| Capture a holy site | `monk_capture_holy_site`, onto the site | [Player only](localcommand.md#abilities) |
+| Convert | `monk_conversion`, no target | [Player only](localcommand.md#abilities) |
+| Heal | `monk_heal_target`, onto a friendly unit | [Untested](localcommand.md#abilities) |
 
 Next: `SquadEntityAbility(P, sg, eg, monk_capture_holy_site, false, false)`; `SquadAbility(P, sg, monk_conversion, false, false)`; `SquadSquadAbility(P, sg, sg2, monk_heal_target, false, false)`. Walking a monk onto the site may be enough to capture it.
 
@@ -780,16 +682,14 @@ Confirm: the site's owner; the converted unit's `owner`; the healed unit's `hp`.
 
 ### Use a unit or building ability
 
-**Partly.** One targeted unit ability works. The other forms are weaker
-
 The actor and the target decide the function:
 
 | Target | From a unit | From a building |
 |---|---|---|
-| None or itself | `SquadAbility(P, sg, bp, false, false)`: Probably (formations, [run 3][r3]) | `EntityAbility(P, eg, bp, false, false)`: sent once, [no effect](#buy-or-sell-at-the-market) |
-| Point | `SquadPosAbility(P, sg, pos, bp, false, false)`: Player only (relic drop, [run 2][r2]) | `EntityPosAbility(P, eg, pos, bp, false, false)`: Untested |
+| None or itself | `SquadAbility(P, sg, bp, false, false)`: [Probably](localcommand.md#abilities) (formations) | `EntityAbility(P, eg, bp, false, false)`: [Blocked](localcommand.md#abilities) (one [market sale](#buy-or-sell-at-the-market)) |
+| Point | `SquadPosAbility(P, sg, pos, bp, false, false)`: [Player only](localcommand.md#abilities) (relic drop) | `EntityPosAbility(P, eg, pos, bp, false, false)`: Untested |
 | Unit | `SquadSquadAbility(P, sg, sg2, bp, false, false)`: Untested | `EntityTargetSquadAbility(P, eg, squadId, bp, false, false)`: Untested |
-| Building or object | `SquadEntityAbility(P, sg, eg, bp, false, false)`: Works (`pickup_relic`, [run 1][r1]) | `EntityTargetEntityAbility(P, eg, entityId, bp, false, false)`: Untested |
+| Building or object | `SquadEntityAbility(P, sg, eg, bp, false, false)`: [Works](localcommand.md#abilities) (`pickup_relic`) | `EntityTargetEntityAbility(P, eg, entityId, bp, false, false)`: Untested |
 
 One working ability shows that the function works, not that every ability with that target does. Test each one a journey needs.
 
@@ -798,8 +698,6 @@ A few civs also have abilities the player owns, for which `PlayerAbility` and `P
 Confirm: `GE_AbilityExecuted`, then the ability's own effect.
 
 ### Use civ-specific buttons and abilities
-
-**Player only.** Many were seen from players. None was sent from script
 
 Some of these are buttons on a unit or building. Others have no button: they fire from an aura, a unit nearby or another action, and need the unit in the right place instead of an order. The base data doesn't say which is which, so check each in the game.
 
@@ -816,7 +714,7 @@ By type:
 | Upgrade as a choice | Ottoman Imperial Council, wings, commanderies | `EntityUpgrade` or `PlayerUpgrade` |
 | No button | auras, passive healing, automatic spawns | none: place the unit or building |
 
-The types, and the function for each, are inferred from the abilities' names and descriptions. Seen from players: Supervise and Collect Tax (12-09), military school output (12-12 Ottoman), Setup Camp (both 12-22 games), Place Palings (12-22 Hardest), Yorishiro deposit ([run 2][r2]).
+The types, and the function for each, are inferred from the abilities' names and descriptions. [localcommand.md](localcommand.md#abilities) lists the ones seen from players.
 
 By civ, from the [civ pages](../../../codemap/gamemod/aoe4ai2/civs/readme.md), which give each ability's blueprint, description and carriers. The columns are the base data's own kinds. Always-on abilities and naval ones are left out, and so are abilities most civs share. Some listed for a civ come from mercenaries it can hire, and some may be unused.
 
@@ -846,7 +744,9 @@ By civ, from the [civ pages](../../../codemap/gamemod/aoe4ai2/civs/readme.md), w
 | [Tughlaq](../../../codemap/gamemod/aoe4ai2/civs/tughlaq.md) |  | Appoint a Governor, Trample, Field Repair Site, Worker Elephant | Ajmer Benefactor, Bhakkar Benefactor, Jalor Benefactor, Multan Benefactor, Sehwan Benefactor, Uch Benefactor, Heal |
 | [Zhu Xi](../../../codemap/gamemod/aoe4ai2/civs/zhu_xi.md) | Divine Defense, Divine Vitality, Divine Haste, Divine Charge, Automatic Tax Collection, Provincial Levy, Ranged Specialists, Imperial Retinue, City Guard | Ming Dynasty, Song Dynasty, Tang Dynasty, Yuan Dynasty | Supervise, Collect Tax, Return Tax |
 
-Other civ actions that aren't in this list, because the base data files them as always-on or as upgrades: Abbasid golden ages and wings, Ayyubid villager and trader swaps, French and Jeanne trade resource choice, Ottoman vizier points, Mongol packing.
+Other civ actions that aren't in this list, because the base data files them as always-on or as upgrades: Abbasid golden ages and wings, Ayyubid villager and trader swaps, French and Jeanne trade resource choice, Ottoman vizier points.
+
+The Mongol row's Pack Up (`pack_landmark_mon`) and Unpack (`unpack_building_wonder_age3_stupa_mon`) are landmark abilities, and no Mongol unit or building carries them in the base data. The civ page has no ability for packing an ordinary building, so the order for that isn't known.
 
 Next: one ability per type, starting with `SquadEntityAbility(P, sg, eg, official_supervise_building_target_chi, false, false)`, since the function works for relics.
 
@@ -854,21 +754,17 @@ Confirm: `GE_AbilityExecuted`, then the effect. The [`toggle_*` modes](../../rep
 
 ### Delete my own unit or building
 
-**Partly.** Deleting a unit works. A building wasn't tried
-
-| Tried | Result |
+| Tried | Status |
 |---|---|
-| `Squad(P, sg, SCMD_Destroy, false)` | Works ([run 1][r1]) |
+| `Squad(P, sg, SCMD_Destroy, false)` | [Works](localcommand.md#command-types) |
 
-Players' deletes appear as the `core_unit_death` ability.
+Players' deletes appear to go through [`core_unit_death`](localcommand.md#abilities) instead.
 
 Next: `Entity(P, eg, CMD_Destroy)` on a building; `EntityAbility(P, eg, core_building_scuttle, false, false)`; `SquadAbility(P, sg, core_unit_death, false, false)`, to see whether both ways behave alike.
 
 Confirm: the item goes to `null`.
 
 ### Surrender
-
-**Untested.** No run or recorded game has it
 
 It ends the game, so it has to be the last step of a session.
 

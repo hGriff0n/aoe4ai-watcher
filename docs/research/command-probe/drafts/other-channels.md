@@ -54,7 +54,7 @@ The `Entity_*`, `Squad_*`, `EGroup_*`, `SGroup_*` and `Player_*` families change
 
 | Function | Journey it touches | Note |
 |---|---|---|
-| `Entity_CancelProductionQueueItem(entity, index)` | [cancel production](journeys.md#cancel-a-queued-unit-or-research) | Index 0 is the item in production. The plan has the probe try it last; no run reports it. Check that it refunds |
+| `Entity_CancelProductionQueueItem(entity, index)` | [cancel production](journeys.md#cancel-a-queued-unit-or-research) | Index 0 is the item in production. No run reports it. Check that it refunds |
 | `Entity_QueueProductionItemByPBG(entity, itemType, pbg)` | [queue units](journeys.md#queue-military-units-and-rally-them-to-a-point), [research](journeys.md#research-a-technology) | `itemType` is a `PITEM_*` enum. Whether it charges the cost is unknown |
 | `Entity_UnloadAllFromHold(entity)` | [ungarrison](journeys.md#ungarrison-and-return-to-previous-work), [rams](journeys.md#ungarrison-units-from-a-ram) | |
 | `EGroup_SetRallyPoint(egroup, pos)` | [rally](journeys.md#change-a-rally-or-rally-onto-a-friendly-unit) | Takes a position only ([recorder.md](../../../codemap/gamemod/aoe4ai2/recorder.md#rally-points)) |

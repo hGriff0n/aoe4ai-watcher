@@ -1,19 +1,19 @@
 # Run report
 
-Results of the probe runs, by command and the cell that was sent. "Seen" means the player watched it happen in the game; "check" means the probe's check logged `ok`.
+Results of the probe runs, by command and the cell that was sent. "Seen" means the player watched it happen in the game; "check" means the probe's check logged `ok`, which means only that [what it reads](../drafts/localcommand.md#evidence) changed. What each result says about a function is in [localcommand.md](../drafts/localcommand.md).
 
 ## Run 1: 2026-11-23, HRE, Age II, no opponent
 
 Log: `LogFiles/AoE4_11_23_10h-04m-18s/scarlog.2026-11-23.10-04-18.txt`.
 
-| Command | Target | Works | Did nothing | Evidence |
+| Command | Target | Changed something | Changed nothing | Evidence |
 |---|---|---|---|---|
 | queue | unit at a named building | `EntityBuildSquad` | | seen; food was spent. The check's 0.5 s window was too short |
 | cancel | production | | `Entity/CMD_CancelProduction`, `Player/PCMD_CancelProduction` | seen; no refund |
 | move | position | `SquadMovePos` | | check |
 | move | squad | `SquadSquad/SCMD_Move` | | check |
 | attackmove | position | `SquadPos/SCMD_AttackMove` | `SquadAttackMovePos/SCMD_AttackMove` | check |
-| attack | position | `SquadPositionAttack` | | check |
+| attack | position | `SquadPositionAttack` | | check, for one archer squad that went from idle to busy and one spearman squad that went from busy to idle. Whether either attacked is in [Attacking the ground](../drafts/localcommand.md#attacking-the-ground) |
 | gather | resource entity | `SquadEntity/SCMD_Gather` | | check |
 | garrison | building | `SquadEntity/SCMD_Load`, then `SquadEntityLoad/SCMD_Load` | | seen; both were sent, so which one worked is open. The check's 3 s window was too short |
 | rally | position | `EntityPos/CMD_RallyPoint` | | seen. The rally check reads nothing |
@@ -67,28 +67,28 @@ Log: `LogFiles/AoE4_11_24_11h-55m-58s/scarlog.2026-11-24.11-55-58.txt`. The sequ
 
 | Step | Command | Cell | Result | Evidence |
 |---|---|---|---|---|
-| 1 | queue villager | `EntityBuildSquad` | works | check (`0->1`, 2 s window) |
-| 2 | cancel | `Entity/CMD_CancelProduction`, `EntityExt/CMD_CancelProduction` with 0 and 1, `Player/PCMD_CancelProduction` | did nothing | check (`1->1`) and seen: the villager came out. All four went to the one producing town center |
-| 3 | queue spearman | `EntityBuildSquad` | not reached | Byzantine: tried 15 producers, none queued it and no food was spent; whether a barracks was among them is unknown. English: went to the selected town center |
-| 4 | queue tech | `EntityUpgrade`, `PlayerUpgrade` | not reached | went to the selected building, which already had something queued |
-| 5 | build house | `PlayerSquadConstructBuilding` | works | check (`30->31`) |
-| 7 | build palisade | `PlayerSquadConstructFence`, `PlayerSquadConstructSlottedSpline` | did nothing | check. The key resolved to the generic `building_defense_palisade`, not the civ's variant |
-| 8 | gather food | `SquadEntity/SCMD_Gather` | works | check |
-| 9, 10 | gather gold, gather sheep | `SquadEntity/SCMD_Gather`, `SquadSquad/SCMD_Gather` | probably works | the check missed it because the villager was already busy |
-| 11 | repair | `SquadEntityAbility@villager_repair` | probably works | the check missed it for the same reason |
-| 12, 13 | formation wedge, line | `SquadAbility@core_formation_*` | probably works | the check doesn't read formation |
-| 14, 16 | move | `SquadMovePos` | works | check |
-| 15, 17 | hold, stop | `Squad/SCMD_HoldPosition`, `Squad/SCMD_Stop` | probably works | the squad had already stopped when the check read it |
-| 19 | patrol | `SquadPos/SCMD_AddPatrolPoint` | works | check: one call patrols between the squad and the point |
-| 20 | garrison | `SquadEntity/SCMD_Load` | probably works | `SquadEntityLoad/SCMD_Load` was also sent; the spawned count didn't change within 10 s |
-| 21 | ungarrison | `Entity/CMD_Unload` | probably works | `EntityPos/CMD_UnloadSquads` was also sent, to the origin |
-| 22 | rally to a squad | `EntitySquad/CMD_RallyPoint` | probably works | the rally check reads nothing |
-| 23 | buy | | not reached | no market yet (`bad_arg who=market`) |
-| 24 | sell wood | `EntityAbility@core_market_sell_wood` | probably works | the check read the resources before the sale landed |
-| 25 | trade | | not reached | no trade cart (`bad_arg who=trade_cart`) |
+| 1 | queue villager | `EntityBuildSquad` | changed | check (`0->1`, 2 s window) |
+| 2 | cancel | `Entity/CMD_CancelProduction`, `EntityExt/CMD_CancelProduction` with 0 and 1, `Player/PCMD_CancelProduction` | no change | check (`1->1`) and seen: the villager came out. All four went to the one producing town center |
+| 3 | queue spearman | `EntityBuildSquad` | no change | Byzantine: tried 15 producers, none queued it and no food was spent; whether a barracks was among them is unknown. English: went to the selected town center |
+| 4 | queue tech | `EntityUpgrade`, `PlayerUpgrade` | no change | went to the selected building, which already had something queued |
+| 5 | build house | `PlayerSquadConstructBuilding` | changed | check (`30->31`) |
+| 7 | build palisade | `PlayerSquadConstructFence`, `PlayerSquadConstructSlottedSpline` | no change | check. The key resolved to the generic `building_defense_palisade`, not the civ's variant |
+| 8 | gather food | `SquadEntity/SCMD_Gather` | changed | check |
+| 9, 10 | gather gold, gather sheep | `SquadEntity/SCMD_Gather`, `SquadSquad/SCMD_Gather` | no change | the villager was already busy before each order |
+| 11 | repair | `SquadEntityAbility@villager_repair` | no change | as above. `SquadEntity/SCMD_DefaultAction` was also sent, 3 s later |
+| 12, 13 | formation wedge, line | `SquadAbility@core_formation_*` | no change | the check doesn't read formation |
+| 14, 16 | move | `SquadMovePos` | changed | check |
+| 15, 17 | hold, stop | `Squad/SCMD_HoldPosition`, `Squad/SCMD_Stop` | no change | the squad was idle before and after each order |
+| 19 | patrol | `SquadPos/SCMD_AddPatrolPoint` | changed | check: one call patrols between the squad and the point |
+| 20 | garrison | `SquadEntity/SCMD_Load` | no change | `SquadEntityLoad/SCMD_Load` was also sent; the spawned count didn't change within 10 s |
+| 21 | ungarrison | `Entity/CMD_Unload` | no change | `EntityPos/CMD_UnloadSquads` was also sent, to the origin |
+| 22 | rally to a squad | `EntitySquad/CMD_RallyPoint` | no change | the rally check reads nothing |
+| 23 | buy | | not sent | no market yet (`bad_arg who=market`) |
+| 24 | sell wood | `EntityAbility@core_market_sell_wood` | no change | the resources were the same before the call and 1 s after it |
+| 25 | trade | | not sent | no trade cart (`bad_arg who=trade_cart`) |
 
 Also found:
 
-- The player reported that apart from cancel and the spearman most steps eventually worked, without going step by step; the "probably works" rows rest on that.
+- The player reported that apart from cancel and the spearman most steps eventually worked, without going step by step.
 - The selection still overrode `queue` twice despite the setup text; `queue` now ignores the selection and searches producers.
 - `town_center` matched up to 4 own entities as English in Age III, so instance keys that name a building can pick up more than the building meant.

@@ -13,4 +13,6 @@ One folder per question, `docs/research/<topic>/`:
 | `data/` | Raw or parsed results the drafts cite |
 | `code/` | Scripts that produce or parse `data/` |
 
+`data/` records what was sent and what was observed; the verdict drawn from it (works, blocked, unclear) is stated once, in `drafts/`. When a later run or a second look overturns something a file in the topic says, correct it there in the same change.
+
 A new topic gets a line in `docs/research/readme.md`: the question in one sentence and its status. Keep that line's status current when the topic's changes.
