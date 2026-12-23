@@ -327,11 +327,13 @@ def parse_commands(expressions: List[str]) -> List[Aoe4Command]:
         if type(cmd) not in _TRANSLATORS:
             raise InjectError(f"Not sent: {type(cmd).__name__} has no translation in commands.py")
         try:
-            lua = _TRANSLATORS[type(cmd)](cmd)
+            _TRANSLATORS[type(cmd)](cmd)
         except Exception as exc:
             raise InjectError(f"Not sent: {text!r} doesn't translate: {exc}") from exc
-        if not (lua.squads or lua.entities):
-            raise InjectError(f"Not sent: {text!r} names no squad or entity")
+        # An order to an empty group does nothing and raises nothing. A player-level command has no list
+        empty = [name for name, value in vars(cmd).items() if value == []]
+        if empty:
+            raise InjectError(f"Not sent: {text!r} has an empty {empty[0]}")
         parsed.append(cmd)
     return parsed
 

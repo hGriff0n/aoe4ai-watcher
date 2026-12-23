@@ -252,13 +252,25 @@ def test_a_game_without_a_recording_says_the_watcher_must_run_first(mod: FakeMod
     assert str(tmp_path / "other") in out
 
 
+def test_a_player_level_command_needs_no_ids(mod: FakeMod, monkeypatch, capsys) -> None:
+    @dataclass
+    class Surrender(Aoe4Command):
+        pass
+
+    monkeypatch.setattr(cmdlib, 'Surrender', Surrender, raising=False)
+    monkeypatch.setitem(inject._TRANSLATORS, Surrender, lambda c: cmdlib.Lua("LocalCommand_Player(P, P, PCMD_Surrender)"))
+    assert run(mod, "Surrender()") == 0
+    assert "Ran cmd_0_2" in capsys.readouterr().out
+    assert "LocalCommand_Player(P, P, PCMD_Surrender)" in mod.ran[0]
+
+
 @pytest.mark.parametrize('expression, why', [
     ("DropOff([1]", "bad expression"),
     ("__import__('os')", "bad expression"),
     ("Dance([1])", "Dance"),
     ("5", "not a command"),
     ("DropOff(50001)", "doesn't translate"),
-    ("DropOff([])", "names no squad"),
+    ("DropOff([])", "empty villagers"),
     ("Untranslated()", "no translation"),
 ])
 def test_a_bad_command_fails_before_anything_is_sent(mod: FakeMod, monkeypatch, capsys, expression: str, why: str) -> None:
