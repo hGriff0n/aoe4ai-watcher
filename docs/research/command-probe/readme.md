@@ -30,27 +30,29 @@ The probe notes were copied from aoe4-ai's unmerged `claude/command-probe` branc
 Test commands in a game the user is playing. They ask in English, usually from a phone; you send the command with [`code/inject.py`](code/inject.py) and they tell you what happened. Run everything from this repo's root:
 
 ```bash
-uv run python docs/research/command-probe/code/inject.py                             # status: game, seat, tick, selection
-uv run python docs/research/command-probe/code/inject.py --find gold                 # matching ids, nearest to the selection first
-uv run python docs/research/command-probe/code/inject.py --dry-run "DropOff([1])"    # shows the SCAR; needs no game
-uv run python docs/research/command-probe/code/inject.py "DropOff([50012, 50013])"   # sends; several commands go in one call
+uv run python docs/research/command-probe/code/inject.py status                          # game, seat, tick, selection
+uv run python docs/research/command-probe/code/inject.py find "town center"              # matching ids, nearest to the selection first
+uv run python docs/research/command-probe/code/inject.py send "DropOff([1])" --dry-run   # shows the SCAR; needs no game
+uv run python docs/research/command-probe/code/inject.py send "DropOff([50012, 50013])"  # sends; several commands go in one call, each quoted
 ```
+
+Options such as `--data-dir` go after the subcommand.
 
 ### Setup
 
 1. The user starts the Watcher, then an `aoe4ai2` game. A Watcher started later misses the first ticks, and the recording has to be complete.
 2. No agent plays the user's seat: its Agent Seats option is off, or the Watcher runs with `--observer-mode`. In that mode the "an agent is on seat" warning still appears and can be ignored.
-3. You run the status command first. Check the seat, that the tick is advancing, and the warnings. If it finds no recording, it prints where it looked; pass the Watcher's own folder as `--data-dir`.
+3. You run `status` first. Check the seat, that the tick is advancing, and the warnings. If it finds no recording, it prints where it looked; pass the Watcher's own folder as `--data-dir`.
 
 ### The loop
 
 1. The user asks for something.
 2. Pick the command in [`code/commands.py`](code/commands.py), or [add it](#adding-a-command).
-3. [Choose the units](#choosing-units) and find the target's id with `--find`. Read the ids again for each request, since the game moves on.
+3. [Choose the units](#choosing-units) and find the target's id with `find`. Read the ids again for each request, since the game moves on.
 4. Send it and [reply](#the-reply).
 5. Wait for the user's verdict. Only their report decides whether it worked or failed: "Ran" means the mod executed the script, not that the units obeyed.
     - **Worked:** set `confirmed=True` on its translation.
-    - **Failed:** add a note to [`data/failed_translations.md`](data/failed_translations.md), then replace the translation with the next attempt and send that.
+    - **Failed:** [find out why](#when-a-translation-fails), then send the next attempt.
 
 ### Choosing units
 
@@ -82,21 +84,33 @@ Two messages need care:
 - **"was taken by the mod… Don't send it again":** it ran, but no tick reported it. Ask the user what they saw before doing anything else.
 - **"a script from another sender is waiting":** delete the file it names only when no agent plays that seat, then send again.
 
+### When a translation fails
+
+Either the arguments were wrong or the command was. Check the arguments first, so that our own mistake doesn't rule out a good call: the ids still exist and are of the right kind (squad or entity), the blueprint was found, the target suits the order, and `send --dry-run` shows the SCAR you meant.
+
+| Reason | Signs | Next attempt |
+|---|---|---|
+| Wrong arguments | A bad id, blueprint, position or flag, or a mistake in our own SCAR. An error such as "no ability blueprint for …" or "skipped …: no squad …" points here | The same call, corrected |
+| Wrong command | The arguments check out and it still does nothing | Another call |
+| Unclear | You can't tell which | The same call with arguments you can be sure of. It isn't ruled out |
+
+Add a note to [`data/failed_translations.md`](data/failed_translations.md), then change the translation in `commands.py`, or only the ids you send if those were the mistake.
+
 ### Adding a command
 
-Look first in [journeys.md](drafts/journeys.md) for the calls to try, in [localcommand.md](drafts/localcommand.md) for their arguments, and in [failed_translations.md](data/failed_translations.md) for what is already ruled out. Then add to `commands.py` one dataclass and one `@translates(<Command>, confirmed=False)` function, copying `DropOff`:
+Look first in [journeys.md](drafts/journeys.md) for the calls to try, in [localcommand.md](drafts/localcommand.md) for their arguments, and in [failed_translations.md](data/failed_translations.md) for calls ruled out as the wrong command and argument mistakes not to repeat. Then add to `commands.py` one dataclass and one `@translates(<Command>, confirmed=False)` function, copying `DropOff`:
 
 - Write one translation only, the one you think works.
 - Give each group in a call its own name, as in `group('squads', …)` and `group('target', …)`. Two groups with one name are the same group, so the second replaces the first.
 - List every id the call uses in `squads=` or `entities=`. A player-level command has neither.
 - `ability()`, `unit()` and `building()` find the civ's blueprint. There is none for upgrades yet: the first upgrade command adds one.
-- Check the SCAR with `--dry-run` before sending.
+- Check the SCAR with `send --dry-run` before sending.
 
 During the game, edit `commands.py` and `failed_translations.md` yourself. This is the exception to [AGENTS.md](../../../AGENTS.md)'s rule that `doc-writer` makes every change under `docs/`, for those two files only.
 
 ### After the game
 
-Delegate the write-up to `doc-writer`: the session in [run_report.md](data/run_report.md), what was observed and each function's own status in [localcommand.md](drafts/localcommand.md), then the decision on each step in [journeys.md](drafts/journeys.md), as the labels in the entry's table and the status in the index. Each session gets one PR, after a `fidelity` review.
+Delegate the write-up to `doc-writer`: the session in [run_report.md](data/run_report.md), what was observed and each function's own status in [localcommand.md](drafts/localcommand.md), then the decision on each step in [journeys.md](drafts/journeys.md), as the labels in the entry's table and the status in the index. A call that failed as the wrong command can be [Failed](drafts/journeys.md#status); one that failed on its arguments, or for an unclear reason, is Inconclusive. Each session gets one PR, after a review by `fidelity`, the aoe4-ai repo's review agent.
 
 ## Session steps
 

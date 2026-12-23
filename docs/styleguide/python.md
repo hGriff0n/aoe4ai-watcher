@@ -48,7 +48,7 @@ This guide builds on `docs/styleguide/general.md`.
           except Exception as exc:
               raise ArgumentTypeError(f'Invalid URL: {exc}') from exc
   ```
-- **Mutating subcommands take `--dry_run` (`action="store_true"`).** Put the dry-run branching in one shared helper, not in every handler.
+- **Mutating subcommands take `--dry-run` (`action="store_true"`).** Put the dry-run branching in one shared helper, not in every handler.
 
 ## Errors
 

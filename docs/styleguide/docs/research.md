@@ -8,10 +8,10 @@ One folder per question, `docs/research/<topic>/`:
 
 | Path | Holds |
 |---|---|
-| `readme.md` | The question, a link to its plan, its status (in progress, answered, abandoned), and a table of the folder's files |
+| `readme.md` | The question, a link to its plan, its status (in progress, answered, abandoned), a table of the folder's files, and how to run the topic's tools |
 | `drafts/` | Reports and catalogs being written up |
 | `data/` | Raw or parsed results the drafts cite |
-| `code/` | Scripts that produce or parse `data/` |
+| `code/` | Scripts that produce or parse `data/`, tools that run the experiment, and their tests. Not shipped: what the research confirms moves to the package |
 
 `data/` records what was sent and what was observed. The verdict drawn from it (works, failed, inconclusive) belongs in `drafts/`: one draft owns the decision. Other drafts hold the facts it rests on, and may give the status of their own subject, such as one function. Link the decision to its facts, and update both in the same change so they agree. When a later run or a second look overturns something a file in the topic says, correct it there in the same change.
 
