@@ -2,59 +2,17 @@
 
 Written by the [civ audit](../../../scripts/civ-audit.md) from [`hre.scar`](../../../../../gamemod/aoe4ai2/assets/scar/civs/hre.scar), base data and the game logs; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).
 
-Every blueprint base data gives this race and fewer than half the races, under the code that handles it: Unaccounted 8, Veterancy 12, Nothing to record 3, Core: units 46, Core: buildings 23, Core: abilities 15, Core: stat technologies 9.
+Every blueprint base data gives this race and fewer than half the races, under the code that handles it: Unaccounted 1, Veterancy 12, Nothing to record 10, Core: units 46, Core: buildings 23, Core: abilities 15, Core: stat technologies 9.
 
 ## Unaccounted
 
 Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core rule must.
 
-- `building_landmark_age1_imperial_palace_of_paderborn_hre`: Meinwerk Palace
-  - Description: Acts like a Blacksmith. Technology researched here costs -50% and researches 50% faster. Contains Technologies unique to this Landmark.
-  - Evidence: influences: Buildings gain the Emergency Repairs ability while within the influence of a Town Center.; no effects; no HUD key shares a word
-  - Coverage: not covered.
-  - Source: none
-  - Last covered in game: not seen
-- `building_landmark_age1_palantine_chapel_hre`: Aachen Chapel
-  - Description: Inspires units in a large radius so long as a Prelate is garrisoned. Acts as a drop-off point for all resource types.
-  - Evidence: influences: Buildings gain the Emergency Repairs ability while within the influence of a Town Center.; no effects; no HUD key shares a word
-  - Coverage: not covered.
-  - Source: none
-  - Last covered in game: not seen
-- `building_landmark_age2_bamberg_cathedral_hre`: Regnitz Cathedral
-  - Description: Acts as a Monastery. All Relics generate +100% gold while garrisoned.
-  - Evidence: influences: Buildings gain the Emergency Repairs ability while within the influence of a Town Center.; no effects; no HUD key shares a word
-  - Coverage: not covered.
-  - Source: none
-  - Last covered in game: not seen
-- `building_landmark_age2_nuremberg_castle_hre`: Burgrave Palace
-  - Description: Acts as a Barracks that produces 400% faster. Infantry gains +50% charge damage.
-  - Evidence: influences: Buildings gain the Emergency Repairs ability while within the influence of a Town Center.; no effects; no HUD key shares a word
-  - Coverage: not covered.
-  - Source: none
-  - Last covered in game: not seen
-- `building_landmark_age3_eltz_castle_hre`: Elzbach Palace
-  - Description: Acts as a Keep with +50% health. All buildings within influence take -25% less damage. Can train 8 Black Riders per Keep instead of 5.
-  - Evidence: influences: Buildings gain the Emergency Repairs ability while within the influence of a Town Center.; no effects; no HUD key shares a word
-  - Coverage: not covered.
-  - Source: none
-  - Last covered in game: not seen
-- `building_landmark_age3_hohenzollern_castle_hre`: Palace of Swabia
-  - Description: Acts as a Town Center. Produces Villagers +200% faster and at -66% cost. Cost to build this Landmark is reduced by -10%.
-  - Evidence: influences: Buildings gain the Emergency Repairs ability while within the influence of a Town Center.; no effects; no HUD key shares a word
-  - Coverage: not covered.
-  - Source: none
-  - Last covered in game: not seen
-- `building_wonder_age4_glucksburg_castle_hre`: Great Palace of Flensburg
-  - Description: Build and defend a Wonder to secure victory. Rival civilizations will be aware of its construction and seek to destroy it.
-  - Evidence: influences: Buildings gain the Emergency Repairs ability while within the influence of a Town Center.; no effects; no HUD key shares a word
-  - Coverage: not covered.
-  - Source: none
-  - Last covered in game: not seen
 - `upgrade_benediction_hre`: Cistercian Abbeys
   - Description: Monasteries become self-sufficient, working their lands through Lay Brothers. Villagers can drop off resources in Monasteries. Prelates can be garrisoned in Monasteries to inspire all nearby Villagers, increasing their gather speed.
   - Coverage: not covered.
   - Source: none
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-23/10-10-02
 
 ## Core: abilities
 
@@ -113,7 +71,7 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
   - Carried by: `unit_villager_1_hre`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data says it changes only stats (fireAttack, meleeArmor, meleeAttack, rangedArmor, rangedAttack, siegeAttack), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:_AbilityExecuted](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-23/10-10-02
 - `keep_tc_influence_hre`: Keep and Town Center Influence
   - Description: Buildings within influence get the Flame Douse passive ability.
   - Carried by: no unit of this race in base data
@@ -137,7 +95,7 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
   - Carried by: `unit_monk_1_hre`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:_AbilityExecuted](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-23/10-10-02
 - `relic_dock_bonus_hre`: Relic Garrisoned in Docks
   - Description: Increasing attack speed of military ships by +5%.
   - Carried by: `building_unit_naval_hre`
@@ -194,7 +152,7 @@ Every player's buildings are read in full every tick, and a finished constructio
   - Description: Villagers can drop off Food at this building. Houses technologies to improve Food gathering.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
   - Source: [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-23/10-10-02
 - `building_econ_market_control_hre`: Market
   - Description: Allows the buying and selling of resources and produces the Trader.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
@@ -204,22 +162,22 @@ Every player's buildings are read in full every tick, and a finished constructio
   - Description: Villagers can drop off Stone and Gold at this building. Houses technologies to improve mining.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
   - Source: [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-23/10-10-02
 - `building_econ_wood_control_hre`: Lumber Camp
   - Description: Villagers can drop off Wood at this building. Houses technologies to improve Wood gathering.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
   - Source: [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-23/10-10-02
 - `building_house_control_hre`: House
   - Description: Increases your maximum Population.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
   - Source: [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-23/10-10-02
 - `building_resource_farm_hre`: Farm
   - Description: Harvestable Food source. Use a Villager to gather Food from the Farm. Only one Villager can work each Farm.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
   - Source: [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-23/10-10-02
 - `building_tech_unit_infantry_control_hre`: Blacksmith
   - Description: Houses technology to improve infantry and cavalry.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
@@ -234,7 +192,7 @@ Every player's buildings are read in full every tick, and a finished constructio
   - Description: All Resources can be dropped off here. Produces Villagers, Scouts, Prelates, and increases your maximum Population. Adds additional attacks while garrisoned. Capital Town Centers can detect units stealth or disguises.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
   - Source: [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-23/10-10-02
 - `building_town_center_hre`: Town Center
   - Description: All Resources can be dropped off here. Produces Villagers, Scouts, and Prelates and increases your maximum Population. Adds additional attacks while garrisoned. Non-Capital Town Centers can't detect stealth or disguises.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
@@ -249,7 +207,7 @@ Every player's buildings are read in full every tick, and a finished constructio
   - Description: Produces melee infantry units.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
   - Source: [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-23/10-10-02
 - `building_unit_naval_hre`: Dock
   - Description: Produces naval units. Automatically repairs nearby damaged naval units. Capable of holding up to three Fishing Ships. Prelates can place a Relic within to generate Gold.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
@@ -264,7 +222,7 @@ Every player's buildings are read in full every tick, and a finished constructio
   - Description: Produces religious units and houses religious technologies. Starting in the Castle Age (III), religious units can pick up Relics and place them in this building to generate Gold.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
   - Source: [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-23/10-10-02
 - `building_unit_siege_control_hre`: Siege Workshop
   - Description: Produces siege engines and powerful gunpowder units.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
@@ -379,12 +337,12 @@ Every player's squads are read in full every tick. Code: [recorder.scar:_PollAll
   - Description: Tough infantry with good damage. + High armor - Slow movement - Countered by Knights, Lancers, and Crossbowmen
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
   - Source: [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-23/10-10-02
 - `unit_manatarms_3_hre`: Man-at-Arms
   - Description: Tough infantry with good damage. + High armor - Slow movement - Countered by Knights, Lancers, and Crossbowmen
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
   - Source: [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-23/10-10-02
 - `unit_manatarms_4_hre`: Elite Man-at-Arms
   - Description: Tough infantry with good damage. + High armor - Slow movement - Countered by Knights, Lancers, and Crossbowmen
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
@@ -399,7 +357,7 @@ Every player's squads are read in full every tick. Code: [recorder.scar:_PollAll
   - Description: Support unit with no combat capability. Automatically inspires Villagers to greatly improve their gather rate. Can pick up Relics, convert enemy units, and capture Sacred Sites starting in the Castle Age (III). + Heals friendly units - Low health
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
   - Source: [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-23/10-10-02
 - `unit_naval_combat_ship_2_hre`: Hulk
   - Description: Ship equipped with broadside ballistae. + Strong against Arrow Ships - Lower maneuverability
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
@@ -449,7 +407,7 @@ Every player's squads are read in full every tick. Code: [recorder.scar:_PollAll
   - Description: Lightly armed cavalry effective at exploring the world, hunting wildlife, and herding Sheep. + Able to see into Stealth Forests + Health regeneration + High movement speed - Very weak in combat
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
   - Source: [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-23/10-10-02
 - `unit_siege_tower_3_hre`: Siege Tower
   - Description: Tall infantry transport with no combat capability. Allows garrisoned infantry to be unloaded directly onto Stone Walls. + High ranged armor - Cannot attack - Slow movement speed
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
@@ -464,7 +422,7 @@ Every player's squads are read in full every tick. Code: [recorder.scar:_PollAll
   - Description: Infantry best used against mounted units. + Anti-cavalry specialist + Additional damage against Elephants - Weak against heavy infantry - Countered by Archers
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
   - Source: [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-23/10-10-02
 - `unit_spearman_3_hre`: Veteran Spearman
   - Description: Infantry best used against mounted units. + Anti-cavalry specialist + Additional damage against Elephants - Weak against heavy infantry - Countered by Archers
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
@@ -499,7 +457,7 @@ Every player's squads are read in full every tick. Code: [recorder.scar:_PollAll
   - Description: Gathers Wood, Food, Stone, and Gold. Builds and repairs buildings and can repair siege engines and naval units. - Weak in combat
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
   - Source: [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-23/10-10-02
 - `unit_workshop_ram_3_hre`: Battering Ram
   - Description: Durable infantry transport effective against buildings and walls. + High ranged armor + High health - Takes bonus damage from melee attacks - Can only attack buildings - Slow movement speed
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
@@ -534,7 +492,7 @@ Base data names every effect, and each is a stat: hp (`hitpoints`) and resources
   - Description: Men-at-Arms wield maces, increasing their bonus damage against heavy targets by +6.
   - Coverage: Base data says it changes only stats (meleeAttack), none of which is recorded.
   - Source: none
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-23/10-10-02
 - `upgrade_man_at_arms_two_handed_hre`: Two-Handed Weapons
   - Description: Men-at-Arms wield two-handed weapons, increasing their damage by +2.
   - Coverage: Base data says it changes only stats (meleeAttack), none of which is recorded.
@@ -607,7 +565,7 @@ Every `veterancy` entry becomes an `on_upgrade` hook (`_LoadPlugins`) that re-re
   - Carried by: `building_landmark_age2_nuremberg_castle_hre`, `building_unit_infantry_control_hre`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`_RereadOwnerHook`).
   - Source: [hre.scar:33](../../../../../gamemod/aoe4ai2/assets/scar/civs/hre.scar#L33), [recorder.scar:_RereadOwnerHook](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-23/10-10-02
 - `upgrade_unit_manatarms_4_hre`: Upgrade to Elite
   - Description: Upgrade Men-at-Arms to Elite Men-at-Arms.
   - Carried by: `building_landmark_age2_nuremberg_castle_hre`, `building_unit_infantry_control_hre`
@@ -619,7 +577,7 @@ Every `veterancy` entry becomes an `on_upgrade` hook (`_LoadPlugins`) that re-re
   - Carried by: `building_landmark_age2_nuremberg_castle_hre`, `building_unit_infantry_control_hre`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`_RereadOwnerHook`).
   - Source: [hre.scar:35](../../../../../gamemod/aoe4ai2/assets/scar/civs/hre.scar#L35), [recorder.scar:_RereadOwnerHook](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-12/08-28-16
+  - Last covered in game: 2026-12-23/10-10-02
 - `upgrade_unit_spearman_3`: Upgrade to Veteran
   - Description: Upgrade Hardened Spearmen to Veteran Spearmen.
   - Carried by: `building_landmark_age2_nuremberg_castle_hre`, `building_unit_infantry_control_hre`
@@ -637,18 +595,60 @@ Every `veterancy` entry becomes an `on_upgrade` hook (`_LoadPlugins`) that re-re
 
 Listed in `none_needed`, each with why; the recorder doesn't report them as unknown civ content (`_CheckKnown`). Code: [recorder.scar:_CheckKnown](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar).
 
+- `building_landmark_age1_imperial_palace_of_paderborn_hre`: Meinwerk Palace
+  - Description: Acts like a Blacksmith. Technology researched here costs -50% and researches 50% faster. Contains Technologies unique to this Landmark.
+  - Evidence: influences: Buildings gain the Emergency Repairs ability while within the influence of a Town Center.; no effects; no HUD key shares a word
+  - Coverage: Needs nothing from the recorder: Meinwerk Palace: a Blacksmith; its cheaper, faster research is stats the recorder doesn't record (game_0084).
+  - Source: [hre.scar:41](../../../../../gamemod/aoe4ai2/assets/scar/civs/hre.scar#L41), [recorder.scar:_CheckKnown](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
+  - Last covered in game: 2026-12-23/10-10-02
+- `building_landmark_age1_palantine_chapel_hre`: Aachen Chapel
+  - Description: Inspires units in a large radius so long as a Prelate is garrisoned. Acts as a drop-off point for all resource types.
+  - Evidence: influences: Buildings gain the Emergency Repairs ability while within the influence of a Town Center.; no effects; no HUD key shares a word
+  - Coverage: Needs nothing from the recorder: Aachen Chapel: a drop-off point; its inspiration changes stats the recorder doesn't record, and a garrisoned Prelate records where it is.
+  - Source: [hre.scar:42](../../../../../gamemod/aoe4ai2/assets/scar/civs/hre.scar#L42), [recorder.scar:_CheckKnown](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
+  - Last covered in game: not seen
+- `building_landmark_age2_bamberg_cathedral_hre`: Regnitz Cathedral
+  - Description: Acts as a Monastery. All Relics generate +100% gold while garrisoned.
+  - Evidence: influences: Buildings gain the Emergency Repairs ability while within the influence of a Town Center.; no effects; no HUD key shares a word
+  - Coverage: Needs nothing from the recorder: Regnitz Cathedral: a Monastery; its Relics are read by the ^building_ trait, and their extra gold is in its owner's resources.
+  - Source: [hre.scar:43](../../../../../gamemod/aoe4ai2/assets/scar/civs/hre.scar#L43), [recorder.scar:_CheckKnown](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
+  - Last covered in game: not seen
+- `building_landmark_age2_nuremberg_castle_hre`: Burgrave Palace
+  - Description: Acts as a Barracks that produces 400% faster. Infantry gains +50% charge damage.
+  - Evidence: influences: Buildings gain the Emergency Repairs ability while within the influence of a Town Center.; no effects; no HUD key shares a word
+  - Coverage: Needs nothing from the recorder: Burgrave Palace: a Barracks; its faster production and the infantry's charge damage are stats the recorder doesn't record, and its units are polled like any others (game_0084).
+  - Source: [hre.scar:44](../../../../../gamemod/aoe4ai2/assets/scar/civs/hre.scar#L44), [recorder.scar:_CheckKnown](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
+  - Last covered in game: 2026-12-23/10-10-02
+- `building_landmark_age3_eltz_castle_hre`: Elzbach Palace
+  - Description: Acts as a Keep with +50% health. All buildings within influence take -25% less damage. Can train 8 Black Riders per Keep instead of 5.
+  - Evidence: influences: Buildings gain the Emergency Repairs ability while within the influence of a Town Center.; no effects; no HUD key shares a word
+  - Coverage: Needs nothing from the recorder: Elzbach Palace: a Keep; its health is polled like any building's, its damage reduction is a stat the recorder doesn't record, and its Black Riders are in black_rider_count.
+  - Source: [hre.scar:45](../../../../../gamemod/aoe4ai2/assets/scar/civs/hre.scar#L45), [recorder.scar:_CheckKnown](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
+  - Last covered in game: not seen
+- `building_landmark_age3_hohenzollern_castle_hre`: Palace of Swabia
+  - Description: Acts as a Town Center. Produces Villagers +200% faster and at -66% cost. Cost to build this Landmark is reduced by -10%.
+  - Evidence: influences: Buildings gain the Emergency Repairs ability while within the influence of a Town Center.; no effects; no HUD key shares a word
+  - Coverage: Needs nothing from the recorder: Palace of Swabia: a Town Center; its faster, cheaper Villagers are stats the recorder doesn't record, and they are polled like any others.
+  - Source: [hre.scar:46](../../../../../gamemod/aoe4ai2/assets/scar/civs/hre.scar#L46), [recorder.scar:_CheckKnown](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
+  - Last covered in game: not seen
+- `building_wonder_age4_glucksburg_castle_hre`: Great Palace of Flensburg
+  - Description: Build and defend a Wonder to secure victory. Rival civilizations will be aware of its construction and seek to destroy it.
+  - Evidence: influences: Buildings gain the Emergency Repairs ability while within the influence of a Town Center.; no effects; no HUD key shares a word
+  - Coverage: Needs nothing from the recorder: Great Palace of Flensburg: the Wonder, polled like any building.
+  - Source: [hre.scar:47](../../../../../gamemod/aoe4ai2/assets/scar/civs/hre.scar#L47), [recorder.scar:_CheckKnown](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
+  - Last covered in game: not seen
 - `upgrade_unit_religious_herbal_medicine_4_hre`: Herbal Medicine
   - Description: Increase the healing rate of Prelates by +60%.
   - Coverage: Needs nothing from the recorder: Herbal Medicine: a technology, not a unit upgrade.
-  - Source: [hre.scar:41](../../../../../gamemod/aoe4ai2/assets/scar/civs/hre.scar#L41), [recorder.scar:_CheckKnown](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
+  - Source: [hre.scar:48](../../../../../gamemod/aoe4ai2/assets/scar/civs/hre.scar#L48), [recorder.scar:_CheckKnown](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
   - Last covered in game: not seen
 - `upgrade_unit_religious_piety_4_hre`: Piety
   - Description: Increase the health of Prelates by +40.
   - Coverage: Needs nothing from the recorder: Piety: a technology, not a unit upgrade.
-  - Source: [hre.scar:42](../../../../../gamemod/aoe4ai2/assets/scar/civs/hre.scar#L42), [recorder.scar:_CheckKnown](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
+  - Source: [hre.scar:49](../../../../../gamemod/aoe4ai2/assets/scar/civs/hre.scar#L49), [recorder.scar:_CheckKnown](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
   - Last covered in game: not seen
 - `upgrade_unit_religious_tithe_barn_4_hre`: Tithe Barns
   - Description: Relics placed in eligible buildings provide an income of +40 Food, +40 Wood, and +10 Stone every minute.
   - Coverage: Needs nothing from the recorder: Tithe Barns: a technology, not a unit upgrade.
-  - Source: [hre.scar:43](../../../../../gamemod/aoe4ai2/assets/scar/civs/hre.scar#L43), [recorder.scar:_CheckKnown](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
+  - Source: [hre.scar:50](../../../../../gamemod/aoe4ai2/assets/scar/civs/hre.scar#L50), [recorder.scar:_CheckKnown](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
   - Last covered in game: not seen

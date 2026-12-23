@@ -79,7 +79,7 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
   - Carried by: no unit of this race in base data
   - Coverage: not covered.
   - Source: none
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-23/10-10-02
 - `mangonel_swap_to_incendiary_weapon`: Swap Weapon (Incendiary)
   - Description: Switch to incendiary ammunition, which deals damage in an increased area.
   - Carried by: `unit_mangonel_3_abb_ha_01`
@@ -192,7 +192,7 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
   - Description: Constructs the Trade Wing. Every three minutes a trade caravan arrives with a random selection of four favorable exchanges of resources and units. The quality of these trades is permanently set depending on the Age at which the Trade Wing is constructed. Using the Trade Wing to enter a later age provides more lucrative trades.
   - Coverage: not covered.
   - Source: none
-  - Last covered in game: 2026-12-22/09-50-30
+  - Last covered in game: 2026-12-23/10-10-02
 - `upgrade_add_trade_wing_dark_b_abb_ha_01`: Advisors (Feudal Trade Wing)
   - Description: Constructs the Trade Wing. Upon completion, gain 3 Atabeg which can be garrisoned in any military production building (except Docks) to increase the health of newly trained units by 20%.
   - Coverage: not covered.
@@ -304,7 +304,7 @@ A mill that adds food to the berry bushes near it when built: every bush is re-r
   - Description: Villagers can drop off Food at this building. Houses technologies to improve Food gathering. Constructing the Mill near Berry Bushes increases the amount of Food available by +100.
   - Coverage: Runs its `on_built` hook at GE_ConstructionComplete, from `Civ_BerryMill`: adds 100 food to the berry bushes near it when built
   - Source: [ayyubid.scar:25](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L25), [civ.scar:Civ_BerryMill](../../../../../gamemod/aoe4ai2/assets/scar/civs/civ.scar)
-  - Last covered in game: 2026-12-22/09-50-30
+  - Last covered in game: 2026-12-23/10-10-02
 
 ## Core: buildings
 
@@ -354,27 +354,27 @@ Every player's buildings are read in full every tick, and a finished constructio
   - Description: Villagers can drop off Stone and Gold at this building. Houses technologies to improve mining.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
   - Source: [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-22/09-50-30
+  - Last covered in game: 2026-12-23/10-10-02
 - `building_econ_wood_control_abb_ha_01`: Lumber Camp
   - Description: Villagers can drop off Wood at this building. Houses technologies to improve Wood gathering.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
   - Source: [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-22/09-50-30
+  - Last covered in game: 2026-12-23/10-10-02
 - `building_house_control_abb_ha_01`: House
   - Description: Increases your maximum Population.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
   - Source: [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-22/09-50-30
+  - Last covered in game: 2026-12-23/10-10-02
 - `building_house_of_wisdom_control_abb_ha_01`: House of Wisdom
   - Description: Contains civilization technology for the Ayyubid Dynasty. Ayyubids advance in Ages through the House of Wisdom. Construct wings to advance to the next Age and gain additional technology. Wing bonuses improve based on the Age they were built.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
   - Source: [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-22/09-50-30
+  - Last covered in game: 2026-12-23/10-10-02
 - `building_resource_farm_control_abb_ha_01`: Farm
   - Description: Harvestable Food source. Use a Villager to gather Food from the Farm. Only one Villager can work each Farm.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
   - Source: [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-22/09-50-30
+  - Last covered in game: 2026-12-23/10-10-02
 - `building_tech_unit_infantry_control_abb_ha_01`: Blacksmith
   - Description: Houses technology to improve infantry and cavalry.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
@@ -394,7 +394,7 @@ Every player's buildings are read in full every tick, and a finished constructio
   - Description: All Resources can be dropped off here. Produces Villagers, Scouts, and increases your maximum Population. Adds additional attacks while garrisoned. Capital Town Centers can detect units stealth or disguises.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
   - Source: [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-22/09-50-30
+  - Last covered in game: 2026-12-23/10-10-02
 - `building_unit_cavalry_control_abb_ha_01`: Stable
   - Description: Produces cavalry military units.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
@@ -404,7 +404,7 @@ Every player's buildings are read in full every tick, and a finished constructio
   - Description: Produces melee infantry units.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
   - Source: [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-22/09-50-30
+  - Last covered in game: 2026-12-23/10-10-02
 - `building_unit_naval_abb_ha_01`: Dock
   - Description: Produces naval units. Automatically repairs nearby damaged naval units. Capable of holding up to three Fishing Ships.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
@@ -441,7 +441,7 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
   - Carried by: `building_house_of_wisdom_control_abb_ha_01`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data says it changes only stats (fireArmor), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:_AbilityExecuted](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-22/09-50-30
+  - Last covered in game: 2026-12-23/10-10-02
 - `infantry_support_aura_abb_ha_01`: Infantry Support
   - Description: Camels gain armor when near an infantry unit.
   - Carried by: no unit of this race in base data
@@ -477,13 +477,13 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
   - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:_AbilityExecuted](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-22/09-50-30
+  - Last covered in game: 2026-12-23/10-10-02
 - `trade_wing_trader_food_2_abb_ha`: Buy Food
   - Description: Exchange 150 Gold for 225 Food.
   - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:_AbilityExecuted](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-22/09-50-30
+  - Last covered in game: 2026-12-23/10-10-02
 - `trade_wing_trader_food_3_abb_ha`: Buy Food
   - Description: Exchange 350 Gold for 625 Food.
   - Carried by: no unit of this race in base data
@@ -501,7 +501,7 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
   - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:_AbilityExecuted](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-23/10-10-02
 - `trade_wing_trader_skirmisher_3_abb_ha`: Hire Bedouin Skirmisher
   - Description: Exchange 350 Gold for 5 Bedouin Skirmishers.
   - Carried by: no unit of this race in base data
@@ -555,7 +555,7 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
   - Carried by: no unit of this race in base data
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:_AbilityExecuted](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-23/10-10-02
 - `trade_wing_trader_trader_3_abb_ha`: Hire Trader
   - Description: Exchange 350 Gold for 4 Traders.
   - Carried by: no unit of this race in base data
@@ -689,7 +689,7 @@ Every player's squads are read in full every tick. Code: [recorder.scar:_PollAll
   - Description: Ranged infantry wielding a javelin to fend off lightly armored enemies. + Bonus against light infantry + Long Range - Weak against cavalry Requires the Trade Wing - Bazaar
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
   - Source: [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-23/10-10-02
 - `unit_king_1_abb_ha_01`: King
   - Description: Must be protected at all costs, civilization depends on it.
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
@@ -799,7 +799,7 @@ Every player's squads are read in full every tick. Code: [recorder.scar:_PollAll
   - Description: Lightly armed cavalry effective at exploring the world, hunting wildlife, and herding Sheep. + Able to see into Stealth Forests + Health regeneration + High movement speed - Very weak in combat
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
   - Source: [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-22/09-50-30
+  - Last covered in game: 2026-12-23/10-10-02
 - `unit_spearman_1_abb_ha_01`: Spearman
   - Description: Infantry best used against mounted units. + Anti-cavalry specialist + Additional damage against Elephants - Weak against heavy infantry - Countered by Archers
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
@@ -849,7 +849,7 @@ Every player's squads are read in full every tick. Code: [recorder.scar:_PollAll
   - Description: Gathers Wood, Food, Stone, and Gold. Builds and repairs buildings and can repair siege engines and naval units. - Weak in combat
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
   - Source: [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-22/09-50-30
+  - Last covered in game: 2026-12-23/10-10-02
 - `unit_workshop_ram_3_abb_ha_01`: Battering Ram
   - Description: Durable infantry transport effective against buildings and walls. + High ranged armor + High health - Takes bonus damage from melee attacks - Can only attack buildings - Slow movement speed
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
@@ -944,7 +944,7 @@ Every `veterancy` entry becomes an `on_upgrade` hook (`_LoadPlugins`) that re-re
   - Carried by: `building_unit_infantry_control_abb_ha_01`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`_RereadOwnerHook`).
   - Source: [ayyubid.scar:66](../../../../../gamemod/aoe4ai2/assets/scar/civs/ayyubid.scar#L66), [recorder.scar:_RereadOwnerHook](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-12/08-28-16
+  - Last covered in game: 2026-12-23/10-10-02
 - `upgrade_unit_spearman_3`: Upgrade to Veteran
   - Description: Upgrade Hardened Spearmen to Veteran Spearmen.
   - Carried by: `building_unit_infantry_control_abb_ha_01`

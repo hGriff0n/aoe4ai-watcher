@@ -70,7 +70,7 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
   - Description: Melee and ranged infantry can construct Siege Towers and Battering Rams in the field.
   - Coverage: not covered.
   - Source: none
-  - Last covered in game: 2026-12-22/11-52-40
+  - Last covered in game: 2026-12-23/10-10-02
 - `upgrade_tech_university_murder_holes_4`: Boiling Oil
   - Description: Towers and Keeps gain a boiling oil attack against nearby units that deals 30 damage.
   - Coverage: not covered.
@@ -104,13 +104,13 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
   - Carried by: `unit_jeanne_d_arc_1_fre_ha_01`, `unit_mounted_villager_1_jin`, `unit_naval_fishing_boat_1_jin`, `unit_naval_fishing_boat_2_abb`, `unit_naval_fishing_boat_2_abb_ha_01`, `unit_naval_fishing_boat_2_byz`, `unit_naval_fishing_boat_2_byz_ha_mac`, `unit_naval_fishing_boat_2_chi`, `unit_naval_fishing_boat_2_chi_ha_01`, `unit_naval_fishing_boat_2_eng`, `unit_naval_fishing_boat_2_fre`, `unit_naval_fishing_boat_2_fre_ha_01` and 45 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:_AbilityExecuted](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-22/09-50-30
+  - Last covered in game: 2026-12-23/10-10-02
 - `melee_vulnerability_ram`: melee_vulnerability_ram
   - Description: none in base data
   - Carried by: `unit_ram_3_clocktower_chi`, `unit_ram_3_clocktower_song_cmp`, `unit_ram_ayy`, `unit_ram_cru`, `unit_ram_fire_3_byz`, `unit_ram_fire_3_byz_ha_mac`, `unit_ram_fire_byz_boss_rogue`, `unit_ram_tower_cru`, `unit_siege_ram_3_lan`, `unit_supa_ram_rogue`, `unit_workshop_ram_2_jin`, `unit_workshop_ram_3_abb` and 18 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:_AbilityExecuted](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-22/11-52-40
+  - Last covered in game: 2026-12-23/10-10-02
 - `military_charge`: Charge
   - Description: This unit automatically makes charge attacks against enemies. There is a short cooldown before it can charge again.
   - Carried by: `unit_abbey_king_2`, `unit_abbey_king_2_lan`, `unit_amir_warrior_sul_ha_tug`, `unit_baidar_cmp_mon`, `unit_baldwin_cmp_tem`, `unit_bandit_axeman_rogue`, `unit_bandit_common_rogue`, `unit_bandit_horseman_rogue`, `unit_bandit_swordsman_rogue`, `unit_banner_samurai_cavalry_2_jpn`, `unit_banner_samurai_cavalry_3_jpn`, `unit_banner_samurai_cavalry_4_jpn` and 520 more
@@ -230,7 +230,7 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
   - Carried by: `unit_dummy_champion_scout_byz_ha_mac`, `unit_scout_1_abb`, `unit_scout_1_abb_ha_01`, `unit_scout_1_byz`, `unit_scout_1_byz_ha_mac`, `unit_scout_1_chi`, `unit_scout_1_eng`, `unit_scout_1_fre`, `unit_scout_1_fre_ha_01`, `unit_scout_1_hre`, `unit_scout_1_hre_ha_01`, `unit_scout_1_jin_grassland` and 17 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:_AbilityExecuted](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-22/11-52-40
+  - Last covered in game: 2026-12-23/10-10-02
 - `scout_set_dropoff_target`: Set Automatic Dropoff Target
   - Description: Choose a building where carried carcasses should be dropped when using the Scout to hunt.
   - Carried by: `unit_dummy_champion_scout_byz_ha_mac`, `unit_scout_1_abb`, `unit_scout_1_abb_ha_01`, `unit_scout_1_byz`, `unit_scout_1_byz_ha_mac`, `unit_scout_1_chi`, `unit_scout_1_eng`, `unit_scout_1_fre`, `unit_scout_1_fre_ha_01`, `unit_scout_1_hre`, `unit_scout_1_hre_ha_01`, `unit_scout_1_jin_grassland` and 17 more
@@ -254,13 +254,13 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
   - Carried by: `unit_heavy_spearman_3_tem`, `unit_heavy_spearman_4_tem`, `unit_merc_spearman_rogue`, `unit_militia_2_kremlin_levy_all_codex_dummy_rus`, `unit_militia_2_kremlin_levy_codex_dummy_rus`, `unit_spearman_1_abb`, `unit_spearman_1_abb_ha_01`, `unit_spearman_1_ayy`, `unit_spearman_1_byz`, `unit_spearman_1_byz_ha_mac`, `unit_spearman_1_chi`, `unit_spearman_1_chi_ha_01` and 99 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:_AbilityExecuted](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-22/11-52-40
+  - Last covered in game: 2026-12-23/10-10-02
 - `villager_repair`: Repair
   - Description: Repair damaged buildings, walls, naval units, or siege engines.
   - Carried by: `unit_jeanne_d_arc_1_fre_ha_01`, `unit_mounted_villager_1_jin`, `unit_villager_1_abb`, `unit_villager_1_abb_ha_01`, `unit_villager_1_byz`, `unit_villager_1_byz_ha_mac`, `unit_villager_1_chi`, `unit_villager_1_chi_ha_01`, `unit_villager_1_fre`, `unit_villager_1_fre_ha_01`, `unit_villager_1_hre`, `unit_villager_1_hre_ha_01` and 16 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:_AbilityExecuted](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-23/10-10-02
 - `villager_town_bell`: Seek Shelter
   - Description: Orders the Villager to automatically seek shelter in the nearest garrisonable building.
   - Carried by: `building_dummy_worker_elephant_sul_ha_tug`, `unit_jeanne_d_arc_1_fre_ha_01`, `unit_mounted_villager_1_jin`, `unit_official_1_chi`, `unit_official_1_chi_ha_01`, `unit_official_1_song_cmp`, `unit_villager_1_abb`, `unit_villager_1_abb_ha_01`, `unit_villager_1_byz`, `unit_villager_1_byz_ha_mac`, `unit_villager_1_chi`, `unit_villager_1_chi_ha_01` and 21 more
@@ -286,7 +286,7 @@ Base data names every effect, and each is a stat: hp (`hitpoints`) and resources
   - Description: Increase Villagers' gathering rate for Food by 10%. Does not apply to hunted meat.
   - Coverage: Base data says it changes only stats (foodGatherRate), none of which is recorded.
   - Source: none
-  - Last covered in game: 2026-12-22/11-52-40
+  - Last covered in game: 2026-12-23/10-10-02
 - `upgrade_econ_resource_food_harvest_rate_3`: Fertilization
   - Description: Increase Villagers' gathering rate for Food by 10%. Does not apply to hunted meat.
   - Coverage: Base data says it changes only stats (foodGatherRate), none of which is recorded.
@@ -301,7 +301,7 @@ Base data names every effect, and each is a stat: hp (`hitpoints`) and resources
   - Description: Increase Villagers' gathering rate for Gold and Stone by 15%.
   - Coverage: Base data says it changes only stats (goldGatherRate, stoneGatherRate), none of which is recorded.
   - Source: none
-  - Last covered in game: 2026-12-22/09-50-30
+  - Last covered in game: 2026-12-23/10-10-02
 - `upgrade_econ_resource_gold_harvest_rate_4`: Cupellation
   - Description: Gold gatherers drop off 15% more resources.
   - Coverage: Base data says it changes only stats (goldGatherRate, stoneGatherRate), none of which is recorded.
@@ -311,12 +311,12 @@ Base data names every effect, and each is a stat: hp (`hitpoints`) and resources
   - Description: Increase Villagers' gathering rate for Wood by 15%.
   - Coverage: Base data says it changes only stats (woodGatherRate), none of which is recorded.
   - Source: none
-  - Last covered in game: 2026-12-22/11-52-40
+  - Last covered in game: 2026-12-23/10-10-02
 - `upgrade_econ_resource_wood_harvest_rate_3`: Lumber Preservation
   - Description: Increase Villagers' gathering rate for Wood by 15%.
   - Coverage: Base data says it changes only stats (woodGatherRate), none of which is recorded.
   - Source: none
-  - Last covered in game: 2026-12-12/08-28-16
+  - Last covered in game: 2026-12-23/10-10-02
 - `upgrade_econ_resource_wood_harvest_rate_4`: Crosscut Saw
   - Description: Increase Villagers' gathering rate for Wood by 15% and Wood gatherers carry capacity by +5.
   - Coverage: Base data says it changes only stats (woodGatherRate), none of which is recorded.
@@ -326,7 +326,7 @@ Base data names every effect, and each is a stat: hp (`hitpoints`) and resources
   - Description: Increase Villagers' hunted meat gather rate by +15%.
   - Coverage: Base data says it changes only stats (huntGatherRate), none of which is recorded.
   - Source: none
-  - Last covered in game: 2026-12-22/11-52-40
+  - Last covered in game: 2026-12-23/10-10-02
 - `upgrade_manatarms_elite_army_tactics`: Elite Army Tactics
   - Description: Training elite infantry leads to improved prowess in battle. Melee Infantry gain +15% damage and +15% health.
   - Coverage: Base data says it changes only stats (hitpoints, meleeAttack); hp are read every tick.
@@ -351,12 +351,12 @@ Base data names every effect, and each is a stat: hp (`hitpoints`) and resources
   - Description: Increase the melee damage of all non-siege units by +1.
   - Coverage: Base data says it changes only stats (meleeAttack), none of which is recorded.
   - Source: none
-  - Last covered in game: 2026-12-12/08-28-16
+  - Last covered in game: 2026-12-23/10-10-02
 - `upgrade_melee_damage_ii`: Decarbonization
   - Description: Increase the melee damage of all non-siege units by +1.
   - Coverage: Base data says it changes only stats (meleeAttack), none of which is recorded.
   - Source: none
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-23/10-10-02
 - `upgrade_melee_damage_iii`: Damascus Steel
   - Description: Increase the melee damage of all non-siege units by +1.
   - Coverage: Base data says it changes only stats (meleeAttack), none of which is recorded.
@@ -416,12 +416,12 @@ Base data names every effect, and each is a stat: hp (`hitpoints`) and resources
   - Description: Increase the ranged armor of all non-siege units by +1.
   - Coverage: Base data says it changes only stats (rangedArmor), none of which is recorded.
   - Source: none
-  - Last covered in game: 2026-12-22/09-50-30
+  - Last covered in game: 2026-12-23/10-10-02
 - `upgrade_ranged_armor_ii`: Wedge Rivets
   - Description: Increase the ranged armor of all non-siege units by +1.
   - Coverage: Base data says it changes only stats (rangedArmor), none of which is recorded.
   - Source: none
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-23/10-10-02
 - `upgrade_ranged_armor_iii`: Angled Surfaces
   - Description: Increase the ranged armor of all non-siege units by +1.
   - Coverage: Base data says it changes only stats (rangedArmor), none of which is recorded.
@@ -491,7 +491,7 @@ Base data names every effect, and each is a stat: hp (`hitpoints`) and resources
   - Description: Increase the production speed of infantry, cavalry, siege, and transport units at buildings by 33%. Does not affect religious units or other support units.
   - Coverage: Base data says it changes only stats (buildTime), none of which is recorded.
   - Source: none
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-23/10-10-02
 - `upgrade_tech_university_architecture_4`: Court Architects
   - Description: Patronage of the finest builders increases all building health by +30%.
   - Coverage: Base data says it changes only stats (hitpoints); hp are read every tick.
@@ -506,12 +506,12 @@ Base data names every effect, and each is a stat: hp (`hitpoints`) and resources
   - Description: Increase the carry capacity of Villagers by +5 and their movement speed by +15%.
   - Coverage: Base data says it changes only stats (carryCapacity, moveSpeed), none of which is recorded.
   - Source: none
-  - Last covered in game: 2026-12-22/11-52-40
+  - Last covered in game: 2026-12-23/10-10-02
 - `upgrade_villager_health`: Textiles
   - Description: Increase Villagers' health by +50%.
   - Coverage: Base data says it changes only stats (hitpoints); hp are read every tick.
   - Source: [recorder.scar:_CommonFields](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-12/08-28-16
+  - Last covered in game: 2026-12-23/10-10-02
 
 ## Nothing to record
 

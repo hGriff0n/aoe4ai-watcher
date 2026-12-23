@@ -43,7 +43,7 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
   - Carried by: no unit of this race in base data
   - Coverage: not covered.
   - Source: none
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-23/10-10-02
 - `medical_centers_abb`: Medical Centers
   - Description: Heals nearby units for +2 health every 1 second
   - Carried by: `building_defense_keep_control_abb`, `building_town_center_abb`, `building_town_center_capital_abb`
@@ -223,7 +223,7 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
   - Carried by: `building_house_of_wisdom_control_abb`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data says it changes only stats (fireArmor), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:_AbilityExecuted](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-22/09-50-30
+  - Last covered in game: 2026-12-23/10-10-02
 - `immune_to_conversion_abb`: Faith
   - Description: Imams can convert units without holding a Relic, but can only target a single unit.
   - Carried by: no unit of this race in base data
@@ -445,7 +445,7 @@ Every player's squads are read in full every tick. Code: [recorder.scar:_PollAll
   - Description: Traders generate Gold by travelling between their Home Market and a Trade Post or another player's Market. Greater distances between the Home Market and trade destination will generate higher amounts of Gold. The Home Market or Trade destination may be changed at any time.
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
   - Source: [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-23/10-10-02
 - `unit_trebuchet_4_cw_abb`: Counterweight Trebuchet
   - Description: Powerful siege engine effective at destroying buildings and walls over a great distance. + Bonus damage vs buildings - Must be set up to fire - Inaccurate against units
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
@@ -646,7 +646,7 @@ Every `veterancy` entry becomes an `on_upgrade` hook (`_LoadPlugins`) that re-re
   - Carried by: `building_unit_infantry_control_abb`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`_RereadOwnerHook`).
   - Source: [abbasid.scar:38](../../../../../gamemod/aoe4ai2/assets/scar/civs/abbasid.scar#L38), [recorder.scar:_RereadOwnerHook](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-12/08-28-16
+  - Last covered in game: 2026-12-23/10-10-02
 - `upgrade_unit_spearman_3`: Upgrade to Veteran
   - Description: Upgrade Hardened Spearmen to Veteran Spearmen.
   - Carried by: `building_unit_infantry_control_abb`
