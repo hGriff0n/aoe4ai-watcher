@@ -36,15 +36,10 @@ function Hre_Register()
 			"upgrade_unit_spearman_3",
 			"upgrade_unit_spearman_4",
 		},
-		-- from base data: the landmarks and Wonder, and technologies shaped like veterancy that change no blueprint
+		-- landmarks, with the game that showed each; from base data: technologies shaped like veterancy that change no blueprint
 		none_needed = {
 			building_landmark_age1_imperial_palace_of_paderborn_hre = "Meinwerk Palace: a Blacksmith; its cheaper, faster research is stats the recorder doesn't record (game_0084)",
-			building_landmark_age1_palantine_chapel_hre = "Aachen Chapel: a drop-off point; its inspiration changes stats the recorder doesn't record, and a garrisoned Prelate records where it is",
-			building_landmark_age2_bamberg_cathedral_hre = "Regnitz Cathedral: a Monastery; its Relics are read by the ^building_ trait, and their extra gold is in its owner's resources",
 			building_landmark_age2_nuremberg_castle_hre = "Burgrave Palace: a Barracks; its faster production and the infantry's charge damage are stats the recorder doesn't record, and its units are polled like any others (game_0084)",
-			building_landmark_age3_eltz_castle_hre = "Elzbach Palace: a Keep; its health is polled like any building's, its damage reduction is a stat the recorder doesn't record, and its Black Riders are in black_rider_count",
-			building_landmark_age3_hohenzollern_castle_hre = "Palace of Swabia: a Town Center; its faster, cheaper Villagers are stats the recorder doesn't record, and they are polled like any others",
-			building_wonder_age4_glucksburg_castle_hre = "Great Palace of Flensburg: the Wonder, polled like any building",
 			upgrade_unit_religious_herbal_medicine_4_hre = "Herbal Medicine: a technology, not a unit upgrade",
 			upgrade_unit_religious_piety_4_hre = "Piety: a technology, not a unit upgrade",
 			upgrade_unit_religious_tithe_barn_4_hre = "Tithe Barns: a technology, not a unit upgrade",

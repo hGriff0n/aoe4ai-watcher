@@ -2,12 +2,42 @@
 
 Written by the [civ audit](../../../scripts/civ-audit.md) from [`hre.scar`](../../../../../gamemod/aoe4ai2/assets/scar/civs/hre.scar), base data and the game logs; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).
 
-Every blueprint base data gives this race and fewer than half the races, under the code that handles it: Unaccounted 1, Veterancy 12, Nothing to record 10, Core: units 46, Core: buildings 23, Core: abilities 15, Core: stat technologies 9.
+Every blueprint base data gives this race and fewer than half the races, under the code that handles it: Unaccounted 6, Veterancy 12, Nothing to record 5, Core: units 46, Core: buildings 23, Core: abilities 15, Core: stat technologies 9.
 
 ## Unaccounted
 
 Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core rule must.
 
+- `building_landmark_age1_palantine_chapel_hre`: Aachen Chapel
+  - Description: Inspires units in a large radius so long as a Prelate is garrisoned. Acts as a drop-off point for all resource types.
+  - Evidence: influences: Buildings gain the Emergency Repairs ability while within the influence of a Town Center.; no effects; no HUD key shares a word
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `building_landmark_age2_bamberg_cathedral_hre`: Regnitz Cathedral
+  - Description: Acts as a Monastery. All Relics generate +100% gold while garrisoned.
+  - Evidence: influences: Buildings gain the Emergency Repairs ability while within the influence of a Town Center.; no effects; no HUD key shares a word
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `building_landmark_age3_eltz_castle_hre`: Elzbach Palace
+  - Description: Acts as a Keep with +50% health. All buildings within influence take -25% less damage. Can train 8 Black Riders per Keep instead of 5.
+  - Evidence: influences: Buildings gain the Emergency Repairs ability while within the influence of a Town Center.; no effects; no HUD key shares a word
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `building_landmark_age3_hohenzollern_castle_hre`: Palace of Swabia
+  - Description: Acts as a Town Center. Produces Villagers +200% faster and at -66% cost. Cost to build this Landmark is reduced by -10%.
+  - Evidence: influences: Buildings gain the Emergency Repairs ability while within the influence of a Town Center.; no effects; no HUD key shares a word
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
+- `building_wonder_age4_glucksburg_castle_hre`: Great Palace of Flensburg
+  - Description: Build and defend a Wonder to secure victory. Rival civilizations will be aware of its construction and seek to destroy it.
+  - Evidence: influences: Buildings gain the Emergency Repairs ability while within the influence of a Town Center.; no effects; no HUD key shares a word
+  - Coverage: not covered.
+  - Source: none
+  - Last covered in game: not seen
 - `upgrade_benediction_hre`: Cistercian Abbeys
   - Description: Monasteries become self-sufficient, working their lands through Lay Brothers. Villagers can drop off resources in Monasteries. Prelates can be garrisoned in Monasteries to inspire all nearby Villagers, increasing their gather speed.
   - Coverage: not covered.
@@ -601,54 +631,24 @@ Listed in `none_needed`, each with why; the recorder doesn't report them as unkn
   - Coverage: Needs nothing from the recorder: Meinwerk Palace: a Blacksmith; its cheaper, faster research is stats the recorder doesn't record (game_0084).
   - Source: [hre.scar:41](../../../../../gamemod/aoe4ai2/assets/scar/civs/hre.scar#L41), [recorder.scar:_CheckKnown](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
   - Last covered in game: 2026-12-23/10-10-02
-- `building_landmark_age1_palantine_chapel_hre`: Aachen Chapel
-  - Description: Inspires units in a large radius so long as a Prelate is garrisoned. Acts as a drop-off point for all resource types.
-  - Evidence: influences: Buildings gain the Emergency Repairs ability while within the influence of a Town Center.; no effects; no HUD key shares a word
-  - Coverage: Needs nothing from the recorder: Aachen Chapel: a drop-off point; its inspiration changes stats the recorder doesn't record, and a garrisoned Prelate records where it is.
-  - Source: [hre.scar:42](../../../../../gamemod/aoe4ai2/assets/scar/civs/hre.scar#L42), [recorder.scar:_CheckKnown](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: not seen
-- `building_landmark_age2_bamberg_cathedral_hre`: Regnitz Cathedral
-  - Description: Acts as a Monastery. All Relics generate +100% gold while garrisoned.
-  - Evidence: influences: Buildings gain the Emergency Repairs ability while within the influence of a Town Center.; no effects; no HUD key shares a word
-  - Coverage: Needs nothing from the recorder: Regnitz Cathedral: a Monastery; its Relics are read by the ^building_ trait, and their extra gold is in its owner's resources.
-  - Source: [hre.scar:43](../../../../../gamemod/aoe4ai2/assets/scar/civs/hre.scar#L43), [recorder.scar:_CheckKnown](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: not seen
 - `building_landmark_age2_nuremberg_castle_hre`: Burgrave Palace
   - Description: Acts as a Barracks that produces 400% faster. Infantry gains +50% charge damage.
   - Evidence: influences: Buildings gain the Emergency Repairs ability while within the influence of a Town Center.; no effects; no HUD key shares a word
   - Coverage: Needs nothing from the recorder: Burgrave Palace: a Barracks; its faster production and the infantry's charge damage are stats the recorder doesn't record, and its units are polled like any others (game_0084).
-  - Source: [hre.scar:44](../../../../../gamemod/aoe4ai2/assets/scar/civs/hre.scar#L44), [recorder.scar:_CheckKnown](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
+  - Source: [hre.scar:42](../../../../../gamemod/aoe4ai2/assets/scar/civs/hre.scar#L42), [recorder.scar:_CheckKnown](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
   - Last covered in game: 2026-12-23/10-10-02
-- `building_landmark_age3_eltz_castle_hre`: Elzbach Palace
-  - Description: Acts as a Keep with +50% health. All buildings within influence take -25% less damage. Can train 8 Black Riders per Keep instead of 5.
-  - Evidence: influences: Buildings gain the Emergency Repairs ability while within the influence of a Town Center.; no effects; no HUD key shares a word
-  - Coverage: Needs nothing from the recorder: Elzbach Palace: a Keep; its health is polled like any building's, its damage reduction is a stat the recorder doesn't record, and its Black Riders are in black_rider_count.
-  - Source: [hre.scar:45](../../../../../gamemod/aoe4ai2/assets/scar/civs/hre.scar#L45), [recorder.scar:_CheckKnown](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: not seen
-- `building_landmark_age3_hohenzollern_castle_hre`: Palace of Swabia
-  - Description: Acts as a Town Center. Produces Villagers +200% faster and at -66% cost. Cost to build this Landmark is reduced by -10%.
-  - Evidence: influences: Buildings gain the Emergency Repairs ability while within the influence of a Town Center.; no effects; no HUD key shares a word
-  - Coverage: Needs nothing from the recorder: Palace of Swabia: a Town Center; its faster, cheaper Villagers are stats the recorder doesn't record, and they are polled like any others.
-  - Source: [hre.scar:46](../../../../../gamemod/aoe4ai2/assets/scar/civs/hre.scar#L46), [recorder.scar:_CheckKnown](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: not seen
-- `building_wonder_age4_glucksburg_castle_hre`: Great Palace of Flensburg
-  - Description: Build and defend a Wonder to secure victory. Rival civilizations will be aware of its construction and seek to destroy it.
-  - Evidence: influences: Buildings gain the Emergency Repairs ability while within the influence of a Town Center.; no effects; no HUD key shares a word
-  - Coverage: Needs nothing from the recorder: Great Palace of Flensburg: the Wonder, polled like any building.
-  - Source: [hre.scar:47](../../../../../gamemod/aoe4ai2/assets/scar/civs/hre.scar#L47), [recorder.scar:_CheckKnown](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: not seen
 - `upgrade_unit_religious_herbal_medicine_4_hre`: Herbal Medicine
   - Description: Increase the healing rate of Prelates by +60%.
   - Coverage: Needs nothing from the recorder: Herbal Medicine: a technology, not a unit upgrade.
-  - Source: [hre.scar:48](../../../../../gamemod/aoe4ai2/assets/scar/civs/hre.scar#L48), [recorder.scar:_CheckKnown](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
+  - Source: [hre.scar:43](../../../../../gamemod/aoe4ai2/assets/scar/civs/hre.scar#L43), [recorder.scar:_CheckKnown](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
   - Last covered in game: not seen
 - `upgrade_unit_religious_piety_4_hre`: Piety
   - Description: Increase the health of Prelates by +40.
   - Coverage: Needs nothing from the recorder: Piety: a technology, not a unit upgrade.
-  - Source: [hre.scar:49](../../../../../gamemod/aoe4ai2/assets/scar/civs/hre.scar#L49), [recorder.scar:_CheckKnown](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
+  - Source: [hre.scar:44](../../../../../gamemod/aoe4ai2/assets/scar/civs/hre.scar#L44), [recorder.scar:_CheckKnown](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
   - Last covered in game: not seen
 - `upgrade_unit_religious_tithe_barn_4_hre`: Tithe Barns
   - Description: Relics placed in eligible buildings provide an income of +40 Food, +40 Wood, and +10 Stone every minute.
   - Coverage: Needs nothing from the recorder: Tithe Barns: a technology, not a unit upgrade.
-  - Source: [hre.scar:50](../../../../../gamemod/aoe4ai2/assets/scar/civs/hre.scar#L50), [recorder.scar:_CheckKnown](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
+  - Source: [hre.scar:45](../../../../../gamemod/aoe4ai2/assets/scar/civs/hre.scar#L45), [recorder.scar:_CheckKnown](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
   - Last covered in game: not seen
