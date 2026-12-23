@@ -16,16 +16,17 @@ PER_PLAYER_FIELDS = ('visible', 'selected', 'on_screen')
 class VisibilityFilter:
     """Keeps, from each tick delta: the seat's team's player changes in full and the others'
     `PUBLIC_PLAYER_FIELDS`; and an item's changes only while the seat sees it, with its per-player
-    maps cut to the seat's key; at the seat's first sight of an item, its whole current state. The
-    lobby passes through.
+    maps cut to the seat's key; and when an item comes into sight, its whole current state, which
+    replaces what the agent held for it. The lobby passes through.
 
     The seat's player is the one the lobby's `seats` gives, by the ID that keys the tick's `players`.
     With none there the seat has no team and sees no item and no view.
 
     Across ticks the filter keeps each player's last reported team, every item's full state,
-    folded from every tick's patches, and the IDs of the items the seat sees, from the `visible`
-    keys alone: in on the seat's key turning `true`, out on it turning `false` or the item's
-    `null`. An item missing from a delta is unchanged, not gone or out of sight, so it keeps its place."""
+    folded from every tick's patches, the state in which each item last left the seat's sight, and
+    the IDs of the items the seat sees, from the `visible` keys alone: in on the seat's key turning
+    `true`, out on it turning `false` or the item's `null`. An item missing from a delta is
+    unchanged, not gone or out of sight, so it keeps its place."""
 
     def __init__(self, seat: int):
         self._seat = seat
@@ -33,6 +34,7 @@ class VisibilityFilter:
         self._visible: Set[str] = set()  # the items the seat sees
         # ponytail: every seated Agent folds the whole game's items itself; see docs/plans/optimizations.md
         self._entities: Dict[str, Dict[str, Any]] = {}  # item ID -> full state
+        self._held: Dict[str, Dict[str, Any]] = {}  # item ID -> what the agent holds of an item out of sight
         self._local_player: Optional[str] = None
         self._teams: Dict[str, int] = {}  # player ID -> team, from the ticks that report it
 
@@ -70,12 +72,15 @@ class VisibilityFilter:
 
     def _entity(self, item_id: str, patch: Optional[Dict[str, Any]]) -> Any:
         """Folds one item's patch and returns the seat's part of it, or `_DROPPED`: its whole state
-        at first sight, the patch while the seat sees it, only `{"visible": {seat: false}}` when it
-        leaves sight, and nothing for an item the seat doesn't see."""
+        when it comes into sight, the patch while the seat sees it, only `{"visible": {seat: false}}`
+        when it leaves sight, and nothing for an item the seat doesn't see."""
         me = self._player
-        full = self._fold(item_id, patch)
         seen = item_id in self._visible
         sees = None if patch is None else patch.get('visible', {}).get(me)
+        if seen and sees is False:
+            # before the fold: the agent never gets the rest of this patch
+            self._held[item_id] = copy.deepcopy(_narrow(self._entities[item_id], me))
+        full = self._fold(item_id, patch)
         if patch is None or sees is False:
             self._visible.discard(item_id)
             if not seen:
@@ -83,7 +88,7 @@ class VisibilityFilter:
             return None if patch is None else {'visible': {me: False}}
         if sees and not seen:
             self._visible.add(item_id)
-            return _narrow(copy.deepcopy(full), me)
+            return _replacing(self._held.pop(item_id, {}), _narrow(copy.deepcopy(full), me))
         return _narrow(patch, me) if seen else _DROPPED
 
     def _fold(self, item_id: str, patch: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
@@ -117,6 +122,17 @@ def merge_patch(target: Dict[str, Any], patch: Dict[str, Any]) -> Dict[str, Any]
         else:
             target[key] = value
     return target
+
+
+def _replacing(held: Dict[str, Any], state: Dict[str, Any]) -> Dict[str, Any]:
+    """Makes `state` a merge patch that turns `held` into `state`, by adding in place a null for
+    each field, at any depth, that only `held` has. Returns `state`."""
+    for key, value in held.items():
+        if key not in state:
+            state[key] = None
+        elif isinstance(value, dict) and isinstance(state[key], dict):
+            _replacing(value, state[key])
+    return state
 
 
 def _narrow(patch: Dict[str, Any], me: str) -> Dict[str, Any]:

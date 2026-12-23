@@ -1,4 +1,6 @@
-from aoe4ai.gameshim.visibility import VisibilityFilter
+from typing import Optional
+
+from aoe4ai.gameshim.visibility import VisibilityFilter, merge_patch
 from tests.recorder import LOBBY, check, tick
 
 PLAYERS = {
@@ -49,6 +51,35 @@ def test_the_seat_gets_only_what_it_sees() -> None:
     ]
     for delta, expected in steps:
         assert f.filter(check("tick", delta)) == expected
+
+
+def test_an_item_back_in_sight_replaces_what_the_agent_held() -> None:
+    f = VisibilityFilter(seat=1)
+    f.filter(LOBBY)
+    agent = {}
+
+    def fold(n: int, item: Optional[dict]) -> dict:
+        out = f.filter(check("tick", tick(n, entities={"1": item})))
+        merge_patch(agent, out)
+        return out
+
+    first = {'owner': "1002", 'garrison': "70", 'gather_target': "50",
+             'rally': {'position': {'x': 1, 'z': 1}, 'target': "60"}}
+    assert fold(1, first | _seen(True, False, True))['entities'] == {"1": first | {'visible': {"1000": True}}}
+    # the tick it leaves sight deletes a field too; the agent keeps what it last saw
+    fold(2, {'garrison': None} | _seen(False, False, True))
+    fold(3, {'gather_target': None, 'rally': {'target': None}})
+    assert agent['entities'] == {"1": first | {'visible': {"1000": False}}}
+    # back in sight: a null for each field gone meanwhile, nested ones too
+    assert fold(4, _seen(True, False, True))['entities'] == {
+        "1": {'owner': "1002", 'garrison': None, 'gather_target': None,
+              'rally': {'position': {'x': 1, 'z': 1}, 'target': None}, 'visible': {"1000": True}}}
+    assert agent['entities'] == {"1": {'owner': "1002", 'rally': {'position': {'x': 1, 'z': 1}}, 'visible': {"1000": True}}}
+    # removed while hidden and its ID reused: nothing of the old item is left
+    fold(5, _seen(False, False, True))
+    fold(6, None)
+    fold(7, {'owner': "1001"} | _seen(True, False, True))
+    assert agent['entities'] == {"1": {'owner': "1001", 'visible': {"1000": True}}}
 
 
 def test_a_first_tick_without_every_player_still_gives_the_seat_its_own_view() -> None:
