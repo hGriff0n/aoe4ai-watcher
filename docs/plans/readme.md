@@ -10,6 +10,7 @@ See [optimizations.md](./optimizations.md) for todos/plans focused on performanc
     - Currently, the agent's can reject `session_state` messages in certain conditions (ie. changing `agent_mode` when it isn't `unspecified`)
     - If there are other `session_state` changes in the same request, those are also dropped with no way for the watcher to know they weren't applied
     - Not an issue currently - the watcher doesn't send `session_state` messages as all information is known by agent launch
+- Move the confirmed commands from the live session's [`commands.py`](../research/command-probe/code/commands.py) into the `aoe4ai` library, once the command research is done
 - Add "meta-knowledge" API
     - What should the API look like?
         - Currently leaning towards GraphQL
