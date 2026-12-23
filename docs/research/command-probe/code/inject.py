@@ -1,8 +1,8 @@
 """Sends commands from commands.py into the running game, and shows what to aim them at.
 
-usage: inject.py                               the game, its newest tick and the selection
-       inject.py --find gold                   matching items, nearest to the selection first
-       inject.py "DropOff([50012, 50013])"     sends the commands, all in one script
+usage: inject.py status                             the game, its newest tick and the selection
+       inject.py find gold                          matching items, nearest to the selection first
+       inject.py send "DropOff([50012, 50013])"     sends the commands, all in one script
 
 Reads the game from the null agent's gamestate.jsonl, so the Watcher must run from before the game starts.
 """
@@ -167,14 +167,11 @@ def _game_folder(documents: Path, started_at: datetime) -> Path:
 
 
 def _player_id(recording: Recording, seat: int) -> str:
-    """The seat's player ID: from the lobby's `seats`, else, for a mod build without it, the seat's
-    place among the player IDs, as the library's VisibilityFilter does."""
+    """The seat's player ID: its place among the player IDs, as the library's VisibilityFilter has it."""
     ids = sorted(recording.state.get('players', {}), key=int)
-    by_order = dict(enumerate(ids, 1))
-    player = recording.state.get('seats', {}).get(str(seat)) or by_order.get(seat)
-    if player is None:
+    if not 1 <= seat <= len(ids):
         raise InjectError(f"No player on seat {seat}; player IDs are {ids}")
-    return player
+    return ids[seat - 1]
 
 
 def find_game(documents: Path, data_dir: Path, seat: Optional[int]) -> Game:
@@ -233,7 +230,7 @@ def _xz(item: Item) -> Optional[Tuple[float, float]]:
 
 
 def _anchor(game: Game) -> Tuple[str, Optional[Tuple[float, float]]]:
-    """What `--find` measures from: the middle of the selection, else the seat's town center."""
+    """What `find` measures from: the middle of the selection, else the seat's town center."""
     selected = [xz for e in game.selection.values() if (xz := _xz(e))]
     if selected:
         return "the selection", (sum(x for x, _ in selected) / len(selected), sum(z for _, z in selected) / len(selected))
@@ -443,42 +440,64 @@ def send(game: Game, commands: List[Aoe4Command]) -> str:
 # Command line
 ###
 
-def main(argv: Optional[List[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("commands", nargs="*", help="Expressions such as \"DropOff([50012, 50013])\"")
-    parser.add_argument("--find", metavar="TEXT", help="List items by blueprint text or a word such as wood")
-    parser.add_argument("--seat", type=int, help="The player number to act for (default: yours, from the log)")
-    parser.add_argument("--dry-run", action="store_true", help="Show the SCAR calls without a game or sending")
-    parser.add_argument("--data-dir", type=Path, help="The Watcher's --data-dir (default: the main checkout's data/)")
-    parser.add_argument("--documents-root", type=Path, default=config.DOCUMENTS_ROOT,
+def _game(args: argparse.Namespace) -> Game:
+    return find_game(args.documents_root, args.data_dir or default_data_dir(), args.seat)
+
+
+def _status(args: argparse.Namespace) -> int:
+    show_status(_game(args))
+    return 0
+
+
+def _find(args: argparse.Namespace) -> int:
+    show_found(_game(args), args.text)
+    return 0
+
+
+def _send(args: argparse.Namespace) -> int:
+    commands = parse_commands(args.commands)
+    if args.dry_run:
+        show_commands(commands, [])
+        return 0
+    game = _game(args)
+    _warn(game)
+    name = send(game, commands)
+    tick, errors = game.recording.executed[name]
+    print(f"Ran {name} on tick {tick}" + (f" with {len(errors)} error(s)" if errors else ""))
+    show_commands(commands, errors)
+    return 1 if errors else 0
+
+
+def _parser() -> argparse.ArgumentParser:
+    shared = argparse.ArgumentParser(add_help=False)
+    shared.add_argument("--seat", type=int, help="The player number to act for (default: yours, from the log)")
+    shared.add_argument("--data-dir", type=Path, help="The Watcher's --data-dir (default: the main checkout's data/)")
+    shared.add_argument("--documents-root", type=Path, default=config.DOCUMENTS_ROOT,
                         help="The game's Documents folder, holding LogFiles/ and Scratch/")
-    args = parser.parse_args(argv)
-    if args.commands and args.find:
-        parser.error("--find and commands can't go together")
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(required=True)
+    status = sub.add_parser("status", parents=[shared], help="Show the game, its newest tick and the selection")
+    status.set_defaults(func=_status)
+    find = sub.add_parser("find", parents=[shared], help="List items, nearest to the selection first")
+    find.add_argument("text", help="Part of a blueprint name, or a word such as wood")
+    find.set_defaults(func=_find)
+    sender = sub.add_parser("send", parents=[shared], help="Send commands, all in one script")
+    sender.add_argument("commands", nargs="+", help="Expressions such as \"DropOff([50012, 50013])\"")
+    sender.add_argument("--dry-run", action="store_true", help="Show the SCAR calls without a game or sending")
+    sender.set_defaults(func=_send)
+    return parser
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    args = _parser().parse_args(argv)
     try:
-        commands = parse_commands(args.commands)
-        if args.dry_run:
-            show_commands(commands, [])
-            return 0
-        game = find_game(args.documents_root, args.data_dir or default_data_dir(), args.seat)
-        if args.find:
-            show_found(game, args.find)
-            return 0
-        if not commands:
-            show_status(game)
-            return 0
-        _warn(game)
-        name = send(game, commands)
+        return args.func(args)
     except InjectError as exc:
         print(exc)
         return 1
     except KeyboardInterrupt:
         print("Interrupted")
         return 130
-    tick, errors = game.recording.executed[name]
-    print(f"Ran {name} on tick {tick}" + (f" with {len(errors)} error(s)" if errors else ""))
-    show_commands(commands, errors)
-    return 1 if errors else 0
 
 
 if __name__ == "__main__":

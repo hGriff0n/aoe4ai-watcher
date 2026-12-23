@@ -58,7 +58,7 @@ class FakeMod(threading.Thread):
         (self.folder.parent / "last_game.txt").write_text("7", encoding="utf-8")
         self.recording = root / "data" / "runs" / f"{started_at_from('07:28:18.265'):%Y-%m-%d/%H-%M-%S}" / "agent_null" / "gamestate.jsonl"
         self.recording.parent.mkdir(parents=True)
-        self.write({'$component': {'name': "gameshim"}}, {'local_player': ME, 'seats': {'1': AI, '2': ME}}, FIRST)
+        self.write({'$component': {'name': "gameshim"}}, {'local_player': ME}, FIRST)
 
     def write(self, *lines: Dict[str, Any]) -> None:
         with open(self.recording, "a", encoding="utf-8") as out:
@@ -115,20 +115,20 @@ def test_state_is_rebuilt_from_the_deltas_with_the_selection(mod: FakeMod, capsy
     mod.write(tick(mod._tick + 1, entities={'50001': {'selected': {ME: True}, 'position': {'x': 3}}, '50002': None}))
     mod._tick += 1
     mod.paused = False
-    assert run(mod) == 0
+    assert run(mod, "status") == 0
     out = capsys.readouterr().out
     assert "seat 2 hGriff0n" in out
     assert ", advancing" in out
     assert "warning" not in out
     assert "selection: 1\n  50001  squad  unit_villager_1_eng  mine  (3, 0)  gathering 1000000002 resource_gold_deposit" in out
-    assert run(mod, "--find", "villagers") == 0
+    assert run(mod, "find", "villagers") == 0
     assert "50002" not in capsys.readouterr().out
 
 
 def test_status_warns_of_another_seat_an_agent_and_missing_ticks(mod: FakeMod, capsys) -> None:
     mod._tick += 10
     (mod.folder / "agent_1.json").write_text("{}", encoding="utf-8")
-    assert run(mod, "--seat", "1") == 0
+    assert run(mod, "status", "--seat", "1") == 0
     out = capsys.readouterr().out
     assert "isn't the local player's" in out
     assert "an agent is on seat 1" in out
@@ -137,7 +137,7 @@ def test_status_warns_of_another_seat_an_agent_and_missing_ticks(mod: FakeMod, c
 
 def test_find_orders_by_distance_and_knows_the_common_words(mod: FakeMod, capsys) -> None:
     def ids(text: str) -> List[str]:
-        assert run(mod, "--find", text) == 0
+        assert run(mod, "find", text) == 0
         return [line.split()[0] for line in capsys.readouterr().out.splitlines() if line.startswith("  ")]
 
     assert ids("gold") == ["1000000002", "1000000003"]  # no selection: from the town center
@@ -145,24 +145,24 @@ def test_find_orders_by_distance_and_knows_the_common_words(mod: FakeMod, capsys
     assert ids("gold") == ["1000000003", "1000000002"]
     assert ids("wood") == ["1000000004"]
     assert ids("town center") == ["1000000001"]
-    assert run(mod, "--find", "scout") == 0
+    assert run(mod, "find", "scout") == 0
     assert "2 A.I. Intermediate  (2, 0)  NOT VISIBLE" in capsys.readouterr().out
 
 
 def test_a_send_reports_the_tick_and_the_call(mod: FakeMod, capsys) -> None:
-    assert run(mod, "DropOff([50001, 50002])", "Move([50001], 1, 2)") == 0
+    assert run(mod, "send", "DropOff([50001, 50002])", "Move([50001], 1, 2)") == 0
     out = capsys.readouterr().out
     assert "Ran cmd_0_2 on tick" in out
     assert "- DropOff(villagers=[50001, 50002]) [UNCONFIRMED]\n    LocalCommand_SquadAbility(P, " in out
     assert "- Move(squads=[50001], x=1, z=2, y=0.0) [confirmed]" in out
-    assert run(mod, "DropOff([50001])") == 0
+    assert run(mod, "send", "DropOff([50001])") == 0
     assert "Ran cmd_1_2" in capsys.readouterr().out
     assert len(mod.ran) == 2
 
 
 def test_errors_are_shown_under_their_command(mod: FakeMod, capsys) -> None:
     mod.errors = ["#2 DropOff: no ability blueprint for force_dropoff", "skipped #1 Move: no squad 9"]
-    assert run(mod, "Move([9], 1, 2)", "DropOff([50001])") == 1
+    assert run(mod, "send", "Move([9], 1, 2)", "DropOff([50001])") == 1
     out = capsys.readouterr().out
     move, drop_off = out.split("- DropOff")
     assert "Ran cmd_0_2" in move
@@ -171,14 +171,23 @@ def test_errors_are_shown_under_their_command(mod: FakeMod, capsys) -> None:
     assert "unknown landmark" not in out
 
 
+def test_a_dry_run_shows_the_call_and_sends_nothing(mod: FakeMod, capsys) -> None:
+    assert run(mod, "send", "DropOff([50001])", "--dry-run") == 0
+    out = capsys.readouterr().out
+    assert "LocalCommand_SquadAbility" in out
+    assert "Ran" not in out
+    time.sleep(5 * TICK_SECONDS)
+    assert mod.ran == []
+
+
 def test_two_groups_in_one_call_have_their_own_names(mod: FakeMod) -> None:
-    assert run(mod, "MoveToSquad([50001], 50002)") == 0
+    assert run(mod, "send", "MoveToSquad([50001], 50002)") == 0
     assert 'sgroup("squads", {50001}), SCMD_Move, sgroup("target", {50002})' in mod.ran[0]
 
 
 def test_an_unknown_next_seq_is_found_and_the_command_runs_once(mod: FakeMod, capsys) -> None:
     mod.next_seq = 3
-    assert run(mod, "DropOff([50001])") == 0
+    assert run(mod, "send", "DropOff([50001])") == 0
     assert "Ran cmd_3_2" in capsys.readouterr().out
     assert len(mod.ran) == 1
 
@@ -194,13 +203,13 @@ def test_a_script_that_ran_as_it_was_deleted_is_not_sent_again(mod: FakeMod, mon
         return deleted
 
     monkeypatch.setattr(inject, '_delete', raced)
-    assert run(mod, "DropOff([50001])") == 0
+    assert run(mod, "send", "DropOff([50001])") == 0
     assert "Ran cmd_0_2" in capsys.readouterr().out
 
 
 def test_a_paused_game_gets_nothing(mod: FakeMod, capsys) -> None:
     mod.paused = True
-    assert run(mod, "DropOff([50001])") == 1
+    assert run(mod, "send", "DropOff([50001])") == 1
     assert "Not sent: no new tick" in capsys.readouterr().out
 
 
@@ -211,7 +220,7 @@ def test_a_pause_while_waiting_deletes_the_script(mod: FakeMod, capsys) -> None:
         mod.paused = mod.paused or any(mod.folder.glob("cmd_*.scar"))
 
     mod.on_tick = pause_once_written
-    assert run(mod, "DropOff([50001])") == 1
+    assert run(mod, "send", "DropOff([50001])") == 1
     assert "stopped advancing" in capsys.readouterr().out
     mod.on_tick = lambda: None
     mod.paused = False
@@ -227,26 +236,26 @@ def test_ctrl_c_deletes_the_script(mod: FakeMod, monkeypatch, capsys) -> None:
         raise KeyboardInterrupt
 
     monkeypatch.setattr(inject, '_wait_unread', interrupt)
-    assert run(mod, "DropOff([50001])") == 1
+    assert run(mod, "send", "DropOff([50001])") == 1
     assert "Not sent: interrupted" in capsys.readouterr().out
 
 
 def test_a_script_left_waiting_by_another_sender_stops_the_send(mod: FakeMod, capsys) -> None:
     left = mod.folder / "cmd_5_2.scar"
     left.write_text("x", encoding="utf-8")
-    assert run(mod, "DropOff([50001])") == 1
+    assert run(mod, "send", "DropOff([50001])") == 1
     assert "another sender" in capsys.readouterr().out
     left.unlink()
 
 
 def test_no_live_game(mod: FakeMod, capsys) -> None:
     mod.log.write_text(HEAD + LOAD + LOSS, encoding="utf-8")
-    assert run(mod, "DropOff([50001])") == 1
+    assert run(mod, "send", "DropOff([50001])") == 1
     assert "No live game" in capsys.readouterr().out
 
 
 def test_a_game_without_a_recording_says_the_watcher_must_run_first(mod: FakeMod, capsys, tmp_path: Path) -> None:
-    assert inject.main(["--data-dir", str(tmp_path / "other"), "--documents-root", str(tmp_path / "docs")]) == 1
+    assert inject.main(["status", "--data-dir", str(tmp_path / "other"), "--documents-root", str(tmp_path / "docs")]) == 1
     out = capsys.readouterr().out
     assert "The Watcher must be running from before the game starts" in out
     assert str(tmp_path / "other") in out
@@ -259,7 +268,7 @@ def test_a_player_level_command_needs_no_ids(mod: FakeMod, monkeypatch, capsys) 
 
     monkeypatch.setattr(cmdlib, 'Surrender', Surrender, raising=False)
     monkeypatch.setitem(inject._TRANSLATORS, Surrender, lambda c: cmdlib.Lua("LocalCommand_Player(P, P, PCMD_Surrender)"))
-    assert run(mod, "Surrender()") == 0
+    assert run(mod, "send", "Surrender()") == 0
     assert "Ran cmd_0_2" in capsys.readouterr().out
     assert "LocalCommand_Player(P, P, PCMD_Surrender)" in mod.ran[0]
 
@@ -279,7 +288,7 @@ def test_a_bad_command_fails_before_anything_is_sent(mod: FakeMod, monkeypatch, 
         pass
 
     monkeypatch.setattr(cmdlib, 'Untranslated', Untranslated, raising=False)
-    assert run(mod, "DropOff([50001])", expression) == 1
+    assert run(mod, "send", "DropOff([50001])", expression) == 1
     out = capsys.readouterr().out
     assert "Not sent" in out and why in out
     assert mod.ran == []
