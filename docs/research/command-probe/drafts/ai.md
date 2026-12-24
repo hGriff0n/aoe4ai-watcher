@@ -54,7 +54,7 @@ Prefabs are the older-looking way to the same thing: `AI_AddPrefab(…)`, then `
 |---|---|
 | `AIPlayer_SetGathererDistributionOverride(player, distribution)`, then `AIPlayer_UpdateGathering(player)` | [reassign villagers](journeys.md#reassign-villagers-to-a-resource) as a share per resource. The `.api` types the distribution as a number, though a share per resource needs a table |
 | `AI_SetResourceIncomeDesire(player, resourceType, income)` | the same, as a wanted income. It also affects the AI's building and production |
-| `AIPlayer_UpdateSkirmishProduction(player)` | [keep producing](journeys.md#keep-several-buildings-producing) |
+| `AIPlayer_UpdateSkirmishProduction(player)` | [keep producing](journeys.md#keep-buildings-producing-without-a-break) |
 | `AIPlayer_PushUnitTypeScoreMultiplier(player, unitType, multiplier, multiplierId)` | not production: the `.api` says it weighs unit types as targets |
 | `AIPlayer_UpdateSkirmishScoutingTasks(player)` | [scouting](journeys.md#move-a-scout-into-fog-of-war) |
 | `AIPlayer_UpdateSkirmishAttackAndCaptureTasks(player)` | attacks and [holy sites](journeys.md#capture-a-holy-site-convert-or-heal) |

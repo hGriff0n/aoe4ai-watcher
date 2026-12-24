@@ -21,6 +21,7 @@
         - So exported orders have to be filtered out of opponents' views
         - Open: do building queues need the same filter?
 
+- Record holy-site captures. A prelate captured a site in `game_0085` and the recording showed neither a change on the site nor an event ([command probe](../research/command-probe/drafts/journeys.md#capture-a-holy-site-convert-or-heal)), so an agent can't tell who holds a site
 
 ### Watcher / Library
 
@@ -36,6 +37,9 @@
     - Calling `get_agent_config` again with a fuller `AgentState` doesn't cover it: code that reads a config value may not have what `AgentState.assemble` needs
     - Open: a config object whose values fill on read from state the client keeps current, and whether a value may change once read
 - SessionState keys from the `warnings.log` lines the Watcher doesn't read yet ([game-files.md](../game-files.md#session-logs))
+- Building footprints and free sites for the agent. A build order on a blocked site, or with a blueprint that resolves to another building, is turned down without an error ([place a building](../research/command-probe/drafts/journeys.md#place-a-building)), so the agent needs each blueprint's footprint and a way to find a spot it fits
+    - Forest trees block a site; straggler trees don't
+    - [`AI_FindConstructionLocation`](../research/command-probe/drafts/ai.md#helpers-that-dont-give-orders) may find a legal spot
 - Add fuzziness to tick information
     - Basically, the agent can currently track exact units throughout the entire game, something human players can only do if they specifically plan for it
     - Additionally, the ai can read exact values for any structure/entity at a glance

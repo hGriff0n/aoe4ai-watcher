@@ -2,7 +2,7 @@
 
 Question: for everything a player wants to do in a game, which commands can a mod script send to do it, and with what arguments? Start with [drafts/journeys.md](drafts/journeys.md), whose index shows what works and what's missing. Naval play isn't covered for now.
 
-Status: in progress. Three probe runs are in [data/run_report.md](data/run_report.md). Only `LocalCommand_*` functions have been sent; the other channels are surveyed but untried. The probe module is described in [drafts/command-probe.md](drafts/command-probe.md).
+Status: in progress. Three probe runs and one live session are in [data/run_report.md](data/run_report.md). Only `LocalCommand_*` functions have been sent; the other channels are surveyed but untried. The probe module is described in [drafts/command-probe.md](drafts/command-probe.md).
 
 There are two ways to test a call. In a [live session](#live-session), a Claude session sends it from outside the game while the user plays, with no mod change. With the [console probe](#session-steps), the person at the keyboard types it in the game's dev console, and the module logs what its checks saw.
 
@@ -42,7 +42,7 @@ Options such as `--data-dir` go after the subcommand.
 
 1. The user starts the Watcher, then an `aoe4ai2` game. A Watcher started later misses the first ticks, and the recording has to be complete.
 2. No agent plays the user's seat: its Agent Seats option is off, or the Watcher runs with `--observer-mode`. In that mode the "an agent is on seat" warning still appears and can be ignored.
-3. You run `status` first. Check the seat, that the tick is advancing, and the warnings. If it finds no recording, it prints where it looked; pass the Watcher's own folder as `--data-dir`.
+3. You run `status` first. Check the seat, that the tick is advancing, and the warnings. If it finds no recording, it prints where it looked; pass the Watcher's own folder as `--data-dir`. If the log doesn't name your player, it asks for `--seat`: pass it to every command, and ignore the warning that the seat isn't the local player's, since commands still work for it.
 
 ### The loop
 

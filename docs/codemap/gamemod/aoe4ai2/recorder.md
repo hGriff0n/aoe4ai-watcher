@@ -304,7 +304,7 @@ No getter returns a rally target's ID, so a rally no event reported (a script's,
 
 `target` is removed once the target is gone, from the state (a felled tree, a used-up node) or from the game (`Entity_IsValid` and `Squad_IsValid` both false), and `position` stays where the target was last. Villagers produced after that walk to the spot and gather from a node of the same resource nearby, or idle if there is none. The getter reads nothing for such a rally (game_0038).
 
-A script sets one with `LocalCommand_EntityPos(player, egroup, CMD_RallyPoint, pos)` or `EGroup_SetRallyPoint(egroup, pos)` (a wrapper that takes a position only); `LocalCommand_EntityEntity(player, egroup, CMD_RallyPoint, target_egroup)` may set an entity target, which is untested.
+A script sets one with `LocalCommand_EntityPos(player, egroup, CMD_RallyPoint, pos)` or `EGroup_SetRallyPoint(egroup, pos)` (a wrapper that takes a position only); `LocalCommand_EntityEntity(player, egroup, CMD_RallyPoint, target_egroup)` sets an entity target that new units go to, but the state shows it as a position at most ([live session 1](../../../research/command-probe/data/run_report.md#live-session-1-2026-12-24-hre-age-i-to-ii-no-opponent)).
 
 ### Events
 

@@ -1,6 +1,6 @@
 # Run report
 
-Results of the probe runs, by command and the cell that was sent. "Seen" means the player watched it happen in the game; "check" means the probe's check logged `ok`, which means only that [what it reads](../drafts/localcommand.md#evidence) changed. What each result says about a function is in [localcommand.md](../drafts/localcommand.md).
+Results of the probe runs, by command and the cell that was sent, and of the live sessions, by command and the call that was sent. "Seen" means the player watched it happen in the game; "check" means the probe's check logged `ok`, which means only that [what it reads](../drafts/localcommand.md#evidence) changed. What each result says about a function is in [localcommand.md](../drafts/localcommand.md).
 
 ## Run 1: 2026-11-23, HRE, Age II, no opponent
 
@@ -92,3 +92,53 @@ Also found:
 - The player reported that apart from cancel and the spearman most steps eventually worked, without going step by step.
 - The selection still overrode `queue` twice despite the setup text.
 - `town_center` matched up to 4 own entities as English in Age III, so instance keys that name a building can pick up more than the building meant.
+
+## Live session 1: 2026-12-24, HRE, Age I to II, no opponent
+
+Game `game_0085`, recording `2026-12-24/00-52-44`. Commands were sent with [`inject.py`](../code/inject.py) for seat 1 (player 1003), and the user watched each one and gave the verdict. Ticks are the tick each script was sent on. "Recording" means the evidence is in the recording rather than seen.
+
+These already had a confirmed translation and worked again: `Move` (a prelate to gold, 594; the scout), `Gather` (idle villagers to a tree, 2441; gold), `Train` (a villager at the town center, `unit_spearman_1_hre` at a barracks, `unit_trade_cart_hre` at a market, `unit_mangonel_3_hre` at a siege workshop on 18073, `unit_monk_1_hre` at the Regnitz Cathedral on 14167, and several buildings in one script), `Rally` to a point (2441) and `PickUpRelic` (14167).
+
+| Command | Call and target | Tick | Result | Evidence |
+|---|---|---|---|---|
+| `Build` | `PlayerSquadConstructBuilding`, `building("mining_camp")`, one villager, (31, -156) | 2441 | nothing; the builder never moved | seen. The short name resolved to another blueprint |
+| | same, `building_econ_mining_camp_control_hre`, same site | 3549 | nothing; the builder never moved | seen |
+| | same, at a site the user marked by standing a villager on it | 4900 | built | seen |
+| `GatherSquad` | `SquadSquad/SCMD_Gather`, villagers busy on wood, onto a herded sheep | 3549 | they went to the sheep and gathered it | seen |
+| `RallyToEntity` | `EntityEntity/CMD_RallyPoint`, town center onto a gold node | 4900 | the flag went on the gold, and villagers queued afterwards went to gather it | seen |
+| | same, Regnitz Cathedral onto a holy site | 14167 | the prelate trained there went to the site and captured it | seen. The recording shows no change on the site and no event for the capture |
+| | same, market onto a trade post | 18073 | the trader trained there went to the post and traded | seen |
+| `BuildTogether` | `PlayerSquadConstructBuilding`, 3 villagers, `building_unit_infantry_control_hre` | 6134 | built | seen |
+| | same, 3 villagers, `building_landmark_age1_palantine_chapel_hre` | 7380 | built; the player reached age 2 | seen |
+| | same, 6 villagers, `building_landmark_age2_bamberg_cathedral_hre`, a guessed site (-18, -104) | 11154 | nothing | recording: no foundation by 11210 |
+| | same, at a site the user marked | 12589 | built | seen |
+| `Stop` | `Squad/SCMD_Stop`, the scout about 1 s into a `Move` sent on 6692 | 6707 | it stopped partway | seen |
+| `ForceDropOff` | `SquadAbility@force_dropoff`, villagers mining next to a camp, with a queued `Gather` after it | 8517 | no visible effect, and the queued gather didn't visibly happen | recording: `GE_AbilityExecuted` on 8518 |
+| | same, villagers the user had stopped 10 m from the camp | 9706 | no drop-off | recording: `GE_AbilityExecuted` on 9707, on each villager, targeting itself |
+| | same, villagers mining | about 12640 | the user couldn't tell | recording: `GE_AbilityExecuted` on 12640 |
+| `Research` | `EntityUpgrade`, `upgrade_unit_spearman_2` at a barracks | 9706 | queued | recording: `GE_UpgradeStart` on the same tick |
+| `DropOff` | `SquadEntity/SCMD_Gather` onto a mining camp | 10268, 11144 | the villagers walked to the camp and dropped off, then stood idle | seen |
+| `DepositRelic` | `SquadEntityAbility@monk_statetree_deposit_relic`, queued after the pickup | 14167 | no deposit | seen; resent below |
+| | same, not queued, into the Regnitz Cathedral | 16478 | deposited | recording: the deposit on 16514 |
+| `Garrison` | `SquadEntity/SCMD_Load` alone, queued after that deposit in the same script, into the Aachen Chapel | 16478 | the prelate went in | seen |
+| `UseAbility` | `SquadAbility@monk_conversion`, a prelate not carrying a relic | 15268 | nothing | recording: no `GE_AbilityExecuted` by 15333 |
+| | same, a prelate carrying a relic | 15741 | it fired and went on cooldown, with no conversion visual or sound. No enemy was near | recording: `GE_AbilityExecuted` on 15742 |
+| `BuildingAbility` | `EntityAbility@core_market_buy_wood`, three calls in one script | 17089 | one trade | recording: +100 wood for 130 gold |
+| | same, one call per script | 17178, 17206 | one trade each | recording: +100 wood for 134, then 138 gold |
+| | `EntityAbility@core_convert_to_palisade_gate`, an unfinished palisade segment | 19278 | it became `building_defense_palisade_gate_hre` | seen |
+| `Wall` | `PlayerSquadConstructFence`, `building("building_defense_palisade")`, which resolved to `building_defense_palisade_hre` | 19199 | 5 segments and 2 bastions, with no gap; the gate opens | seen |
+| `AttackGroundAtCursor` | `Misc_GetMouseOnTerrain()`, then `SquadPositionAttack` | 19889 | not sent: the mouse read gave the map origin | the script's own guard error |
+| `AttackGround` | `SquadPositionAttack`, a mangonel 13 m from the point | 20492 | the mangonel walked to the point and didn't fire | seen |
+| | `SquadPos/SCMD_Attack` | 21610 | the mangonel fired at the point | seen |
+| `Surrender` | `Player/PCMD_Surrender` | 22353 | the surrender showed in the game's chat; the game went on | seen |
+| `Ungarrison` | `Entity/CMD_Unload`, the Aachen Chapel holding the prelate | 23292 | nothing | recording: still garrisoned about 6 s later |
+| | `EntityPos/CMD_UnloadSquads`, toward a point | 23455 | the prelate came out to the point | seen |
+
+Also found:
+
+- Script orders fire no `GE_*CommandIssued`; only the player's own orders appear. The player's rally onto a resource (3343) is `GE_EntityCommandIssued` type 12 with an entity target. The script's rallies show in `rally` as a position only (14167, 18073), and the one on 4900 not at all.
+- The player's own ground attack (21377) is `GE_SquadCommandIssued` with `SquadCommandType(67)`, `SCMD_Attack`, and a position target. The player's own drop-off (12063) is `SquadCommandType(72)` on each villager, targeting itself, followed by `force_dropoff`.
+- A bad build site, and a blueprint name that resolves to the wrong building, are turned down without an error. Straggler trees don't block a site; forest trees do. A builder standing exactly on the site gives `Build` a degenerate facing, so sites were offset a few metres from the marking villager.
+- HRE villagers inspired by a prelate carry 14, so a drop-off next to the camp is hard to see.
+- `Misc_GetMouseOnTerrain` gives the map origin from a command script too, as it does in the recording and the console.
+- The game's log didn't name the local player, so every command needed `--seat 1`, and `status` warned that seat 1 isn't the local player's (None). Commands still worked for the seat.

@@ -54,6 +54,7 @@ HELPERS = """\
 	local function building(name)
 		return blueprint("building", BP_GetEntityBlueprint, Cardinal_ConvertTypeToEntityBlueprint, name)
 	end
+	local function upgrade(name) return blueprint("upgrade", BP_GetUpgradeBlueprint, nil, name) end
 """
 
 
@@ -105,6 +106,11 @@ def building(name: str) -> str:
     return f"building({json.dumps(name)})"
 
 
+def upgrade(name: str) -> str:
+    """An upgrade by blueprint name ("upgrade_unit_spearman_2")."""
+    return f"upgrade({json.dumps(name)})"
+
+
 def position(x: float, z: float) -> str:
     return f"World_Pos({_num(x)}, 0.0, {_num(z)})"
 
@@ -124,6 +130,21 @@ class AttackMove(Aoe4Command):
 @translates(AttackMove, confirmed=True)
 def _attack_move(c: AttackMove) -> Lua:
     return Lua(f"LocalCommand_SquadPos(P, {group('squads', c.squads)}, SCMD_AttackMove, {position(c.x, c.z)}, false)",
+               squads=c.squads)
+
+
+@dataclass
+class AttackGround(Aoe4Command):
+    """The squads fire at the ground at the position."""
+    squads: List[int]
+    x: float
+    z: float
+
+
+@translates(AttackGround, confirmed=True)
+def _attack_ground(c: AttackGround) -> Lua:
+    # Players send SCMD_Attack (67) onto a point; SquadPositionAttack only walks there
+    return Lua(f"LocalCommand_SquadPos(P, {group('squads', c.squads)}, SCMD_Attack, {position(c.x, c.z)}, false)",
                squads=c.squads)
 
 
@@ -166,6 +187,17 @@ def _delete_squads(c: DeleteSquads) -> Lua:
 
 
 @dataclass
+class Stop(Aoe4Command):
+    """The squads drop their orders and stand still."""
+    squads: List[int]
+
+
+@translates(Stop, confirmed=True)
+def _stop(c: Stop) -> Lua:
+    return Lua(f"LocalCommand_Squad(P, {group('squads', c.squads)}, SCMD_Stop, false)", squads=c.squads)
+
+
+@dataclass
 class PickUpRelic(Aoe4Command):
     """The monk picks up the relic."""
     monk: int
@@ -178,39 +210,109 @@ def _pick_up_relic(c: PickUpRelic) -> Lua:
                f"{ability('pickup_relic')}, false, false)", squads=[c.monk], entities=[c.relic])
 
 
+@dataclass
+class UseAbility(Aoe4Command):
+    """The squads use an ability that takes no target, such as `monk_conversion`."""
+    squads: List[int]
+    ability: str
+
+
+@translates(UseAbility, confirmed=True)
+def _use_ability(c: UseAbility) -> Lua:
+    return Lua(f"LocalCommand_SquadAbility(P, {group('squads', c.squads)}, {ability(c.ability)}, false, false)",
+               squads=c.squads)
+
+
+@dataclass
+class Garrison(Aoe4Command):
+    """The squads go inside the building."""
+    squads: List[int]
+    building: int
+    queued: bool = False
+
+
+@translates(Garrison, confirmed=True)
+def _garrison(c: Garrison) -> Lua:
+    return Lua(f"LocalCommand_SquadEntity(P, {group('squads', c.squads)}, SCMD_Load, "
+               f"{egroup('building', [c.building])}, {str(c.queued).lower()})", squads=c.squads, entities=[c.building])
+
+
+@dataclass
+class DepositRelic(Aoe4Command):
+    """The monk puts the relic it carries in the building."""
+    monk: int
+    building: int
+    queued: bool = False
+
+
+@translates(DepositRelic, confirmed=True)
+def _deposit_relic(c: DepositRelic) -> Lua:
+    return Lua(f"LocalCommand_SquadEntityAbility(P, {group('monk', [c.monk])}, {egroup('building', [c.building])}, "
+               f"{ability('monk_statetree_deposit_relic')}, false, {str(c.queued).lower()})",
+               squads=[c.monk], entities=[c.building])
+
+
 ###
 # Commands: villagers
 ###
 
 @dataclass
 class Gather(Aoe4Command):
-    """The villagers gather a tree, mine or berry bush. Seen to work on idle villagers; with busy ones
-    the check couldn't tell. A herded sheep or its carcass is a squad, which this call can't target."""
+    """The villagers gather a tree, mine or berry bush, idle or busy. A herded sheep or its carcass is a
+    squad: use `GatherSquad`."""
     villagers: List[int]
     node: int
+    queued: bool = False
 
 
 @translates(Gather, confirmed=True)
 def _gather(c: Gather) -> Lua:
     return Lua(f"LocalCommand_SquadEntity(P, {group('villagers', c.villagers)}, SCMD_Gather, "
-               f"{egroup('node', [c.node])}, false)", squads=c.villagers, entities=[c.node])
+               f"{egroup('node', [c.node])}, {str(c.queued).lower()})", squads=c.villagers, entities=[c.node])
+
+
+@dataclass
+class GatherSquad(Aoe4Command):
+    """The villagers gather a squad: a herded sheep, a deer or a carcass."""
+    villagers: List[int]
+    target: int
+
+
+@translates(GatherSquad, confirmed=True)
+def _gather_squad(c: GatherSquad) -> Lua:
+    return Lua(f"LocalCommand_SquadSquad(P, {group('villagers', c.villagers)}, SCMD_Gather, "
+               f"{group('target', [c.target])}, false)", squads=c.villagers + [c.target])
 
 
 @dataclass
 class DropOff(Aoe4Command):
-    """The villagers take what they carry to a drop-off building."""
+    """The villagers take what they carry to the drop-off building."""
+    villagers: List[int]
+    building: int
+
+
+@translates(DropOff, confirmed=True)
+def _drop_off(c: DropOff) -> Lua:
+    return Lua(f"LocalCommand_SquadEntity(P, {group('villagers', c.villagers)}, SCMD_Gather, "
+               f"{egroup('building', [c.building])}, false)", squads=c.villagers, entities=[c.building])
+
+
+@dataclass
+class ForceDropOff(Aoe4Command):
+    """Gathering villagers take what they carry to the nearest drop-off, then go back to gathering."""
     villagers: List[int]
 
 
-@translates(DropOff, confirmed=False)
-def _drop_off(c: DropOff) -> Lua:
+@translates(ForceDropOff, confirmed=False)
+def _force_drop_off(c: ForceDropOff) -> Lua:
     return Lua(f"LocalCommand_SquadAbility(P, {group('villagers', c.villagers)}, {ability('force_dropoff')}, "
                "false, false)", squads=c.villagers)
 
 
 @dataclass
 class Build(Aoe4Command):
-    """The villager places a building ("house") and builds it. Only one builder has been tried."""
+    """The villager places a building and builds it. Use the exact blueprint name: a bad site or a
+    wrong blueprint is refused without an error. For several builders, `BuildTogether`."""
     villager: int
     building: str
     x: float
@@ -228,13 +330,64 @@ def _build(c: Build) -> Lua:
                squads=[c.villager])
 
 
+@dataclass
+class BuildTogether(Aoe4Command):
+    """As `Build`, with several villagers building the one building."""
+    villagers: List[int]
+    building: str
+    x: float
+    z: float
+
+
+@translates(BuildTogether, confirmed=True)
+def _build_together(c: BuildTogether) -> Lua:
+    x, z = _num(c.x), _num(c.z)
+    # facing: from the first villager, as in Build
+    return Lua(f"""local from = Squad_GetPosition(squads[{int(c.villagers[0])}])
+	local site = World_Pos({x}, from.y, {z})
+	local facing = World_Pos(2 * {x} - from.x, from.y, 2 * {z} - from.z)
+	LocalCommand_PlayerSquadConstructBuilding(P, {group('builders', c.villagers)}, {building(c.building)}, site, facing, false)""",
+               squads=c.villagers)
+
+
+@dataclass
+class Wall(Aoe4Command):
+    """The villagers build a wall ("building_defense_palisade") from one point to another."""
+    villagers: List[int]
+    wall: str
+    x1: float
+    z1: float
+    x2: float
+    z2: float
+
+
+@translates(Wall, confirmed=True)
+def _wall(c: Wall) -> Lua:
+    return Lua(f"LocalCommand_PlayerSquadConstructFence(P, {group('builders', c.villagers)}, {building(c.wall)}, "
+               f"{position(c.x1, c.z1)}, {position(c.x2, c.z2)}, false)", squads=c.villagers)
+
+
+###
+# Commands: player
+###
+
+@dataclass
+class Surrender(Aoe4Command):
+    """The player gives up the game."""
+
+
+@translates(Surrender, confirmed=False)
+def _surrender(c: Surrender) -> Lua:
+    return Lua("LocalCommand_Player(P, P, PCMD_Surrender)")
+
+
 ###
 # Commands: buildings
 ###
 
 @dataclass
 class Train(Aoe4Command):
-    """The building queues one unit. Seen to work for a villager at a town center."""
+    """The building queues one unit: villagers, military, siege, traders and prelates all seen."""
     building: int
     unit: str
 
@@ -242,6 +395,46 @@ class Train(Aoe4Command):
 @translates(Train, confirmed=True)
 def _train(c: Train) -> Lua:
     return Lua(f"LocalCommand_EntityBuildSquad(P, {egroup('building', [c.building])}, {unit(c.unit)})",
+               entities=[c.building])
+
+
+@dataclass
+class Research(Aoe4Command):
+    """The building queues the upgrade."""
+    building: int
+    upgrade: str
+
+
+@translates(Research, confirmed=True)
+def _research(c: Research) -> Lua:
+    return Lua(f"LocalCommand_EntityUpgrade(P, {egroup('building', [c.building])}, {upgrade(c.upgrade)}, false, false)",
+               entities=[c.building])
+
+
+@dataclass
+class Ungarrison(Aoe4Command):
+    """The building lets out every squad inside, toward the position."""
+    building: int
+    x: float
+    z: float
+
+
+@translates(Ungarrison, confirmed=True)
+def _ungarrison(c: Ungarrison) -> Lua:
+    return Lua(f"LocalCommand_EntityPos(P, {egroup('building', [c.building])}, CMD_UnloadSquads, {position(c.x, c.z)})",
+               entities=[c.building])
+
+
+@dataclass
+class BuildingAbility(Aoe4Command):
+    """The building uses an ability that takes no target, such as `core_market_buy_wood`."""
+    building: int
+    ability: str
+
+
+@translates(BuildingAbility, confirmed=True)
+def _building_ability(c: BuildingAbility) -> Lua:
+    return Lua(f"LocalCommand_EntityAbility(P, {egroup('building', [c.building])}, {ability(c.ability)}, false, false)",
                entities=[c.building])
 
 
@@ -257,3 +450,16 @@ class Rally(Aoe4Command):
 def _rally(c: Rally) -> Lua:
     return Lua(f"LocalCommand_EntityPos(P, {egroup('building', [c.building])}, CMD_RallyPoint, {position(c.x, c.z)})",
                entities=[c.building])
+
+
+@dataclass
+class RallyToEntity(Aoe4Command):
+    """The building's new units go to the entity: a resource, a relic or a building."""
+    building: int
+    target: int
+
+
+@translates(RallyToEntity, confirmed=True)
+def _rally_to_entity(c: RallyToEntity) -> Lua:
+    return Lua(f"LocalCommand_EntityEntity(P, {egroup('building', [c.building])}, CMD_RallyPoint, "
+               f"{egroup('target', [c.target])})", entities=[c.building, c.target])
