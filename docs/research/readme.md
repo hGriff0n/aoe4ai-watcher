@@ -1,7 +1,7 @@
 Research notes the code here relies on. They record what was found when they were written and are not authoritative; the codemap is.
 
 - [replay-files/](replay-files/readme.md): how a mod and an outside program exchange data (answered), and the issues found by checking `recorder.scar` recordings against the game (added to as more civs are run).
-- [command-probe/](command-probe/readme.md): which commands a mod script can send for each thing a player wants to do, and with what arguments. In progress: 44 player journeys listed, three probe runs and one live session done.
+- [command-probe/](command-probe/readme.md): which commands a mod script can send for each thing a player wants to do, and with what arguments. In progress: 42 player journeys listed, three probe runs and four live sessions done. Main gaps: a building placement charged at once, abilities the player owns, abilities aimed at a point, and conversion's effect on an enemy.
 - [aoe2-control/](aoe2-control/readme.md): how AoE2Control hooks AoE2 DE, and whether AoE4 allows the same for state, commands and headless play. In progress: report written, RPC spike next.
 - [json-api-docs/](json-api-docs/readme.md): trial of the Mod test runner's API reference as JSON instead of Markdown tables.
 - [unknown_gameplay.md](unknown_gameplay.md): game behaviors we don't know yet, guesses shipped code makes included, with what we'd change if each hypothesis holds.

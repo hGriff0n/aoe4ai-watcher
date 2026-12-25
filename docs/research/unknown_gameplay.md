@@ -24,7 +24,7 @@ Game interactions we don't know the answer to yet, including guesses shipped cod
   - Why: if the game's timer runs from elsewhere, each deer is found up to 60 s late, or missed if it wanders out of the 30-unit search radius first.
   - If it times them differently: log the deer within the radius for the ticks around each expected spawn, then move the searches to just after the spawns, or search more often.
 
-- **Does a mod's `LocalCommand_*` work for a player other than the local one?** The command executor runs each player's script with `P` set to that player ([commands.md](../codemap/gamemod/aoe4ai2/commands.md)), so the harness could command an AI slot in a local single-player game.
+- **Do building and player orders work for a player other than the local one?** The command executor runs each player's script with `P` set to that player ([commands.md](../codemap/gamemod/aoe4ai2/commands.md)). In a local single-player game, unit orders sent this way work for an AI slot: a move and two attacks did ([live session 4](command-probe/data/run_report.md#live-session-4-2026-12-25-ottoman-age-i-to-ii-against-an-easy-ai)). Training, research and placing buildings (`LocalCommand_Entity*`, `LocalCommand_Player*`) weren't tried.
   - Why: the lobby's Agent Seats can give an Agent an AI slot, or two Agents each other, on one machine, and each Agent's commands go out for its seat's player.
   - If false: an Agent can only play the local player's seat, and the lobby should allow only that one.
 

@@ -11,6 +11,9 @@ See [optimizations.md](./optimizations.md) for todos/plans focused on performanc
     - If there are other `session_state` changes in the same request, those are also dropped with no way for the watcher to know they weren't applied
     - Not an issue currently - the watcher doesn't send `session_state` messages as all information is known by agent launch
 - Move the confirmed commands from the live session's [`commands.py`](../research/command-probe/code/commands.py) into the `aoe4ai` library, once the command research is done
+    - Decide first whether to [merge some of them into one action](./ideas.md#watcher--library)
+    - Leave out `Build`, `BuildTogether` and `Wall` until their placements charge
+    - Decide whether `PlaceBuilding` and `PlaceWall`, which charge late, are good enough
 - Add "meta-knowledge" API
     - What should the API look like?
         - Currently leaning towards GraphQL
@@ -25,8 +28,9 @@ See [optimizations.md](./optimizations.md) for todos/plans focused on performanc
 ### Recorder (and other game mods)
 
 - (Research) Figure out what commands we can send ([probe](../research/command-probe/readme.md))
-    - Can we even use `LocalCommand` for non-seat 1 players?
-    - If not, how would agents for other seats send commands?
+    - Find a building placement that is charged at once and sends the builders, as a player's is. Script-placed buildings are free or charged late ([what to try](../research/command-probe/drafts/journeys.md#place-a-building)). Needs only a live game with no opponent
+    - Close the [other gaps](../research/command-probe/drafts/journeys.md#main-gaps)
+    - Do building and player orders work for a seat other than the local player's? Unit orders do ([unknown gameplay](../research/unknown_gameplay.md))
 - (Research) Figure out if we should use networking commands instead of `LocalCommand` ([survey](../research/command-probe/drafts/other-channels.md#network-events-and-game-scripts))
 - (Research) Investigate how useful `AI_*` commands are for taking actions ([survey and first test](../research/command-probe/drafts/ai.md#what-to-establish-first))
 - (Research) Alternative ways of reading gamestate and sending commands than `aoe4ai2`

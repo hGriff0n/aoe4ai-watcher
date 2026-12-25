@@ -2,7 +2,7 @@
 
 Question: for everything a player wants to do in a game, which commands can a mod script send to do it, and with what arguments? Start with [drafts/journeys.md](drafts/journeys.md), whose index shows what works and what's missing. Naval play isn't covered for now.
 
-Status: in progress. Three probe runs and one live session are in [data/run_report.md](data/run_report.md). Only `LocalCommand_*` functions have been sent; the other channels are surveyed but untried. The probe module is described in [drafts/command-probe.md](drafts/command-probe.md).
+Status: in progress. Three probe runs and four live sessions are in [data/run_report.md](data/run_report.md). Apart from the game's own [surrender function](drafts/other-channels.md#network-events-and-game-scripts), only `LocalCommand_*` functions have been sent; the other channels are surveyed but untried. The [main gaps](drafts/journeys.md#main-gaps) are a building placement charged at once, abilities the player owns, abilities a unit aims at a point, and what conversion does to an enemy unit. The probe module is described in [drafts/command-probe.md](drafts/command-probe.md).
 
 There are two ways to test a call. In a [live session](#live-session), a Claude session sends it from outside the game while the user plays, with no mod change. With the [console probe](#session-steps), the person at the keyboard types it in the game's dev console, and the module logs what its checks saw.
 
@@ -32,8 +32,8 @@ Test commands in a game the user is playing. They ask in English, usually from a
 ```bash
 uv run python docs/research/command-probe/code/inject.py status                          # game, seat, tick, selection
 uv run python docs/research/command-probe/code/inject.py find "town center"              # matching ids, nearest to the selection first
-uv run python docs/research/command-probe/code/inject.py send "DropOff([1])" --dry-run   # shows the SCAR; needs no game
-uv run python docs/research/command-probe/code/inject.py send "DropOff([50012, 50013])"  # sends; several commands go in one call, each quoted
+uv run python docs/research/command-probe/code/inject.py send "ForceDropOff([1])" --dry-run   # shows the SCAR; needs no game
+uv run python docs/research/command-probe/code/inject.py send "ForceDropOff([50012, 50013])"  # sends; several commands go in one call, each quoted
 ```
 
 Options such as `--data-dir` go after the subcommand.
@@ -43,6 +43,7 @@ Options such as `--data-dir` go after the subcommand.
 1. The user starts the Watcher, then an `aoe4ai2` game. A Watcher started later misses the first ticks, and the recording has to be complete.
 2. No agent plays the user's seat: its Agent Seats option is off, or the Watcher runs with `--observer-mode`. In that mode the "an agent is on seat" warning still appears and can be ignored.
 3. You run `status` first. Check the seat, that the tick is advancing, and the warnings. If it finds no recording, it prints where it looked; pass the Watcher's own folder as `--data-dir`. If the log doesn't name your player, it asks for `--seat`: pass it to every command, and ignore the warning that the seat isn't the local player's, since commands still work for it.
+4. To test an order that needs an enemy or damage, start the game against an AI opponent. Pass its seat as `--seat` to command its units: unit orders [work for it](data/run_report.md#live-session-4-2026-12-25-ottoman-age-i-to-ii-against-an-easy-ai). With that seat's Agent Seats option on, the mod switches the AI off at the start, so its orders don't compete with yours.
 
 ### The loop
 
@@ -71,11 +72,11 @@ Give the tick, then one bullet for each command you took from the request, as a 
 > **You:** Ran on tick 4120.
 > - `Gather(3 villagers, GOLD)`
 >
-> **User:** worked. now make them drop off
+> **User:** worked. now place a house next to them
 >
 > **You:** Ran on tick 4310.
-> - `DropOff(3 villagers)`
->   - `LocalCommand_SquadAbility(P, 3 villagers, force_dropoff, ...)`
+> - `PlaceBuilding(house, next to the villagers)`
+>   - `LocalCommand_PlayerPlaceAndConstructEntitiesPlanned(P, house, site, ...)`
 >
 > **User:** nothing happened
 
@@ -94,6 +95,11 @@ Either the arguments were wrong or the command was. Check the arguments first, s
 | Wrong command | The arguments check out and it still does nothing | Another call |
 | Unclear | You can't tell which | The same call with arguments you can be sure of. It isn't ruled out |
 
+Two causes are easy to miss, because neither raises an error:
+
+- **An ability fires (`GE_AbilityExecuted`) but does nothing.** It probably needs an explicit target, even when that is the unit itself. Try `SquadSquadAbility` with the squads as their own target in place of `SquadAbility`.
+- **A command type does nothing through `Squad` or `Entity`.** It may need a number. Try `SquadExt` or `EntityExt`, whose `cmdparam` can be an on flag or an item's number.
+
 Add a note to [`data/failed_translations.md`](data/failed_translations.md), then change the translation in `commands.py`, or only the ids you send if those were the mistake.
 
 ### Adding a command
@@ -103,7 +109,7 @@ Look first in [journeys.md](drafts/journeys.md) for the calls to try, in [localc
 - Write one translation only, the one you think works.
 - Give each group in a call its own name, as in `group('squads', …)` and `group('target', …)`. Two groups with one name are the same group, so the second replaces the first.
 - List every id the call uses in `squads=` or `entities=`. A player-level command has neither.
-- `ability()`, `unit()` and `building()` find the civ's blueprint. There is none for upgrades yet: the first upgrade command adds one.
+- `ability()`, `unit()`, `building()` and `upgrade()` find the civ's blueprint.
 - Check the SCAR with `send --dry-run` before sending.
 
 During the game, edit `commands.py` and `failed_translations.md` yourself. This is the exception to [AGENTS.md](../../../AGENTS.md)'s rule that `doc-writer` makes every change under `docs/`, for those two files only.

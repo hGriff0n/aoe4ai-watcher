@@ -37,6 +37,9 @@
     - Calling `get_agent_config` again with a fuller `AgentState` doesn't cover it: code that reads a config value may not have what `AgentState.assemble` needs
     - Open: a config object whose values fill on read from state the client keeps current, and whether a value may change once read
 - SessionState keys from the `warnings.log` lines the Watcher doesn't read yet ([game-files.md](../game-files.md#session-logs))
+- One action with several translations, in place of separate commands that differ only in their arguments, when the live session's [`commands.py`](../research/command-probe/code/commands.py) moves into the library. **Not decided.** The library's commands are the interface agents see
+    - For example, a single `Build` could cover `BuildTogether`, with the translation chosen from the arguments
+    - Other candidates: `Build` and `JoinBuild` (a foundation that already exists); `Gather` and `GatherSquad`; `Garrison` and `GarrisonSquad`; `Ungarrison` and `UngarrisonSquad`; `Rally`, `RallyToEntity` and `RallyToSquad`; `Move` and `MoveToSquad`; `DeleteSquads` and `DeleteBuilding`; `UseAbility` and `BuildingAbility`
 - Building footprints and free sites for the agent. A build order on a blocked site, or with a blueprint that resolves to another building, is turned down without an error ([place a building](../research/command-probe/drafts/journeys.md#place-a-building)), so the agent needs each blueprint's footprint and a way to find a spot it fits
     - Forest trees block a site; straggler trees don't
     - [`AI_FindConstructionLocation`](../research/command-probe/drafts/ai.md#helpers-that-dont-give-orders) may find a legal spot
