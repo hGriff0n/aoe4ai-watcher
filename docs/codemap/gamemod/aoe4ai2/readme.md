@@ -10,7 +10,7 @@ The Game Mode mod that records Traces. Its project file and lobby options are in
 | `scar/recorder.scar` | Writes the per-game state and event files. See [recorder.md](recorder.md) |
 | `scar/civs/` | One civ plugin per race, plus `common.scar` for every race: what the recorder does for each civ; imported by `recorder.scar`. See [civ_plugins.md](civ_plugins.md) |
 | `scar/commands.scar` | Runs the Agents' command scripts each tick; imported by `recorder.scar`. See [commands.md](commands.md) |
-| `scar/agent_wait.scar` | Pauses the game at its start until the Watcher has an Agent running for every agent seat, behind a message with a Continue button. See [agent_wait.md](agent_wait.md) |
+| `scar/agent_wait.scar` | Pauses the game at its start until the Watcher has an Agent running for every agent seat, behind a message with a Continue button, and switches off the built-in AI on those seats. See [agent_wait.md](agent_wait.md) |
 
 New scripts go next to `recorder.scar` and are `import`ed from the stub or from `recorder.scar`, so they are packaged like it is.
 

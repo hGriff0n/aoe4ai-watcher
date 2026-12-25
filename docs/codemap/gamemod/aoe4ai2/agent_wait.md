@@ -1,10 +1,16 @@
 # Agent wait
 
-`gamemod/aoe4ai2/assets/scar/agent_wait.scar`, module `AoE4AIWait`, holds a game at its start until the Watcher has an Agent running for every agent seat, so no ticks pass undecided. It needs the [recorder](recorder.md)'s game folder (`AoE4AI_GetGameDir()`); with the recorder disabled there is no folder and no wait.
+`gamemod/aoe4ai2/assets/scar/agent_wait.scar`, module `AoE4AIWait`, holds a game at its start until the Watcher has an Agent running for every agent seat, so no ticks pass undecided, and switches off the game's built-in AI on those seats. The wait needs the [recorder](recorder.md)'s game folder (`AoE4AI_GetGameDir()`); with the recorder disabled there is no folder and no wait, but the AI is still switched off.
 
 ## Agent seats
 
 At `Start` the mod reads the lobby's Agent Seats section (`section_agent_seats`, [lobby options](../readme.md#lobby-options)) through `Setup_GetWinConditionOptions`. Seat `n` is player `n` in `World_GetPlayerAt` order from 1, the same number as the log's `Player N` and the Agent's `--seat`, and is an agent seat when `option_agent_seat_<n>` is on. Options past `World_GetPlayerCount()` are ignored, as the Watcher ignores them. With no agent seat the game runs without waiting (`[AOE4AI] no agent seats`).
+
+## Built-in AI
+
+At `Start`, before the game-folder check, each agent seat whose player `AI_IsAIPlayer` reports as an AI gets `AI_Enable(player, false)` (`[AOE4AI] AI disabled for player=<n>`), so that only the Agent gives orders there. AI players on other seats and all humans are left alone.
+
+This has to stay in `Start`, the last startup hook official `core.scar` calls. A cutscene (`nis.scar`) disables the AI players that are enabled and enables just those again when it ends, which would undo a switch-off made while it plays. An opening cutscene ends before `Start`, and a later one leaves an AI that is already off alone. `Start` comes about a second after `PreStart`, so the AI may give a few orders first.
 
 ## Ready files
 
@@ -20,4 +26,5 @@ A paused game runs no rules, so the files are checked only when Continue is pres
 
 ## Open questions
 
+- **AI switched off.** Not yet seen in a game: that `AI_Enable(player, false)` at `Start` stops the AI's orders for the rest of the game (orders already given may still finish), and that commands sent as that player then work.
 - **Reused folder.** After `last_game.txt` is deleted, a game folder can still hold an earlier game's `agent_<n>.json`, and the game then runs without waiting for that seat.

@@ -17,7 +17,7 @@ The Game Mode mod that records Traces. The project file is `aoe4ai2/aoe4ai2.aoe4
 | | `option_win_condition_regicide` | boolean | false |
 | `section_agent_seats` | `option_agent_seat_1` ... `_8` ("Agent plays Player N") | boolean | false |
 
-`section_agent_seats` is the mod's own: it chooses which players get an Agent. [agent_wait.md](aoe4ai2/agent_wait.md) reads it through `Setup_GetWinConditionOptions`, and the Watcher reads the same keys from `DataCRCNNN.txt` ([watcher.md](../aoe4ai/watcher.md#game-start)), so renaming a key needs both changed.
+`section_agent_seats` is the mod's own: it chooses which players get an Agent, in place of the built-in AI on an AI player's seat. [agent_wait.md](aoe4ai2/agent_wait.md) reads it through `Setup_GetWinConditionOptions`, and the Watcher reads the same keys from `DataCRCNNN.txt` ([watcher.md](../aoe4ai/watcher.md#game-start)), so renaming a key needs both changed.
 
 Only `option_speed_2x`/`_3x` and `option_fow_explore`/`_reveal` are read by name; the default items just need to be something else. A new option needs a loc string row in `aoe4ai2_en.csv` for its `m_locStringKey`, and object `Id`s that are unique in the file.
 
