@@ -142,3 +142,90 @@ Also found:
 - HRE villagers inspired by a prelate carry 14, so a drop-off next to the camp is hard to see.
 - `Misc_GetMouseOnTerrain` gives the map origin from a command script too, as it does in the recording and the console.
 - The game's log didn't name the local player, so every command needed `--seat 1`, and `status` warned that seat 1 isn't the local player's (None). Commands still worked for the seat.
+
+## Live session 2: 2026-12-24, French, Age I to III, no opponent
+
+Game `game_0086`, recording `2026-12-24/14-47-57`, seat 1 (player 1001). Sent and dated as in [live session 1](#live-session-1-2026-12-24-hre-age-i-to-ii-no-opponent). "Seen" means the user confirmed it on screen; "recording" means only the recording shows it. The calls that failed are in [failed_translations.md](failed_translations.md) with their full text.
+
+**Economy**
+
+| Command | Call and target | Tick | Result | Evidence |
+|---|---|---|---|---|
+| `Move`, then `Stop` | `SquadMovePos`, then `Squad/SCMD_Stop`, on own sheep walking past the town center, not following a scout | 310, 335 | four sheep moved closer; the fifth stopped by the town center | seen |
+| `GatherSquad` | `SquadSquad/SCMD_Gather`, a villager onto a sheep's carcass | 3812 | its `gather_target` was the carcass on the next tick | recording |
+| `DropOffHerd` | `SquadEntityAbility@scout_drop_off_herd_at_entity`, a scout with 4 sheep, later 5, onto the town center | 3184, 6410 | the scout led them there and they stayed | seen. `GE_AbilityExecuted` fired near the town center (3218, 6473), not when it was ordered |
+| | same, a scout with one sheep | seven sends, 3287 to 3639 | the ability never fired. The sheep stood about 20 m short of the town center until it came in with the later five | recording |
+| `AttackAnimal` | `SquadEntity/SCMD_Attack`, onto a boar's entity | 6155 | not sent: `EGroup_Add` raised an error, since the boar is a squad | the error |
+| | `SquadSquad/SCMD_Attack`, 5 villagers onto the squad from `Entity_GetSquad(boar)` | 6520, 6585 | the boar was hurt by 6634 and dead by 6780; one villager died | seen. The user also moved two of the villagers during the fight, and sent one to gather the boar on 6679. The four left were gathering the carcass by 6781 |
+| `BuildingAbility` | `EntityAbility@core_market_sell_food` and `@core_market_buy_stone`, in one script | 7979 | both went through: -100 food, +100 stone, -100 gold net | recording |
+| `Gather` | `SquadEntity/SCMD_Gather`, 8 villagers each onto its own farm, one call per villager in one script | 12072 | each farmed its own | recording |
+| `ForceDropOff` | `SquadAbility@force_dropoff`, miners | 13987 | `GE_AbilityExecuted`, no early trip | recording |
+| | `SquadSquadAbility@force_dropoff`, one miner with itself as the target | 14614 | an early trip with 4 gold, then back to mining | recording |
+
+**Production**
+
+| Command | Call and target | Tick | Result | Evidence |
+|---|---|---|---|---|
+| `RallyToSquad` | `EntitySquad/CMD_RallyPoint`, town center onto a sheep's carcass, then onto the next sheep's | 1307 and later | new villagers gathered it | seen |
+| | same, a monastery onto a hurt villager | 8254 | the new monk walked to it | recording |
+| | same, a barracks onto a ram | 9367 | the new spearman walked to the ram and didn't get in. The user had set the same rally by hand on 8473 and 8487, so the walk may come from either | recording |
+| `RallyToEntity` | `EntityEntity/CMD_RallyPoint`, town center onto straggler trees, one per new villager | 1421 to 2684 | they gathered | recording |
+| `Train` | `EntityBuildSquad`, villagers at one town center, sent as food allowed | 1421 to 2684 | 10 came out, one every 140 ticks from 1561 to 2821, with no gap | recording |
+| `CancelProduction` | `PlayerEntity/PCMD_CancelProduction`; `EntityExt/CMD_CancelProduction` with 0, `queued` `true`; `Entity/CMD_CancelProduction` | 4690 to 4725 | no refund; the spearman came out | recording |
+| | `EntityExt/CMD_CancelProduction` with 1 to 8, a barracks with 4 spearmen queued | 6047 | all 4 refunded | seen |
+| | same with 7, then 6: the barracks' seventh and sixth orders ever | 6907, 6919 | one refunded each time | seen |
+| | same with 2, a blacksmith's second order ever, `upgrade_melee_armor_i` | 14406, 14419 | `GE_UpgradeCancelled` with no `GE_UpgradeComplete`; the cost came back | recording |
+| `Research` | `EntityUpgrade`, `upgrade_siege_engineers` at a blacksmith | 8013 | complete on 8253 | recording |
+| `BuildingAbility` | `EntityAbility@toggle_guild_hall_resource_stone_fre` | 11627 | `guild_hall_resource_type_fre` went from 0 to 3, and the 2160 food in the bank was paid out | recording |
+| | `EntityAbility@guild_hall_collect_resources_fre` | 12633 | the bank went from 90 to 0; +90 stone | recording |
+
+**Building**
+
+| Command | Call and target | Tick | Result | Evidence |
+|---|---|---|---|---|
+| `Build`, then `Gather` | `PlayerSquadConstructBuilding`, then `SquadEntity/SCMD_Gather` with `queued` `true`: 2 villagers on a mining camp, 1 on a house | 543 | both built, and the villagers went back to gold | seen |
+| `Build` twice | a barracks, then a house with `queued` `true`, one villager | 3362 | both foundations at once, built in order | seen |
+| `Build` | the landmark `building_landmark_age1_casernes_centrales_fre` | 3161 | built; age 2 on 4403 | seen |
+| | a blacksmith and a market by a gold deposit, one villager each, `Gather` queued after | 6277 to 6630 | several sites were turned down; both were built at others, and the villagers went back to gold | recording |
+| `JoinBuild` | `SquadEntity/SCMD_BuildStructure`, onto a foundation | 3380, 4344 | 3 more builders joined; later it finished a landmark that was 99% done | seen |
+| `CancelFoundation` | `Entity/CMD_CancelConstruction`, a landmark about 1 s after building began | 6296 | the foundation was gone, and no resources were lost | seen. None had been charged: see below |
+| `BuildTogether`, `Build`, `JoinBuild` | a mill, then 8 farms around it, 8 m apart, `queued` `true`, one villager; then 8 villagers onto the mill | 9366 to 9395 | all 9 placed. When the mill was done the villagers spread over the farms by themselves and farmed | seen. The user expects this, and thinks one villager per farm would be better still |
+| `Wall` | `PlayerSquadConstructFence`, `building_defense_palisade_fre`, (207, 0) to (124, 0), with the map edge at 208 | 11709 | nothing | recording |
+| | same, from (204, 0) | 11735 | 16 pieces over 80 m, with no gap | seen |
+| `Build` a ram | `PlayerSquadConstructBuilding`, a spearman, the entity blueprint `unit_ram_3_fre` | 8331 | a ram foundation, squad 50050. The spearman was building it when the user cancelled it (8378) to place another nearer the barracks | seen |
+| `DeleteBuilding` | `Entity/CMD_Destroy`, a finished barracks | 11617 | gone within 1 s | seen |
+
+**Units**
+
+| Command | Call and target | Tick | Result | Evidence |
+|---|---|---|---|---|
+| `Move` | `SquadMovePos`, 87 moves of a scout, nearly all to ground out of sight | 2830 to 6384 | it covered the map. Most moves were replaced by the next one once the point was in sight, about 30 m short | recording, which doesn't mark fog |
+| `HoldPosition` | `Squad/SCMD_HoldPosition`, an idle spearman | 6152, 6517, 6697 | not holding | seen; `Squad_IsHoldingPosition` false |
+| | `SquadExt/SCMD_HoldPosition` with 1, the same spearman | 6821 | holding | seen; `Squad_IsHoldingPosition` true |
+| `UseAbility` | `SquadAbility@core_formation_spread`, 3 spearmen | 11615 | they spread out | seen |
+| | same, `_line`, `_wedge` and `_spread` | 13972 to 14040 | their positions changed each time | recording |
+| heal | none: the monk rallied to a hurt villager | arrived about 8860 | it healed two villagers (35 to 50 and 5 to 50 hp) and a spearman (50 to 80), one at a time, with no order | recording: `monk_heal_target` from 8899 |
+| `GarrisonSquad` | `SquadSquad/SCMD_Load`, 2 spearmen into a ram | 9369 | both got in | seen. The recording shows no `garrison` for a unit inside a ram |
+| `UngarrisonSquad` | `SquadPos/SCMD_UnloadSquads`, the ram, toward a point | 9561 | both came out | seen |
+| `Garrison`, `Ungarrison`, `Gather` | 8 villagers into the town center, out, and each back to its farm | 13970 to 14095 | worked | recording |
+| `SeekShelter` | `SquadAbility@villager_town_bell`, 8 farmers | 14753 | `GE_AbilityExecuted` on all 8; nobody went in | recording |
+| | `SquadSquadAbility@villager_town_bell`, the 8 as their own target | 15066 | all 8 went into the town center | recording |
+| | same, after the user built an outpost nearby | 16154 | 5 went into the outpost and 3 into the town center, from one order | recording, as the user predicted |
+| `ReturnToWork` | `SquadSquadAbility@villager_return_to_work`, the 8 as their own target | 15173 | all 8 came out and went back to their own farms | recording |
+| `Surrender` | `PlayerExt/PCMD_Surrender` with 1 | 17526 | `Player_IsSurrendered` went from false to true; the game went on | recording |
+| | `Surrender_OnSurrenderMatchRequested()` | 17686 | the game was over 2 ticks later, as a loss | recording. The game's log has `Core_WinnerlessGameOver() - Human players have quit the game without a clear resolution` and `Core_DelayedGameOver` reason 12 |
+
+Also found:
+
+- **Buildings placed by script cost nothing.** The recording shows no resources taken for any foundation the script placed: buildings, landmarks, farms, the ram and the wall. The player's own were charged on the tick they were placed: 1200 food and 600 gold for the Guild Hall (7131), 200 wood for the ram (8453), 100 wood for the outpost (15186). The recording of live session 1 shows the same split. Units and research sent by script are charged.
+- The game moves a site onto its own grid: a blacksmith ordered at (166, 118) was placed at (164, 116).
+
+## Live session 3: 2026-12-24, Templar, Age I, no opponent
+
+Game `game_0087`, recording `2026-12-24/15-27-12`, seat 1 (player 1004), with 100000 of each resource. A short game to check that a tech age-up starts.
+
+| Command | Call and target | Tick | Result | Evidence |
+|---|---|---|---|---|
+| `Research` | `EntityUpgrade`, `upgrade_age_dark_com_1_tem` (Knights Hospitaller) at the town center, `false, false` | 223 | started; -400 food, -200 gold | recording: `GE_UpgradeStart` on the same tick |
+
+The user ended the game at about tick 532, before the age-up finished, so nobody saw the player reach age 2.

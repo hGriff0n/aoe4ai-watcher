@@ -53,6 +53,13 @@ The likely reason is one of the [three reasons](../readme.md#when-a-translation-
 - **Errors:** none
 - **Likely reason:** unclear. The command reached the game, so the call isn't wrong, but it may be only part of what a surrender needs. A game with only one player may also have no one to surrender to
 
+#### `LocalCommand_PlayerExt(P, P, PCMD_Surrender, 1, false)`
+
+- **Sent:** `LocalCommand_PlayerExt(P, P, PCMD_Surrender, 1, false)`, game_0086 (French), tick 17526, a game with no other player
+- **Seen:** `Player_IsSurrendered` went from false (tick 17447) to true (tick 17576), but the game went on
+- **Errors:** none
+- **Likely reason:** wrong command, or only part of a surrender. `Surrender_OnSurrenderMatchRequested()` on tick 17686 ended the game about 2 ticks later; whether it needs the player to be marked as surrendered first wasn't tested
+
 ## Ungarrison
 
 #### `LocalCommand_Entity(P, building, CMD_Unload)`
@@ -87,6 +94,13 @@ The likely reason is one of the [three reasons](../readme.md#when-a-translation-
 - **Errors:** none
 - **Likely reason:** unclear. The blueprint is now exact, so the site is the next suspect: two villagers sent there earlier were standing on it, and the ground near the deposit wasn't checked. The same call placed a house in the probe runs
 
+#### `LocalCommand_PlayerSquadConstructBuilding(P, builder, building(...), site, ...)`, sites beside a gold deposit
+
+- **Sent:** in game_0086 (French), with exact blueprint names and one gold villager each. Blacksmith (`building_tech_unit_infantry_control_fre`) at (166, 112) on tick 6277, then (166, 114), (162, 114) and (170, 114) on ticks 6522 to 6575. Market (`building_econ_market_control_fre`) at (178, 102) on ticks 6277 and 6603. The deposit is at (166, 102)
+- **Seen:** no foundation. The blacksmith was accepted at (166, 118), placed at (164, 116), and the market at (180, 102), placed at (180, 100)
+- **Errors:** none
+- **Likely reason:** wrong arguments: the sites were blocked, probably by the deposit's footprint. The game moves a site onto its own grid, so a few metres decide it
+
 ## BuildTogether
 
 #### `LocalCommand_PlayerSquadConstructBuilding(P, 6 builders, building("building_landmark_age2_bamberg_cathedral_hre"), site, ...)`
@@ -95,3 +109,69 @@ The likely reason is one of the [three reasons](../readme.md#when-a-translation-
 - **Seen:** no foundation in the recording by tick 11210
 - **Errors:** none
 - **Likely reason:** wrong arguments, the site. The player was in age 2 with 2225 food and 741 gold, enough for the landmark, and the blueprint name is exact. The site, 28 m north-west of the town center, was picked without knowing the terrain. As with `Build`, a bad site is turned down without an error
+
+#### `LocalCommand_PlayerSquadConstructBuilding(P, builders, building(...), site, ...)`, a site that is free: placed, but not charged
+
+- **Sent:** every `Build`, `BuildTogether` and `Wall` of game_0086 (French), such as the School of Cavalry on tick 3161 and 16 palisade pieces, through `LocalCommand_PlayerSquadConstructFence`, on tick 11735
+- **Seen:** the foundations appeared and were built, but the recording has no resources taken for any of them. The player's own placements were charged on the same tick: a Guild Hall on 7131, a ram on 8453 and an outpost on 15186
+- **Errors:** none
+- **Likely reason:** wrong command, for use in a real game. No argument of either function is about cost. Next: `LocalCommand_PlayerPlaceAndConstructEntitiesPlanned` and `...FencePlanned`, which have `payOnApply`, with `true` and `false`, then `SCMD_BuildStructure` to send the builders. The player's own order is `PCMD_PlaceAndConstructEntities` (123)
+
+## CancelProduction
+
+#### `LocalCommand_PlayerEntity(P, P, PCMD_CancelProduction, barracks)`
+
+- **Sent:** `LocalCommand_PlayerEntity(P, P, PCMD_CancelProduction, egroup("building", {1000005885}))` on tick 4690, game_0086 (French), the barracks producing its only queued item, a spearman ordered on tick 4682
+- **Seen:** no refund in the recording in the 2 s after it, and the spearman came out by tick 4802
+- **Errors:** none
+- **Likely reason:** unclear. The building and its queue check out, but the call names no queue item
+
+#### `LocalCommand_EntityExt(P, barracks, CMD_CancelProduction, 0, true)`
+
+- **Sent:** `LocalCommand_EntityExt(P, egroup("building", {1000005885}), CMD_CancelProduction, 0, true)` on tick 4708, game_0086 (French), the barracks producing its only queued item, a spearman ordered on tick 4682
+- **Seen:** no refund in the recording in the 2 s after it, and the spearman came out by tick 4802
+- **Errors:** none
+- **Likely reason:** wrong arguments. The parameter is the item's number in everything ordered at that building, from 1, not its place in the queue. With 1 to 8 on tick 6047, four queued spearmen were refunded; with 7 and then 6, on ticks 6907 and 6919, the barracks' seventh and sixth orders were, one each
+
+#### `LocalCommand_Entity(P, barracks, CMD_CancelProduction)`
+
+- **Sent:** `LocalCommand_Entity(P, egroup("building", {1000005885}), CMD_CancelProduction)` on tick 4725, game_0086 (French), the barracks producing its only queued item, a spearman ordered on tick 4682
+- **Seen:** no refund in the recording in the 2 s after it, and the spearman came out by tick 4802
+- **Errors:** none
+- **Likely reason:** probably wrong command. It also did nothing at a town center in runs 1 and 3, so the building was not the reason. It names no queue item
+
+## HoldPosition
+
+#### `LocalCommand_Squad(P, spearman, SCMD_HoldPosition, false)`
+
+- **Sent:** `LocalCommand_Squad(P, sgroup("squads", {50049}), SCMD_HoldPosition, false)`, game_0086 (French), ticks 6152, 6517 and 6697, an idle spearman
+- **Seen:** the user reported it wasn't set to stand ground. `Squad_IsHoldingPosition` was false before and after the send on tick 6697
+- **Errors:** none
+- **Likely reason:** wrong arguments: the order needs an on flag. `LocalCommand_SquadExt(..., SCMD_HoldPosition, 1, false)` made `Squad_IsHoldingPosition` true by tick 6821
+
+## AttackAnimal
+
+#### `LocalCommand_SquadEntity(P, villagers, SCMD_Attack, boar, false)`
+
+- **Sent:** `LocalCommand_SquadEntity(P, sgroup("squads", {50029, 50030, 50039, 50040, 50044}), SCMD_Attack, egroup("target", {1000005242}), false)`, game_0086, tick 6155
+- **Seen:** nothing; the call was never reached
+- **Errors:** `EGroup_Add attempted to add a squad entity 'gaia_huntable_boar' to group`
+- **Likely reason:** wrong arguments: the recording gives a wild animal's entity ID, but the animal is a squad. `Entity_GetSquad` gives the squad to target
+
+## ForceDropOff
+
+#### `LocalCommand_SquadAbility(P, villagers, ability("force_dropoff"), false, false)`, villagers that are mining
+
+- **Sent:** `LocalCommand_SquadAbility(P, sgroup("villagers", {50031, 50032, 50033}), ability("force_dropoff"), false, false)`, game_0086 (French), tick 13987, all three mining gold about 5 m from the camp
+- **Seen:** the recording has `GE_AbilityExecuted` for `force_dropoff` on 50032 and 50033 on tick 13988, but no early trip: gold came in full loads of 10 at the usual pace
+- **Errors:** none
+- **Likely reason:** wrong arguments: no target. `LocalCommand_SquadSquadAbility` with the miner as its own target, on tick 14614, sent it to the camp within 4 ticks with a partial load of 4 gold
+
+## SeekShelter
+
+#### `LocalCommand_SquadAbility(P, villagers, ability("villager_town_bell"), false, false)`
+
+- **Sent:** `LocalCommand_SquadAbility(P, sgroup("squads", {50028, 50041, 50042, 50043, 50045, 50046, 50047, 50048}), ability("villager_town_bell"), false, false)`, game_0086 (French), tick 14753, eight villagers farming
+- **Seen:** none was garrisoned in the recording 25 s later, though `GE_AbilityExecuted` fired on all eight on tick 14754
+- **Errors:** none
+- **Likely reason:** wrong arguments: no target, as with `ForceDropOff`. `LocalCommand_SquadSquadAbility` with the villagers as the target put all eight in the town center, sent on tick 15066

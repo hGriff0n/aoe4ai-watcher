@@ -149,11 +149,12 @@ def test_find_orders_by_distance_and_knows_the_common_words(mod: FakeMod, capsys
     assert "2 A.I. Intermediate  (2, 0)  NOT VISIBLE" in capsys.readouterr().out
 
 
-def test_a_send_reports_the_tick_and_the_call(mod: FakeMod, capsys) -> None:
+def test_a_send_reports_the_tick_and_the_call(mod: FakeMod, capsys, monkeypatch) -> None:
+    monkeypatch.setattr(cmdlib, 'CONFIRMED', {cmdlib.Move})
     assert run(mod, "send", "ForceDropOff([50001, 50002])", "Move([50001], 1, 2)") == 0
     out = capsys.readouterr().out
     assert "Ran cmd_0_2 on tick" in out
-    assert "- ForceDropOff(villagers=[50001, 50002]) [UNCONFIRMED]\n    LocalCommand_SquadAbility(P, " in out
+    assert "- ForceDropOff(villagers=[50001, 50002]) [UNCONFIRMED]\n    LocalCommand_SquadSquadAbility(P, " in out
     assert "- Move(squads=[50001], x=1, z=2, y=0.0) [confirmed]" in out
     assert run(mod, "send", "ForceDropOff([50001])") == 0
     assert "Ran cmd_1_2" in capsys.readouterr().out
@@ -174,7 +175,7 @@ def test_errors_are_shown_under_their_command(mod: FakeMod, capsys) -> None:
 def test_a_dry_run_shows_the_call_and_sends_nothing(mod: FakeMod, capsys) -> None:
     assert run(mod, "send", "ForceDropOff([50001])", "--dry-run") == 0
     out = capsys.readouterr().out
-    assert "LocalCommand_SquadAbility" in out
+    assert "LocalCommand_SquadSquadAbility" in out
     assert "Ran" not in out
     time.sleep(5 * TICK_SECONDS)
     assert mod.ran == []

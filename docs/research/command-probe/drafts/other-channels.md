@@ -1,6 +1,6 @@
 # Other ways to send commands
 
-Everything that isn't [`LocalCommand_*`](localcommand.md) or the [AI functions](ai.md). Nothing here has been tried by the probe. Where a behavior is stated without a link, it is inferred from a name or from the `.api`.
+Everything that isn't [`LocalCommand_*`](localcommand.md) or the [AI functions](ai.md). Only [`Surrender_OnSurrenderMatchRequested`](#network-events-and-game-scripts) has been tried. Where a behavior is stated without a link, it is inferred from a name or from the `.api`.
 
 Two questions sort them:
 
@@ -12,7 +12,7 @@ Two questions sort them:
 | [`SynchronizedCommand_*`](#synchronizedcommand_) | probably | no | player-owned abilities only |
 | [`Cmd_*`](#cmd_) | unclear | no | maybe the same orders with shorter calls |
 | [Direct state functions](#direct-state-functions) | no | no | test setup, and a last resort for cancelling |
-| [Network events and game scripts](#network-events-and-game-scripts) | some | no | tribute, surrender |
+| [Network events and game scripts](#network-events-and-game-scripts) | some | no | surrender |
 | [Selection and UI](#selection-and-ui) | no | yes | showing the human what the Agent does |
 | [OS input](#os-input) | yes | yes | anything the UI can do |
 | [RPC](#rpc) | unknown | unknown | unknown |
@@ -60,7 +60,7 @@ The `Entity_*`, `Squad_*`, `EGroup_*`, `SGroup_*` and `Player_*` families change
 | `EGroup_SetRallyPoint(egroup, pos)` | [rally](journeys.md#change-a-rally-or-rally-onto-a-friendly-unit) | Takes a position only ([recorder.md](../../../codemap/gamemod/aoe4ai2/recorder.md#rally-points)) |
 | `Squad_StopAbility(squad, ability, early)`, `Entity_StopAbility`, `Player_StopAbility` | [switch an ability off](journeys.md#use-a-unit-or-building-ability) | |
 | `Squad_SetIdleFormationOverride`, `Squad_SetMovingFormationOverride` | [formation](journeys.md#change-formation) | Not in the `.api` |
-| `Player_GiftResource(player, type, amount)` | [tribute](journeys.md#send-tribute) | Moves nothing between players by itself: it takes one player and a positive or negative amount |
+| `Player_GiftResource(player, type, amount)` | none: tribute is only for team games | Moves nothing between players by itself: it takes one player and a positive or negative amount |
 | `Squad_Kill(squad)`, `Entity_Kill(entity)` | [delete](journeys.md#delete-my-own-unit-or-building) | |
 | `Player_CompleteUpgrade(player, upgrade)`, `Entity_ForceSelfConstruct(entity)` | research, building | Skip time and cost. Test setup only |
 | `Squad_WarpToPos` | move | Teleports. Not in the `.api`. Test setup only |
@@ -73,10 +73,11 @@ The game's own Lua UI sends some orders as network events: a script calls `Netwo
 
 | Function | Journey | Note |
 |---|---|---|
-| `Diplomacy_SendTribute`, `Diplomacy_SendTributeNtw` | [tribute](journeys.md#send-tribute) | `Diplomacy_AddTribute`, `Diplomacy_IncreaseTribute` and `Diplomacy_ClearTribute` look like the window's buttons that set the amount first. `Diplomacy_GetTaxRate` reads the tax. The win condition has to load the diplomacy script: `Diplomacy_TributeEnabled` may tell |
-| `Surrender_OnSurrenderMatchRequested`, `Surrender_Notify` | [surrender](journeys.md#surrender) | The first looks like the menu button's callback, the second like the network handler |
+| `Diplomacy_SendTribute`, `Diplomacy_SendTributeNtw` | none: tribute is only for team games | `Diplomacy_AddTribute`, `Diplomacy_IncreaseTribute` and `Diplomacy_ClearTribute` look like the window's buttons that set the amount first. `Diplomacy_GetTaxRate` reads the tax. The win condition has to load the diplomacy script: `Diplomacy_TributeEnabled` may tell |
+| `Surrender_OnSurrenderMatchRequested()` | [surrender](journeys.md#surrender) | Called with no arguments, it ended the game as a loss 2 ticks later ([live 2](../data/run_report.md#live-session-2-2026-12-24-french-age-i-to-iii-no-opponent)). `PlayerExt/PCMD_Surrender` had already marked the player as surrendered, so whether it is enough alone is unknown. The game had no opponent |
+| `Surrender_Notify` | [surrender](journeys.md#surrender) | Looks like the network handler. Not tried |
 
-None is in the `.api`. Read the game's `diplomacy` and `surrender` scripts for the arguments before calling one. Whether a mod can call a handler for another player is part of the [multiplayer question](../../unknown_gameplay.md).
+None is in the `.api`. Read the game's `diplomacy` script for the arguments before calling one of its functions. Whether a mod can call a handler for another player is part of the [multiplayer question](../../unknown_gameplay.md).
 
 ## Selection and UI
 
