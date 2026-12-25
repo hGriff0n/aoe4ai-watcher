@@ -227,6 +227,32 @@ def _attack_animal(c: AttackAnimal) -> Lua:
 
 
 @dataclass
+class AttackSquad(Aoe4Command):
+    """The squads attack an enemy squad. A wild animal has only an entity ID: use `AttackAnimal`."""
+    squads: List[int]
+    target: int
+
+
+@translates(AttackSquad, confirmed=True)
+def _attack_squad(c: AttackSquad) -> Lua:
+    return Lua(f"LocalCommand_SquadSquad(P, {group('squads', c.squads)}, SCMD_Attack, "
+               f"{group('target', [c.target])}, false)", squads=c.squads + [c.target])
+
+
+@dataclass
+class AttackBuilding(Aoe4Command):
+    """The squads attack an enemy building."""
+    squads: List[int]
+    building: int
+
+
+@translates(AttackBuilding, confirmed=True)
+def _attack_building(c: AttackBuilding) -> Lua:
+    return Lua(f"LocalCommand_SquadEntity(P, {group('squads', c.squads)}, SCMD_Attack, "
+               f"{egroup('building', [c.building])}, false)", squads=c.squads, entities=[c.building])
+
+
+@dataclass
 class PickUpRelic(Aoe4Command):
     """The monk picks up the relic."""
     monk: int
@@ -450,6 +476,23 @@ def _build_together(c: BuildTogether) -> Lua:
 
 
 @dataclass
+class PlaceBuilding(Aoe4Command):
+    """Places a foundation, with no builder: send villagers to it with `JoinBuild`. Use the exact
+    blueprint name, as in `Build`."""
+    building: str
+    x: float
+    z: float
+
+
+@translates(PlaceBuilding, confirmed=False)
+def _place_building(c: PlaceBuilding) -> Lua:
+    # payOnApply is true: charged as the first villager gets near, not on placement as a player's is.
+    # With false it is never charged
+    return Lua(f"LocalCommand_PlayerPlaceAndConstructEntitiesPlanned(P, {building(c.building)}, "
+               f"{position(c.x, c.z)}, {position(c.x, c.z + 10)}, false, true)")
+
+
+@dataclass
 class JoinBuild(Aoe4Command):
     """The villagers help build a foundation that is already placed."""
     villagers: List[int]
@@ -460,6 +503,33 @@ class JoinBuild(Aoe4Command):
 def _join_build(c: JoinBuild) -> Lua:
     return Lua(f"LocalCommand_SquadEntity(P, {group('villagers', c.villagers)}, SCMD_BuildStructure, "
                f"{egroup('foundation', [c.foundation])}, false)", squads=c.villagers, entities=[c.foundation])
+
+
+@dataclass
+class RepairSquad(Aoe4Command):
+    """The villagers repair a ram or other siege engine, which should stand still."""
+    villagers: List[int]
+    target: int
+
+
+@translates(RepairSquad, confirmed=True)
+def _repair_squad(c: RepairSquad) -> Lua:
+    return Lua(f"LocalCommand_SquadSquadAbility(P, {group('villagers', c.villagers)}, {group('target', [c.target])}, "
+               f"{ability('villager_repair')}, false, false)", squads=c.villagers + [c.target])
+
+
+@dataclass
+class RepairBuilding(Aoe4Command):
+    """The villagers repair a damaged building."""
+    villagers: List[int]
+    building: int
+
+
+@translates(RepairBuilding, confirmed=True)
+def _repair_building(c: RepairBuilding) -> Lua:
+    return Lua(f"LocalCommand_SquadEntityAbility(P, {group('villagers', c.villagers)}, "
+               f"{egroup('building', [c.building])}, {ability('villager_repair')}, false, false)",
+               squads=c.villagers, entities=[c.building])
 
 
 @dataclass
@@ -480,9 +550,39 @@ def _wall(c: Wall) -> Lua:
                f"{position(c.x1, c.z1)}, {position(c.x2, c.z2)}, false)", squads=c.villagers)
 
 
+@dataclass
+class PlaceWall(Aoe4Command):
+    """Places a wall's foundations from one point to another, with no builder: send villagers to them with
+    `JoinBuild`. Use the exact blueprint name ("building_defense_palisade_ott")."""
+    wall: str
+    x1: float
+    z1: float
+    x2: float
+    z2: float
+
+
+@translates(PlaceWall, confirmed=True)
+def _place_wall(c: PlaceWall) -> Lua:
+    # The last argument is payOnApply, as in PlaceBuilding
+    return Lua(f"LocalCommand_PlayerPlaceAndConstructFencePlanned(P, {building(c.wall)}, "
+               f"{position(c.x1, c.z1)}, {position(c.x2, c.z2)}, false, true)")
+
+
 ###
 # Commands: player
 ###
+
+@dataclass
+class ChooseCivUpgrade(Aoe4Command):
+    """The player uses a civ special that the game adds to the player UI, such as an Ottoman vizier point. For an
+    upgrade a building offers, `Research`."""
+    upgrade: str
+
+
+@translates(ChooseCivUpgrade, confirmed=True)
+def _choose_civ_upgrade(c: ChooseCivUpgrade) -> Lua:
+    return Lua(f"LocalCommand_PlayerUpgrade(P, {upgrade(c.upgrade)}, false, false)")
+
 
 @dataclass
 class Surrender(Aoe4Command):

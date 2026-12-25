@@ -217,7 +217,7 @@ Game `game_0086`, recording `2026-12-24/14-47-57`, seat 1 (player 1001). Sent an
 
 Also found:
 
-- **Buildings placed by script cost nothing.** The recording shows no resources taken for any foundation the script placed: buildings, landmarks, farms, the ram and the wall. The player's own were charged on the tick they were placed: 1200 food and 600 gold for the Guild Hall (7131), 200 wood for the ram (8453), 100 wood for the outpost (15186). The recording of live session 1 shows the same split. Units and research sent by script are charged.
+- **Buildings placed by script cost nothing.** The recording shows no resources taken for any foundation the script placed: buildings, landmarks, farms, the ram and the wall. The player's own were charged on the tick they were placed: 1200 food and 600 gold for the Guild Hall (7131), 200 wood for the ram (8453), 100 wood for the outpost (15186). The recording of live session 1 shows the same split. Units and research sent by script are charged. [Live session 4](#live-session-4-2026-12-25-ottoman-age-i-to-ii-against-an-easy-ai) tried two placement calls that do charge.
 - The game moves a site onto its own grid: a blacksmith ordered at (166, 118) was placed at (164, 116).
 
 ## Live session 3: 2026-12-24, Templar, Age I, no opponent
@@ -229,3 +229,54 @@ Game `game_0087`, recording `2026-12-24/15-27-12`, seat 1 (player 1004), with 10
 | `Research` | `EntityUpgrade`, `upgrade_age_dark_com_1_tem` (Knights Hospitaller) at the town center, `false, false` | 223 | started; -400 food, -200 gold | recording: `GE_UpgradeStart` on the same tick |
 
 The user ended the game at about tick 532, before the age-up finished, so nobody saw the player reach age 2.
+
+## Live session 4: 2026-12-25, Ottoman, Age I to II, against an Easy AI
+
+Game `game_0088`, recording `2026-12-25/11-56-10`, seat 1 (player 1000), with 100000 of each resource. The opponent was "2 A.I. Easy", Byzantine, seat 2 (player 1003). Sent and dated as in [live session 1](#live-session-1-2026-12-24-hre-age-i-to-ii-no-opponent), and "seen" and "recording" mean what they do in [live session 2](#live-session-2-2026-12-24-french-age-i-to-iii-no-opponent). Commands marked "as seat 2" gave orders to the Byzantine units from seat 1's client.
+
+The Watcher ran without `--observer-mode`, so an agent that could send was on each seat. Neither sent anything: their `commands.jsonl` files are empty. An agent seat's [built-in AI is switched off](../../../interface.md#launch), and in the recording the Byzantine scout walks on its own until tick 31, while the villagers never move and no resources come in.
+
+**Building**
+
+| Command | Call and target | Tick | Result | Evidence |
+|---|---|---|---|---|
+| `PlaceBuilding` | `PlayerPlaceAndConstructEntitiesPlanned`, `building_house_ott`, (8, -150), `payOnApply` `true` | 1852 | a foundation at (8, -152) on the same tick, not charged yet | seen; `GE_ConstructionStart` |
+| `JoinBuild` | `SquadEntity/SCMD_BuildStructure`, 6 villagers onto it, the nearest 21.3 m from its middle | 1926 | -50 wood on 1949, with the nearest villager 8.9 m away. `hp` first rose on 1963, and the house was done on 2012 | seen, the late charge too; ticks from the recording |
+| `PlaceWall` | `PlayerPlaceAndConstructFencePlanned`, `building_defense_palisade_ott`, (50, -160) to (50, -144), `payOnApply` `true` | 3711 | 3 segments and 2 bastions, not charged yet. The 5 selected villagers didn't move | seen |
+| `JoinBuild` | same as above, one villager per piece | 3786 | -7 wood on each of 3790, 3791 and 3792, with the nearest villagers about 7 to 9 m away. `hp` first rose on 3804, and all 5 pieces were done by 3883 | seen; ticks from the recording. Three charges fit one per segment, with the bastions free (inferred) |
+| `PlaceBuilding` | as the house, `building_econ_market_ott`, (34, -110), `payOnApply` `false` | 7655 | a foundation at (32, -112) | recording |
+| `JoinBuild` | same as above, 5 villagers | 7668 | done on 7771. Never charged: wood stayed at 99391 | recording |
+| none, since removed | `PlayerPosExt/PCMD_PlaceAndConstructEntities`, (36, -132), the house blueprint's `PropertyBagGroupID` as `cmdparam`, 5 villagers selected | 9386 | nothing by 9426: no foundation, charge, movement, error or `GE_PlayerCommandIssued` | recording |
+| `RepairSquad` | `SquadSquadAbility@villager_repair`, a villager onto the player's ram | 5493 | `hp` from 384 to 410, rising from 5513 and full on 5553. 6 wood went meanwhile, one every 9 ticks, probably the cost (inferred) | seen; numbers from the recording |
+| `RepairBuilding` | `SquadEntityAbility@villager_repair`, the same villager onto the player's house | 5555 | `hp` from 730 to 750, rising from 5585 and full on 5591. 2 wood went, probably the cost (inferred) | seen; numbers from the recording |
+
+**Units**
+
+| Command | Call and target | Tick | Result | Evidence |
+|---|---|---|---|---|
+| `Move`, as seat 2 | `SquadMovePos`, the Byzantine scout to the holy site at (-14, 6) | 3085 | it got there | seen |
+| `AttackSquad`, as seat 2 | `SquadSquad/SCMD_Attack`, the same scout onto the player's ram | 5035 | the ram's `hp` fell from 410 to 397 by 5072 | seen; numbers from the recording |
+| `AttackBuilding`, as seat 2 | `SquadEntity/SCMD_Attack`, the same scout onto the player's house | 5090 | the house's `hp` fell from 750 to 740 by 5121. A `Move` home followed on 5139 | seen; numbers from the recording |
+| `AttackMove` | `SquadPos/SCMD_AttackMove`, a spearman to the gold at (78, 174), behind the enemy town center | 6421 | worked as the user expected. On the way it fought the Byzantine scout: the spearman's `hp` was falling by 6500 and the scout's from 6522, and the scout was killed on 6585. The spearman was killed on 6660, short of the gold; what killed it wasn't checked | seen; the fight from the recording |
+
+**Player**
+
+| Command | Call and target | Tick | Result | Evidence |
+|---|---|---|---|---|
+| `ChooseCivUpgrade` | `PlayerUpgrade`, `upgrade_timariots_ott`, the vizier point "Akinji System", `false, false` | 11007 | `GE_UpgradeStart`, `GE_UpgradeComplete` and `GE_UpgradeCancelled` on that tick, and the `command` resource went from 1 to 0. The free Akinji came out on 11009 | seen; ticks from the recording |
+
+Also found:
+
+- **A player's own placement is charged at once and sends the selected villagers**, the user says. The recording agrees on the charge: on 2315, 2427 and 2522 resources fell on the tick `PCMD_PlaceAndConstructEntities` (123) fired, 6 events each.
+- The player cancelled the foundation of 2315 on 2410 (`EntityCommandType(56)`), and its 105 wood came back on that tick.
+- A vizier point's blueprint name can differ from its name in the game. `Loc_ToAnsi` on `BP_GetUpgradeUIInfo(bp).screenName` (10931) gave:
+
+| Blueprint | Name in the game |
+|---|---|
+| `upgrade_timariots_ott` | Akinji System |
+| `upgrade_imperial_garrison_bolts_ott` | Extensive Fortifications |
+| `upgrade_imperial_great_bombard_ott` | Great Bombard |
+| `upgrade_imperial_pax_ottomana_ott` | Pax Ottomana |
+| `upgrade_anatolian_hills_ott` | Anatolian Hills |
+
+The recording ends on tick 11583, when the user ended the game.

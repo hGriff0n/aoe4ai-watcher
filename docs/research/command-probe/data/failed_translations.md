@@ -175,3 +175,26 @@ The likely reason is one of the [three reasons](../readme.md#when-a-translation-
 - **Seen:** none was garrisoned in the recording 25 s later, though `GE_AbilityExecuted` fired on all eight on tick 14754
 - **Errors:** none
 - **Likely reason:** wrong arguments: no target, as with `ForceDropOff`. `LocalCommand_SquadSquadAbility` with the villagers as the target put all eight in the town center, sent on tick 15066
+
+## PlaceBuilding
+
+#### `LocalCommand_PlayerPlaceAndConstructEntitiesPlanned(P, building("building_house_ott"), site, ..., payOnApply)`, `true`
+
+- **Sent:** `LocalCommand_PlayerPlaceAndConstructEntitiesPlanned(P, building("building_house_ott"), World_Pos(8.0, 0.0, -150.0), World_Pos(8.0, 0.0, -140.0), false, true)`, game_0088 (Ottoman), tick 1852, then `JoinBuild` with six villagers on tick 1926
+- **Seen:** the house was placed, built and charged, but late: 50 wood on tick 1949, with the nearest villager 8.9 m from its middle, 14 ticks before its `hp` rose. The user reported that a player's own placement is charged at once and sends the selected villagers too
+- **Errors:** none
+- **Likely reason:** unclear. It charges, but not when a player's order does, and it takes no builders. `LocalCommand_PlayerPlaceAndConstructFencePlanned` with `true` does the same: 7 wood a segment on ticks 3790 to 3792, after `JoinBuild` on tick 3786
+
+#### `LocalCommand_PlayerPlaceAndConstructEntitiesPlanned(P, building("building_econ_market_ott"), site, ..., payOnApply)`, `false`
+
+- **Sent:** `LocalCommand_PlayerPlaceAndConstructEntitiesPlanned(P, building("building_econ_market_ott"), World_Pos(34.0, 0.0, -110.0), World_Pos(34.0, 0.0, -100.0), false, false)`, game_0088 (Ottoman), tick 7655, then `JoinBuild` with five villagers on tick 7668
+- **Seen:** the market was placed and finished on tick 7771. The recording has wood at 99391 throughout, so it was never charged
+- **Errors:** none
+- **Likely reason:** wrong arguments: with `false`, nothing is charged at any point
+
+#### `LocalCommand_PlayerPosExt(P, P, PCMD_PlaceAndConstructEntities, site, <blueprint's number>, false)`
+
+- **Sent:** `LocalCommand_PlayerPosExt(P, P, PCMD_PlaceAndConstructEntities, World_Pos(36.0, 0.0, -132.0), bp.PropertyBagGroupID, false)`, with `bp` from `building("building_house_ott")`, game_0088 (Ottoman), tick 9386, five villagers selected 13 m from the site
+- **Seen:** nothing in the recording by tick 9426: no foundation, no charge, the villagers didn't move, and no `GE_PlayerCommandIssued`, which the player's own placements fire once per builder
+- **Errors:** none. The script checked first that the constant and the blueprint's number exist
+- **Likely reason:** probably wrong command. That `cmdparam` is read as the blueprint was a guess, and the call has no place for the builders or the facing. The site looked clear but wasn't checked with a call that works
