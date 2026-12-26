@@ -121,6 +121,16 @@
                 "local_player": {
                     "$ref": "#/$defs/idKey"
                 },
+                "seats": {
+                    "description": "Each seat's player ID, a key of the tick's players, by the player's World_GetPlayerAt number",
+                    "type": "object",
+                    "propertyNames": {
+                        "pattern": "^[1-9][0-9]*$"
+                    },
+                    "additionalProperties": {
+                        "$ref": "#/$defs/idKey"
+                    }
+                },
                 "map": {
                     "type": "object",
                     "additionalProperties": false,
