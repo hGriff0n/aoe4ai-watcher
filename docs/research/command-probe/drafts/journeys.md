@@ -162,7 +162,7 @@ A second order after the first, as with shift-click, needs `queued` set to `true
 | `position` | movement, and garrisoning: a garrisoned squad sits at the building's centre |
 | `garrison` | which building a squad is inside. Nothing shows for a squad inside a ram ([live 2][l2]) |
 | `rally` | a building's rally. A rally set by script shows only as a position, if at all ([live 1][l1]) |
-| the relic's `position` | that it is carried: it moves with the monk. `held_item` [stays 0](../../replay-files/recorder-issues.md#held_item-stays-0-on-a-monk-carrying-a-relic) |
+| the relic's `position` | that it is carried: it moves with the monk. `held_item` [stays 0](../../../plans/known_bugs.md#recorder) |
 | `hp` | repair and damage |
 | player resources | cost, refund, market |
 | `GE_ConstructionStart`, `GE_ConstructionComplete`, `GE_ConstructionCancelled` | buildings. The last one fires for a foundation that is destroyed too, with `GE_EntityKilled`, so it must not trigger a refund ([live 6][l6]) |

@@ -136,7 +136,7 @@ These already had a confirmed translation and worked again: `Move` (a prelate to
 
 Also found:
 
-- Script orders fire no `GE_*CommandIssued`; only the player's own orders appear. The player's rally onto a resource (3343) is `GE_EntityCommandIssued` type 12 with an entity target. The script's rallies show in `rally` as a position only (14167, 18073), and the one on 4900 not at all.
+- Script orders fire no `GE_*CommandIssued`; only the player's own orders appear. The player's rally onto a resource (3343) is `GE_EntityCommandIssued` type 12 with an entity target. The script's rallies show in `rally` as a position only (14167, 18073), and the one on 4900 not at all. From reading the recorder's `_Rally`, a rally the player set earlier by hand keeps being reported over a later script one, which may be why (inferred).
 - The player's own ground attack (21377) is `GE_SquadCommandIssued` with `SquadCommandType(67)`, `SCMD_Attack`, and a position target. The player's own drop-off (12063) is `SquadCommandType(72)` on each villager, targeting itself, followed by `force_dropoff`.
 - A bad build site, and a blueprint name that resolves to the wrong building, are turned down without an error. Straggler trees don't block a site; forest trees do. A builder standing exactly on the site gives `Build` a degenerate facing, so sites were offset a few metres from the marking villager.
 - HRE villagers inspired by a prelate carry 14, so a drop-off next to the camp is hard to see.
@@ -234,7 +234,7 @@ The user ended the game at about tick 532, before the age-up finished, so nobody
 
 Game `game_0088`, recording `2026-12-25/11-56-10`, seat 1 (player 1000), with 100000 of each resource. The opponent was "2 A.I. Easy", Byzantine, seat 2 (player 1003). Sent and dated as in [live session 1](#live-session-1-2026-12-24-hre-age-i-to-ii-no-opponent), and "seen" and "recording" mean what they do in [live session 2](#live-session-2-2026-12-24-french-age-i-to-iii-no-opponent). Commands marked "as seat 2" gave orders to the Byzantine units from seat 1's client.
 
-The Watcher ran without `--observer-mode`, so an agent that could send was on each seat. Neither sent anything: their `commands.jsonl` files are empty. An agent seat's [built-in AI is switched off](../../../interface.md#launch), and in the recording the Byzantine scout walks on its own until tick 31, while the villagers never move and no resources come in.
+The Watcher ran without `--observer-mode`, so an agent that could send was on each seat. Neither sent anything: their `commands.jsonl` files are empty. An agent seat's [built-in AI is switched off](../../../interface.md#launch), and in the recording the Byzantine scout walks on its own until tick 31, while the villagers never move and no resources come in. The scout was probably on an order from before `Start` (inferred). The AI gave no orders for the rest of the game, and commands sent as that player still worked (the "as seat 2" rows below).
 
 **Building**
 
@@ -366,5 +366,5 @@ The foundation became visible at about the distance where the `Planned` call cha
 
 Also found:
 
-- `held_item` stayed 0 on three monks that carried a relic, after `pickup_relic` had fired ([recorder issues](../../replay-files/recorder-issues.md#held_item-stays-0-on-a-monk-carrying-a-relic)).
+- `held_item` stayed 0 on three monks that carried a relic, after `pickup_relic` had fired. The recorder reads `Squad_GetSlotItemCount`, so that call doesn't count a carried relic. Meanwhile the relic's `position`, which moves with the monk, is the sign ([known bug](../../../plans/known_bugs.md#recorder)).
 - The player's own unload of the outpost was `EntityCommandType(20)`, `CMD_UnloadSquads`.

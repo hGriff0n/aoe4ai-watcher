@@ -126,7 +126,7 @@ A footprint is a square of side `footprint` (an entity attribute no data record 
 
 Reads: entity `age`, `produced_by`, `costs` (resources and `time`, the build time), `hitpoints`, `footprint` (optional); squad `base_id`. Owned upgrade effects apply to the cost and hit points as for training.
 
-Mod commands: `LocalCommand_PlayerSquadConstructBuilding(player, sgroup, ebp, position, facingPos, queued)` becomes one `build` with the group's own squads as builders; `LocalCommand_PlayerPlaceAndConstructEntitiesPlanned(player, ebp, position, facingPos, queued, payOnApply)` one `build` with no builders; `LocalCommand_Entity(player, egroup, CMD_CancelConstruction)` one `cancel_construction` per own incomplete building in the group, and any other `entityCommand` nothing. Facing and the flags are ignored. The two placing calls are known to charge differently in the game: see their contradicted rows in [assumed-behaviors.md](assumed-behaviors.md#simulator-mechanics).
+Mod commands: `LocalCommand_PlayerSquadConstructBuilding(player, sgroup, ebp, position, facingPos, queued)` becomes one `build` with the group's own squads as builders; `LocalCommand_PlayerPlaceAndConstructEntitiesPlanned(player, ebp, position, facingPos, queued, payOnApply)` one `build` with no builders; `LocalCommand_Entity(player, egroup, CMD_CancelConstruction)` one `cancel_construction` per own incomplete building in the group, and any other `entityCommand` nothing. Facing and the flags are ignored.
 
 ### `gathering`
 
@@ -171,7 +171,7 @@ Each tick, for every complete building whose front item is an upgrade: `GE_Upgra
 
 Reads: upgrade `produced_by`, `age`, `costs`, `effects`; entity `base_id`.
 
-Mod commands: `LocalCommand_EntityUpgrade(player, egroup, upgrade, instant, queued)` becomes one `research` on the group's least-busy building; `LocalCommand_PlayerUpgrade(player, upgrade, instant, queued)` names no building, so it goes to the player's least-busy complete building whose `base_id` is in the upgrade's `produced_by`, and makes no entry when there is none, though the game completes some upgrades no building produces ([contradicted row](assumed-behaviors.md#simulator-mechanics)); `Entity_CancelProductionQueueItem(entity, index)` (recorded by its fake as a command) becomes a `cancel` by the entity's owner. `queued` is ignored.
+Mod commands: `LocalCommand_EntityUpgrade(player, egroup, upgrade, instant, queued)` becomes one `research` on the group's least-busy building; `LocalCommand_PlayerUpgrade(player, upgrade, instant, queued)` names no building, so it goes to the player's least-busy complete building whose `base_id` is in the upgrade's `produced_by`; `Entity_CancelProductionQueueItem(entity, index)` (recorded by its fake as a command) becomes a `cancel` by the entity's owner. `queued` is ignored.
 
 ### `age_up`
 

@@ -2,7 +2,7 @@
 
 Ongoing work and committed plans for the repository. These should generally be matched with github issues.
 
-See [optimizations.md](./optimizations.md) for todos/plans focused on performance-optimizations. See [ideas](./ideas.md) for theoretical ideas that are not currently committed to implementing. See [research](../research/readme.md) for ongoing research tasks and reports. See [unknown gameplay](../research/unknown_gameplay.md) for questions about game behavior (primarily for improving modtest-framework fidelity) and [research scratch](../research/scratch.md) for research ideas.
+See [optimizations.md](./optimizations.md) for todos/plans focused on performance-optimizations. See [ideas](./ideas.md) for theoretical ideas that are not currently committed to implementing. See [research](../research/readme.md) for ongoing research tasks and reports. See [known bugs](./known_bugs.md) for bugs and gaps in shipped code that research found and nobody has fixed. See [unknown gameplay](../research/unknown_gameplay.md) for questions about game behavior (primarily for improving modtest-framework fidelity) and [research scratch](../research/scratch.md) for research ideas.
 
 ### Watcher and Library
 
