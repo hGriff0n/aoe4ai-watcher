@@ -172,7 +172,9 @@ def _player_id(recording: Recording, seat: int) -> str:
     """The seat's player ID, from the lobby's `seats`."""
     seats = recording.state.get('seats')
     if not seats:
-        raise InjectError("The recording's lobby has no `seats`: the mod is an old build. Rebuild it and start a new game")
+        raise InjectError("The recording's lobby has no `seats`. Either the mod is an old build (rebuild it and start a "
+                          "new game), or it couldn't read the lobby: see errors_lobby.json in the game folder, or "
+                          "\"try failed\" with \"seat players\" in the scarlog")
     if str(seat) not in seats:
         raise InjectError(f"No player on seat {seat}; the seats are {', '.join(sorted(seats, key=int))}")
     return seats[str(seat)]

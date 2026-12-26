@@ -149,7 +149,8 @@ def test_a_seat_without_a_player_stops_every_command(mod: FakeMod, capsys, comma
     assert capsys.readouterr().out == "No player on seat 3; the seats are 1, 2\n"
     mod.write({'seats': None})  # as from a mod build that doesn't write them
     assert run(mod, *command) == 1
-    assert "no `seats`: the mod is an old build. Rebuild it" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "no `seats`" in out and "old build" in out and "errors_lobby.json" in out
     assert mod.ran == []
 
 
