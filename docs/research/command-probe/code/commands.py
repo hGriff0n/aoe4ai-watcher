@@ -55,6 +55,24 @@ HELPERS = """\
 		return blueprint("building", BP_GetEntityBlueprint, Cardinal_ConvertTypeToEntityBlueprint, name)
 	end
 	local function upgrade(name) return blueprint("upgrade", BP_GetUpgradeBlueprint, nil, name) end
+	-- A building's cost to P as {type, amount} pairs
+	local function costs(bp)
+		local c = Player_GetEntityBPCost(P, bp)
+		return {{RT_Food, c.food}, {RT_Wood, c.wood}, {RT_Gold, c.gold}, {RT_Stone, c.stone}}
+	end
+	-- The construct call never charges, so the cost is taken here. It refuses nothing out loud either,
+	-- so the resources and the site are checked first
+	local function build(builders, bp, site, facing, queued)
+		local cost = costs(bp)
+		for _, c in ipairs(cost) do
+			if Player_GetResource(P, c[1]) < c[2] then error("not enough resources", 0) end
+		end
+		if not Player_CanPlaceStructureOnPosition(P, builders, bp, site, facing) then error("the site is blocked", 0) end
+		LocalCommand_PlayerSquadConstructBuilding(P, builders, bp, site, facing, queued)
+		for _, c in ipairs(cost) do
+			if c[2] > 0 then Player_GiftResource(P, c[1], -c[2]) end
+		end
+	end
 """
 
 
@@ -267,7 +285,7 @@ def _pick_up_relic(c: PickUpRelic) -> Lua:
 
 @dataclass
 class UseAbility(Aoe4Command):
-    """The squads use an ability that takes no target, such as `monk_conversion`."""
+    """The squads use an ability that takes no target. For a monk's conversion, `Convert`."""
     squads: List[int]
     ability: str
 
@@ -276,6 +294,19 @@ class UseAbility(Aoe4Command):
 def _use_ability(c: UseAbility) -> Lua:
     return Lua(f"LocalCommand_SquadAbility(P, {group('squads', c.squads)}, {ability(c.ability)}, false, false)",
                squads=c.squads)
+
+
+@dataclass
+class Convert(Aoe4Command):
+    """The monk, carrying a relic, converts the enemy units near it. It takes about 6 seconds."""
+    monk: int
+
+
+@translates(Convert, confirmed=True)
+def _convert(c: Convert) -> Lua:
+    # Needs a target, as ForceDropOff does
+    return Lua(f"LocalCommand_SquadSquadAbility(P, {group('monk', [c.monk])}, {group('target', [c.monk])}, "
+               f"{ability('monk_conversion')}, false, false)", squads=[c.monk])
 
 
 @dataclass
@@ -332,6 +363,20 @@ def _deposit_relic(c: DepositRelic) -> Lua:
     return Lua(f"LocalCommand_SquadEntityAbility(P, {group('monk', [c.monk])}, {egroup('building', [c.building])}, "
                f"{ability('monk_statetree_deposit_relic')}, false, {str(c.queued).lower()})",
                squads=[c.monk], entities=[c.building])
+
+
+@dataclass
+class DropRelic(Aoe4Command):
+    """The monk puts the relic it carries on the ground at the position."""
+    monk: int
+    x: float
+    z: float
+
+
+@translates(DropRelic, confirmed=True)
+def _drop_relic(c: DropRelic) -> Lua:
+    return Lua(f"LocalCommand_SquadPosAbility(P, {group('monk', [c.monk])}, {position(c.x, c.z)}, "
+               f"{ability('monk_statetree_drop_relic')}, false, false)", squads=[c.monk])
 
 
 @dataclass
@@ -433,8 +478,9 @@ def _return_to_work(c: ReturnToWork) -> Lua:
 
 @dataclass
 class Build(Aoe4Command):
-    """The villager places a building and builds it. Use the exact blueprint name: a bad site or a
-    wrong blueprint is refused without an error. For several builders, `BuildTogether`."""
+    """The villager places a building, paid for at once, and builds it. Use the exact blueprint name.
+    A blocked site or too few resources is an error, and nothing is placed. Cancel it with
+    `CancelFoundation(..., refund=True)`. For several builders, `BuildTogether`."""
     villager: int
     building: str
     x: float
@@ -442,15 +488,14 @@ class Build(Aoe4Command):
     queued: bool = False
 
 
-# Not usable in a real game: it places the building without charging for it
-@translates(Build, confirmed=False)
+@translates(Build, confirmed=True)
 def _build(c: Build) -> Lua:
     x, z = _num(c.x), _num(c.z)
     # facing: as far past the site as the builder is before it, as the command probe sent
     return Lua(f"""local from = Squad_GetPosition(squads[{int(c.villager)}])
 	local site = World_Pos({x}, from.y, {z})
 	local facing = World_Pos(2 * {x} - from.x, from.y, 2 * {z} - from.z)
-	LocalCommand_PlayerSquadConstructBuilding(P, {group('builders', [c.villager])}, {building(c.building)}, site, facing, {str(c.queued).lower()})""",
+	build({group('builders', [c.villager])}, {building(c.building)}, site, facing, {str(c.queued).lower()})""",
                squads=[c.villager])
 
 
@@ -463,33 +508,15 @@ class BuildTogether(Aoe4Command):
     z: float
 
 
-# Not usable in a real game: it places the building without charging for it
-@translates(BuildTogether, confirmed=False)
+@translates(BuildTogether, confirmed=True)
 def _build_together(c: BuildTogether) -> Lua:
     x, z = _num(c.x), _num(c.z)
     # facing: from the first villager, as in Build
     return Lua(f"""local from = Squad_GetPosition(squads[{int(c.villagers[0])}])
 	local site = World_Pos({x}, from.y, {z})
 	local facing = World_Pos(2 * {x} - from.x, from.y, 2 * {z} - from.z)
-	LocalCommand_PlayerSquadConstructBuilding(P, {group('builders', c.villagers)}, {building(c.building)}, site, facing, false)""",
+	build({group('builders', c.villagers)}, {building(c.building)}, site, facing, false)""",
                squads=c.villagers)
-
-
-@dataclass
-class PlaceBuilding(Aoe4Command):
-    """Places a foundation, with no builder: send villagers to it with `JoinBuild`. Use the exact
-    blueprint name, as in `Build`."""
-    building: str
-    x: float
-    z: float
-
-
-@translates(PlaceBuilding, confirmed=False)
-def _place_building(c: PlaceBuilding) -> Lua:
-    # payOnApply is true: charged as the first villager gets near, not on placement as a player's is.
-    # With false it is never charged
-    return Lua(f"LocalCommand_PlayerPlaceAndConstructEntitiesPlanned(P, {building(c.building)}, "
-               f"{position(c.x, c.z)}, {position(c.x, c.z + 10)}, false, true)")
 
 
 @dataclass
@@ -543,7 +570,9 @@ class Wall(Aoe4Command):
     z2: float
 
 
-# Not usable in a real game: it places the building without charging for it
+# Not usable in a real game: it places the wall without charging for it.
+# TODO: walls and gates need the resource check, site check and charge that `build` in HELPERS does.
+# The plan is to merge them into Build. A wall costs per segment, so its cost needs the segment count
 @translates(Wall, confirmed=False)
 def _wall(c: Wall) -> Lua:
     return Lua(f"LocalCommand_PlayerSquadConstructFence(P, {group('builders', c.villagers)}, {building(c.wall)}, "
@@ -563,7 +592,8 @@ class PlaceWall(Aoe4Command):
 
 @translates(PlaceWall, confirmed=True)
 def _place_wall(c: PlaceWall) -> Lua:
-    # The last argument is payOnApply, as in PlaceBuilding
+    # The last argument is payOnApply. With true, a piece is charged as the first villager gets near, not on
+    # placement as a player's is; with false, a building placed by the matching call was never charged
     return Lua(f"LocalCommand_PlayerPlaceAndConstructFencePlanned(P, {building(c.wall)}, "
                f"{position(c.x1, c.z1)}, {position(c.x2, c.z2)}, false, true)")
 
@@ -653,6 +683,19 @@ def _building_ability(c: BuildingAbility) -> Lua:
 
 
 @dataclass
+class TargetFire(Aoe4Command):
+    """The building, such as an outpost, shoots at an enemy squad."""
+    building: int
+    target: int
+
+
+@translates(TargetFire, confirmed=True)
+def _target_fire(c: TargetFire) -> Lua:
+    return Lua(f"LocalCommand_EntitySquad(P, {egroup('building', [c.building])}, CMD_AttackForced, "
+               f"{group('target', [c.target])})", squads=[c.target], entities=[c.building])
+
+
+@dataclass
 class Rally(Aoe4Command):
     """The building's new units go to the position."""
     building: int
@@ -708,13 +751,19 @@ def _cancel_production(c: CancelProduction) -> Lua:
 
 @dataclass
 class CancelFoundation(Aoe4Command):
-    """Removes a building that isn't finished."""
+    """Removes a building that isn't finished. The game refunds only what it charged itself, so set
+    `refund` for one placed by `Build` or `BuildTogether`."""
     foundation: int
+    refund: bool = False
 
 
 @translates(CancelFoundation, confirmed=True)
 def _cancel_foundation(c: CancelFoundation) -> Lua:
-    return Lua(f"LocalCommand_Entity(P, {egroup('foundation', [c.foundation])}, CMD_CancelConstruction)",
+    refund = f"""
+	for _, c in ipairs(costs(Entity_GetBlueprint(entities[{int(c.foundation)}]))) do
+		if c[2] > 0 then Player_GiftResource(P, c[1], c[2]) end
+	end""" if c.refund else ""
+    return Lua(f"LocalCommand_Entity(P, {egroup('foundation', [c.foundation])}, CMD_CancelConstruction){refund}",
                entities=[c.foundation])
 
 

@@ -78,6 +78,13 @@ The likely reason is one of the [three reasons](../readme.md#when-a-translation-
 - **Errors:** none
 - **Likely reason:** unclear, but not the age or the call. The same call to the other prelate (50034, carrying a relic) on tick 15741 fired `monk_conversion` on tick 15742, also in age 2. Prelate 50043 was freshly trained and standing on a sacred site it had been rallied to
 
+#### `LocalCommand_SquadAbility(P, monk, ability("monk_conversion"), false, false)`, a relic carried and enemies near
+
+- **Sent:** `LocalCommand_SquadAbility(P, sgroup("squads", {50074}), ability("monk_conversion"), false, false)`, game_0090 (English), tick 5943, with six enemy villagers 16 to 25 m away
+- **Seen:** no villager changed owner in the 15 s after it. The recording has `GE_AbilityExecuted` for it on tick 5944, targeting the monk itself. The user said the villagers were in range
+- **Errors:** none
+- **Likely reason:** wrong command: it needs an explicit target, as `force_dropoff` does. `LocalCommand_SquadSquadAbility` with monk 50075 as its own target, sent on tick 6968 with the nearest villager as far away as before, converted that villager on tick 7019
+
 ## Build
 
 #### `LocalCommand_PlayerSquadConstructBuilding(P, builder, building("mining_camp"), site, ...)`
@@ -178,6 +185,8 @@ The likely reason is one of the [three reasons](../readme.md#when-a-translation-
 
 ## PlaceBuilding
 
+No longer in `commands.py`: `Build` replaced it.
+
 #### `LocalCommand_PlayerPlaceAndConstructEntitiesPlanned(P, building("building_house_ott"), site, ..., payOnApply)`, `true`
 
 - **Sent:** `LocalCommand_PlayerPlaceAndConstructEntitiesPlanned(P, building("building_house_ott"), World_Pos(8.0, 0.0, -150.0), World_Pos(8.0, 0.0, -140.0), false, true)`, game_0088 (Ottoman), tick 1852, then `JoinBuild` with six villagers on tick 1926
@@ -198,3 +207,33 @@ The likely reason is one of the [three reasons](../readme.md#when-a-translation-
 - **Seen:** nothing in the recording by tick 9426: no foundation, no charge, the villagers didn't move, and no `GE_PlayerCommandIssued`, which the player's own placements fire once per builder
 - **Errors:** none. The script checked first that the constant and the blueprint's number exist
 - **Likely reason:** probably wrong command. That `cmdparam` is read as the blueprint was a guess, and the call has no place for the builders or the facing. The site looked clear but wasn't checked with a call that works
+
+#### `Cmd_Construct(villager, building("building_house_control_eng"), site, facing, false)`
+
+- **Sent:** `Cmd_Construct(sg, BP_GetEntityBlueprint("building_house_control_eng"), World_Pos(-78, y, -115), World_Pos(-78, y, -105), false)`, with `y` the villager's own height and villager 50029 in `sg`, game_0089 (English), tick 5784
+- **Seen:** in the recording, the foundation appeared on tick 5784 and the villager built it from tick 5824, but wood stayed at 50. `CancelFoundation` on tick 5828 gave nothing back
+- **Errors:** none
+- **Likely reason:** wrong command. The function's bytecode, from `string.dump`, shows that `Cmd_Construct(sgroupid, ebp, targetid, facing, queued)` calls `LocalCommand_PlayerSquadConstructBuilding` for a new site, or `SCMD_BuildStructure` when an unfinished building of that kind is within 5 m of it. `Build` now makes that call and takes the cost, from `Player_GetEntityBPCost`, in the same script
+
+#### `PCMD_PlaceAndConstructEntities` through every generic player call
+
+- **Sent:** on ticks 7547 to 7691, game_0089 (English), one script each: `LocalCommand_Player(P, P, <type>)`, `LocalCommand_PlayerPos(..., site)`, `LocalCommand_PlayerEntity(..., town center)`, and `LocalCommand_PlayerExt(..., n, queued)` and `LocalCommand_PlayerPosExt(..., site, n, queued)` with `n` as the house's `PropertyBagGroupID`, 0, 1 and the villager's squad id, each with `queued` `false` and `true`. Villager 50029 was selected and the player had 50 wood, the cost of the house
+- **Seen:** nothing in the recording within 6 ticks of any of the 19: no foundation, no charge, the villager didn't move, and no `GE_PlayerCommandIssued`. The site was good: `LocalCommand_PlayerPlaceAndConstructEntitiesPlanned` placed a house there on ticks 7699, 7710 and 7721, also uncharged, with `queued, payOnApply` as `true, true`, `true, false` and `false, true`
+- **Errors:** none
+- **Likely reason:** wrong command. None of these calls has a place for the blueprint, the builders and the facing together. Other values of `n` weren't tried
+
+## TargetFire
+
+#### `LocalCommand_EntitySquad(P, outpost, CMD_Attack, target)`
+
+- **Sent:** `LocalCommand_EntitySquad(P, egroup("building", {1000006247}), CMD_Attack, sgroup("target", {50065}))`, game_0090 (English), ticks 8018 and 9424, with one villager in the outpost. The target was an enemy villager 22.9 m away, in range by the user's report
+- **Seen:** the outpost kept shooting the nearer villagers, and the target's `hp` stayed at 50. After the second order, two hits landed on another villager by tick 9451
+- **Errors:** none
+- **Likely reason:** wrong command. The target can't be given as an entity either: `EGroup_Add` refuses a member of a squad
+
+#### `LocalCommand_EntitySquad(P, outpost, CMD_AttackFromHold, target)`
+
+- **Sent:** the same with `CMD_AttackFromHold`, tick 9469
+- **Seen:** the outpost shot the nearer villager until it died on tick 9505, and the target's `hp` stayed at 50
+- **Errors:** none
+- **Likely reason:** wrong command. `CMD_AttackForced` worked: sent on tick 11091, it moved the outpost's fire from the villager it had picked to the farthest one, 50077, hit on ticks 11108, 11126 and 11144
