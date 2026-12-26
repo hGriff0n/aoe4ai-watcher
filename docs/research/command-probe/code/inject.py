@@ -68,6 +68,8 @@ class Recording:
         before = self.tick
         for line in lines:
             data = json.loads(line)
+            if any(key.startswith("$") for key in data):  # a meta line, not game state
+                continue
             merge_patch(self.state, data)
             if 'tick' not in data:
                 continue
@@ -167,7 +169,10 @@ def _game_folder(documents: Path, started_at: datetime) -> Path:
 
 
 def _player_id(recording: Recording, seat: int) -> str:
-    """The seat's player ID: its place among the player IDs, as the library's VisibilityFilter has it."""
+    """The seat's player ID: the one the lobby's `seats` gives, or in a recording from before the mod
+    wrote it, the seat's place among the player IDs."""
+    if player := recording.state.get('seats', {}).get(str(seat)):
+        return player
     ids = sorted(recording.state.get('players', {}), key=int)
     if not 1 <= seat <= len(ids):
         raise InjectError(f"No player on seat {seat}; player IDs are {ids}")

@@ -125,6 +125,26 @@ def test_state_is_rebuilt_from_the_deltas_with_the_selection(mod: FakeMod, capsy
     assert "50002" not in capsys.readouterr().out
 
 
+def test_meta_lines_stay_out_of_the_state(tmp_path: Path) -> None:
+    path = tmp_path / "gamestate.jsonl"
+    lines = [{'$component': {'name': "gameshim"}, '$library': None}, {'$config': {}, 'component': "gameshim", 'tick': None},
+             {'local_player': ME}, tick(1), {'$config': {}, 'component': "gameshim", 'tick': 9}]
+    path.write_text("".join(json.dumps(line) + "\n" for line in lines), encoding="utf-8")
+    recording = inject.Recording(path)
+    assert recording.state == {'local_player': ME, **tick(1)}
+    assert (recording.tick, recording.missing) == (1, 0)
+
+
+@pytest.mark.parametrize('lobby, player', [
+    ({'seats': {"1": ME, "2": AI}}, AI),
+    ({}, ME),  # from before the mod wrote `seats`: by ID order
+])
+def test_the_seats_player_comes_from_the_lobby(tmp_path: Path, lobby: Dict[str, Any], player: str) -> None:
+    path = tmp_path / "gamestate.jsonl"
+    path.write_text(json.dumps(lobby) + "\n" + json.dumps(FIRST) + "\n", encoding="utf-8")
+    assert inject._player_id(inject.Recording(path), 2) == player
+
+
 def test_status_warns_of_another_seat_an_agent_and_missing_ticks(mod: FakeMod, capsys) -> None:
     mod._tick += 10
     (mod.folder / "agent_1.json").write_text("{}", encoding="utf-8")
