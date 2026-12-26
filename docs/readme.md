@@ -51,4 +51,4 @@ Where an idea, open question, guess or follow-up goes:
 
 ### Decisions
 
-`docs/adr/` holds one record per major decision or reversal of established practice.
+`docs/adr/` holds one record per major decision or reversal of established practice; [adr/readme.md](adr/readme.md) lists them.

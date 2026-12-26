@@ -415,14 +415,14 @@ Confirm: `GE_AbilityExecuted`, then what comes out. The Guild Hall's mode is in 
 | `Cmd_Construct(sg, bp, pos, facingPos, false)`, the game's own wrapper | [Failed](other-channels.md#cmd_): it places the building, but free |
 | `PCMD_PlaceAndConstructEntities`, the player's own command type, through every generic `Player*` call | [Failed](localcommand.md#command-types) |
 
-A player's own placement is charged on the tick it is placed and sends the selected villagers ([live 4][l4]). No single call does both. **The user decided to charge the cost ourselves:** it is a state change, not a player's order, but the result matches a player's placement. In one script, `Build` ([live 5][l5]):
+A player's own placement is charged on the tick it is placed and sends the selected villagers ([live 4][l4]). No single call does both, so [our scripts charge the cost themselves](../../../adr/0001-charge-building-cost.md). In one script, `Build` ([live 5][l5]):
 
 1. compares `Player_GetEntityBPCost(P, bp)`, which includes the player's discounts, with the player's resources. Too few is an error, and nothing is placed
 2. checks the site with `Player_CanPlaceStructureOnPosition(P, sg, bp, pos, facingPos)`. A blocked one is an error, and nothing is placed
 3. places the building
 4. takes the food, wood, gold and stone with [`Player_GiftResource`](other-channels.md#direct-state-functions) and a negative amount. Civ currencies aren't charged
 
-The checks are needed because the construct call turns down a blocked site without an error, and would place a building the player can't afford. The game adds no charge when the builder arrives. It doesn't refund a cost it didn't take, so [cancelling](#cancel-a-foundation) has to give it back. A foundation that is destroyed gives nothing back, as for a player ([live 6][l6]; that a player's isn't refunded is the user's statement).
+The game adds no charge of its own when the builder arrives ([live 6][l6]). [Cancelling](#cancel-a-foundation) has to give the cost back.
 
 The opponent can't see a foundation, and a unit ordered to attack it did no damage, until a builder gets near: about 8.6 m from the middle of a house, before its `hp` rises. From then on it can be attacked and destroyed ([live 6][l6]).
 
