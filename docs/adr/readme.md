@@ -1,0 +1,5 @@
+# Decision records
+
+One file per decision, `NNNN-<subject>.md`, numbered in order, with the sections Context, Decision and Consequences.
+
+- [0001-component-versioning.md](0001-component-versioning.md): how a trace file records which version of which component wrote it.

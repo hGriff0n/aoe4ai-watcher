@@ -22,17 +22,23 @@ def _ring_size(text: str) -> int:
     return size
 
 
+def _path(text: str) -> Path:
+    """The type of every path option. Flags and config file values both parse through it, so a
+    relative path always means the same thing: from the directory the Watcher was started in."""
+    return Path(text).resolve()
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m aoe4ai", description="Follow AoE4's logs and launch an Agent per game.")
-    parser.add_argument("--config", type=Path,
+    parser.add_argument("--config", type=_path,
                         help="A YAML file of option values, keyed by option name (agent_script or agent-script); "
-                             "flags win over it, and its relative paths are from the file's folder")
-    parser.add_argument("--agent-script", type=Path,
+                             "flags win over it; relative paths in both are from the starting directory")
+    parser.add_argument("--agent-script", type=_path,
                         help="The agent script to launch per agent seat, run with `uv run` in its own project. Required, "
                              "here or in --config")
-    parser.add_argument("--documents-root", type=Path, default=config.DOCUMENTS_ROOT,
+    parser.add_argument("--documents-root", type=_path, default=config.DOCUMENTS_ROOT,
                         help="The game's Documents folder, holding LogFiles/ and Scratch/")
-    parser.add_argument("--data-dir", type=Path, default=config.DATA_DIR,
+    parser.add_argument("--data-dir", type=_path, default=config.DATA_DIR,
                         help="Where the Watcher writes its output: each Agent's trace folder goes under <data-dir>/runs/")
     parser.add_argument("--ring-size", type=_ring_size, default=config.RING_SIZE,
                         help="Tick files in the recorder's ring, written to its datastore for the next game; 0 is no ring")
@@ -51,9 +57,9 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def _load_config(parser: argparse.ArgumentParser, path: Path) -> Dict[str, Any]:
-    """The config file's values as parser defaults, each parsed with its option's type. Paths are
-    resolved from the file's folder. An unknown key or a bad value is a parser error, except under
-    `agent`, the agent script's own section, which the Watcher leaves to the agent (`--config-file`)."""
+    """The config file's values as parser defaults, each parsed with its option's type, as the
+    flag would be. An unknown key or a bad value is a parser error, except under `agent`, the agent
+    script's own section, which the Watcher leaves to the agent (`--config-file`)."""
     try:
         data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     except (OSError, yaml.YAMLError) as exc:
@@ -72,12 +78,9 @@ def _load_config(parser: argparse.ArgumentParser, path: Path) -> Dict[str, Any]:
         if action is None:
             parser.error(f"Unknown option in config file {path}: {key}")
         try:
-            parsed = action.type(str(value)) if action.type else value
+            defaults[dest] = action.type(str(value)) if action.type else value
         except (argparse.ArgumentTypeError, ValueError) as exc:
             parser.error(f"Invalid {key} in config file {path}: {exc}")
-        if isinstance(parsed, Path) and not parsed.is_absolute():
-            parsed = path.parent / parsed
-        defaults[dest] = parsed
     return defaults
 
 
@@ -100,7 +103,7 @@ def watcher_from_args(args: argparse.Namespace) -> Watcher:
     return Watcher(args.documents_root, args.data_dir / "runs", args.ring_size, args.agent_script, backend=backend,
                    # the recorder won't run the scripts, so the agents shouldn't write them
                    disable_command_send=args.disable_command_send or args.disable_command_scripts,
-                   config_file=args.config.resolve() if args.config else None, observer_mode=args.observer_mode)
+                   config_file=args.config, observer_mode=args.observer_mode)
 
 
 def main() -> None:

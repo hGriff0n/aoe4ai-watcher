@@ -32,6 +32,9 @@ function English_Register()
 			"upgrade_unit_spearman_3_eng",
 			"upgrade_unit_spearman_4_eng",
 		},
+		none_needed = {
+			building_landmark_age1_westminster_hall_eng = "Council Hall: an Archery Range; its faster work and cheaper longbowmen are stats the recorder doesn't record, and its units are polled like any others (game_0083)",
+		},
 	})
 end
 

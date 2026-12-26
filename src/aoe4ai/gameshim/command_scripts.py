@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
 from aoe4ai.gameshim.commands import Aoe4Command, CommandSender, Move
+from aoe4ai.observability.writers.trace import TraceWriter
 
 _EXECUTED = re.compile(r"cmd_(\d+)_(\d+)")
 
@@ -119,7 +120,7 @@ class CommandScriptWriter(CommandSender):
     """Writes each batch as the seat's next script. `seq` counts from 0 and goes up only after a
     script is written, so the mod, which looks only for the next seq, never waits on a gap."""
 
-    def __init__(self, game_dir: Path, seat: str, trace: Optional[Path] = None,
+    def __init__(self, game_dir: Path, seat: str, trace: Optional[TraceWriter] = None,
                  tick: Callable[[], Optional[int]] = lambda: None, disable_command_send: bool = False):
         super().__init__(trace, tick, disable_command_send)
         self._game_dir = game_dir

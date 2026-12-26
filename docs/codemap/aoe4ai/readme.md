@@ -8,7 +8,8 @@
 | `config.py` | This page | Defaults the Watcher's options fall back to |
 | `client.py` | [watcher.md](watcher.md#ipc) | `WatcherIpcClient`: the agent script's link to the Watcher, its arguments and the silence timeout |
 | `watcher/` | [watcher.md](watcher.md) | The Watcher, the Game backend, `Session`, SessionState, the recorder's datastore and IPC |
-| `gameshim/` | [gameshim.md](gameshim.md) | `TickProvider`, `CommandSender`, `Gameshim` and their recorder mod implementations, and the trace writer |
+| `gameshim/` | [gameshim.md](gameshim.md) | `TickProvider`, `CommandSender`, `Gameshim` and their recorder mod implementations |
+| `observability/` | [observability.md](observability.md) | `ObservabilityManager`, `TraceWriter`, `Component` and its fingerprint, the version lock and its bump script |
 
 ## Two programs
 
@@ -32,4 +33,4 @@ Agent ◀──IPC──▶ Watcher        (session_state, paused/resumed, playe
 
 ## Watcher options
 
-The options and the config file are part of the contract, in [interface.md](../../interface.md#watcher-options). Their defaults are `config.py`'s: `DOCUMENTS_ROOT`, `DATA_DIR` (the main checkout's `data/`, found with `git rev-parse --git-common-dir`; this checkout's when git can't say) and `RING_SIZE`, which must match the recorder's `_RING_DEFAULT`. `__main__._load_config` turns the file into parser defaults, so flags win. The recorder settings are written by the Game backend ([watcher.md](watcher.md#recorder-settings)).
+The options and the config file are part of the contract, in [interface.md](../../interface.md#watcher-options). Their defaults are `config.py`'s: `DOCUMENTS_ROOT`, `DATA_DIR` (the main checkout's `data/`, found with `git rev-parse --git-common-dir`; this checkout's when git can't say) and `RING_SIZE`, which must match the recorder's `_RING_DEFAULT`. `__main__._load_config` turns the file into parser defaults, so flags win. A new path option takes `__main__._path` as its argparse `type`, which makes flags and file values resolve alike. The recorder settings are written by the Game backend ([watcher.md](watcher.md#recorder-settings)).

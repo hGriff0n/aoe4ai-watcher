@@ -79,7 +79,7 @@ def test_start_writes_only_the_lobby(runner: Runner) -> None:
     runner.start()
     assert runner.scratch["aoe4ai/last_game.txt"] == "1"
     lobby = json.loads(runner.scratch[f"{GAME}lobby.json"])
-    assert lobby == {"local_player": "1", "map": {"width": 300, "length": 400}}
+    assert lobby == {"local_player": "1", "seats": {"1": "1", "2": "2"}, "map": {"width": 300, "length": 400}}
     assert f"{GAME}init.json" not in runner.scratch
     assert any(line.startswith("[AOE4AI] recording to scratch:aoe4ai/game_0001/") for line in runner.prints)
 

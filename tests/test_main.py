@@ -15,12 +15,26 @@ def write(tmp_path: Path, text: str) -> Path:
 
 
 def test_config_values_fill_in_and_flags_win(tmp_path: Path) -> None:
-    cfg = write(tmp_path, "agent_script: agent/aoe4_agent.py\ndata-dir: C:/runs-here\nring_size: 0\n")
+    cfg = write(tmp_path, "agent_script: C:/agent/aoe4_agent.py\ndata-dir: C:/runs-here\nring_size: 0\n")
     args = parse_args(["--config", str(cfg), "--ring-size", "8"])
-    assert args.agent_script == tmp_path / "agent" / "aoe4_agent.py"  # relative to the file's folder
+    assert args.agent_script == Path("C:/agent/aoe4_agent.py")
     assert args.data_dir == Path("C:/runs-here")
     assert args.ring_size == 8
     assert args.documents_root == config.DOCUMENTS_ROOT
+
+
+@pytest.mark.parametrize("option", ["agent-script", "documents-root", "data-dir"])
+def test_a_relative_path_is_from_the_starting_directory_in_the_config_and_as_a_flag(
+        tmp_path: Path, monkeypatch, option: str) -> None:
+    started_in = tmp_path / "worktree"
+    started_in.mkdir()
+    cfg = write(tmp_path, f"agent-script: a.py\n{option}: sub/x\n")
+    monkeypatch.chdir(started_in)
+    from_config = parse_args(["--config", str(cfg)])
+    from_flag = parse_args(["--agent-script", "a.py", f"--{option}", "sub/x"])
+    monkeypatch.chdir(tmp_path)  # resolved at startup, so a later working directory doesn't matter
+    dest = option.replace("-", "_")
+    assert getattr(from_config, dest) == getattr(from_flag, dest) == started_in / "sub" / "x"
 
 
 @pytest.mark.parametrize("text", ["agent_script: a.py\nring_size: -1\n", "agent_script: a.py\nrunz: 1\n", "- a\n", "ring_size: 1\n"])
@@ -39,9 +53,10 @@ def test_the_agents_get_the_values_the_watcher_uses_and_its_config_file(tmp_path
             launched.append(argv)
 
     monkeypatch.setattr(subprocess, 'Popen', Popen)
+    monkeypatch.chdir(tmp_path)
     cfg = write(tmp_path, "agent_script: agent.py\ndata_dir: out\ndocuments_root: docs\n"
                           "disable_command_send: true\nagent:\n  model: small\n")
-    watcher_from_args(parse_args(["--config", str(cfg)]))._launch({'map_layout': "dry_arabia"}, "07:28:18.265", [1])
+    watcher_from_args(parse_args(["--config", cfg.name]))._launch({'map_layout': "dry_arabia"}, "07:28:18.265", [1])
     argv = launched[0]
     args = dict(zip(argv, argv[1:]))
     assert args["--config-file"] == str(cfg.resolve())
@@ -51,7 +66,7 @@ def test_the_agents_get_the_values_the_watcher_uses_and_its_config_file(tmp_path
 
 
 def test_the_recorder_switches_reach_its_datastore(tmp_path: Path) -> None:
-    cfg = write(tmp_path, "agent_script: a.py\ndocuments_root: docs\ndisable_tick_export: true\n")
+    cfg = write(tmp_path, f"agent_script: a.py\ndocuments_root: {(tmp_path / 'docs').as_posix()}\ndisable_tick_export: true\n")
     path = tmp_path / "docs" / "Users" / "1" / "datastore" / "aoe4ai_recorder.rlt"
     path.parent.mkdir(parents=True)
     watcher_from_args(parse_args(["--config", str(cfg), "--disable-command-scripts"])).backend.setup()

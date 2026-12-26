@@ -72,7 +72,7 @@ SessionState is what the native logs say about a game that the Agent uses. Each 
 | `--agent-mode <mode>` | The Watcher, not the logs (`_agent_args`): `shim_only` for the null agent; for a seat `full`, or `send_disabled` with the Watcher's `--observer-mode` |
 | `--disable-command-send true` | The Watcher, not the logs: given to every agent with the Watcher's own `--disable-command-send` or `--disable-command-scripts` |
 
-To join these players to the recorder's tick `players`, match by `name`: the log numbers players in `World_GetPlayerAt` order from 1, while `players` is keyed by player ID (`"1003"`), and the log's team is the recorder's `team` plus one.
+To join these players to the recorder's tick `players`, look up `id` in the lobby's `seats` ([recorder.md](../gamemod/aoe4ai2/recorder.md#lobbyjson)): the log numbers players in `World_GetPlayerAt` order from 1, while `players` is keyed by player ID (`"1003"`), and the log's team is the recorder's `team` plus one.
 
 ### Signals
 

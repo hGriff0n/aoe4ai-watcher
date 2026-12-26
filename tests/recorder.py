@@ -8,7 +8,7 @@ from jsonschema import Draft202012Validator
 SCHEMA = json.loads((Path(__file__).resolve().parents[1] / "schemas" / "tick.schema.json")
                     .read_text(encoding="utf-8"))
 
-LOBBY = {'local_player': "1000", 'map': {'width': 416, 'length': 416}}
+LOBBY = {'local_player': "1000", 'seats': {"1": "1000", "2": "1001", "3": "1002"}, 'map': {'width': 416, 'length': 416}}
 
 
 def tick(n: int, **fields: Any) -> Dict[str, Any]:

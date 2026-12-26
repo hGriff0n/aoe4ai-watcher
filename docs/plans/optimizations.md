@@ -1,7 +1,7 @@
 
 ### Watcher / Library
 
-- **Smaller reappearances:** An item coming back into a seat's sight is resent whole ([gameshim.md](../codemap/aoe4ai/gameshim.md#visibility-filter)). Sending only what changed since the seat last saw the item would need the seat's last-seen copy of each item it saw. Not planned before the `game.py` direction.
+- **Smaller reappearances:** An item coming back into a seat's sight is resent whole ([gameshim.md](../codemap/aoe4ai/gameshim.md#visibility-filter)). The filter already keeps what the Agent holds of every item out of sight, so it could send only the difference from that copy. Not planned before the `game.py` direction.
 - **Query IPC Message:** Allow the agents to proactively ask the watcher/game server for information when they need it
 
 ### Recorder mod

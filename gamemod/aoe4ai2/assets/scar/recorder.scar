@@ -282,10 +282,20 @@ local function _WorldEntities()
 	return _FindEntities(World_GetAllEntities, function(e) return Entity_IsSpawned(e) and World_OwnsEntity(e) end)
 end
 
--- OnInit: just enough for the agent to start planning before the game starts. Players arrive
--- with tick 1.
+-- Seat number -> ID of its player, the one a seat's command scripts run for (commands.scar)
+local function _SeatPlayers()
+	local out = {}
+	for i = 1, World_GetPlayerCount() do
+		out[tostring(i)] = _Sid(Player_GetID(World_GetPlayerAt(i)))
+	end
+	return out
+end
+
+-- OnInit: just enough for the agent to start planning before the game starts. The players' fields
+-- arrive with tick 1.
 local function _LobbyState()
 	return {
+		seats = _Try("seat players", _SeatPlayers),
 		local_player = _Try("local player", function() return _Sid(Player_GetID(Game_GetLocalPlayer())) end),
 		-- no SCAR getter for the map name; the harness reads it from warnings.log ("MapGen -- Generating with layout <name>")
 		map = {width = _Try("World_GetWidth", World_GetWidth), length = _Try("World_GetLength", World_GetLength)},
