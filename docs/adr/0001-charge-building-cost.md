@@ -28,7 +28,7 @@ The checks have to come first: the construct call turns down a blocked site with
 - The game refunds nothing it didn't charge, so our cancel gives the cost back: `CancelFoundation` with `refund=True`.
 - `GE_ConstructionCancelled` must not trigger a refund, because it also fires when a foundation is destroyed ([live session 6][l6]). A destroyed foundation refunds nothing, as for a player (the user's statement).
 - Only food, wood, gold and stone are charged, not civ currencies.
-- Walls and gates are to be merged into `Build`, with the same checks and charge.
+- `BuildTogether`, walls and gates are to be merged into `Build`, with the same checks and charge.
 
 ## Alternatives rejected
 

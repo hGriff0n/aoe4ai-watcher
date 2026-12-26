@@ -43,6 +43,7 @@ These fakes follow something seen in the game; the rest of the API is assumed.
 | `Misc_GetSimRate()` | 8 at a game's start, the default rate; only a mod that sets the rate in its setup changes it | the developer's in-game experience |
 | `Misc_SetSimRate(rate)` | 0 pauses the game: no tick is written and no rule runs until a UI command restores the rate. The game's log has no `SimulationController::Pause` line for it | the agent wait in game ([agent_wait.md](../gamemod/aoe4ai2/agent_wait.md)) |
 | `Setup_GetWinConditionOptions(options)` | Fills `options` with a subtable per lobby section, keyed by section and option key; a boolean option is a Lua boolean | the agent wait's seats in game ([agent_wait.md](../gamemod/aoe4ai2/agent_wait.md)) |
+| `AI_Enable(player, false)` | Called at `Start`, it switches the AI player's AI off for the rest of the game, and commands sent as that player still work | [live session 4](../../research/command-probe/data/run_report.md#live-session-4-2026-12-25-ottoman-age-i-to-ii-against-an-easy-ai) |
 | `scartype`, `scartype_tostring` | Return the `ST_*` enum and name per the handle table; `ST_PLAYER` exists although the `.api` file omits it | `enums.json` in the dump |
 
 ## Adding a fake

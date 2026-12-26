@@ -4,7 +4,7 @@ Translations of a command to SCAR that didn't work in a [live session](../readme
 
 Each command is an L2 heading, and each attempt an L4 heading under it, in the order tried. Add a new attempt at the end of its command's section. The same call retried with other arguments is an attempt of its own, and its heading shows what differed.
 
-The likely reason is one of the [three reasons](../readme.md#when-a-translation-fails), and only "wrong command" rules the call out. It is a guess made during the game; the verdict is decided afterwards in [journeys.md](../drafts/journeys.md).
+The likely reason is one of the [three reasons](../readme.md#when-a-translation-fails), and only "wrong command" rules the call out. It is a guess made during the game, corrected once a later attempt settles it; the verdict is decided afterwards in [journeys.md](../drafts/journeys.md).
 
 ```markdown
 ## <Command>
@@ -24,7 +24,7 @@ The likely reason is one of the [three reasons](../readme.md#when-a-translation-
 - **Sent:** `LocalCommand_SquadAbility(P, sgroup("villagers", {50030, 50041}), ability("force_dropoff"), false, false)`, game_0085, tick 9706. The user had stopped both villagers mid-mining, 10 m from a mining camp
 - **Seen:** the villagers didn't drop off. The recording has `GE_AbilityExecuted` for `force_dropoff` on both, each targeting itself, on tick 9707
 - **Errors:** none
-- **Likely reason:** unclear, probably the villagers' state. The player's own drop-off on tick 12063 fired the same `force_dropoff` (as `SquadCommandType(72)` on each villager itself), and it worked on villagers that were mining. The script's call was sent to villagers the user had stopped. An earlier send on tick 8517, while they were mining, also fired `force_dropoff` on tick 8518; with the camp next to the gold, the user couldn't tell whether it worked
+- **Likely reason:** wrong command: it has no place for the target, as [`ForceDropOff`](#forcedropoff) showed later. The player's own drop-off on tick 12063 fired the same `force_dropoff` (as `SquadCommandType(72)` on each villager itself). An earlier send on tick 8517, while they were mining, also fired `force_dropoff` on tick 8518; with the camp next to the gold, the user couldn't tell whether it worked
 
 ## AttackGroundAtCursor
 
@@ -58,7 +58,7 @@ The likely reason is one of the [three reasons](../readme.md#when-a-translation-
 - **Sent:** `LocalCommand_PlayerExt(P, P, PCMD_Surrender, 1, false)`, game_0086 (French), tick 17526, a game with no other player
 - **Seen:** `Player_IsSurrendered` went from false (tick 17447) to true (tick 17576), but the game went on
 - **Errors:** none
-- **Likely reason:** wrong command, or only part of a surrender. `Surrender_OnSurrenderMatchRequested()` on tick 17686 ended the game about 2 ticks later; whether it needs the player to be marked as surrendered first wasn't tested
+- **Likely reason:** unclear: it may be only part of a surrender. `Surrender_OnSurrenderMatchRequested()` on tick 17686 ended the game about 2 ticks later; whether it needs the player to be marked as surrendered first wasn't tested
 
 ## Ungarrison
 
@@ -76,7 +76,7 @@ The likely reason is one of the [three reasons](../readme.md#when-a-translation-
 - **Sent:** `LocalCommand_SquadAbility(P, sgroup("squads", {50043}), ability("monk_conversion"), false, false)`, game_0085, tick 15268, HRE in age 2, no other player in the game
 - **Seen:** no `GE_AbilityExecuted` from the prelate in the recording by tick 15333
 - **Errors:** none
-- **Likely reason:** unclear, but not the age or the call. The same call to the other prelate (50034, carrying a relic) on tick 15741 fired `monk_conversion` on tick 15742, also in age 2. Prelate 50043 was freshly trained and standing on a sacred site it had been rallied to
+- **Likely reason:** wrong command: it has no place for the target, as the next attempt showed. That it didn't even fire is probably because the prelate carried no relic. The same call to prelate 50034, carrying one, fired `monk_conversion` on tick 15742, also in age 2
 
 #### `LocalCommand_SquadAbility(P, monk, ability("monk_conversion"), false, false)`, a relic carried and enemies near
 
@@ -131,7 +131,7 @@ The likely reason is one of the [three reasons](../readme.md#when-a-translation-
 - **Sent:** `LocalCommand_PlayerEntity(P, P, PCMD_CancelProduction, egroup("building", {1000005885}))` on tick 4690, game_0086 (French), the barracks producing its only queued item, a spearman ordered on tick 4682
 - **Seen:** no refund in the recording in the 2 s after it, and the spearman came out by tick 4802
 - **Errors:** none
-- **Likely reason:** unclear. The building and its queue check out, but the call names no queue item
+- **Likely reason:** wrong command: it has no place for the item's number, which the order needs (next attempt)
 
 #### `LocalCommand_EntityExt(P, barracks, CMD_CancelProduction, 0, true)`
 
@@ -145,7 +145,7 @@ The likely reason is one of the [three reasons](../readme.md#when-a-translation-
 - **Sent:** `LocalCommand_Entity(P, egroup("building", {1000005885}), CMD_CancelProduction)` on tick 4725, game_0086 (French), the barracks producing its only queued item, a spearman ordered on tick 4682
 - **Seen:** no refund in the recording in the 2 s after it, and the spearman came out by tick 4802
 - **Errors:** none
-- **Likely reason:** probably wrong command. It also did nothing at a town center in runs 1 and 3, so the building was not the reason. It names no queue item
+- **Likely reason:** wrong command: it has no place for the item's number, as above. It also did nothing at a town center in runs 1 and 3, so the building was not the reason
 
 ## HoldPosition
 
@@ -154,7 +154,7 @@ The likely reason is one of the [three reasons](../readme.md#when-a-translation-
 - **Sent:** `LocalCommand_Squad(P, sgroup("squads", {50049}), SCMD_HoldPosition, false)`, game_0086 (French), ticks 6152, 6517 and 6697, an idle spearman
 - **Seen:** the user reported it wasn't set to stand ground. `Squad_IsHoldingPosition` was false before and after the send on tick 6697
 - **Errors:** none
-- **Likely reason:** wrong arguments: the order needs an on flag. `LocalCommand_SquadExt(..., SCMD_HoldPosition, 1, false)` made `Squad_IsHoldingPosition` true by tick 6821
+- **Likely reason:** wrong command: the order needs an on flag, which this call has no place for. `LocalCommand_SquadExt(..., SCMD_HoldPosition, 1, false)` made `Squad_IsHoldingPosition` true by tick 6821
 
 ## AttackAnimal
 
@@ -163,7 +163,7 @@ The likely reason is one of the [three reasons](../readme.md#when-a-translation-
 - **Sent:** `LocalCommand_SquadEntity(P, sgroup("squads", {50029, 50030, 50039, 50040, 50044}), SCMD_Attack, egroup("target", {1000005242}), false)`, game_0086, tick 6155
 - **Seen:** nothing; the call was never reached
 - **Errors:** `EGroup_Add attempted to add a squad entity 'gaia_huntable_boar' to group`
-- **Likely reason:** wrong arguments: the recording gives a wild animal's entity ID, but the animal is a squad. `Entity_GetSquad` gives the squad to target
+- **Likely reason:** wrong command, for a wild animal: the recording gives its entity ID, but it is a squad, and this call targets entities. `Entity_GetSquad` gives the squad, and `LocalCommand_SquadSquad` with it worked on tick 6520
 
 ## ForceDropOff
 
@@ -172,7 +172,7 @@ The likely reason is one of the [three reasons](../readme.md#when-a-translation-
 - **Sent:** `LocalCommand_SquadAbility(P, sgroup("villagers", {50031, 50032, 50033}), ability("force_dropoff"), false, false)`, game_0086 (French), tick 13987, all three mining gold about 5 m from the camp
 - **Seen:** the recording has `GE_AbilityExecuted` for `force_dropoff` on 50032 and 50033 on tick 13988, but no early trip: gold came in full loads of 10 at the usual pace
 - **Errors:** none
-- **Likely reason:** wrong arguments: no target. `LocalCommand_SquadSquadAbility` with the miner as its own target, on tick 14614, sent it to the camp within 4 ticks with a partial load of 4 gold
+- **Likely reason:** wrong command: it has no place for the target. `LocalCommand_SquadSquadAbility` with the miner as its own target, on tick 14614, sent it to the camp within 4 ticks with a partial load of 4 gold
 
 ## SeekShelter
 
@@ -181,7 +181,7 @@ The likely reason is one of the [three reasons](../readme.md#when-a-translation-
 - **Sent:** `LocalCommand_SquadAbility(P, sgroup("squads", {50028, 50041, 50042, 50043, 50045, 50046, 50047, 50048}), ability("villager_town_bell"), false, false)`, game_0086 (French), tick 14753, eight villagers farming
 - **Seen:** none was garrisoned in the recording 25 s later, though `GE_AbilityExecuted` fired on all eight on tick 14754
 - **Errors:** none
-- **Likely reason:** wrong arguments: no target, as with `ForceDropOff`. `LocalCommand_SquadSquadAbility` with the villagers as the target put all eight in the town center, sent on tick 15066
+- **Likely reason:** wrong command: it has no place for the target, as with `ForceDropOff`. `LocalCommand_SquadSquadAbility` with the villagers as the target put all eight in the town center, sent on tick 15066
 
 ## PlaceBuilding
 
@@ -192,7 +192,7 @@ No longer in `commands.py`: `Build` replaced it.
 - **Sent:** `LocalCommand_PlayerPlaceAndConstructEntitiesPlanned(P, building("building_house_ott"), World_Pos(8.0, 0.0, -150.0), World_Pos(8.0, 0.0, -140.0), false, true)`, game_0088 (Ottoman), tick 1852, then `JoinBuild` with six villagers on tick 1926
 - **Seen:** the house was placed, built and charged, but late: 50 wood on tick 1949, with the nearest villager 8.9 m from its middle, 14 ticks before its `hp` rose. The user reported that a player's own placement is charged at once and sends the selected villagers too
 - **Errors:** none
-- **Likely reason:** unclear. It charges, but not when a player's order does, and it takes no builders. `LocalCommand_PlayerPlaceAndConstructFencePlanned` with `true` does the same: 7 wood a segment on ticks 3790 to 3792, after `JoinBuild` on tick 3786
+- **Likely reason:** wrong command, for use in a real game. It charges, but not when a player's order does, and it takes no builders. `LocalCommand_PlayerPlaceAndConstructFencePlanned` with `true` does the same: 7 wood a segment on ticks 3790 to 3792, after `JoinBuild` on tick 3786
 
 #### `LocalCommand_PlayerPlaceAndConstructEntitiesPlanned(P, building("building_econ_market_ott"), site, ..., payOnApply)`, `false`
 
@@ -206,7 +206,7 @@ No longer in `commands.py`: `Build` replaced it.
 - **Sent:** `LocalCommand_PlayerPosExt(P, P, PCMD_PlaceAndConstructEntities, World_Pos(36.0, 0.0, -132.0), bp.PropertyBagGroupID, false)`, with `bp` from `building("building_house_ott")`, game_0088 (Ottoman), tick 9386, five villagers selected 13 m from the site
 - **Seen:** nothing in the recording by tick 9426: no foundation, no charge, the villagers didn't move, and no `GE_PlayerCommandIssued`, which the player's own placements fire once per builder
 - **Errors:** none. The script checked first that the constant and the blueprint's number exist
-- **Likely reason:** probably wrong command. That `cmdparam` is read as the blueprint was a guess, and the call has no place for the builders or the facing. The site looked clear but wasn't checked with a call that works
+- **Likely reason:** wrong command: it has no place for the builders or the facing. On a site known to be good, it did nothing either ([last attempt](#pcmd_placeandconstructentities-through-every-generic-player-call))
 
 #### `Cmd_Construct(villager, building("building_house_control_eng"), site, facing, false)`
 

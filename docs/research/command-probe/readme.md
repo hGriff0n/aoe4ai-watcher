@@ -2,7 +2,7 @@
 
 Question: for everything a player wants to do in a game, which commands can a mod script send to do it, and with what arguments? Start with [drafts/journeys.md](drafts/journeys.md), whose index shows what works and what's missing. Naval play isn't covered for now.
 
-Status: in progress. Three probe runs and six live sessions are in [data/run_report.md](data/run_report.md). The user judges that enough is covered for general gameplay, and the next work is the overseer's design. The [main gaps](drafts/journeys.md#main-gaps) are walls and gates that charge, and civ-specific abilities. Nearly everything sent was a `LocalCommand_*` function; the [other channels](drafts/other-channels.md) are surveyed but mostly untried. The probe module is described in [drafts/command-probe.md](drafts/command-probe.md).
+Status: in progress. Three probe runs and six live sessions are in [data/run_report.md](data/run_report.md). The user judges that enough is covered for general gameplay, and the next work is the [overseer](../../glossary.md)'s design. The [main gaps](drafts/journeys.md#main-gaps) are walls and gates that charge, and civ-specific abilities. Nearly everything sent was a `LocalCommand_*` function; the [other channels](drafts/other-channels.md) are surveyed but mostly untried. The probe module is described in [drafts/command-probe.md](drafts/command-probe.md).
 
 There are two ways to test a call. In a [live session](#live-session), a Claude session sends it from outside the game while the user plays, with no mod change. With the [console probe](#session-steps), the person at the keyboard types it in the game's dev console, and the module logs what its checks saw.
 
@@ -17,7 +17,7 @@ The probe notes were copied from aoe4-ai's unmerged `claude/command-probe` branc
 | [`code/inject.py`](code/inject.py) | sends those commands into the running game, and shows the selection and ids to aim them at |
 | `code/test_inject.py` | `inject.py` against a fake mod ([how to run](../../testing.md#research-tests)) |
 | [`data/run_report.md`](data/run_report.md) | what each probe run sent and what was observed |
-| [`data/failed_translations.md`](data/failed_translations.md) | translations that failed in a live session, by command, so they aren't tried again |
+| [`data/failed_translations.md`](data/failed_translations.md) | translations that failed in a live session, by command, with the likely reason, so that the next attempt builds on them |
 | `data/` | parsed results. Without `--out`, each `parse` overwrites `results.csv` |
 | [`drafts/journeys.md`](drafts/journeys.md) | what a player wants to do, step by step: the calls, whether each works for that step, what to try next, and how to confirm it |
 | [`drafts/localcommand.md`](drafts/localcommand.md) | every `LocalCommand_*` function: arguments, what was sent and observed, whether the function itself works, and the journeys it serves |
@@ -41,8 +41,8 @@ Options such as `--data-dir` go after the subcommand.
 ### Setup
 
 1. The user starts the Watcher, then an `aoe4ai2` game. A Watcher started later misses the first ticks, and the recording has to be complete.
-2. No agent plays the user's seat: its Agent Seats option is off, or the Watcher runs with `--observer-mode`. In that mode the "an agent is on seat" warning still appears and can be ignored.
-3. You run `status` first. Check the seat, that the tick is advancing, and the warnings. If it finds no recording, it prints where it looked; pass the Watcher's own folder as `--data-dir`. If the log doesn't name your player, it asks for `--seat`: pass it to every command, and ignore the warning that the seat isn't the local player's, since commands still work for it.
+2. No agent plays the user's seat: its Agent Seats option is off, or the Watcher runs with `--observer-mode`.
+3. You run `status` first. Check the seat, that the tick is advancing, and the warnings. If it finds no recording, it prints where it looked; pass the Watcher's own folder as `--data-dir`. If the log doesn't name your player, it asks for `--seat`: pass it to every command.
 4. To test an order that needs an enemy or damage, start the game against an AI opponent. Pass its seat as `--seat` to command its units: orders [work for it](drafts/localcommand.md#orders-for-another-player). With that seat's Agent Seats option on, the mod switches the AI off at the start, so its orders don't compete with yours.
 
 ### The loop
@@ -52,7 +52,7 @@ Options such as `--data-dir` go after the subcommand.
 3. [Choose the units](#choosing-units) and find the target's id with `find`. Read the ids again for each request, since the game moves on.
 4. Send it and [reply](#the-reply).
 5. Wait for the user's verdict. Only their report decides whether it worked or failed: "Ran" means the mod executed the script, not that the units obeyed.
-    - **Worked:** set `confirmed=True` on its translation.
+    - **Worked:** set `confirmed=True` on its translation, unless it was free where a player would pay ([`CONFIRMED`](code/commands.py)).
     - **Failed:** [find out why](#when-a-translation-fails), then send the next attempt.
 
 ### Choosing units
@@ -92,7 +92,7 @@ Either the arguments were wrong or the command was. Check the arguments first, s
 | Reason | Signs | Next attempt |
 |---|---|---|
 | Wrong arguments | A bad id, blueprint, position or flag, or a mistake in our own SCAR. An error such as "no ability blueprint for …" or "skipped …: no squad …" points here | The same call, corrected |
-| Wrong command | The arguments check out and it still does nothing | Another call |
+| Wrong command | The arguments check out and it still does nothing, or the call has no place for something the order needs, such as a target or a flag | Another call |
 | Unclear | You can't tell which | The same call with arguments you can be sure of. It isn't ruled out |
 
 Two causes are easy to miss, because neither raises an error:
@@ -116,7 +116,7 @@ During the game, edit `commands.py` and `failed_translations.md` yourself. This 
 
 ### After the game
 
-Delegate the write-up to `doc-writer`: the session in [run_report.md](data/run_report.md), what was observed and each function's own status in [localcommand.md](drafts/localcommand.md), then the decision on each step in [journeys.md](drafts/journeys.md), as the labels in the entry's table and the status in the index. A call that failed as the wrong command can be [Failed](drafts/journeys.md#status); one that failed on its arguments, or for an unclear reason, is Inconclusive. Each session gets one PR, after a review by `fidelity`, the aoe4-ai repo's review agent.
+Delegate the write-up to `doc-writer`: the session in [run_report.md](data/run_report.md), what was observed and each function's own status in [localcommand.md](drafts/localcommand.md), then the decision on each step in [journeys.md](drafts/journeys.md), as the labels in the entry's table and the status in the index. A call that failed as the wrong command can be [Failed](drafts/journeys.md#status); one that failed on its arguments, or for an unclear reason, is Inconclusive. Correct the likely reason in [failed_translations.md](data/failed_translations.md) where a later attempt settled it. Each session gets one PR, after a review by `fidelity`, the aoe4-ai repo's review agent.
 
 ## Session steps
 

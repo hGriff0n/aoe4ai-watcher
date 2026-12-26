@@ -8,7 +8,7 @@ At `Start` the mod reads the lobby's Agent Seats section (`section_agent_seats`,
 
 ## Built-in AI
 
-At `Start`, before the game-folder check, each agent seat whose player `AI_IsAIPlayer` reports as an AI gets `AI_Enable(player, false)` (`[AOE4AI] AI disabled for player=<n>`), so that only the Agent gives orders there. AI players on other seats and all humans are left alone.
+At `Start`, before the game-folder check, each agent seat whose player `AI_IsAIPlayer` reports as an AI gets `AI_Enable(player, false)` (`[AOE4AI] AI disabled for player=<n>`), so that only the Agent gives orders there. In [live session 4](../../../research/command-probe/data/run_report.md#live-session-4-2026-12-25-ottoman-age-i-to-ii-against-an-easy-ai) the AI then gave no orders for the rest of the game, except that its scout walked on until tick 31, probably on an order from before `Start`. Commands sent as that player still worked. AI players on other seats and all humans are left alone.
 
 This has to stay in `Start`, the last startup hook official `core.scar` calls. A cutscene (`nis.scar`) disables the AI players that are enabled and enables just those again when it ends, which would undo a switch-off made while it plays. An opening cutscene ends before `Start`, and a later one leaves an AI that is already off alone. `Start` comes about a second after `PreStart`, so the AI may give a few orders first.
 
@@ -26,5 +26,4 @@ A paused game runs no rules, so the files are checked only when Continue is pres
 
 ## Open questions
 
-- **AI switched off.** Not yet seen in a game: that `AI_Enable(player, false)` at `Start` stops the AI's orders for the rest of the game (orders already given may still finish), and that commands sent as that player then work.
 - **Reused folder.** After `last_game.txt` is deleted, a game folder can still hold an earlier game's `agent_<n>.json`, and the game then runs without waiting for that seat.

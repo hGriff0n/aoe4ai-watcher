@@ -13,7 +13,7 @@ from typing import Any, Callable, List, Set
 from aoe4ai.gameshim.command_scripts import _TRANSLATORS, _ids, _Lua as Lua, _num
 from aoe4ai.gameshim.commands import Aoe4Command, Move
 
-# Commands whose translation was seen to work in a game
+# Commands whose translation is confirmed: seen to do its job in a game, and not free where a player would pay
 CONFIRMED: Set[type] = {Move}
 
 # Lua put before each translation's call. `squads` and `entities` are the script's own tables.
@@ -81,7 +81,8 @@ HELPERS = """\
 ###
 
 def translates(command: type, confirmed: bool) -> Callable:
-    """Registers a function from a `command` to its `Lua` as that command's translation."""
+    """Registers a function from a `command` to its `Lua` as that command's translation.
+    `confirmed` is what `CONFIRMED` says."""
     def register(translate: Callable[[Any], Lua]) -> Callable[[Any], Lua]:
         def with_helpers(cmd: Any) -> Lua:
             lua = translate(cmd)

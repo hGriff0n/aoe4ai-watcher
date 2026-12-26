@@ -130,9 +130,17 @@ def test_status_warns_of_another_seat_an_agent_and_missing_ticks(mod: FakeMod, c
     (mod.folder / "agent_1.json").write_text("{}", encoding="utf-8")
     assert run(mod, "status", "--seat", "1") == 0
     out = capsys.readouterr().out
-    assert "isn't the local player's" in out
-    assert "an agent is on seat 1" in out
+    assert "isn't the local player's (2), so its selection isn't recorded" in out
+    assert "an agent is connected to seat 1" in out
     assert "10 ticks missing" in out
+
+
+def test_no_seat_warning_when_the_log_names_no_local_player(mod: FakeMod, capsys) -> None:
+    mod.log.write_text(LOAD, encoding="utf-8")  # HEAD has the Steam name
+    assert run(mod, "status") == 1
+    assert "pass --seat" in capsys.readouterr().out
+    assert run(mod, "status", "--seat", "2") == 0
+    assert "warning:" not in capsys.readouterr().out
 
 
 def test_find_orders_by_distance_and_knows_the_common_words(mod: FakeMod, capsys) -> None:

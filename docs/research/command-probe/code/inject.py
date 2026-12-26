@@ -279,11 +279,11 @@ def show_status(game: Game) -> None:
 
 
 def _warn(game: Game) -> None:
-    if game.seat != game.local_seat:
-        print(f"warning: seat {game.seat} isn't the local player's ({game.local_seat}); its selection isn't recorded "
-              "and LocalCommand_* may not work for it")
+    if game.local_seat and game.seat != game.local_seat:
+        print(f"warning: seat {game.seat} isn't the local player's ({game.local_seat}), so its selection isn't recorded")
     if (game.folder / f"agent_{game.seat}.json").exists():
-        print(f"warning: an agent is on seat {game.seat} and may be sending: its commands would clash with these")
+        print(f"warning: an agent is connected to seat {game.seat}: its commands would clash with these, unless the "
+              "Watcher runs with --observer-mode")
     if game.recording.missing:
         print(f"warning: {game.recording.missing} ticks missing from the recording, so the state may be wrong")
 

@@ -14,6 +14,7 @@ See [optimizations.md](./optimizations.md) for todos/plans focused on performanc
     - The [core command set](./specs/core-commands.md) proposes which commands to merge, and lists what is still open. Settle it first
     - Merge `BuildTogether`, `Wall` and gates into `Build`, with its cost check, site check and charge
     - Fix the [known charge and refund bugs](../research/command-probe/drafts/journeys.md#known-charge-and-refund-bugs)
+    - Clean up on the way: the site and facing Lua repeated in `Build` and `BuildTogether`, `AttackAnimal`'s own group code, the copies of the charging steps and the wall-merge plan across the docs, and tests that run the generated Lua (charge and refund especially) and use the real `Surrender`
     - Generalize what was confirmed instead of hardcoding the tested cases: any resource node or farm for villagers, with separate cases only where the call differs, such as a squad or an entity as the target
 - Add "meta-knowledge" API
     - What should the API look like?
