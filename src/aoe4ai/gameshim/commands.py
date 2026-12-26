@@ -30,8 +30,8 @@ class Aoe4Command:
 # Commands
 ###
 
-# TODO: Move is the only command until the command probe's results merge (PR #23); it is here to
-# test the channel end to end.
+# TODO: Move is the only command until the core command set is settled
+# (docs/plans/specs/core-commands.md); it is here to test the channel end to end.
 @dataclass
 class Move(Aoe4Command):
     """The squads walk to the position."""
