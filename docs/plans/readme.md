@@ -2,7 +2,7 @@
 
 Ongoing work and committed plans for the repository. These should generally be matched with github issues.
 
-See [optimizations.md](./optimizations.md) for todos/plans focused on performance-optimizations. See [ideas](./ideas.md) for theoretical ideas that are not currently committed to implementing. See [research](../research/readme.md) for ongoing research tasks and reports. See [unknown gameplay](../research/unknown_gameplay.md) for questions about game behavior (primarily for improving modtest-framework fidelity) and [research scratch](../research/scratch.md) for research ideas.
+See [optimizations.md](./optimizations.md) for todos/plans focused on performance-optimizations. See [ideas](./ideas.md) for theoretical ideas that are not currently committed to implementing. See [research](../research/readme.md) for ongoing research tasks and reports. See [known bugs](./known_bugs.md) for bugs and gaps in shipped code that research found and nobody has fixed. See [unknown gameplay](../research/unknown_gameplay.md) for questions about game behavior (primarily for improving modtest-framework fidelity) and [research scratch](../research/scratch.md) for research ideas.
 
 ### Watcher and Library
 
@@ -10,6 +10,12 @@ See [optimizations.md](./optimizations.md) for todos/plans focused on performanc
     - Currently, the agent's can reject `session_state` messages in certain conditions (ie. changing `agent_mode` when it isn't `unspecified`)
     - If there are other `session_state` changes in the same request, those are also dropped with no way for the watcher to know they weren't applied
     - Not an issue currently - the watcher doesn't send `session_state` messages as all information is known by agent launch
+- Move the confirmed commands from the live session's [`commands.py`](../research/command-probe/code/commands.py) into the `aoe4ai` library, now that general gameplay is covered
+    - The [core command set](./specs/core-commands.md) proposes which commands to merge, and lists what is still open. Settle it first
+    - Merge `BuildTogether`, `Wall` and gates into `Build`, with its cost check, site check and charge
+    - Fix the [known charge and refund bugs](../research/command-probe/drafts/journeys.md#known-charge-and-refund-bugs)
+    - Clean up on the way: the site and facing Lua repeated in `Build` and `BuildTogether`, `AttackAnimal`'s own group code, the copies of the charging steps and the wall-merge plan across the docs, and tests that run the generated Lua (charge and refund especially) and use the real `Surrender`
+    - Generalize what was confirmed instead of hardcoding the tested cases: any resource node or farm for villagers, with separate cases only where the call differs, such as a squad or an entity as the target
 - Add "meta-knowledge" API
     - What should the API look like?
         - Currently leaning towards GraphQL
@@ -24,8 +30,8 @@ See [optimizations.md](./optimizations.md) for todos/plans focused on performanc
 ### Recorder (and other game mods)
 
 - (Research) Figure out what commands we can send ([probe](../research/command-probe/readme.md))
-    - Can we even use `LocalCommand` for non-seat 1 players?
-    - If not, how would agents for other seats send commands?
+    - Create an issue per civ to check its buttons and the abilities its player owns ([civ-specific](../research/command-probe/drafts/journeys.md#use-civ-specific-buttons-and-abilities))
+    - If needed, test the four [things that may need more testing](../research/command-probe/drafts/journeys.md#main-gaps)
 - (Research) Figure out if we should use networking commands instead of `LocalCommand` ([survey](../research/command-probe/drafts/other-channels.md#network-events-and-game-scripts))
 - (Research) Investigate how useful `AI_*` commands are for taking actions ([survey and first test](../research/command-probe/drafts/ai.md#what-to-establish-first))
 - (Research) Alternative ways of reading gamestate and sending commands than `aoe4ai2`

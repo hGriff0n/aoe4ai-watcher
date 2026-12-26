@@ -46,6 +46,7 @@ Where an idea, open question, guess or follow-up goes:
 | Committed work | The backlog, [plans/readme.md](plans/readme.md), usually with a GitHub issue; one too big for an entry gets a spec in `plans/specs/` |
 | An optimization not committed to | [plans/optimizations.md](plans/optimizations.md) |
 | Any other idea not committed to | [plans/ideas.md](plans/ideas.md) |
+| A bug or gap in shipped code that research found and nobody has fixed | [plans/known_bugs.md](plans/known_bugs.md), linking the evidence in the research folder |
 | A guess a fake or Simulator mechanic implements | A row of [assumed-behaviors.md](codemap/modtest-framework/assumed-behaviors.md) |
 | A guess other shipped code relies on | A note in the codemap doc for that code, next to the behavior it shapes, plus an entry for checking it in `unknown_gameplay.md` or `scratch.md` below, so the check isn't lost |
 | A known game fact, gameplay or meta-gameplay, including a game file and what it holds | A doc linked from [interface.md](interface.md#game-knowledge): game files in [game-files.md](game-files.md). A codemap doc that relies on the fact links there instead of restating it |

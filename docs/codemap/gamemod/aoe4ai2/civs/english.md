@@ -2,7 +2,7 @@
 
 Written by the [civ audit](../../../scripts/civ-audit.md) from [`english.scar`](../../../../../gamemod/aoe4ai2/assets/scar/civs/english.scar), base data and the game logs; rerun it rather than editing this page. Slots: [civ_plugins.md](../civ_plugins.md).
 
-Every blueprint base data gives this race and fewer than half the races, under the code that handles it: Unaccounted 8, Veterancy 11, Nothing to record 1, Core: units 58, Core: buildings 23, Core: abilities 20, Core: stat technologies 7.
+Every blueprint base data gives this race and fewer than half the races, under the code that handles it: Unaccounted 7, Veterancy 11, Nothing to record 2, Core: units 58, Core: buildings 23, Core: abilities 20, Core: stat technologies 7.
 
 ## Unaccounted
 
@@ -10,12 +10,6 @@ Nothing in the mod claims these: a plugin slot, a trait, a mechanic or a core ru
 
 - `building_landmark_age1_westminster_abbey_eng`: Abbey of Kings
   - Description: Heals all nearby friendly units that are out of combat by +6 every 1 seconds. May also Crown a King, a powerful cavalry leader with a healing aura. Queues production of a free King upon completion.
-  - Evidence: no influences; no effects; no HUD key shares a word
-  - Coverage: not covered.
-  - Source: none
-  - Last covered in game: not seen
-- `building_landmark_age2_westminster_palace_eng`: King's Palace
-  - Description: Acts as a Town Center. Produces Villagers +10% faster.
   - Evidence: no influences; no effects; no HUD key shares a word
   - Coverage: not covered.
   - Source: none
@@ -717,3 +711,9 @@ Listed in `none_needed`, each with why; the recorder doesn't report them as unkn
   - Coverage: Needs nothing from the recorder: Council Hall: an Archery Range; its faster work and cheaper longbowmen are stats the recorder doesn't record, and its units are polled like any others (game_0083).
   - Source: [english.scar:36](../../../../../gamemod/aoe4ai2/assets/scar/civs/english.scar#L36), [recorder.scar:_CheckKnown](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
   - Last covered in game: 2026-12-22/11-52-40
+- `building_landmark_age2_westminster_palace_eng`: King's Palace
+  - Description: Acts as a Town Center. Produces Villagers +10% faster.
+  - Evidence: no influences; no effects; no HUD key shares a word
+  - Coverage: Needs nothing from the recorder: King's Palace: a Town Center, recorded like any building (game_0090).
+  - Source: [english.scar:37](../../../../../gamemod/aoe4ai2/assets/scar/civs/english.scar#L37), [recorder.scar:_CheckKnown](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
+  - Last covered in game: not seen

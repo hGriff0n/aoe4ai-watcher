@@ -28,6 +28,8 @@ Every `add_*` takes `id=None` plus the dataclass fields as keywords. IDs left ou
 | `age` | int | `Player_GetCurrentAge` reads it directly; the game derives the age from upgrades |
 | `alive` | bool | `Player_IsAlive`; `Core_SetPlayerDefeated` clears it through `ops.defeat_player` |
 | `local` | bool | `Game_GetLocalPlayer` returns the first player flagged, else the first player added |
+| `ai` | bool | `AI_IsAIPlayer`: played by the game's built-in AI. Defaults `False`, a human |
+| `ai_enabled` | bool | Whether that AI is switched on; `AI_Enable` sets it. Defaults `True`; meaningless for a human. The Simulator plays no AI, so it changes nothing else |
 | `start` | (x, y, z) | `Player_GetStartingPosition` |
 | `resources` | dict | Stockpiles by resource key (below); a missing key reads as 0 |
 | `population`, `max_population` | int | `Player_GetCurrentPopulation` and `Player_GetMaxPopulationCap`, whatever cap type is asked for. Declared squads are counted in the declared `population`; the `accounting` mechanic adds spawned squads to it, and a squad that wouldn't fit under `max_population` waits in its queue |

@@ -24,10 +24,6 @@ Game interactions we don't know the answer to yet, including guesses shipped cod
   - Why: if the game's timer runs from elsewhere, each deer is found up to 60 s late, or missed if it wanders out of the 30-unit search radius first.
   - If it times them differently: log the deer within the radius for the ticks around each expected spawn, then move the searches to just after the spawns, or search more often.
 
-- **Does a mod's `LocalCommand_*` work for a player other than the local one?** The command executor runs each player's script with `P` set to that player ([commands.md](../codemap/gamemod/aoe4ai2/commands.md)), so the harness could command an AI slot in a local single-player game.
-  - Why: the lobby's Agent Seats can give an Agent an AI slot, or two Agents each other, on one machine, and each Agent's commands go out for its seat's player.
-  - If false: an Agent can only play the local player's seat, and the lobby should allow only that one.
-
 - **How do the harness and mod work in multiplayer, or with several Agents in one game?** Each machine in a multiplayer game may run the mod's SCAR, but a command script exists only in the game folder of the machine whose harness wrote it, and the Watcher launches an Agent for every agent seat in the lobby, so each machine running the harness would launch one for every seat.
   - Why: Agent-vs-Agent games, on one machine or several, and online games against humans need it.
   - What to find out: whether a script read on one machine can desync the others, which machine's `LocalCommand_*` calls take effect, and which machine's Watcher should run each seat's Agent. The answers decide whether commands stay mod-issued in multiplayer or move to human-style input.

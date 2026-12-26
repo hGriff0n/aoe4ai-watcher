@@ -29,6 +29,10 @@ Run tests for an individual gamemod with `cd gamemod/<mod> && uv run pytest`.
 
 Run tests for the aoe4 mod framework with `cd modtest-framework && uv run pytest`. This only validates the fake and the framework itself, it does not validate or test specific mods.
 
+#### Research tests
+
+`uv run pytest docs/research/command-probe/code` at the repo root tests the live-session tool ([command-probe](research/command-probe/readme.md#live-session)) against a fake mod. The root `uv run pytest` leaves it out. It imports the package tests' `tests/recorder.py` and `tests/test_session.py`, so a change there can break it.
+
 #### Human Playtesting
 
 Mod tests cover the mod's own logic against the fakes. Engine behavior (what a command does, event payloads, the behaviors in the assumed-behaviors table) can only be verified by asking the human to launch the game and then looking at the post-match logs.
