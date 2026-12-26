@@ -37,9 +37,8 @@
     - Calling `get_agent_config` again with a fuller `AgentState` doesn't cover it: code that reads a config value may not have what `AgentState.assemble` needs
     - Open: a config object whose values fill on read from state the client keeps current, and whether a value may change once read
 - SessionState keys from the `warnings.log` lines the Watcher doesn't read yet ([game-files.md](../game-files.md#session-logs))
-- One action with several translations, in place of separate commands that differ only in their arguments, when the live session's [`commands.py`](../research/command-probe/code/commands.py) moves into the library. **Not decided.** The library's commands are the interface agents see
-    - Merging `BuildTogether`, walls and gates into `Build` is [decided](./readme.md#watcher-and-library)
-    - Other candidates: `Build` and `JoinBuild` (a foundation that already exists); `Gather` and `GatherSquad`; `Garrison` and `GarrisonSquad`; `Ungarrison` and `UngarrisonSquad`; `Rally`, `RallyToEntity` and `RallyToSquad`; `Move` and `MoveToSquad`; `DeleteSquads` and `DeleteBuilding`; `UseAbility` and `BuildingAbility`
+- Overseer: refunds when a human shares the agent's seat. `Cancel` in the [core command set](./specs/core-commands.md#cancel) always gives a foundation's cost back, because `Build` charged every one. The game already refunds a foundation the human placed, so cancelling it would pay twice
+    - `Build` would have to remember which foundations it charged for, and `Cancel` give back only those. How to remember that from one command script to the next is unchecked
 - Building footprints and free sites for the agent. The live session's `Build` [checks a site](../research/command-probe/drafts/journeys.md#place-a-building) and reports a blocked one, but only once it is sent, so the agent needs each blueprint's footprint and a way to find a spot it fits
     - Forest trees block a site; straggler trees don't
     - [`AI_FindConstructionLocation`](../research/command-probe/drafts/ai.md#helpers-that-dont-give-orders) may find a legal spot
