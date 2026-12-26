@@ -18,6 +18,7 @@ from tests.recorder import tick
 from tests.test_session import HEAD, LOAD, LOSS
 
 ME, AI = "1006", "1001"  # seats 2 and 1 in the log's player lines
+LOBBY = {'local_player': ME, 'seats': {"1": AI, "2": ME}}
 TICK_SECONDS = 0.01
 
 
@@ -58,7 +59,7 @@ class FakeMod(threading.Thread):
         (self.folder.parent / "last_game.txt").write_text("7", encoding="utf-8")
         self.recording = root / "data" / "runs" / f"{started_at_from('07:28:18.265'):%Y-%m-%d/%H-%M-%S}" / "agent_null" / "gamestate.jsonl"
         self.recording.parent.mkdir(parents=True)
-        self.write({'$component': {'name': "gameshim"}}, {'local_player': ME}, FIRST)
+        self.write({'$component': {'name': "gameshim"}}, LOBBY, FIRST)
 
     def write(self, *lines: Dict[str, Any]) -> None:
         with open(self.recording, "a", encoding="utf-8") as out:
@@ -128,21 +129,28 @@ def test_state_is_rebuilt_from_the_deltas_with_the_selection(mod: FakeMod, capsy
 def test_meta_lines_stay_out_of_the_state(tmp_path: Path) -> None:
     path = tmp_path / "gamestate.jsonl"
     lines = [{'$component': {'name': "gameshim"}, '$library': None}, {'$config': {}, 'component': "gameshim", 'tick': None},
-             {'local_player': ME}, tick(1), {'$config': {}, 'component': "gameshim", 'tick': 9}]
+             LOBBY, tick(1), {'$config': {}, 'component': "gameshim", 'tick': 9}]
     path.write_text("".join(json.dumps(line) + "\n" for line in lines), encoding="utf-8")
     recording = inject.Recording(path)
-    assert recording.state == {'local_player': ME, **tick(1)}
+    assert recording.state == {**LOBBY, **tick(1)}
     assert (recording.tick, recording.missing) == (1, 0)
 
 
-@pytest.mark.parametrize('lobby, player', [
-    ({'seats': {"1": ME, "2": AI}}, AI),
-    ({}, ME),  # from before the mod wrote `seats`: by ID order
-])
-def test_the_seats_player_comes_from_the_lobby(tmp_path: Path, lobby: Dict[str, Any], player: str) -> None:
+def test_the_seats_player_comes_from_the_lobby(tmp_path: Path) -> None:
     path = tmp_path / "gamestate.jsonl"
+    lobby = LOBBY | {'seats': {"1": ME, "2": AI}}  # not in ID order
     path.write_text(json.dumps(lobby) + "\n" + json.dumps(FIRST) + "\n", encoding="utf-8")
-    assert inject._player_id(inject.Recording(path), 2) == player
+    assert inject._player_id(inject.Recording(path), 2) == AI
+
+
+@pytest.mark.parametrize('command', [["status"], ["find", "gold"], ["send", "ForceDropOff([50001])"]])
+def test_a_seat_without_a_player_stops_every_command(mod: FakeMod, capsys, command: List[str]) -> None:
+    assert run(mod, *command, "--seat", "3") == 1
+    assert capsys.readouterr().out == "No player on seat 3; the seats are 1, 2\n"
+    mod.write({'seats': None})  # as from a mod build that doesn't write them
+    assert run(mod, *command) == 1
+    assert "no `seats`: the mod is an old build. Rebuild it" in capsys.readouterr().out
+    assert mod.ran == []
 
 
 def test_status_warns_of_another_seat_an_agent_and_missing_ticks(mod: FakeMod, capsys) -> None:

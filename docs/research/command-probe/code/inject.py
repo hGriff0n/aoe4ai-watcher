@@ -169,14 +169,13 @@ def _game_folder(documents: Path, started_at: datetime) -> Path:
 
 
 def _player_id(recording: Recording, seat: int) -> str:
-    """The seat's player ID: the one the lobby's `seats` gives, or in a recording from before the mod
-    wrote it, the seat's place among the player IDs."""
-    if player := recording.state.get('seats', {}).get(str(seat)):
-        return player
-    ids = sorted(recording.state.get('players', {}), key=int)
-    if not 1 <= seat <= len(ids):
-        raise InjectError(f"No player on seat {seat}; player IDs are {ids}")
-    return ids[seat - 1]
+    """The seat's player ID, from the lobby's `seats`."""
+    seats = recording.state.get('seats')
+    if not seats:
+        raise InjectError("The recording's lobby has no `seats`: the mod is an old build. Rebuild it and start a new game")
+    if str(seat) not in seats:
+        raise InjectError(f"No player on seat {seat}; the seats are {', '.join(sorted(seats, key=int))}")
+    return seats[str(seat)]
 
 
 def find_game(documents: Path, data_dir: Path, seat: Optional[int]) -> Game:
