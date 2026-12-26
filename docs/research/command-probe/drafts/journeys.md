@@ -432,6 +432,14 @@ Not tried: a site in fog.
 
 Confirm: `GE_ConstructionStart`, and the resources fall on the same tick.
 
+#### Known charge and refund bugs
+
+These are in the live session's [`commands.py`](../code/commands.py), to be fixed when the commands move into the library. All three come from reading the code; none was seen in a game.
+
+- `CancelFoundation(..., refund=True)` doesn't check that the building is still unfinished, so one that has just finished or been destroyed would still pay the cost back. `Entity_IsUnderConstruction` could check it.
+- `Build` doesn't check `Player_CanConstruct`, or that a foundation appeared, so a refusal for another reason, such as the wrong age, would still cost the player.
+- `DeleteBuilding` has no refund. The game refunds a player's own delete of an unfinished building, but probably not one placed by `Build`, which it never charged for (inferred, not tested).
+
 ### Build a house, then a mining camp with one villager
 
 1. [Place](#place-a-building) the house.
@@ -486,7 +494,7 @@ Confirm: the foundation's `hp` rises faster. The new builders' `position` is at 
 |---|---|
 | `Entity(P, eg, CMD_CancelConstruction)`, with the foundation as `eg` | [Works](localcommand.md#command-types) |
 
-The game refunds only what it charged itself: a player's own placement, or a `Planned` one after its late charge, comes back in full ([live 4][l4], [live 5][l5]). For a foundation `Build` placed, the script gives the cost back, with `CancelFoundation(..., refund=True)`. Don't set `refund` on one the game charged, which would pay it twice.
+The game refunds only what it charged itself: a player's own placement, or a `Planned` one after its late charge, comes back in full ([live 4][l4], [live 5][l5]). For a foundation `Build` placed, the script gives the cost back, with `CancelFoundation(..., refund=True)`. Don't set `refund` on one the game charged, which would pay it twice. See also the [known bugs](#known-charge-and-refund-bugs).
 
 Confirm: `GE_ConstructionCancelled` and the refund.
 
@@ -877,6 +885,8 @@ Confirm: `GE_AbilityExecuted`, then the effect. For a vizier point, `GE_UpgradeC
 | `Entity(P, eg, CMD_Destroy)`, a finished building | [Works](localcommand.md#command-types) |
 
 Not tried: `EntityAbility(P, eg, core_building_scuttle, false, false)` and `SquadAbility(P, sg, core_unit_death, false, false)`, to see whether both ways behave alike.
+
+An unfinished building placed by `Build` probably isn't refunded ([known bugs](#known-charge-and-refund-bugs)).
 
 Confirm: the item goes to `null`.
 

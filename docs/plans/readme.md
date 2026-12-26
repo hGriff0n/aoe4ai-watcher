@@ -13,6 +13,7 @@ See [optimizations.md](./optimizations.md) for todos/plans focused on performanc
 - Move the confirmed commands from the live session's [`commands.py`](../research/command-probe/code/commands.py) into the `aoe4ai` library, now that general gameplay is covered
     - Decide first whether to [merge some of them into one action](./ideas.md#watcher--library)
     - Merge `BuildTogether`, `Wall` and gates into `Build`, with its cost check, site check and charge. A wall costs per segment ([main gaps](../research/command-probe/drafts/journeys.md#main-gaps))
+    - Fix the [known charge and refund bugs](../research/command-probe/drafts/journeys.md#known-charge-and-refund-bugs)
     - Generalize what was confirmed instead of hardcoding the tested cases: any resource node or farm for villagers, with separate cases only where the call differs, such as a squad or an entity as the target
 - Add "meta-knowledge" API
     - What should the API look like?

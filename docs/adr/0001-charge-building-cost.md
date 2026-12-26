@@ -30,11 +30,6 @@ The checks have to come first: the construct call turns down a blocked site with
 - Only food, wood, gold and stone are charged, not civ currencies.
 - Walls and gates are to be merged into `Build`, with the same checks and charge.
 
-Known limits, not fixed:
-
-- The refund doesn't check that the building is still unfinished, so cancelling one that has just finished would still pay the cost back.
-- `Build` doesn't check `Player_CanConstruct`. If the game turns the building down for another reason, such as the wrong age, the player still pays.
-
 ## Alternatives rejected
 
 - **The late charge of the `Planned` call:** until a builder is near, the resources can be spent on something else.
