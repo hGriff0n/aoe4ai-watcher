@@ -1,3 +1,6 @@
-One record per major decision or reversal of established practice, numbered in order.
+# Decision records
 
-- [0001-charge-building-cost.md](0001-charge-building-cost.md): our scripts take a building's cost themselves, because no call found both charges at once and sends the builders.
+One file per decision, `NNNN-<subject>.md`, numbered in order, with the sections Context, Decision and Consequences.
+
+- [0001-component-versioning.md](0001-component-versioning.md): how a trace file records which version of which component wrote it.
+- [0002-charge-building-cost.md](0002-charge-building-cost.md): our scripts take a building's cost themselves, because no call found both charges at once and sends the builders.

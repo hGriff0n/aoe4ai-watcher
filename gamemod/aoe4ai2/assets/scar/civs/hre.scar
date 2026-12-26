@@ -36,8 +36,10 @@ function Hre_Register()
 			"upgrade_unit_spearman_3",
 			"upgrade_unit_spearman_4",
 		},
-		-- from base data: technologies shaped like veterancy that change no blueprint
+		-- landmarks, with the game that showed each; from base data: technologies shaped like veterancy that change no blueprint
 		none_needed = {
+			building_landmark_age1_imperial_palace_of_paderborn_hre = "Meinwerk Palace: a Blacksmith; its cheaper, faster research is stats the recorder doesn't record (game_0084)",
+			building_landmark_age2_nuremberg_castle_hre = "Burgrave Palace: a Barracks; its faster production and the infantry's charge damage are stats the recorder doesn't record, and its units are polled like any others (game_0084)",
 			upgrade_unit_religious_herbal_medicine_4_hre = "Herbal Medicine: a technology, not a unit upgrade",
 			upgrade_unit_religious_piety_4_hre = "Piety: a technology, not a unit upgrade",
 			upgrade_unit_religious_tithe_barn_4_hre = "Tithe Barns: a technology, not a unit upgrade",

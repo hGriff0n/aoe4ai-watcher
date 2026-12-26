@@ -56,6 +56,9 @@ function Chinese_Register()
 			"upgrade_unit_spearman_3",
 			"upgrade_unit_spearman_4",
 		},
+		none_needed = {
+			building_landmark_age1_gatehouse_control_chi = "Barbican of the Sun: its weapons and vision are stats the recorder doesn't record, a garrisoned squad records where it is, and its tax is read by the ^building_.*_chi trait (game_0083)",
+		},
 	})
 end
 

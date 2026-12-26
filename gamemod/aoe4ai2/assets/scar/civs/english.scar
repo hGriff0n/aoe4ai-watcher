@@ -33,7 +33,7 @@ function English_Register()
 			"upgrade_unit_spearman_4_eng",
 		},
 		none_needed = {
-			building_landmark_age1_westminster_hall_eng = "Council Hall: an Archery Range, recorded like any building (game_0090)",
+			building_landmark_age1_westminster_hall_eng = "Council Hall: an Archery Range; its faster work and cheaper longbowmen are stats the recorder doesn't record, and its units are polled like any others (game_0083)",
 			building_landmark_age2_westminster_palace_eng = "King's Palace: a Town Center, recorded like any building (game_0090)",
 		},
 	})

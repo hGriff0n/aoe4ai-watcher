@@ -1,4 +1,4 @@
-# Our scripts charge a building's cost themselves
+# 0002: Our scripts charge a building's cost themselves
 
 Decided by the user on 2026-12-26.
 

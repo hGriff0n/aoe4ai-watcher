@@ -4,7 +4,7 @@ A proposal for the commands the `aoe4ai` library offers agents, once the live se
 
 The commands are for a seat only the agent plays: no human gives orders or places buildings there.
 
-Status: proposed, not implemented, and may still change. Only `Build` taking in `BuildTogether`, walls and gates is [decided](../../adr/0001-charge-building-cost.md#consequences). What works in the game is in [journeys.md](../../research/command-probe/drafts/journeys.md).
+Status: proposed, not implemented, and may still change. Only `Build` taking in `BuildTogether`, walls and gates is [decided](../../adr/0002-charge-building-cost.md#consequences). What works in the game is in [journeys.md](../../research/command-probe/drafts/journeys.md).
 
 ## Commands
 

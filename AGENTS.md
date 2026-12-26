@@ -8,7 +8,7 @@
 - Every loose end you leave behind goes to `doc-writer` too: an idea, an open question, a guess you had to make, a follow-up you won't do now. It finds each one's home through the `readme.md` indexes. When none fits, it asks where the item goes: put the question to the user and delegate again with the answer.
 - Measurements and findings go in the PR. In `docs/` only a research note keeps them.
 - Before fighting a shell, path or git problem, check `docs/tooling.md`; it lists the quirks earlier sessions hit.
-- The agent script contract (its command line, the IPC messages), the mod's files (`schemas/tick.schema.json`, the ready file, `cmd_<seq>_<seat>.scar`) are an interface other repos build on. A change to them is added alongside the old form, not instead of it.
+- The agent script contract (its command line, the IPC messages), the mod's files (`schemas/tick.schema.json`, the ready file, `cmd_<seq>_<seat>.scar`) are an interface other repos build on. A change to them is added alongside the old form, not instead of it. The library API, the config file and the trace files that `docs/interface.md` describes are part of the same interface, but may change without keeping the old form when the aoe4-ai change that adapts to it lands with it; the PR lists each break.
 - `docs/interface.md` is the entry point for agents in other repos, which read only it and what it links to. Keep it complete and its links narrow, as `docs/styleguide/docs/interface.md` says.
 - `main` takes merge commits only (the GitHub setting allows nothing else): Never rewrite `main`'s history.
 

@@ -1,4 +1,6 @@
-from aoe4ai.gameshim.visibility import VisibilityFilter
+from typing import Optional
+
+from aoe4ai.gameshim.visibility import VisibilityFilter, merge_patch
 from tests.recorder import LOBBY, check, tick
 
 PLAYERS = {
@@ -49,3 +51,62 @@ def test_the_seat_gets_only_what_it_sees() -> None:
     ]
     for delta, expected in steps:
         assert f.filter(check("tick", delta)) == expected
+
+
+def test_an_item_back_in_sight_replaces_what_the_agent_held() -> None:
+    f = VisibilityFilter(seat=1)
+    f.filter(LOBBY)
+    agent = {}
+
+    def fold(n: int, item: Optional[dict]) -> dict:
+        out = f.filter(check("tick", tick(n, entities={"1": item})))
+        merge_patch(agent, out)
+        return out
+
+    first = {'owner': "1002", 'garrison': "70", 'gather_target': "50",
+             'rally': {'position': {'x': 1, 'z': 1}, 'target': "60"}}
+    assert fold(1, first | _seen(True, False, True))['entities'] == {"1": first | {'visible': {"1000": True}}}
+    # the tick it leaves sight deletes a field too; the agent keeps what it last saw
+    fold(2, {'garrison': None} | _seen(False, False, True))
+    fold(3, {'gather_target': None, 'rally': {'target': None}})
+    assert agent['entities'] == {"1": first | {'visible': {"1000": False}}}
+    # back in sight: a null for each field gone meanwhile, nested ones too
+    assert fold(4, _seen(True, False, True))['entities'] == {
+        "1": {'owner': "1002", 'garrison': None, 'gather_target': None,
+              'rally': {'position': {'x': 1, 'z': 1}, 'target': None}, 'visible': {"1000": True}}}
+    assert agent['entities'] == {"1": {'owner': "1002", 'rally': {'position': {'x': 1, 'z': 1}}, 'visible': {"1000": True}}}
+    # removed while hidden and its ID reused: nothing of the old item is left
+    fold(5, _seen(False, False, True))
+    fold(6, None)
+    fold(7, {'owner': "1001"} | _seen(True, False, True))
+    assert agent['entities'] == {"1": {'owner': "1001", 'visible': {"1000": True}}}
+
+
+def test_a_first_tick_without_every_player_still_gives_the_seat_its_own_view() -> None:
+    f = VisibilityFilter(seat=2)
+    f.filter(LOBBY)
+    # 1000 is missing, and no team is known: the seat's own player in full, the rest's public fields
+    assert f.filter(check("tick", tick(1, players={"1001": {'resources': {'food': 90}},
+                                                   "1002": {'age': 2, 'resources': {'food': 40}}},
+                                       entities={"1": _seen(False, True, False), "2": _seen(True, False, True)}))) == \
+        {'tick': 1, 'players': {"1001": {'resources': {'food': 90}}, "1002": {'age': 2}},
+         'entities': {"1": {'visible': {"1001": True}}}}
+    # teams arrive with a later tick; from it on the ally comes in full, also in ticks without `team`
+    f.filter(check("tick", tick(2, players=PLAYERS)))
+    assert f.filter(check("tick", tick(3, players={p: {'resources': {'food': 1}} for p in PLAYERS}))) == \
+        {'tick': 3, 'players': {"1000": {'resources': {'food': 1}}, "1001": {'resources': {'food': 1}}}}
+
+
+def test_a_lobby_without_the_seat_gives_no_item_no_view_and_only_public_player_fields(capsys) -> None:
+    f = VisibilityFilter(seat=1)
+    f.filter(check("lobby", {'map': LOBBY['map']}))  # a mod build that writes no seats
+    assert "No player ID in the lobby for seat=1" in capsys.readouterr().out
+    assert f.filter(check("tick", tick(1, players=PLAYERS, view={'zoom': 1}, entities={"1": _seen(True, True, True)}))) == \
+        {'tick': 1, 'players': {p: {'name': v['name'], 'team': v['team'], 'age': 1} for p, v in PLAYERS.items()}}
+
+
+def test_the_seats_player_is_the_lobbys_whatever_the_id_order() -> None:
+    f = VisibilityFilter(seat=1)
+    f.filter(check("lobby", LOBBY | {'seats': {"1": "1002", "2": "1000", "3": "1001"}}))
+    assert f.filter(check("tick", tick(1, entities={"1": _seen(True, True, False), "2": _seen(False, False, True)}))) == \
+        {'tick': 1, 'entities': {"2": {'visible': {"1002": True}}}}

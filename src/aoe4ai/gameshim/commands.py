@@ -10,10 +10,9 @@ import dataclasses
 from abc import ABC, abstractmethod
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Any, Callable, Dict, Iterator, List, Optional
 
-from aoe4ai.gameshim.trace import TraceWriter
+from aoe4ai.observability.writers.trace import TraceWriter
 
 CommandData = Dict[str, Any]
 
@@ -56,7 +55,8 @@ class CommandBatch:
 
 
 class CommandSender(ABC):
-    """Sends the agent's commands in batches. Given a trace path, appends each closed batch to it as
+    """Sends the agent's commands in batches. Given `trace`, an `ObservabilityManager`'s
+    `TraceWriter`, appends each closed batch to it as
     `{"tick", "file", "send_disabled", "commands"}`, `tick` being `tick()` when the batch closes and
     `file` the name it was sent under.
 
@@ -64,10 +64,10 @@ class CommandSender(ABC):
     `"file": null` and never reaches the game: for a game where a human plays the seat and the agent
     only writes down what it would do."""
 
-    def __init__(self, trace: Optional[Path], tick: Callable[[], Optional[int]],
+    def __init__(self, trace: Optional[TraceWriter], tick: Callable[[], Optional[int]],
                  disable_command_send: bool = False):
         self._tick = tick
-        self._trace = TraceWriter(trace, "[CommandSender] Command trace") if trace else None
+        self._trace = trace
         self._disabled = disable_command_send
 
     @property
@@ -90,13 +90,8 @@ class CommandSender(ABC):
         disabled = self._disabled or hold
         name = None if disabled else self._send(batch.commands)
         if (name is not None or disabled) and self._trace:
-            self._trace.put({'tick': self._tick(), 'file': name, 'send_disabled': disabled,
+            self._trace.record_trace({'tick': self._tick(), 'file': name, 'send_disabled': disabled,
                              'commands': [c.to_dict() for c in batch.commands]})
-
-    def stop(self) -> None:
-        """Flushes the trace."""
-        if self._trace:
-            self._trace.stop()
 
     @abstractmethod
     def _send(self, commands: List[Aoe4Command]) -> Optional[str]:

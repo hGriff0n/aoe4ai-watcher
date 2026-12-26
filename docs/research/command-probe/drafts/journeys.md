@@ -415,7 +415,7 @@ Confirm: `GE_AbilityExecuted`, then what comes out. The Guild Hall's mode is in 
 | `Cmd_Construct(sg, bp, pos, facingPos, false)`, the game's own wrapper | [Failed](other-channels.md#cmd_): it places the building, but free |
 | `PCMD_PlaceAndConstructEntities`, the player's own command type, through every generic `Player*` call | [Failed](localcommand.md#command-types) |
 
-A player's own placement is charged on the tick it is placed and sends the selected villagers ([live 4][l4]). No single call does both, so [our scripts charge the cost themselves](../../../adr/0001-charge-building-cost.md). In one script, `Build` ([live 5][l5]):
+A player's own placement is charged on the tick it is placed and sends the selected villagers ([live 4][l4]). No single call does both, so [our scripts charge the cost themselves](../../../adr/0002-charge-building-cost.md). In one script, `Build` ([live 5][l5]):
 
 1. compares `Player_GetEntityBPCost(P, bp)`, which includes the player's discounts, with the player's resources. Too few is an error, and nothing is placed
 2. checks the site with `Player_CanPlaceStructureOnPosition(P, sg, bp, pos, facingPos)`. A blocked one is an error, and nothing is placed

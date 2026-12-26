@@ -8,7 +8,8 @@ from typing import List
 import pytest
 
 from aoe4ai.gameshim.provider import TickSnapshot
-from aoe4ai.gameshim.tick_file_reader import TickFileReader
+from aoe4ai.gameshim.tick_file_reader import TickFileReader, game_log_line
+from aoe4ai.observability.writers.trace import TraceWriter
 from tests.recorder import LOBBY, tick, write
 
 
@@ -244,7 +245,8 @@ def test_the_game_log_holds_the_lobby_then_ticks_in_delivery_order(tmp_path: Pat
     log.parent.mkdir()
     game = tmp_path / "game_0001"
     game.mkdir()
-    channel = TickFileReader(game, log, started_at=datetime.now() - timedelta(seconds=1))
+    writer = TraceWriter(log, "[Test] Game log", game_log_line)
+    channel = TickFileReader(game, writer, started_at=datetime.now() - timedelta(seconds=1))
     sink = Sink()
     channel.on_new_tick(sink)
     channel.start()
@@ -256,6 +258,7 @@ def test_the_game_log_holds_the_lobby_then_ticks_in_delivery_order(tmp_path: Pat
         time.sleep(0.2)
     sink.wait_for(4)
     channel.stop()
+    writer.stop()
     lines = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
     assert lines == [LOBBY, tick(1, errors=["boom"]), tick(3), tick(2)]
 
@@ -265,7 +268,8 @@ def test_an_unwritable_game_log_still_delivers_every_record(tmp_path: Path) -> N
     log.mkdir()  # a directory can't be opened for append
     game = tmp_path / "game_0001"
     game.mkdir()
-    channel = TickFileReader(game, log, started_at=datetime.now() - timedelta(seconds=1))
+    writer = TraceWriter(log, "[Test] Game log", game_log_line)
+    channel = TickFileReader(game, writer, started_at=datetime.now() - timedelta(seconds=1))
     sink = Sink()
     channel.on_new_tick(sink)
     channel.start()
