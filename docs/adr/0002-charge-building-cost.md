@@ -22,6 +22,11 @@ The evidence is in the [run report][l5], the [failed translations][failed] and t
 
 The checks have to come first: the construct call turns down a blocked site without an error, and places a building the player can't afford.
 
+Rejected alternatives:
+
+- **The late charge of the `Planned` call:** until a builder is near, the resources can be spent on something else.
+- **Placing for free:** a player always pays, so it isn't usable in a real game.
+
 ## Consequences
 
 - The charge changes the player's resources directly instead of being a player's order. It might desync a multiplayer game (untested).
@@ -29,11 +34,6 @@ The checks have to come first: the construct call turns down a blocked site with
 - `GE_ConstructionCancelled` must not trigger a refund, because it also fires when a foundation is destroyed ([live session 6][l6]). A destroyed foundation refunds nothing, as for a player (the user's statement).
 - Only food, wood, gold and stone are charged, not civ currencies.
 - `BuildTogether`, walls and gates are to be merged into `Build`, with the same checks and charge.
-
-## Alternatives rejected
-
-- **The late charge of the `Planned` call:** until a builder is near, the resources can be spent on something else.
-- **Placing for free:** a player always pays, so it isn't usable in a real game.
 
 [l5]: ../research/command-probe/data/run_report.md#live-session-5-2026-12-26-english-age-i-no-opponent
 [l6]: ../research/command-probe/data/run_report.md#live-session-6-2026-12-26-english-against-an-intermediate-ai
