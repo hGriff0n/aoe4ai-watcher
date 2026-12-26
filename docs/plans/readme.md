@@ -10,10 +10,10 @@ See [optimizations.md](./optimizations.md) for todos/plans focused on performanc
     - Currently, the agent's can reject `session_state` messages in certain conditions (ie. changing `agent_mode` when it isn't `unspecified`)
     - If there are other `session_state` changes in the same request, those are also dropped with no way for the watcher to know they weren't applied
     - Not an issue currently - the watcher doesn't send `session_state` messages as all information is known by agent launch
-- Move the confirmed commands from the live session's [`commands.py`](../research/command-probe/code/commands.py) into the `aoe4ai` library, once the command research is done
+- Move the confirmed commands from the live session's [`commands.py`](../research/command-probe/code/commands.py) into the `aoe4ai` library, now that general gameplay is covered
     - Decide first whether to [merge some of them into one action](./ideas.md#watcher--library)
-    - Leave out `Build`, `BuildTogether` and `Wall` until their placements charge
-    - Decide whether `PlaceBuilding` and `PlaceWall`, which charge late, are good enough
+    - Merge `BuildTogether`, `Wall` and gates into `Build`, with its cost check, site check and charge. A wall costs per segment ([main gaps](../research/command-probe/drafts/journeys.md#main-gaps))
+    - Generalize what was confirmed instead of hardcoding the tested cases: any resource node or farm for villagers, with separate cases only where the call differs, such as a squad or an entity as the target
 - Add "meta-knowledge" API
     - What should the API look like?
         - Currently leaning towards GraphQL
@@ -28,9 +28,8 @@ See [optimizations.md](./optimizations.md) for todos/plans focused on performanc
 ### Recorder (and other game mods)
 
 - (Research) Figure out what commands we can send ([probe](../research/command-probe/readme.md))
-    - Find a building placement that is charged at once and sends the builders, as a player's is. Script-placed buildings are free or charged late ([what to try](../research/command-probe/drafts/journeys.md#place-a-building)). Needs only a live game with no opponent
-    - Close the [other gaps](../research/command-probe/drafts/journeys.md#main-gaps)
-    - Do building and player orders work for a seat other than the local player's? Unit orders do ([unknown gameplay](../research/unknown_gameplay.md))
+    - Create an issue per civ to check its buttons and the abilities its player owns ([civ-specific](../research/command-probe/drafts/journeys.md#use-civ-specific-buttons-and-abilities))
+    - If needed, test the four [things that may need more testing](../research/command-probe/drafts/journeys.md#main-gaps)
 - (Research) Figure out if we should use networking commands instead of `LocalCommand` ([survey](../research/command-probe/drafts/other-channels.md#network-events-and-game-scripts))
 - (Research) Investigate how useful `AI_*` commands are for taking actions ([survey and first test](../research/command-probe/drafts/ai.md#what-to-establish-first))
 - (Research) Alternative ways of reading gamestate and sending commands than `aoe4ai2`

@@ -280,3 +280,91 @@ Also found:
 | `upgrade_anatolian_hills_ott` | Anatolian Hills |
 
 The recording ends on tick 11583, when the user ended the game.
+
+## Live session 5: 2026-12-26, English, Age I, no opponent
+
+Game `game_0089`, recording `2026-12-26/10-33-19`, seat 1 (player 1001), starting with 200 food, 200 wood and 100 gold. A session to find a placement that charges. The house is `building_house_control_eng` (50 wood) and the barracks `building_unit_infantry_control_eng` (150 wood). Sent and dated as in [live session 1](#live-session-1-2026-12-24-hre-age-i-to-ii-no-opponent), and "seen" and "recording" mean what they do in [live session 2](#live-session-2-2026-12-24-french-age-i-to-iii-no-opponent).
+
+The numbers here and in session 6 were read from the Watcher's recordings during the games. Those recordings no longer exist, so they can't be rechecked. "Error text" is what a script reported through the mod's errors files, still in the game folder.
+
+**The late charge of `PlayerPlaceAndConstructEntitiesPlanned`**, with `payOnApply` `true`
+
+| Test | Tick | Result | Evidence |
+|---|---|---|---|
+| A house, `JoinBuild` by 3 villagers, then `CancelFoundation` | 618, 623, 643 | -50 wood on 637. The cancel gave +50 on its own tick, and the foundation was gone on 644. Its `hp` had not risen | seen |
+| A house with no builder, cancelled 2 ticks later | 1209, 1211 | no charge and no refund | seen |
+| A house with 1 builder sent, cancelled with the builder still about 28 m away | 1839, 1849 | no charge and no refund; the villager stopped | seen |
+| With `queued` `true` | 7699, 7710 | placed, not charged on placement | recording |
+
+Where the nearest villager was when the charge came, measured to the building's middle:
+
+| Building | Approach | Tick before | Tick of the charge | Tick |
+|---|---|---|---|---|
+| house | the first test above | 9.15 m | 8.57 m | 637 |
+| house | straight on | 8.96 m | 8.48 m | 2849 |
+| house | from a corner | 9.84 m | 9.27 m | 2895 |
+| barracks | straight on | 10.7 m | 10.1 m | 2983 |
+| house in `game_0088` | not noted | 9.63 m | 8.93 m | 1949 |
+
+So the charge doesn't come at a fixed distance from the middle. It fits a distance from the footprint's edge, roughly 5 to 7 m (inferred: the footprint sizes aren't known). Every one of session 5's was refunded in full on cancel.
+
+**Other ways to place and charge**
+
+| Command | Call and target | Tick | Result | Evidence |
+|---|---|---|---|---|
+| the player's own click | a house | 2335 | -50 wood on that tick, with `PlayerCommandType(123)` | recording |
+| none, since removed | `Cmd_Construct`, a house, one villager | 5784 | a foundation, building from 5824. Wood stayed at 50, and `CancelFoundation` on 5828 gave nothing back | recording |
+| none, since removed | `PCMD_PlaceAndConstructEntities` through 19 forms of the generic `Player*` calls | 7547 to 7691 | nothing. The site was good: the `Planned` call placed a house there on 7699 | recording |
+| none, now `Build` | `PlayerSquadConstructBuilding`, then `Player_GiftResource(P, RT_Wood, -cost)` in the same script | 9061 | wood from 50 to 0 on that tick, building from 9090. Cancelling and gifting the cost back on 9100 took it from 0 to 50; the game added nothing of its own | seen |
+| `Build` | a barracks, with 50 wood | 10438 | nothing placed | error text: "not enough resources" |
+| `Build` | a house on two blocked sites | 10446, 10454 | nothing placed | error text: "the site is blocked" |
+| `Build` | a house on a free site | 10462 | placed, wood from 50 to 0 | recording |
+| `CancelFoundation`, `refund` `True` | that house | 10480 | wood from 0 to 50 | recording |
+
+Also found, from script reads:
+
+- `Player_GetEntityBPCost(P, bp)` returns `.food`, `.wood`, `.gold` and `.stone`, with the player's modifiers. It gave 50 wood for the house, 50 wood for a mill, 150 wood for the barracks, and 400 food and 200 gold for Westminster Hall (4374). `BP_GetEntityBPCost` gives the unmodified cost.
+- `Player_CanPlaceStructureOnPosition(P, sgroup, ebp, pos, facing)` was true for two free sites, and false on the town center, at its edge, on a foundation and off the map (10267). `Player_CanConstruct` was false for the barracks with 50 wood, and true for the house.
+- `string.dump` works in the game and `debug` doesn't exist (5463), so a game function's bytecode can be read. `Cmd_Construct(sgroupid, ebp, targetid, facing, queued)` calls `LocalCommand_PlayerSquadConstructBuilding` for a new site, or `SCMD_BuildStructure` when an unfinished building of that kind is within 5 m.
+- Of the game's global Lua functions, only `Cmd_DetonateDemolitions` mentions any `PCMD_*` value (7011), so there is no example of `PCMD_PlaceAndConstructEntities` to copy.
+
+## Live session 6: 2026-12-26, English, against an Intermediate AI
+
+Game `game_0090`, seat 1 (player 1001). The opponent was "2 A.I. Intermediate", Sultanate, seat 2 (player 1003), with its built-in AI switched off by the Agent Seats option. Sent, dated and read as in [live session 5](#live-session-5-2026-12-26-english-age-i-no-opponent). Commands marked "as seat 2" gave orders to the Sultanate player's units and buildings from seat 1's client.
+
+**Building**
+
+| Command | Call and target | Tick | Result | Evidence |
+|---|---|---|---|---|
+| `Build`, then `Stop` | `PlayerSquadConstructBuilding` and the charge, a house left unbuilt | 585 | wood from 200 to 150 | recording |
+| attack as seat 2 | its scout, moved there on 584 and ordered onto that house | 893 | it walked onto the site and did no damage in over 400 ticks. The foundation was visible only to its owner | recording |
+| `Build`, as seat 2 | the same, two houses, with the user's scout standing on the site | 1391, 2067 | placed, and not visible to the user either | recording |
+| `JoinBuild`, as seat 2 | `SquadEntity/SCMD_BuildStructure`, its villager onto house `1000006231` | 2967 | the house became visible to the user on 3398, with the builder about 8.6 m from its middle, and `hp` first rose on 3411. The user's scout attacked it from 3403, the builder was stopped on 3417, and it was destroyed on 3606. The player's wood stayed at 100 throughout | seen |
+
+That house shows that the game doesn't add its own charge when the builder arrives, and that destroying a building we charged for gives nothing back. The user says a player's own building isn't refunded when destroyed either. `GE_ConstructionCancelled` fired for the destruction too, with `GE_EntityKilled`.
+
+The foundation became visible at about the distance where the `Planned` call charges, before any building was done. That both follow from the same moment is inferred.
+
+**Units**
+
+| Command | Call and target | Tick | Result | Evidence |
+|---|---|---|---|---|
+| `UseAbility` | `SquadAbility@monk_conversion`, monk 50074, carrying a relic, the nearest enemy villager 16.3 m away | 5943 | no villager changed owner in 15 s | seen. The recording has `GE_AbilityExecuted` on 5944 |
+| `Convert` | `SquadSquadAbility@monk_conversion`, monk 50075 as its own target | 6968 | villager 50063, about 16.4 m away, changed owner on 7019, and its blueprint from `unit_villager_1_sul` to `unit_villager_1_eng`. Five others, 22 to 25 m away, weren't converted | seen; numbers from the recording |
+| `DropRelic` | `SquadPosAbility@monk_statetree_drop_relic`, at the monk's own position | 7967 | the relic was on the ground; `GE_AbilityExecuted` on 7968 | seen |
+| `Garrison` | `SquadEntity/SCMD_Load`, a villager into an outpost | 7969 | it went in, and the outpost began to fire | recording |
+
+**Production and towers**
+
+| Command | Call and target | Tick | Result | Evidence |
+|---|---|---|---|---|
+| `TargetFire` | `EntitySquad/CMD_Attack`, the outpost onto the farthest enemy villager | 8018, 9424 | it kept shooting nearer villagers | recording |
+| | `EntityEntity`, the villager as an entity | 8962 | not sent: `EGroup_Add` refuses a squad's member | error text |
+| | `EntitySquad/CMD_AttackFromHold` | 9469 | it kept shooting a nearer villager | recording |
+| | `EntitySquad/CMD_AttackForced`, onto villager 50077, 24 m away | 11091 | its fire moved from the villager it had picked to 50077, hit on 11108, 11126 and 11144 | seen; ticks from the recording |
+| `RallyToSquad`, then `Train` 4 times, as seat 2 | `EntitySquad/CMD_RallyPoint` and `EntityBuildSquad`, its town center | 10133 | 4 villagers came out and reached the unit they were rallied onto by 11054 | recording |
+
+Also found:
+
+- `held_item` stayed 0 on three monks that carried a relic, after `pickup_relic` had fired ([recorder issues](../../replay-files/recorder-issues.md#held_item-stays-0-on-a-monk-carrying-a-relic)).
+- The player's own unload of the outpost was `EntityCommandType(20)`, `CMD_UnloadSquads`.
