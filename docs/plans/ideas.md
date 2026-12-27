@@ -7,6 +7,19 @@
     - Doesn't seem to be possible currently (observer mods are not for replay)
     - Could probably create a "TAS" agent that just replays a sequence of commands from the replay file
     - Or, without the game: `.rec` files are a command stream, so a replay-file TickProvider could feed recorded games through the same Agent for reviews and evals
+- Export queues: what each building has queued, and what each unit is ordered to do next. **Not approved for implementation: needs more thought first**
+    - Would help these [player journeys](../research/command-probe/drafts/journeys.md): [cancelling production](../research/command-probe/drafts/journeys.md#cancel-a-queued-unit-or-research), [queued orders](../research/command-probe/drafts/journeys.md#queued-orders), [hold or stop](../research/command-probe/drafts/journeys.md#hold-or-stop) and [attacking a chosen target](../research/command-probe/drafts/journeys.md#attack-a-chosen-unit-or-building). The last two need a unit's current order, not only its pending ones
+    - Buildings: probably tractable by listening to queue, cancel and complete events, without much polling. To verify first:
+        - Which events fire. `GE_BuildItemStart` [never has](../research/replay-files/recorder-issues.md#most-subscribed-events-never-fire), and `GE_BuildItemCancelled` [hasn't been seen](../codemap/modtest-framework/assumed-behaviors.md)
+        - Which events name the item. `CMD_BuildSquad` doesn't name the unit, and `CMD_CancelProduction` doesn't name what was cancelled. Research has start, complete and cancelled events, but [`GE_UpgradeCancelled` also fires on completion](../research/replay-files/recorder-issues.md#misleading-events)
+        - AI players fire no command events, so their queues would need another source
+        - `Entity_GetProductionQueueSize`, `Entity_GetProductionQueueItem` and `Entity_GetProductionQueueItemType` could read the queue after an event, in place of tracking it
+    - Units: how to get pending orders, and how to send them in a tick, is unknown. Command events don't say whether an order was shift-queued
+    - Visibility: an order would presumably be recorded on the unit, so an opponent who sees the unit would see the order too
+        - The opponent should only know which way the unit is moving, not where it's going or what it will do there
+        - They may infer more, from vision along the path and a building blueprint they know was placed there. It stays an inference until they see the villagers working on it
+        - So exported orders have to be filtered out of opponents' views
+        - Open: do building queues need the same filter?
 
 
 ### Watcher / Library

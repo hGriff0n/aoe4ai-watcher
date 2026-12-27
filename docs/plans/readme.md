@@ -26,13 +26,13 @@ See [optimizations.md](./optimizations.md) for todos/plans focused on performanc
 - (Research) Figure out what commands we can send ([probe](../research/command-probe/readme.md))
     - Can we even use `LocalCommand` for non-seat 1 players?
     - If not, how would agents for other seats send commands?
-- (Research) Figure out if we should use networking commands instead of `LocalCommand`
-- (Research) Investigate how useful `AI_*` commands are for taking actions
+- (Research) Figure out if we should use networking commands instead of `LocalCommand` ([survey](../research/command-probe/drafts/other-channels.md#network-events-and-game-scripts))
+- (Research) Investigate how useful `AI_*` commands are for taking actions ([survey and first test](../research/command-probe/drafts/ai.md#what-to-establish-first))
 - (Research) Alternative ways of reading gamestate and sending commands than `aoe4ai2`
     - Directly reading game memory
     - Similar approach to `AoE2 Control`
         - Slightly explored in aoe4-ai PR #24
-    - computer-use input (clicks/hotkeys/etc)
+    - computer-use input (clicks/hotkeys/etc) ([costs and uses](../research/command-probe/drafts/other-channels.md#os-input))
     - Screen capture (not likely)
 
 ### Modtest Framework
