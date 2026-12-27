@@ -40,7 +40,7 @@ What the seat sees is part of the contract, in [interface.md](../../interface.md
 
 ## CommandSender
 
-`commands.py` holds the interface and `command_scripts.py` the implementation over the mod's command scripts ([commands.md](../gamemod/aoe4ai2/commands.md)); a Simulator Backend can replace it behind the same interface. `CommandSender.new_batch` handles batching, `disable_command_send` and the trace; an implementation only provides `_send(commands)`, returning the name the batch went out under or `None` when it wasn't sent. Batches and commands as the agent uses them are in [interface.md](../../interface.md#commandsender-aoe4aigameshimcommands). `Move` is a placeholder for testing the sender until the command probe ([command-probe.md](../../research/command-probe/drafts/command-probe.md)) settles the command set.
+`commands.py` holds the interface and `command_scripts.py` the implementation over the mod's command scripts ([commands.md](../gamemod/aoe4ai2/commands.md)); a Simulator Backend can replace it behind the same interface. `CommandSender.new_batch` handles batching, `disable_command_send` and the trace; an implementation only provides `_send(commands)`, returning the name the batch went out under or `None` when it wasn't sent. Batches and commands as the agent uses them are in [interface.md](../../interface.md#commandsender-aoe4aigameshimcommands). `Move` is the only command, for testing the sender; the proposed command set is in [core-commands.md](../../plans/specs/core-commands.md).
 
 ### `CommandScriptWriter`
 

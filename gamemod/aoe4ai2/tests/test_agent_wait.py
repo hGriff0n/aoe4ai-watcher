@@ -90,3 +90,32 @@ def test_continue_before_the_pause_without_an_agent_still_pauses() -> None:
     r.step()
     assert UI in r.capture.ui
     assert r.capture.sim_rate == 0
+
+
+def ai_runner(seats: Iterable[int]) -> Runner:
+    """Player 1 is an AI, player 2 a human."""
+    r = runner(seats)
+    r.world.players[1].ai = True
+    return r
+
+
+def test_the_ai_on_an_agent_seat_is_disabled() -> None:
+    r = ai_runner(seats=(1,))
+    r.start()
+    assert r.world.players[1].ai_enabled is False
+    assert "[AOE4AI] AI disabled for player=1" in r.prints
+
+
+def test_the_ai_on_another_seat_and_a_human_on_an_agent_seat_are_left_alone() -> None:
+    r = ai_runner(seats=(2,))
+    r.start()  # the AI_Enable fake raises for a human
+    assert r.world.players[1].ai_enabled is True
+    assert not any("AI disabled" in line for line in r.prints)
+
+
+def test_the_ai_is_disabled_without_a_recorder() -> None:
+    r = ai_runner(seats=(1,))
+    r.env.run_string("function AoE4AI_GetGameDir() return nil end", "test")
+    r.start()
+    assert r.world.players[1].ai_enabled is False
+    assert r.capture.ui == {}

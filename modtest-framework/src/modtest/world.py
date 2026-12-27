@@ -68,6 +68,8 @@ class Player:
     age: int = 1
     alive: bool = True
     local: bool = False
+    ai: bool = False  # played by the game's built-in AI, not a human
+    ai_enabled: bool = True  # whether that AI is switched on; meaningless for a human
     start: Vec3 = (0.0, 0.0, 0.0)
     resources: Dict[str, float] = field(default_factory=dict)  # 'food', 'wood', ... see RESOURCE_NAMES
     population: int = 0

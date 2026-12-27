@@ -3,6 +3,7 @@
 -- writes agent_<n>.json into the recorder's game folder, n being its seat. Until all are there,
 -- the game pauses behind a message whose Continue button resumes it once they are; a pause stops
 -- every rule, so the button does the check.
+-- Also switches off the game's own AI on the agent seats, so only the Agent gives orders there.
 
 -----------------------------------------------------------------------
 -- Imports
@@ -86,6 +87,17 @@ local function _Seats()
 	return seats
 end
 
+-- Humans are skipped: AI_Enable is documented for AI players only
+local function _DisableAI(seats)
+	for _, seat in ipairs(seats) do
+		local player = World_GetPlayerAt(seat)
+		if AI_IsAIPlayer(player) then
+			AI_Enable(player, false)
+			_Log("AI disabled for player=" .. seat)
+		end
+	end
+end
+
 local function _FileThere(path)
 	local ok, text = pcall(Misc_ReadFile, path)
 	return ok and type(text) == "string" and text ~= ""
@@ -114,12 +126,15 @@ end
 -----------------------------------------------------------------------
 Core_RegisterModule("AoE4AIWait")
 
+-- The AI goes off here, not in OnInit: Start is the last startup hook, so nothing in startup can turn it
+-- back on. It needs no recorder, so it comes before the folder check.
 -- The recorder's game folder exists from its OnInit; with no folder, or no agent seat, there is no Agent to wait for
 function AoE4AIWait_Start()
+	_wait.seats = _Seats()
+	_DisableAI(_wait.seats)
 	if not AoE4AI_GetGameDir() then
 		return
 	end
-	_wait.seats = _Seats()
 	if #_wait.seats == 0 then
 		_Log("no agent seats")
 		return

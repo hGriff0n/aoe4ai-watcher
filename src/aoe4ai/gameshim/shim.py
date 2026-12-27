@@ -141,7 +141,7 @@ class FileBasedGameShim(CombinationGameShim, Component):
     the agent's callbacks see it, except for `NULL_SEAT`: the Watcher's null agent, which plays no
     seat, always runs in `AgentMode.SHIM_ONLY` and logs the whole game."""
     NAME = "gameshim"
-    VERSION = "1.2.0"
+    VERSION = "1.2.1"
 
     def __init__(self, game_dir: Optional[Path], seat: int, observability: ObservabilityManager,
                  agent_id: Optional[str] = None, started_at: Optional[datetime] = None,

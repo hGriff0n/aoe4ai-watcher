@@ -1,18 +1,18 @@
 # Other ways to send commands
 
-Everything that isn't [`LocalCommand_*`](localcommand.md) or the [AI functions](ai.md). Nothing here has been tried by the probe. Where a behavior is stated without a link, it is inferred from a name or from the `.api`.
+Everything that isn't [`LocalCommand_*`](localcommand.md) or the [AI functions](ai.md). Three have been tried: [`Surrender_OnSurrenderMatchRequested`](#network-events-and-game-scripts), [`Cmd_Construct`](#cmd_) and [`Player_GiftResource`](#direct-state-functions). Where a behavior is stated without a link, it is inferred from a name or from the `.api`.
 
 Two questions sort them:
 
-- **Is it a player's order?** A real order pays costs, checks prerequisites and is subject to fog. A state change skips all of that, so it isn't something an Agent should use to play.
+- **Is it a player's order?** A real order pays costs, checks prerequisites and is subject to fog. A state change skips all of that, so it isn't something an Agent should use to play. The one exception, decided by the user, is [charging for a building](journeys.md#place-a-building) that a script places.
 - **Does it need the screen?** Those that do act on what the human sees and selects.
 
 | Channel | A player's order? | Needs the screen? | Use for a journey |
 |---|---|---|---|
 | [`SynchronizedCommand_*`](#synchronizedcommand_) | probably | no | player-owned abilities only |
-| [`Cmd_*`](#cmd_) | unclear | no | maybe the same orders with shorter calls |
-| [Direct state functions](#direct-state-functions) | no | no | test setup, and a last resort for cancelling |
-| [Network events and game scripts](#network-events-and-game-scripts) | some | no | tribute, surrender |
+| [`Cmd_*`](#cmd_) | unclear | no | none so far: `Cmd_Construct` is only a wrapper for a `LocalCommand_*` |
+| [Direct state functions](#direct-state-functions) | no | no | charging for a building; test setup, and a last resort for cancelling |
+| [Network events and game scripts](#network-events-and-game-scripts) | some | no | surrender |
 | [Selection and UI](#selection-and-ui) | no | yes | showing the human what the Agent does |
 | [OS input](#os-input) | yes | yes | anything the UI can do |
 | [RPC](#rpc) | unknown | unknown | unknown |
@@ -31,7 +31,9 @@ The dump has one `Command_*` function, `Command_PlayerBroadcastMessage(player, d
 
 ## `Cmd_*`
 
-43 script functions, none in the `.api`, so their arguments are unknown. They look like the wrappers mission scripts use to order units about.
+43 script functions, none in the `.api`. They look like the wrappers mission scripts use to order units about. Their arguments can be read from their bytecode, with `string.dump` in a command script; `debug` doesn't exist in the game.
+
+`Cmd_Construct(sgroupid, ebp, targetid, facing, queued)` is the only one read and sent. For a new site it calls `LocalCommand_PlayerSquadConstructBuilding`, so it doesn't charge either; when an unfinished building of that kind is within 5 m, it sends `SCMD_BuildStructure` ([live 5](../data/run_report.md#live-session-5-2026-12-26-english-age-i-no-opponent)).
 
 | Function | Journeys it might serve |
 |---|---|
@@ -46,7 +48,7 @@ The dump has one `Command_*` function, `Command_PlayerBroadcastMessage(player, d
 
 The rest are for team weapons, demolitions, reinforcement and camouflage, which AoE4 doesn't have, or despawn the unit (`Cmd_MoveToAndDeSpawn`).
 
-Find out first which function each one calls underneath: the dump mod can't show it, but the game's own scripts can. If it is a `LocalCommand_*`, its call shows a working argument list, which is the useful part.
+Before trying another, find out which function it calls underneath, from its bytecode or the game's own scripts. If it is a `LocalCommand_*`, its call shows a working argument list, which is the useful part.
 
 ## Direct state functions
 
@@ -60,7 +62,7 @@ The `Entity_*`, `Squad_*`, `EGroup_*`, `SGroup_*` and `Player_*` families change
 | `EGroup_SetRallyPoint(egroup, pos)` | [rally](journeys.md#change-a-rally-or-rally-onto-a-friendly-unit) | Takes a position only ([recorder.md](../../../codemap/gamemod/aoe4ai2/recorder.md#rally-points)) |
 | `Squad_StopAbility(squad, ability, early)`, `Entity_StopAbility`, `Player_StopAbility` | [switch an ability off](journeys.md#use-a-unit-or-building-ability) | |
 | `Squad_SetIdleFormationOverride`, `Squad_SetMovingFormationOverride` | [formation](journeys.md#change-formation) | Not in the `.api` |
-| `Player_GiftResource(player, type, amount)` | [tribute](journeys.md#send-tribute) | Moves nothing between players by itself: it takes one player and a positive or negative amount |
+| `Player_GiftResource(player, type, amount)` | [place a building](journeys.md#place-a-building), [cancel a foundation](journeys.md#cancel-a-foundation) | Works: a negative amount takes a building's cost, a positive one gives it back, both on the same tick ([live 5](../data/run_report.md#live-session-5-2026-12-26-english-age-i-no-opponent)). It moves nothing between players |
 | `Squad_Kill(squad)`, `Entity_Kill(entity)` | [delete](journeys.md#delete-my-own-unit-or-building) | |
 | `Player_CompleteUpgrade(player, upgrade)`, `Entity_ForceSelfConstruct(entity)` | research, building | Skip time and cost. Test setup only |
 | `Squad_WarpToPos` | move | Teleports. Not in the `.api`. Test setup only |
@@ -73,10 +75,11 @@ The game's own Lua UI sends some orders as network events: a script calls `Netwo
 
 | Function | Journey | Note |
 |---|---|---|
-| `Diplomacy_SendTribute`, `Diplomacy_SendTributeNtw` | [tribute](journeys.md#send-tribute) | `Diplomacy_AddTribute`, `Diplomacy_IncreaseTribute` and `Diplomacy_ClearTribute` look like the window's buttons that set the amount first. `Diplomacy_GetTaxRate` reads the tax. The win condition has to load the diplomacy script: `Diplomacy_TributeEnabled` may tell |
-| `Surrender_OnSurrenderMatchRequested`, `Surrender_Notify` | [surrender](journeys.md#surrender) | The first looks like the menu button's callback, the second like the network handler |
+| `Diplomacy_SendTribute`, `Diplomacy_SendTributeNtw` | none: tribute is only for team games | `Diplomacy_AddTribute`, `Diplomacy_IncreaseTribute` and `Diplomacy_ClearTribute` look like the window's buttons that set the amount first. `Diplomacy_GetTaxRate` reads the tax. The win condition has to load the diplomacy script: `Diplomacy_TributeEnabled` may tell |
+| `Surrender_OnSurrenderMatchRequested()` | [surrender](journeys.md#surrender) | Called with no arguments, it ended the game as a loss 2 ticks later ([live 2](../data/run_report.md#live-session-2-2026-12-24-french-age-i-to-iii-no-opponent)). `PlayerExt/PCMD_Surrender` had already marked the player as surrendered, so whether it is enough alone is unknown. The game had no opponent |
+| `Surrender_Notify` | [surrender](journeys.md#surrender) | Looks like the network handler. Not tried |
 
-None is in the `.api`. Read the game's `diplomacy` and `surrender` scripts for the arguments before calling one. Whether a mod can call a handler for another player is part of the [multiplayer question](../../unknown_gameplay.md).
+None is in the `.api`. Read the game's `diplomacy` script for the arguments before calling one of its functions. Whether a mod can call a handler for another player is part of the [multiplayer question](../../unknown_gameplay.md).
 
 ## Selection and UI
 
@@ -90,6 +93,8 @@ None is in the `.api`. Read the game's `diplomacy` and `surrender` scripts for t
 No function that presses a command button was found, so script can't use the UI to give an order. Selecting for the human would also pull their selection away while they play. The functions fit a co-pilot that shows what it is about to do, and [OS input](#os-input), which needs the right selection first.
 
 The probe reads the selection and control groups ([run 1](../data/run_report.md#run-1-2026-11-23-hre-age-ii-no-opponent)). It never sets them.
+
+**Decided by the user:** the Agent gets at most 10 groups, as a human player does, and a unit may be in several. They are kept on our side instead of in the game's control groups, so the `Misc_*ControlGroup` functions weren't tested. This is input for the overseer's design.
 
 ## OS input
 

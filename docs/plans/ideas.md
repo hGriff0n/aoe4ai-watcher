@@ -11,16 +11,15 @@
     - Would help these [player journeys](../research/command-probe/drafts/journeys.md): [cancelling production](../research/command-probe/drafts/journeys.md#cancel-a-queued-unit-or-research), [queued orders](../research/command-probe/drafts/journeys.md#queued-orders), [hold or stop](../research/command-probe/drafts/journeys.md#hold-or-stop) and [attacking a chosen target](../research/command-probe/drafts/journeys.md#attack-a-chosen-unit-or-building). The last two need a unit's current order, not only its pending ones
     - Buildings: probably tractable by listening to queue, cancel and complete events, without much polling. To verify first:
         - Which events fire. `GE_BuildItemStart` [never has](../research/replay-files/recorder-issues.md#most-subscribed-events-never-fire), and `GE_BuildItemCancelled` [hasn't been seen](../codemap/modtest-framework/assumed-behaviors.md)
-        - Which events name the item. `CMD_BuildSquad` doesn't name the unit, and `CMD_CancelProduction` doesn't name what was cancelled. Research has start, complete and cancelled events, but [`GE_UpgradeCancelled` also fires on completion](../research/replay-files/recorder-issues.md#misleading-events)
-        - AI players fire no command events, so their queues would need another source
+        - Which events name the item: see [what command events show](../research/command-probe/drafts/localcommand.md#evidence). Research has start, complete and cancelled events, but [`GE_UpgradeCancelled` also fires on completion](../research/replay-files/recorder-issues.md#misleading-events)
+        - What to use for AI players' queues, which need another source ([same section](../research/command-probe/drafts/localcommand.md#evidence))
         - `Entity_GetProductionQueueSize`, `Entity_GetProductionQueueItem` and `Entity_GetProductionQueueItemType` could read the queue after an event, in place of tracking it
-    - Units: how to get pending orders, and how to send them in a tick, is unknown. Command events don't say whether an order was shift-queued
+    - Units: how to get pending orders, and how to send them in a tick, is unknown. See [what command events show](../research/command-probe/drafts/localcommand.md#evidence)
     - Visibility: an order would presumably be recorded on the unit, so an opponent who sees the unit would see the order too
         - The opponent should only know which way the unit is moving, not where it's going or what it will do there
         - They may infer more, from vision along the path and a building blueprint they know was placed there. It stays an inference until they see the villagers working on it
         - So exported orders have to be filtered out of opponents' views
         - Open: do building queues need the same filter?
-
 
 ### Watcher / Library
 
@@ -41,6 +40,11 @@
 - RAII-style ownership of a trace writer, so a replaced implementation can't still be writing after a [swap](../interface.md#swapping-an-implementation)
     - Worth doing if that becomes a problem
 - SessionState keys from the `warnings.log` lines the Watcher doesn't read yet ([game-files.md](../game-files.md#session-logs))
+- Overseer: refunds when a human shares the agent's seat. `Cancel` in the [core command set](./specs/core-commands.md#cancel) always gives a foundation's cost back, because `Build` charged every one. For a foundation the human placed that would pay twice ([what the game refunds](../research/command-probe/drafts/journeys.md#cancel-a-foundation))
+    - `Build` would have to remember which foundations it charged for, and `Cancel` give back only those. How to remember that from one command script to the next is unchecked
+- Building footprints and free sites for the agent. The live session's `Build` [checks a site](../research/command-probe/drafts/journeys.md#place-a-building) and reports a blocked one, but only once it is sent, so the agent needs each blueprint's footprint and a way to find a spot it fits
+    - What blocks a site is in [find a target](../research/command-probe/drafts/journeys.md#find-a-target)
+    - [`AI_FindConstructionLocation`](../research/command-probe/drafts/ai.md#helpers-that-dont-give-orders) may find a legal spot
 - Add fuzziness to tick information
     - Basically, the agent can currently track exact units throughout the entire game, something human players can only do if they specifically plan for it
     - Additionally, the ai can read exact values for any structure/entity at a glance

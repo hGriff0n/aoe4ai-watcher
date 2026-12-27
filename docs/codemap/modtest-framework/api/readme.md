@@ -14,6 +14,7 @@ What every faked SCAR function does in the Mod test runner, one file per family,
 | [core.md](core.md) | `Core_*` | `fakes/core.py` |
 | [ui.md](ui.md) | `UI_AddChild`, `UI_Remove`, `UI_CreateCommand`, `UI_CreateDataContext` | `fakes/ui.py` |
 | [setup.md](setup.md) | `Setup_GetWinConditionOptions` | `fakes/setup.py` |
+| [ai.md](ai.md) | `AI_IsAIPlayer`, `AI_Enable` | `fakes/ai.py` |
 | [rules.md](rules.md) | `Rule_*` | `driver.py` |
 | [events.md](events.md) | The `GE_*` events the Simulator emits, with their payloads | `sim/` |
 

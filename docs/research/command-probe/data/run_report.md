@@ -1,6 +1,6 @@
 # Run report
 
-Results of the probe runs, by command and the cell that was sent. "Seen" means the player watched it happen in the game; "check" means the probe's check logged `ok`, which means only that [what it reads](../drafts/localcommand.md#evidence) changed. What each result says about a function is in [localcommand.md](../drafts/localcommand.md).
+Results of the probe runs, by command and the cell that was sent, and of the live sessions, by command and the call that was sent. "Seen" means the player watched it happen in the game; "check" means the probe's check logged `ok`, which means only that [what it reads](../drafts/localcommand.md#evidence) changed. What each result says about a function is in [localcommand.md](../drafts/localcommand.md).
 
 ## Run 1: 2026-11-23, HRE, Age II, no opponent
 
@@ -92,3 +92,279 @@ Also found:
 - The player reported that apart from cancel and the spearman most steps eventually worked, without going step by step.
 - The selection still overrode `queue` twice despite the setup text.
 - `town_center` matched up to 4 own entities as English in Age III, so instance keys that name a building can pick up more than the building meant.
+
+## Live session 1: 2026-12-24, HRE, Age I to II, no opponent
+
+Game `game_0085`, recording `2026-12-24/00-52-44`. Commands were sent with [`inject.py`](../code/inject.py) for seat 1 (player 1003), and the user watched each one and gave the verdict. Ticks are the tick each script was sent on. "Recording" means the evidence is in the recording rather than seen.
+
+These already had a confirmed translation and worked again: `Move` (a prelate to gold, 594; the scout), `Gather` (idle villagers to a tree, 2441; gold), `Train` (a villager at the town center, `unit_spearman_1_hre` at a barracks, `unit_trade_cart_hre` at a market, `unit_mangonel_3_hre` at a siege workshop on 18073, `unit_monk_1_hre` at the Regnitz Cathedral on 14167, and several buildings in one script), `Rally` to a point (2441) and `PickUpRelic` (14167).
+
+| Command | Call and target | Tick | Result | Evidence |
+|---|---|---|---|---|
+| `Build` | `PlayerSquadConstructBuilding`, `building("mining_camp")`, one villager, (31, -156) | 2441 | nothing; the builder never moved | seen. The short name resolved to another blueprint |
+| | same, `building_econ_mining_camp_control_hre`, same site | 3549 | nothing; the builder never moved | seen |
+| | same, at a site the user marked by standing a villager on it | 4900 | built | seen |
+| `GatherSquad` | `SquadSquad/SCMD_Gather`, villagers busy on wood, onto a herded sheep | 3549 | they went to the sheep and gathered it | seen |
+| `RallyToEntity` | `EntityEntity/CMD_RallyPoint`, town center onto a gold node | 4900 | the flag went on the gold, and villagers queued afterwards went to gather it | seen |
+| | same, Regnitz Cathedral onto a holy site | 14167 | the prelate trained there went to the site and captured it | seen. The recording shows no change on the site and no event for the capture |
+| | same, market onto a trade post | 18073 | the trader trained there went to the post and traded | seen |
+| `BuildTogether` | `PlayerSquadConstructBuilding`, 3 villagers, `building_unit_infantry_control_hre` | 6134 | built | seen |
+| | same, 3 villagers, `building_landmark_age1_palantine_chapel_hre` | 7380 | built; the player reached age 2 | seen |
+| | same, 6 villagers, `building_landmark_age2_bamberg_cathedral_hre`, a guessed site (-18, -104) | 11154 | nothing | recording: no foundation by 11210 |
+| | same, at a site the user marked | 12589 | built | seen |
+| `Stop` | `Squad/SCMD_Stop`, the scout about 1 s into a `Move` sent on 6692 | 6707 | it stopped partway | seen |
+| `ForceDropOff` | `SquadAbility@force_dropoff`, villagers mining next to a camp, with a queued `Gather` after it | 8517 | no visible effect, and the queued gather didn't visibly happen | recording: `GE_AbilityExecuted` on 8518 |
+| | same, villagers the user had stopped 10 m from the camp | 9706 | no drop-off | recording: `GE_AbilityExecuted` on 9707, on each villager, targeting itself |
+| | same, villagers mining | about 12640 | the user couldn't tell | recording: `GE_AbilityExecuted` on 12640 |
+| `Research` | `EntityUpgrade`, `upgrade_unit_spearman_2` at a barracks | 9706 | queued | recording: `GE_UpgradeStart` on the same tick |
+| `DropOff` | `SquadEntity/SCMD_Gather` onto a mining camp | 10268, 11144 | the villagers walked to the camp and dropped off, then stood idle | seen |
+| `DepositRelic` | `SquadEntityAbility@monk_statetree_deposit_relic`, queued after the pickup | 14167 | no deposit | seen; resent below |
+| | same, not queued, into the Regnitz Cathedral | 16478 | deposited | recording: the deposit on 16514 |
+| `Garrison` | `SquadEntity/SCMD_Load` alone, queued after that deposit in the same script, into the Aachen Chapel | 16478 | the prelate went in | seen |
+| `UseAbility` | `SquadAbility@monk_conversion`, a prelate not carrying a relic | 15268 | nothing | recording: no `GE_AbilityExecuted` by 15333 |
+| | same, a prelate carrying a relic | 15741 | it fired and went on cooldown, with no conversion visual or sound. No enemy was near | recording: `GE_AbilityExecuted` on 15742 |
+| `BuildingAbility` | `EntityAbility@core_market_buy_wood`, three calls in one script | 17089 | one trade | recording: +100 wood for 130 gold |
+| | same, one call per script | 17178, 17206 | one trade each | recording: +100 wood for 134, then 138 gold |
+| | `EntityAbility@core_convert_to_palisade_gate`, an unfinished palisade segment | 19278 | it became `building_defense_palisade_gate_hre` | seen |
+| `Wall` | `PlayerSquadConstructFence`, `building("building_defense_palisade")`, which resolved to `building_defense_palisade_hre` | 19199 | 5 segments and 2 bastions, with no gap; the gate opens | seen |
+| `AttackGroundAtCursor` | `Misc_GetMouseOnTerrain()`, then `SquadPositionAttack` | 19889 | not sent: the mouse read gave the map origin | the script's own guard error |
+| `AttackGround` | `SquadPositionAttack`, a mangonel 13 m from the point | 20492 | the mangonel walked to the point and didn't fire | seen |
+| | `SquadPos/SCMD_Attack` | 21610 | the mangonel fired at the point | seen |
+| `Surrender` | `Player/PCMD_Surrender` | 22353 | the surrender showed in the game's chat; the game went on | seen |
+| `Ungarrison` | `Entity/CMD_Unload`, the Aachen Chapel holding the prelate | 23292 | nothing | recording: still garrisoned about 6 s later |
+| | `EntityPos/CMD_UnloadSquads`, toward a point | 23455 | the prelate came out to the point | seen |
+
+Also found:
+
+- Script orders fire no `GE_*CommandIssued`; only the player's own orders appear. The player's rally onto a resource (3343) is `GE_EntityCommandIssued` type 12 with an entity target. The script's rallies show in `rally` as a position only (14167, 18073), and the one on 4900 not at all. From reading the recorder's `_Rally`, a rally the player set earlier by hand keeps being reported over a later script one, which may be why (inferred).
+- The player's own ground attack (21377) is `GE_SquadCommandIssued` with `SquadCommandType(67)`, `SCMD_Attack`, and a position target. The player's own drop-off (12063) is `SquadCommandType(72)` on each villager, targeting itself, followed by `force_dropoff`.
+- A bad build site, and a blueprint name that resolves to the wrong building, are turned down without an error. Straggler trees don't block a site; forest trees do. A builder standing exactly on the site gives `Build` a degenerate facing, so sites were offset a few metres from the marking villager.
+- HRE villagers inspired by a prelate carry 14, so a drop-off next to the camp is hard to see.
+- `Misc_GetMouseOnTerrain` gives the map origin from a command script too, as it does in the recording and the console.
+- The game's log didn't name the local player, so every command needed `--seat 1`, and `status` warned that seat 1 isn't the local player's (None). Commands still worked for the seat.
+
+## Live session 2: 2026-12-24, French, Age I to III, no opponent
+
+Game `game_0086`, recording `2026-12-24/14-47-57`, seat 1 (player 1001). Sent and dated as in [live session 1](#live-session-1-2026-12-24-hre-age-i-to-ii-no-opponent). "Seen" means the user confirmed it on screen; "recording" means only the recording shows it. The calls that failed are in [failed_translations.md](failed_translations.md) with their full text.
+
+**Economy**
+
+| Command | Call and target | Tick | Result | Evidence |
+|---|---|---|---|---|
+| `Move`, then `Stop` | `SquadMovePos`, then `Squad/SCMD_Stop`, on own sheep walking past the town center, not following a scout | 310, 335 | four sheep moved closer; the fifth stopped by the town center | seen |
+| `GatherSquad` | `SquadSquad/SCMD_Gather`, a villager onto a sheep's carcass | 3812 | its `gather_target` was the carcass on the next tick | recording |
+| `DropOffHerd` | `SquadEntityAbility@scout_drop_off_herd_at_entity`, a scout with 4 sheep, later 5, onto the town center | 3184, 6410 | the scout led them there and they stayed | seen. `GE_AbilityExecuted` fired near the town center (3218, 6473), not when it was ordered |
+| | same, a scout with one sheep | seven sends, 3287 to 3639 | the ability never fired. The sheep stood about 20 m short of the town center until it came in with the later five | recording |
+| `AttackAnimal` | `SquadEntity/SCMD_Attack`, onto a boar's entity | 6155 | not sent: `EGroup_Add` raised an error, since the boar is a squad | the error |
+| | `SquadSquad/SCMD_Attack`, 5 villagers onto the squad from `Entity_GetSquad(boar)` | 6520, 6585 | the boar was hurt by 6634 and dead by 6780; one villager died | seen. The user also moved two of the villagers during the fight, and sent one to gather the boar on 6679. The four left were gathering the carcass by 6781 |
+| `BuildingAbility` | `EntityAbility@core_market_sell_food` and `@core_market_buy_stone`, in one script | 7979 | both went through: -100 food, +100 stone, -100 gold net | recording |
+| `Gather` | `SquadEntity/SCMD_Gather`, 8 villagers each onto its own farm, one call per villager in one script | 12072 | each farmed its own | recording |
+| `ForceDropOff` | `SquadAbility@force_dropoff`, miners | 13987 | `GE_AbilityExecuted`, no early trip | recording |
+| | `SquadSquadAbility@force_dropoff`, one miner with itself as the target | 14614 | an early trip with 4 gold, then back to mining | recording |
+
+**Production**
+
+| Command | Call and target | Tick | Result | Evidence |
+|---|---|---|---|---|
+| `RallyToSquad` | `EntitySquad/CMD_RallyPoint`, town center onto a sheep's carcass, then onto the next sheep's | 1307 and later | new villagers gathered it | seen |
+| | same, a monastery onto a hurt villager | 8254 | the new monk walked to it | recording |
+| | same, a barracks onto a ram | 9367 | the new spearman walked to the ram and didn't get in. The user had set the same rally by hand on 8473 and 8487, so the walk may come from either | recording |
+| `RallyToEntity` | `EntityEntity/CMD_RallyPoint`, town center onto straggler trees, one per new villager | 1421 to 2684 | they gathered | recording |
+| `Train` | `EntityBuildSquad`, villagers at one town center, sent as food allowed | 1421 to 2684 | 10 came out, one every 140 ticks from 1561 to 2821, with no gap | recording |
+| `CancelProduction` | `PlayerEntity/PCMD_CancelProduction`; `EntityExt/CMD_CancelProduction` with 0, `queued` `true`; `Entity/CMD_CancelProduction` | 4690 to 4725 | no refund; the spearman came out | recording |
+| | `EntityExt/CMD_CancelProduction` with 1 to 8, a barracks with 4 spearmen queued | 6047 | all 4 refunded | seen |
+| | same with 7, then 6: the barracks' seventh and sixth orders ever | 6907, 6919 | one refunded each time | seen |
+| | same with 2, a blacksmith's second order ever, `upgrade_melee_armor_i` | 14406, 14419 | `GE_UpgradeCancelled` with no `GE_UpgradeComplete`; the cost came back | recording |
+| `Research` | `EntityUpgrade`, `upgrade_siege_engineers` at a blacksmith | 8013 | complete on 8253 | recording |
+| `BuildingAbility` | `EntityAbility@toggle_guild_hall_resource_stone_fre` | 11627 | `guild_hall_resource_type_fre` went from 0 to 3, and the 2160 food in the bank was paid out | recording |
+| | `EntityAbility@guild_hall_collect_resources_fre` | 12633 | the bank went from 90 to 0; +90 stone | recording |
+
+**Building**
+
+| Command | Call and target | Tick | Result | Evidence |
+|---|---|---|---|---|
+| `Build`, then `Gather` | `PlayerSquadConstructBuilding`, then `SquadEntity/SCMD_Gather` with `queued` `true`: 2 villagers on a mining camp, 1 on a house | 543 | both built, and the villagers went back to gold | seen |
+| `Build` twice | a barracks, then a house with `queued` `true`, one villager | 3362 | both foundations at once, built in order | seen |
+| `Build` | the landmark `building_landmark_age1_casernes_centrales_fre` | 3161 | built; age 2 on 4403 | seen |
+| | a blacksmith and a market by a gold deposit, one villager each, `Gather` queued after | 6277 to 6630 | several sites were turned down; both were built at others, and the villagers went back to gold | recording |
+| `JoinBuild` | `SquadEntity/SCMD_BuildStructure`, onto a foundation | 3380, 4344 | 3 more builders joined; later it finished a landmark that was 99% done | seen |
+| `CancelFoundation` | `Entity/CMD_CancelConstruction`, a landmark about 1 s after building began | 6296 | the foundation was gone, and no resources were lost | seen. None had been charged: see below |
+| `BuildTogether`, `Build`, `JoinBuild` | a mill, then 8 farms around it, 8 m apart, `queued` `true`, one villager; then 8 villagers onto the mill | 9366 to 9395 | all 9 placed. When the mill was done the villagers spread over the farms by themselves and farmed | seen. The user expects this, and thinks one villager per farm would be better still |
+| `Wall` | `PlayerSquadConstructFence`, `building_defense_palisade_fre`, (207, 0) to (124, 0), with the map edge at 208 | 11709 | nothing | recording |
+| | same, from (204, 0) | 11735 | 16 pieces over 80 m, with no gap | seen |
+| `Build` a ram | `PlayerSquadConstructBuilding`, a spearman, the entity blueprint `unit_ram_3_fre` | 8331 | a ram foundation, squad 50050. The spearman was building it when the user cancelled it (8378) to place another nearer the barracks | seen |
+| `DeleteBuilding` | `Entity/CMD_Destroy`, a finished barracks | 11617 | gone within 1 s | seen |
+
+**Units**
+
+| Command | Call and target | Tick | Result | Evidence |
+|---|---|---|---|---|
+| `Move` | `SquadMovePos`, 87 moves of a scout, nearly all to ground out of sight | 2830 to 6384 | it covered the map. Most moves were replaced by the next one once the point was in sight, about 30 m short | recording, which doesn't mark fog |
+| `HoldPosition` | `Squad/SCMD_HoldPosition`, an idle spearman | 6152, 6517, 6697 | not holding | seen; `Squad_IsHoldingPosition` false |
+| | `SquadExt/SCMD_HoldPosition` with 1, the same spearman | 6821 | holding | seen; `Squad_IsHoldingPosition` true |
+| `UseAbility` | `SquadAbility@core_formation_spread`, 3 spearmen | 11615 | they spread out | seen |
+| | same, `_line`, `_wedge` and `_spread` | 13972 to 14040 | their positions changed each time | recording |
+| heal | none: the monk rallied to a hurt villager | arrived about 8860 | it healed two villagers (35 to 50 and 5 to 50 hp) and a spearman (50 to 80), one at a time, with no order | recording: `monk_heal_target` from 8899 |
+| `GarrisonSquad` | `SquadSquad/SCMD_Load`, 2 spearmen into a ram | 9369 | both got in | seen. The recording shows no `garrison` for a unit inside a ram |
+| `UngarrisonSquad` | `SquadPos/SCMD_UnloadSquads`, the ram, toward a point | 9561 | both came out | seen |
+| `Garrison`, `Ungarrison`, `Gather` | 8 villagers into the town center, out, and each back to its farm | 13970 to 14095 | worked | recording |
+| `SeekShelter` | `SquadAbility@villager_town_bell`, 8 farmers | 14753 | `GE_AbilityExecuted` on all 8; nobody went in | recording |
+| | `SquadSquadAbility@villager_town_bell`, the 8 as their own target | 15066 | all 8 went into the town center | recording |
+| | same, after the user built an outpost nearby | 16154 | 5 went into the outpost and 3 into the town center, from one order | recording, as the user predicted |
+| `ReturnToWork` | `SquadSquadAbility@villager_return_to_work`, the 8 as their own target | 15173 | all 8 came out and went back to their own farms | recording |
+| `Surrender` | `PlayerExt/PCMD_Surrender` with 1 | 17526 | `Player_IsSurrendered` went from false to true; the game went on | recording |
+| | `Surrender_OnSurrenderMatchRequested()` | 17686 | the game was over 2 ticks later, as a loss | recording. The game's log has `Core_WinnerlessGameOver() - Human players have quit the game without a clear resolution` and `Core_DelayedGameOver` reason 12 |
+
+Also found:
+
+- **Buildings placed by script cost nothing.** The recording shows no resources taken for any foundation the script placed: buildings, landmarks, farms, the ram and the wall. The player's own were charged on the tick they were placed: 1200 food and 600 gold for the Guild Hall (7131), 200 wood for the ram (8453), 100 wood for the outpost (15186). The recording of live session 1 shows the same split. Units and research sent by script are charged. [Live session 4](#live-session-4-2026-12-25-ottoman-age-i-to-ii-against-an-easy-ai) tried two placement calls that do charge.
+- The game moves a site onto its own grid: a blacksmith ordered at (166, 118) was placed at (164, 116).
+
+## Live session 3: 2026-12-24, Templar, Age I, no opponent
+
+Game `game_0087`, recording `2026-12-24/15-27-12`, seat 1 (player 1004), with 100000 of each resource. A short game to check that a tech age-up starts.
+
+| Command | Call and target | Tick | Result | Evidence |
+|---|---|---|---|---|
+| `Research` | `EntityUpgrade`, `upgrade_age_dark_com_1_tem` (Knights Hospitaller) at the town center, `false, false` | 223 | started; -400 food, -200 gold | recording: `GE_UpgradeStart` on the same tick |
+
+The user ended the game at about tick 532, before the age-up finished, so nobody saw the player reach age 2.
+
+## Live session 4: 2026-12-25, Ottoman, Age I to II, against an Easy AI
+
+Game `game_0088`, recording `2026-12-25/11-56-10`, seat 1 (player 1000), with 100000 of each resource. The opponent was "2 A.I. Easy", Byzantine, seat 2 (player 1003). Sent and dated as in [live session 1](#live-session-1-2026-12-24-hre-age-i-to-ii-no-opponent), and "seen" and "recording" mean what they do in [live session 2](#live-session-2-2026-12-24-french-age-i-to-iii-no-opponent). Commands marked "as seat 2" gave orders to the Byzantine units from seat 1's client.
+
+The Watcher ran without `--observer-mode`, so an agent that could send was on each seat. Neither sent anything: their `commands.jsonl` files are empty. An agent seat's [built-in AI is switched off](../../../interface.md#launch), and in the recording the Byzantine scout walks on its own until tick 31, while the villagers never move and no resources come in. The scout was probably on an order from before `Start` (inferred). The AI gave no orders for the rest of the game, and commands sent as that player still worked (the "as seat 2" rows below).
+
+**Building**
+
+| Command | Call and target | Tick | Result | Evidence |
+|---|---|---|---|---|
+| `PlaceBuilding` | `PlayerPlaceAndConstructEntitiesPlanned`, `building_house_ott`, (8, -150), `payOnApply` `true` | 1852 | a foundation at (8, -152) on the same tick, not charged yet | seen; `GE_ConstructionStart` |
+| `JoinBuild` | `SquadEntity/SCMD_BuildStructure`, 6 villagers onto it, the nearest 21.3 m from its middle | 1926 | -50 wood on 1949, with the nearest villager 8.9 m away. `hp` first rose on 1963, and the house was done on 2012 | seen, the late charge too; ticks from the recording |
+| `PlaceWall` | `PlayerPlaceAndConstructFencePlanned`, `building_defense_palisade_ott`, (50, -160) to (50, -144), `payOnApply` `true` | 3711 | 3 segments and 2 bastions, not charged yet. The 5 selected villagers didn't move | seen |
+| `JoinBuild` | same as above, one villager per piece | 3786 | -7 wood on each of 3790, 3791 and 3792, with the nearest villagers about 7 to 9 m away. `hp` first rose on 3804, and all 5 pieces were done by 3883 | seen; ticks from the recording. Three charges fit one per segment, with the bastions free (inferred) |
+| `PlaceBuilding` | as the house, `building_econ_market_ott`, (34, -110), `payOnApply` `false` | 7655 | a foundation at (32, -112) | recording |
+| `JoinBuild` | same as above, 5 villagers | 7668 | done on 7771. Never charged: wood stayed at 99391 | recording |
+| none, since removed | `PlayerPosExt/PCMD_PlaceAndConstructEntities`, (36, -132), the house blueprint's `PropertyBagGroupID` as `cmdparam`, 5 villagers selected | 9386 | nothing by 9426: no foundation, charge, movement, error or `GE_PlayerCommandIssued` | recording |
+| `RepairSquad` | `SquadSquadAbility@villager_repair`, a villager onto the player's ram | 5493 | `hp` from 384 to 410, rising from 5513 and full on 5553. 6 wood went meanwhile, one every 9 ticks, probably the cost (inferred) | seen; numbers from the recording |
+| `RepairBuilding` | `SquadEntityAbility@villager_repair`, the same villager onto the player's house | 5555 | `hp` from 730 to 750, rising from 5585 and full on 5591. 2 wood went, probably the cost (inferred) | seen; numbers from the recording |
+
+**Units**
+
+| Command | Call and target | Tick | Result | Evidence |
+|---|---|---|---|---|
+| `Move`, as seat 2 | `SquadMovePos`, the Byzantine scout to the holy site at (-14, 6) | 3085 | it got there | seen |
+| `AttackSquad`, as seat 2 | `SquadSquad/SCMD_Attack`, the same scout onto the player's ram | 5035 | the ram's `hp` fell from 410 to 397 by 5072 | seen; numbers from the recording |
+| `AttackBuilding`, as seat 2 | `SquadEntity/SCMD_Attack`, the same scout onto the player's house | 5090 | the house's `hp` fell from 750 to 740 by 5121. A `Move` home followed on 5139 | seen; numbers from the recording |
+| `AttackMove` | `SquadPos/SCMD_AttackMove`, a spearman to the gold at (78, 174), behind the enemy town center | 6421 | worked as the user expected. On the way it fought the Byzantine scout: the spearman's `hp` was falling by 6500 and the scout's from 6522, and the scout was killed on 6585. The spearman was killed on 6660, short of the gold; what killed it wasn't checked | seen; the fight from the recording |
+
+**Player**
+
+| Command | Call and target | Tick | Result | Evidence |
+|---|---|---|---|---|
+| `ChooseCivUpgrade` | `PlayerUpgrade`, `upgrade_timariots_ott`, the vizier point "Akinji System", `false, false` | 11007 | `GE_UpgradeStart`, `GE_UpgradeComplete` and `GE_UpgradeCancelled` on that tick, and the `command` resource went from 1 to 0. The free Akinji came out on 11009 | seen; ticks from the recording |
+
+Also found:
+
+- **A player's own placement is charged at once and sends the selected villagers**, the user says. The recording agrees on the charge: on 2315, 2427 and 2522 resources fell on the tick `PCMD_PlaceAndConstructEntities` (123) fired, 6 events each.
+- The player cancelled the foundation of 2315 on 2410 (`EntityCommandType(56)`), and its 105 wood came back on that tick.
+- A vizier point's blueprint name can differ from its name in the game. `Loc_ToAnsi` on `BP_GetUpgradeUIInfo(bp).screenName` (10931) gave:
+
+| Blueprint | Name in the game |
+|---|---|
+| `upgrade_timariots_ott` | Akinji System |
+| `upgrade_imperial_garrison_bolts_ott` | Extensive Fortifications |
+| `upgrade_imperial_great_bombard_ott` | Great Bombard |
+| `upgrade_imperial_pax_ottomana_ott` | Pax Ottomana |
+| `upgrade_anatolian_hills_ott` | Anatolian Hills |
+
+The recording ends on tick 11583, when the user ended the game.
+
+## Live session 5: 2026-12-26, English, Age I, no opponent
+
+Game `game_0089`, recording `2026-12-26/10-33-19`, seat 1 (player 1001), starting with 200 food, 200 wood and 100 gold. A session to find a placement that charges. The house is `building_house_control_eng` (50 wood) and the barracks `building_unit_infantry_control_eng` (150 wood). Sent and dated as in [live session 1](#live-session-1-2026-12-24-hre-age-i-to-ii-no-opponent), and "seen" and "recording" mean what they do in [live session 2](#live-session-2-2026-12-24-french-age-i-to-iii-no-opponent).
+
+The numbers here and in session 6 were read from the Watcher's recordings during the games. Those recordings no longer exist, so they can't be rechecked. "Error text" is what a script reported through the mod's errors files, still in the game folder.
+
+**The late charge of `PlayerPlaceAndConstructEntitiesPlanned`**, with `payOnApply` `true`
+
+| Test | Tick | Result | Evidence |
+|---|---|---|---|
+| A house, `JoinBuild` by 3 villagers, then `CancelFoundation` | 618, 623, 643 | -50 wood on 637. The cancel gave +50 on its own tick, and the foundation was gone on 644. Its `hp` had not risen | seen |
+| A house with no builder, cancelled 2 ticks later | 1209, 1211 | no charge and no refund | seen |
+| A house with 1 builder sent, cancelled with the builder still about 28 m away | 1839, 1849 | no charge and no refund; the villager stopped | seen |
+| With `queued` `true` | 7699, 7710 | placed, not charged on placement | recording |
+
+Where the nearest villager was when the charge came, measured to the building's middle:
+
+| Building | Approach | Tick before | Tick of the charge | Tick |
+|---|---|---|---|---|
+| house | the first test above | 9.15 m | 8.57 m | 637 |
+| house | straight on | 8.96 m | 8.48 m | 2849 |
+| house | from a corner | 9.84 m | 9.27 m | 2895 |
+| barracks | straight on | 10.7 m | 10.1 m | 2983 |
+| house in `game_0088` | not noted | 9.63 m | 8.93 m | 1949 |
+
+So the charge doesn't come at a fixed distance from the middle. It fits a distance from the footprint's edge, roughly 5 to 7 m (inferred: the footprint sizes aren't known). Every one of session 5's was refunded in full on cancel.
+
+**Other ways to place and charge**
+
+| Command | Call and target | Tick | Result | Evidence |
+|---|---|---|---|---|
+| the player's own click | a house | 2335 | -50 wood on that tick, with `PlayerCommandType(123)` | recording |
+| none, since removed | `Cmd_Construct`, a house, one villager | 5784 | a foundation, building from 5824. Wood stayed at 50, and `CancelFoundation` on 5828 gave nothing back | recording |
+| none, since removed | `PCMD_PlaceAndConstructEntities` through 19 forms of the generic `Player*` calls | 7547 to 7691 | nothing. The site was good: the `Planned` call placed a house there on 7699 | recording |
+| none, now `Build` | `PlayerSquadConstructBuilding`, then `Player_GiftResource(P, RT_Wood, -cost)` in the same script | 9061 | wood from 50 to 0 on that tick, building from 9090. Cancelling and gifting the cost back on 9100 took it from 0 to 50; the game added nothing of its own | seen |
+| `Build` | a barracks, with 50 wood | 10438 | nothing placed | error text: "not enough resources" |
+| `Build` | a house on two blocked sites | 10446, 10454 | nothing placed | error text: "the site is blocked" |
+| `Build` | a house on a free site | 10462 | placed, wood from 50 to 0 | recording |
+| `CancelFoundation`, `refund` `True` | that house | 10480 | wood from 0 to 50 | recording |
+
+Also found, from script reads:
+
+- `Player_GetEntityBPCost(P, bp)` returns `.food`, `.wood`, `.gold` and `.stone`, with the player's modifiers. It gave 50 wood for the house, 50 wood for a mill, 150 wood for the barracks, and 400 food and 200 gold for Westminster Hall (4374). `BP_GetEntityBPCost` gives the unmodified cost.
+- `Player_CanPlaceStructureOnPosition(P, sgroup, ebp, pos, facing)` was true for two free sites, and false on the town center, at its edge, on a foundation and off the map (10267). `Player_CanConstruct` was false for the barracks with 50 wood, and true for the house.
+- `string.dump` works in the game and `debug` doesn't exist (5463), so a game function's bytecode can be read. `Cmd_Construct(sgroupid, ebp, targetid, facing, queued)` calls `LocalCommand_PlayerSquadConstructBuilding` for a new site, or `SCMD_BuildStructure` when an unfinished building of that kind is within 5 m.
+- Of the game's global Lua functions, only `Cmd_DetonateDemolitions` mentions any `PCMD_*` value (7011), so there is no example of `PCMD_PlaceAndConstructEntities` to copy.
+
+## Live session 6: 2026-12-26, English, against an Intermediate AI
+
+Game `game_0090`, seat 1 (player 1001). The opponent was "2 A.I. Intermediate", Sultanate, seat 2 (player 1003), with its built-in AI switched off by the Agent Seats option. Sent, dated and read as in [live session 5](#live-session-5-2026-12-26-english-age-i-no-opponent). Commands marked "as seat 2" gave orders to the Sultanate player's units and buildings from seat 1's client.
+
+**Building**
+
+| Command | Call and target | Tick | Result | Evidence |
+|---|---|---|---|---|
+| `Build`, then `Stop` | `PlayerSquadConstructBuilding` and the charge, a house left unbuilt | 585 | wood from 200 to 150 | recording |
+| attack as seat 2 | its scout, moved there on 584 and ordered onto that house | 893 | it walked onto the site and did no damage in over 400 ticks. The foundation was visible only to its owner | recording |
+| `Build`, as seat 2 | the same, two houses, with the user's scout standing on the site | 1391, 2067 | placed, and not visible to the user either | recording |
+| `JoinBuild`, as seat 2 | `SquadEntity/SCMD_BuildStructure`, its villager onto house `1000006231` | 2967 | the house became visible to the user on 3398, with the builder about 8.6 m from its middle, and `hp` first rose on 3411. The user's scout attacked it from 3403, the builder was stopped on 3417, and it was destroyed on 3606. The player's wood stayed at 100 throughout | seen |
+
+That house shows that the game doesn't add its own charge when the builder arrives, and that destroying a building we charged for gives nothing back. The user says a player's own building isn't refunded when destroyed either. `GE_ConstructionCancelled` fired for the destruction too, with `GE_EntityKilled`.
+
+The foundation became visible at about the distance where the `Planned` call charges, before any building was done. That both follow from the same moment is inferred.
+
+**Units**
+
+| Command | Call and target | Tick | Result | Evidence |
+|---|---|---|---|---|
+| `UseAbility` | `SquadAbility@monk_conversion`, monk 50074, carrying a relic, the nearest enemy villager 16.3 m away | 5943 | no villager changed owner in 15 s | seen. The recording has `GE_AbilityExecuted` on 5944 |
+| `Convert` | `SquadSquadAbility@monk_conversion`, monk 50075 as its own target | 6968 | villager 50063, about 16.4 m away, changed owner on 7019, and its blueprint from `unit_villager_1_sul` to `unit_villager_1_eng`. Five others, 22 to 25 m away, weren't converted | seen; numbers from the recording |
+| `DropRelic` | `SquadPosAbility@monk_statetree_drop_relic`, at the monk's own position | 7967 | the relic was on the ground; `GE_AbilityExecuted` on 7968 | seen |
+| `Garrison` | `SquadEntity/SCMD_Load`, a villager into an outpost | 7969 | it went in, and the outpost began to fire | recording |
+
+**Production and towers**
+
+| Command | Call and target | Tick | Result | Evidence |
+|---|---|---|---|---|
+| `TargetFire` | `EntitySquad/CMD_Attack`, the outpost onto the farthest enemy villager | 8018, 9424 | it kept shooting nearer villagers | recording |
+| | `EntityEntity`, the villager as an entity | 8962 | not sent: `EGroup_Add` refuses a squad's member | error text |
+| | `EntitySquad/CMD_AttackFromHold` | 9469 | it kept shooting a nearer villager | recording |
+| | `EntitySquad/CMD_AttackForced`, onto villager 50077, 24 m away | 11091 | its fire moved from the villager it had picked to 50077, hit on 11108, 11126 and 11144 | seen; ticks from the recording |
+| `RallyToSquad`, then `Train` 4 times, as seat 2 | `EntitySquad/CMD_RallyPoint` and `EntityBuildSquad`, its town center | 10133 | 4 villagers came out and reached the unit they were rallied onto by 11054 | recording |
+
+Also found:
+
+- `held_item` stayed 0 on three monks that carried a relic, after `pickup_relic` had fired. The recorder reads `Squad_GetSlotItemCount`, so that call doesn't count a carried relic. Meanwhile the relic's `position`, which moves with the monk, is the sign ([known bug](../../../plans/known_bugs.md#recorder)).
+- The player's own unload of the outpost was `EntityCommandType(20)`, `CMD_UnloadSquads`.
