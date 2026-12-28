@@ -16,7 +16,7 @@ from modtest.sim.simulator import Command, Mechanic, Refused, SimError, Simulato
 
 NAME = "production"
 KIND = 'squad'
-# How far from its building's middle a new squad appears: 4.5 to 6.5 in game_0091, on a side that varies.
+# How far from its building's middle a new squad appears: 4.5 to 8.5 in game_0091, on a side that varies.
 # Here always toward positive x, so a test can tell where.
 EXIT = 5.5
 

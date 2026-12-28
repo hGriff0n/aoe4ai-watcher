@@ -209,10 +209,12 @@ class FileBasedGameShim(CombinationGameShim, Component):
         rest unknown; the null agent gets all of it. None until the recorder has written it, some
         ticks into the game; ask only once a snapshot has arrived, as a reused folder still holds
         the last game's before."""
-        self._terrain = self._terrain or load_terrain(self._game_dir / "terrain.json")
-        if self._terrain is None or self._seat == NULL_SEAT:
-            return self._terrain
-        return self._terrain.only(self._explored)
+        terrain = self._terrain or load_terrain(self._game_dir / "terrain.json")
+        if self._last_tick is not None:
+            self._terrain = terrain  # this game's, so it won't change
+        if terrain is None or self._seat == NULL_SEAT:
+            return terrain
+        return terrain.only(self._explored)
 
     def ready(self) -> None:
         """Writes the ready file once; a write that fails is tried again on the next call."""
