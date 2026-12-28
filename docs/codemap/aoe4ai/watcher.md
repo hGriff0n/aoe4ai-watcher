@@ -101,6 +101,7 @@ The Watcher launches each Agent as `uv run --frozen --project <script's folder> 
 | `agent.log` | The Watcher | The Agent's stdout and stderr |
 | `gamestate.jsonl` | `TickFileReader` | The [game log](gameshim.md#game-log): the seat's view for a seated Agent, the whole game for the null agent ([Visibility filter](gameshim.md#visibility-filter)) |
 | `commands.jsonl` | `CommandScriptWriter` | The [command trace](gameshim.md#command-trace) |
+| `terrain.json` | `FileBasedGameShim` | Null agent only: the game's [whole map](gameshim.md#terrain) |
 
 The agent id is `agent_<seat>`, so a game's trace folders, its ready files and its command scripts share their numbers.
 

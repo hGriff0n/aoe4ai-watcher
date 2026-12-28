@@ -58,7 +58,7 @@ The Watcher (`python -m aoe4ai --agent-script <path>`) launches one process per 
 uv run --frozen --project <script's folder> <script> --started-at <iso> --ipc <host:port> --game-dir <path> <SessionState...> --seat <n> --agent-id agent_<n> --trace-dir <path> [--config-file <path>]
 ```
 
-- **Null agent.** Every `aoe4ai2` game, with agent seats or none, also gets one process of the same script with `--seat 0 --agent-id agent_null --agent-mode shim_only`. **Seat 0 is reserved for it:** it is no player, so `FileBasedGameShim` runs seat 0 in `shim_only` mode and doesn't filter its game state, whatever else it is passed. It only writes the whole game to its `gamestate.jsonl`, and the script gets the IPC messages. The mod doesn't wait for it.
+- **Null agent.** Every `aoe4ai2` game, with agent seats or none, also gets one process of the same script with `--seat 0 --agent-id agent_null --agent-mode shim_only`. **Seat 0 is reserved for it:** it is no player, so `FileBasedGameShim` runs seat 0 in `shim_only` mode and doesn't filter its game state, whatever else it is passed. It only writes the whole game to its `gamestate.jsonl` and saves the map's [`terrain.json`](#trace-files) beside it, and the script gets the IPC messages. The mod doesn't wait for it.
 - **Built-in AI.** The mod switches off a built-in AI player on an agent seat at game start, so the agent is meant to be the only one giving orders there. The AI may have given a few orders by then.
 - **Environment.** uv looks upward from the script's folder for a `pyproject.toml` and runs the script in that project's venv; a standalone script gets the dependencies in its inline (PEP 723) metadata. `--frozen` never updates the project's `uv.lock` but syncs the venv to it, so run `uv lock` there after changing the project's dependencies. The Watcher's own `VIRTUAL_ENV` is removed and `PYTHONUNBUFFERED=1` set.
 - **Window and output.** The process has no console window and no stdin. Its stdout and stderr both go to `<trace-dir>/agent.log`, which is the only place a crash or `print` shows.
@@ -234,19 +234,20 @@ For every seat but 0, each snapshot is narrowed to the seat's view; `gamestate.j
 
 #### Trace files
 
-`FileBasedGameShim` writes these files in its manager's folder, off the caller's thread. A line the disk can't take is logged and skipped; the agent never waits on it.
+`FileBasedGameShim` writes `gamestate.jsonl` and `commands.jsonl` in its manager's folder, off the caller's thread, and for the null agent saves `terrain.json` there. A line the disk can't take is logged and skipped; the agent never waits on it.
 
-**Meta lines.** Every trace file an `ObservabilityManager` writes, these two and an agent's own, holds meta lines between its data lines. A reader skips any line with a top-level key starting with `$`; data lines keep the shapes below.
+**Meta lines.** Every `.jsonl` file an `ObservabilityManager` writes, these two and an agent's own, holds meta lines between its data lines. A reader skips any line with a top-level key starting with `$`; data lines keep the shapes below.
 
 - **Header.** Each process that opens the file first appends `{"$component": <component>, "$library": <aoe4ai's package version, or null>}`, so line 1 is a header. Another one follows mid-file where a later process began, or where another implementation of the component [took over](#swapping-an-implementation); each header applies to the lines after it. `<component>` is `{"name", "implementation", "version", "fingerprint", "config", "children"}`: the component writing the file, which implementation of it (a class name, or a module name for code without a class), its semver `VERSION`, the [fingerprint](component-versions.md#fingerprint) of its code last recorded for that version (`null` when there is none), its config at the time, and its sub-components in the same shape.
 - **Config change.** `{"$config": <config>, "component": <name>, "tick": <int or null>}` is appended to every file of the component when its config changes; the lines after it were written under the new config.
 
-Both files are written by component `gameshim` (`FileBasedGameShim`), whose config is `{"seat", "mode", "disable_command_send"}`. Setting `mode` or `disable_command_send` on the shim appends a `$config` line when the value changes, with `tick` the highest tick delivered so far, `null` before the first.
+Both `.jsonl` files are written by component `gameshim` (`FileBasedGameShim`), whose config is `{"seat", "mode", "disable_command_send"}`. Setting `mode` or `disable_command_send` on the shim appends a `$config` line when the value changes, with `tick` the highest tick delivered so far, `null` before the first.
 
 | File | Contents |
 |---|---|
 | `gamestate.jsonl` | Every delivered snapshot's `data`, one per line in delivery order: the lobby, then the ticks, with each tick's `errors` attached. Exactly what the agent's callbacks got: a seated agent's is filtered to its seat's view; the null agent's is the whole game and replays it without the recorder's ring files |
 | `commands.jsonl` | One line per closed batch, as in the table below |
+| `terrain.json` | Null agent only: a copy of the game folder's [`terrain.json`](#game-folder), the whole map, saved once the mod has written it. Missing when the game ended before that. A seated agent's folder never holds it, since it shows unexplored ground |
 
 | Field | Meaning |
 |---|---|
@@ -256,6 +257,24 @@ Both files are written by component `gameshim` (`FileBasedGameShim`), whose conf
 | `commands` | Each command's `to_dict()` |
 
 A batch that failed to write its script is left out.
+
+**What a player had explored, from a saved run.** The null agent's folder is enough. Fold the player's `explored` rows from every line of `gamestate.jsonl`, then narrow the map with them:
+
+```python
+import json
+from pathlib import Path
+
+from aoe4ai.gameshim.terrain import add_explored, load_terrain
+
+run = Path("<runs dir>/<date>/<time>/agent_null")
+explored = {}
+with open(run / "gamestate.jsonl", encoding="utf-8") as lines:
+    for line in map(json.loads, lines):
+        if any(key.startswith("$") for key in line):
+            continue
+        add_explored(explored, line.get('players', {}).get("<player ID>", {}).get('explored', {}))
+terrain = load_terrain(run / "terrain.json").only(explored)
+```
 
 ### `ObservabilityManager` (`aoe4ai.observability.manager`)
 
@@ -267,6 +286,7 @@ Hands out one agent's trace writers and stamps each trace file with the componen
 | `ObservabilityManager.from_args(args)` | The manager for arguments parsed with `add_watcher_args`: on `--trace-dir`, else `<game-dir>/agent_<seat>/`. Raises `ValueError` without either |
 | `get_trace_writer(details, trace, encode=json.dumps)` | The `TraceWriter` for `<trace_dir>/<trace>.jsonl`, `details` being a `ComponentDetails`. A new writer writes the header first. A trace file belongs to one component name: asking again for the same `trace` under that name returns the same writer, so code without a place to keep it can ask on every call; another name raises `ValueError` naming both. `details` that differ from the name's last ones are recorded: only another `config` as `record_config` does, anything else as a [swap](#swapping-an-implementation). `encode` is ignored on a repeat call: the file keeps the encoder it was opened with |
 | `record_config(name, config, tick=None)` | Appends a `$config` line to every trace file of component `name` when `config` differs from its last one. A name with no trace files yet is logged and skipped |
+| `save_copy(path)` | Copies a file into `trace_dir` under its own name, whole or not at all, replacing one already there. It gets no meta lines. Raises `OSError` when it can't |
 | `stop()` | Flushes and stops every writer it handed out |
 
 `TraceWriter` (`aoe4ai.observability.writers.trace`) has `record_trace(item)`, which queues one line, `encode(item)`, and returns at once. A file that can't be opened turns the writer off, and a line that fails to encode or write is skipped, both logged; neither raises.

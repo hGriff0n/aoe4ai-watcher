@@ -39,8 +39,10 @@ Units take a while to come out, so give the next part's first order while one is
 2. **Explored ground.** `terrain.json` holds the whole map from the start, but an agent gets only what its team has explored. **Claude:** before the scout goes anywhere, print the agent's view, high z on top, `?` for unexplored, with your player ID from `status`:
 
     ```bash
-    uv run python -c "import sys, json; from pathlib import Path; from aoe4ai.gameshim.terrain import add_explored, load_terrain; e = {}; [add_explored(e, json.loads(l).get('players', {}).get(sys.argv[3], {}).get('explored', {})) for l in open(sys.argv[2], encoding='utf-8') if 'explored' in l and l.endswith('\n')]; print('\n'.join(reversed(load_terrain(Path(sys.argv[1])).only(e).ground)))" "$HOME/Documents/My Games/Age of Empires IV/Scratch/aoe4ai/game_NNNN/terrain.json" "<aoe4-ai main checkout>/data/runs/<date>/<time>/agent_null/gamestate.jsonl" <player ID>
+    uv run python -c "import sys, json; from pathlib import Path; from aoe4ai.gameshim.terrain import add_explored, load_terrain; d = Path(sys.argv[1]); e = {}; [add_explored(e, json.loads(l).get('players', {}).get(sys.argv[2], {}).get('explored', {})) for l in open(d / 'gamestate.jsonl', encoding='utf-8') if 'explored' in l and l.endswith('\n')]; print('\n'.join(reversed(load_terrain(d / 'terrain.json').only(e).ground)))" "<aoe4-ai main checkout>/data/runs/<date>/<time>/agent_null" <player ID>
     ```
+
+    The run's `agent_null` folder is enough: the null agent copies the game's `terrain.json` there once the mod has written it. After the game, give the saved `run/agent_null` instead.
 
     **Expect:** ground only around your start, and `players[<player ID>].explored` in the recording with only those rows.
     **You:** send the scout across dark ground, toward the first place of step 4, and say which way it went and which part of the map is still black.
@@ -206,12 +208,13 @@ cp -r "data/runs/<date>/<time>" "$dest/run"
 cp -r "$docs/Scratch/aoe4ai/game_NNNN" "$dest/scratch"
 cp -r "$docs/LogFiles/AoE4_<newest>" "$dest/log"
 ls -lh "$dest/run/agent_null/gamestate.jsonl"
+cmp "$dest/run/agent_null/terrain.json" "$dest/scratch/terrain.json" && echo "terrain saved"
 ```
 
-**Expect:** a `gamestate.jsonl` of several MB.
+**Expect:** a `gamestate.jsonl` of several MB, and `terrain saved`. An error from `cmp` means the null agent's copy is missing or differs: a finding, so look for `Terrain not saved` in `run/agent_null/agent.log`.
 
-- `run/agent_null/gamestate.jsonl` is the whole game, with every read's answer in the ticks' `errors`. It is the one that matters.
-- `scratch` holds `errors_*.json`, the same answers, which no ring overwrites, `terrain.json`, and the tick files: all of them with ring size 0, else the last 256.
+- `run/agent_null/gamestate.jsonl` is the whole game, with every read's answer in the ticks' `errors`. It is the one that matters. `terrain.json` beside it is the whole map, so `run` alone gives the terrain and what each player explored: use it for the commands of [part 2](#2-start-and-terrain) after the game.
+- `scratch` holds `errors_*.json`, the same answers, which no ring overwrites, the mod's own `terrain.json`, and the tick files: all of them with ring size 0, else the last 256.
 - `log` holds the scarlog and the session log.
 
 After the copy during the game, copy into a new folder: `cp -r` into one that exists puts the second copy inside the first.

@@ -64,7 +64,11 @@ Given a `TraceWriter` (`commands.jsonl` in the Agent's `--trace-dir`), each clos
 
 `FileBasedGameShim.terrain()` reads the recorder's `terrain.json` ([terrain.md](../gamemod/aoe4ai2/terrain.md)) through `load_terrain`, which gives `None` for a missing, partly written or `{}` file. It keeps the map once a tick has been delivered; before that it reads the file on every call, as a reused folder may still hold the last game's. For a seated Agent it returns `Terrain.only` of that map: the cells its team has explored, the rest `Ground.UNKNOWN`. The explored cells come from the `explored` rows of every filtered snapshot, folded with `add_explored` before the Agent's callbacks run. This relies on the filter dropping other teams' `explored`: the field must stay out of `PUBLIC_PLAYER_FIELDS`. `add_explored` only ever adds cells, so a late tick takes nothing back. The null agent gets the whole map.
 
-The file itself holds the whole map and bypasses the `TickFileReader`, so it isn't filtered, logged to `gamestate.jsonl` or checked against `--started-at`. Its API is in [interface.md](../../interface.md#terrain-aoe4aigameshimterrain).
+The file itself holds the whole map and bypasses the `TickFileReader`, so it isn't filtered, logged to `gamestate.jsonl` or checked against `--started-at`.
+
+For `NULL_SEAT` the shim also copies the file into the trace folder once, through `ObservabilityManager.save_copy`, so a saved run holds its map. It tries after each delivered tick until the file loads whole and the copy succeeds; a failed copy logs `[Gameshim] Terrain not saved`. Waiting for a tick keeps a reused folder's last map out. A seated Agent must not save it: the whole map in its folder would show it unexplored ground.
+
+The API is in [interface.md](../../interface.md#terrain-aoe4aigameshimterrain).
 
 ### Agent modes
 
