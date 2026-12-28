@@ -8,7 +8,7 @@ import pytest
 
 from aoe4ai.gameshim.commands import Move
 from aoe4ai.client import add_watcher_args
-from aoe4ai.gameshim.terrain import Ground
+from aoe4ai.gameshim.terrain import Ground, add_explored, load_terrain
 from aoe4ai.gameshim.shim import NULL_SEAT, AgentMode, FileBasedGameShim
 from aoe4ai.observability.manager import ObservabilityManager
 from tests.recorder import LOBBY, tick, write
@@ -214,3 +214,61 @@ def test_an_agents_terrain_is_what_its_team_has_explored(tmp_path: Path, traces:
     assert terrain.height == [[1, 1, None, None], [2, 2, None, None], [None, None, 3, 3], [None, None, 4, 4]]
     assert terrain.at(5, 5) == (Ground.DEEP_WATER, 4) and terrain.at(5, -5) == (Ground.UNKNOWN, None)
     assert [p for s in sink.records for p, f in s.data.get('players', {}).items() if 'explored' in f] == ["1000", "1002"]
+
+
+TERRAIN = {'cell': 4, 'explored_cell': 8, 'ground': ["....", "....", "~~==", "~~=="],
+           'height': [[1] * 4, [2] * 4, [3] * 4, [4] * 4]}
+
+
+def test_the_null_agent_saves_the_games_terrain_once_the_mod_has_written_it(tmp_path: Path, traces: ObservabilityManager) -> None:
+    source, saved = tmp_path / "terrain.json", tmp_path / "agent_1" / "terrain.json"
+    write(source, TERRAIN | {'cell': 2})  # the last game's, in a reused folder
+    shim = FileBasedGameShim(tmp_path, NULL_SEAT, traces)
+    seen = []  # whether it was saved, after each tick
+    # what the mod has written by the time tick n + 1 arrives
+    stages = {0: "{}", 1: json.dumps(TERRAIN)[:40], 2: json.dumps(TERRAIN)}
+
+    def on_tick(snapshot) -> None:
+        if snapshot.tick is not None:
+            seen.append(saved.exists())
+        if len(seen) in stages:
+            source.write_text(stages[len(seen)], encoding="utf-8")
+
+    shim.on_new_tick(on_tick, observer=True)
+    ticks = [tick(1, players={"1000": {'explored': {"0": "10"}}}), tick(2), tick(3, players={"1000": {'explored': {"1": "01"}}})]
+    _play(shim, traces, tmp_path, ticks, Sink(), 4)
+    assert seen == [False, False, True]
+    assert saved.read_bytes() == source.read_bytes()
+    assert not saved.with_name("terrain.json.tmp").exists()
+    # the saved run alone gives what a player had explored
+    explored = {}
+    for line in _game_log(tmp_path / "agent_1"):
+        add_explored(explored, line.get('players', {}).get("1000", {}).get('explored', {}))
+    assert load_terrain(saved).only(explored).ground == ["..??", "..??", "??==", "??=="]
+
+
+def test_no_terrain_is_saved_for_a_seated_agent_or_a_game_that_ends_without_one(tmp_path: Path) -> None:
+    for seat, terrain in ((1, TERRAIN), (NULL_SEAT, {})):
+        game = tmp_path / str(seat)
+        game.mkdir()
+        write(game / "terrain.json", terrain)
+        manager = ObservabilityManager(game / "traces")
+        _play(FileBasedGameShim(game, seat, manager), manager, game, [tick(1), tick(2)], Sink(), 3)
+        assert (game / "traces" / "gamestate.jsonl").exists()
+        assert not (game / "traces" / "terrain.json").exists()
+
+
+def test_a_terrain_copy_that_fails_is_tried_again(tmp_path: Path, traces: ObservabilityManager, monkeypatch, capsys) -> None:
+    write(tmp_path / "terrain.json", TERRAIN)
+    copy, calls = traces.save_copy, []
+
+    def flaky(path: Path) -> None:
+        calls.append(path)
+        if len(calls) == 1:
+            raise OSError("locked")
+        copy(path)
+
+    monkeypatch.setattr(traces, 'save_copy', flaky)
+    _play(FileBasedGameShim(tmp_path, NULL_SEAT, traces), traces, tmp_path, [tick(1), tick(2), tick(3)], Sink(), 4)
+    assert len(calls) == 2 and (tmp_path / "agent_1" / "terrain.json").exists()
+    assert "Terrain not saved error=locked" in capsys.readouterr().out

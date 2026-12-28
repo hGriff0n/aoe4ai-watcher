@@ -140,7 +140,8 @@ class FileBasedGameShim(CombinationGameShim, Component):
 
     Every snapshot is narrowed to the seat's view by a `VisibilityFilter` before the game log and
     the agent's callbacks see it, except for `NULL_SEAT`: the Watcher's null agent, which plays no
-    seat, always runs in `AgentMode.SHIM_ONLY` and logs the whole game."""
+    seat, always runs in `AgentMode.SHIM_ONLY` and logs the whole game. It also copies the game's
+    `terrain.json` into its trace folder once, so a saved run holds its map."""
     NAME = "gameshim"
     VERSION = "1.3.0"
 
@@ -168,6 +169,7 @@ class FileBasedGameShim(CombinationGameShim, Component):
         reader.on_new_tick(self._confirm)  # registered first, so it runs before the agent's callbacks
         self._ready_written = False
         self._terrain: Optional[Terrain] = None  # the whole map's
+        self._terrain_saved = False
         self._explored: Dict[int, int] = {}  # what the seat's team has explored, as add_explored keeps it
         super().__init__(reader, self._writer, mode=mode)
 
@@ -203,6 +205,20 @@ class FileBasedGameShim(CombinationGameShim, Component):
         for player in snapshot.data.get('players', {}).values():
             add_explored(self._explored, player.get('explored', {}))
         self._writer.confirm(snapshot.data.get('executed_script', []))
+        # only the null agent: a seated one's folder mustn't hold the whole map
+        if self._seat == NULL_SEAT and not self._terrain_saved:
+            self._save_terrain()
+
+    def _save_terrain(self) -> None:
+        """Copies this game's terrain file once it loads whole; one that fails is tried again next tick."""
+        if self.terrain() is None:
+            return
+        try:
+            self._observability.save_copy(self._game_dir / "terrain.json")
+        except OSError as exc:
+            print(f"[Gameshim] Terrain not saved error={exc}")
+            return
+        self._terrain_saved = True
 
     def terrain(self) -> Optional[Terrain]:
         """The map's terrain as far as the seat's team has explored it by the last snapshot, and the
