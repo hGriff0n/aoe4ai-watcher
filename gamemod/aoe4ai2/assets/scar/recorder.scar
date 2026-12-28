@@ -46,7 +46,8 @@ local _NULL = {}
 
 local lp  -- local player, whose UI decides selected, on_screen and view
 local lpk  -- its ID as the key of the local-only maps (selected, on_screen)
--- One entry per team, set at start: {rep = a player on it, keys = its player IDs (strings)}.
+-- One entry per team, set at start: {rep = a player on it, keys = its player IDs (strings), ground = its
+-- explored ground (AoE4AITerrain_Explore)}.
 -- Allies share sight, so each team's sight is read once, on rep, and written under every key.
 local teams = {}
 local team_of = {}  -- player ID (string) -> its teams entry
@@ -894,67 +895,70 @@ local function _Gone(t)
 	return not Entity_IsValid(n) and not Squad_IsValid(n)
 end
 
--- Ticks an order waits for the building's own rally point to confirm it
-local _RALLY_SETTLE = 8
--- How far a rally point may be from where the order put it: the game moves it to the middle of a 1 m cell
-local _RALLY_SNAP = 0.75
--- How far a rally point may be from the centre of the target it names, such as at a building's edge.
--- ponytail: an AI player's rally this close to an earlier order's target keeps that target, and a shifted
--- click on a target this close to the first point replaces it
-local _RALLY_SLACK = 5
+local _Rally
+do
+	-- Ticks an order waits for the building's own rally point to confirm it
+	local _RALLY_SETTLE = 8
+	-- How far a rally point may be from where the order put it: the game moves it to the middle of a 1 m cell
+	local _RALLY_SNAP = 0.75
+	-- How far a rally point may be from the centre of the target it names, such as at a building's edge.
+	-- ponytail: an AI player's rally this close to an earlier order's target keeps that target, and a shifted
+	-- click on a target this close to the first point replaces it
+	local _RALLY_SLACK = 5
 
--- Whether order r put a building's rally at point, what its getter gives (nil for none), or r's target is there now
-local function _Confirms(point, r)
-	if r.clear or not point then return r.clear and not point end
-	local slack = r.target and _RALLY_SLACK or _RALLY_SNAP
-	return _Near(point, r.placed, slack) or _Near(point, r.position, slack)
-end
+	-- Whether order r put a building's rally at point, what its getter gives (nil for none), or r's target is there now
+	local function _Confirms(point, r)
+		if r.clear or not point then return r.clear and not point end
+		local slack = r.target and _RALLY_SLACK or _RALLY_SNAP
+		return _Near(point, r.placed, slack) or _Near(point, r.position, slack)
+	end
 
--- Finds the order a building follows by its getter's point: the newest it confirms. A shifted click is
--- never confirmed, as the getter keeps the first point (game_0091), so it is dropped. A point no order
--- put there is an AI player's rally, which fires no event.
--- No point never contradicts an order: the game gives none once a rally's target is gone (game_0038),
--- though units still walk to the spot, and never gives one for a town center (game_0091), so an order
--- that has waited long enough without one is taken.
--- ponytail: at a town center a shifted click therefore looks like a new rally
-local function _SettleRally(st, point)
-	for i = #st.waiting, 1, -1 do
-		if _Confirms(point, st.waiting[i]) then
-			st.now = st.waiting[i]
-			for _ = 1, i do table.remove(st.waiting, 1) end
-			break
+	-- Finds the order a building follows by its getter's point: the newest it confirms. A shifted click is
+	-- never confirmed, as the getter keeps the first point (game_0091), so it is dropped. A point no order
+	-- put there is an AI player's rally, which fires no event.
+	-- No point never contradicts an order: the game gives none once a rally's target is gone (game_0038),
+	-- though units still walk to the spot, and never gives one for a town center (game_0091), so an order
+	-- that has waited long enough without one is taken.
+	-- ponytail: at a town center a shifted click therefore looks like a new rally
+	local function _SettleRally(st, point)
+		for i = #st.waiting, 1, -1 do
+			if _Confirms(point, st.waiting[i]) then
+				st.now = st.waiting[i]
+				for _ = 1, i do table.remove(st.waiting, 1) end
+				break
+			end
+		end
+		while st.waiting[1] and tick > st.waiting[1].tick + _RALLY_SETTLE do
+			local r = table.remove(st.waiting, 1)
+			if not point then st.now = r end
+		end
+		if point and not (st.now and _Confirms(point, st.now)) then
+			local pos = _Pos2(point)
+			st.now = {position = pos, placed = pos}
 		end
 	end
-	while st.waiting[1] and tick > st.waiting[1].tick + _RALLY_SETTLE do
-		local r = table.remove(st.waiting, 1)
-		if not point then st.now = r end
-	end
-	if point and not (st.now and _Confirms(point, st.now)) then
-		local pos = _Pos2(point)
-		st.now = {position = pos, placed = pos}
-	end
-end
 
--- An order as a rally field, with its target followed or dropped
-local function _RallyField(r)
-	if r.target then
-		if _Gone(r.target) then
-			r.target = nil
-		else
-			local known = sent.entities[r.target]
-			if known and known.position then r.position = {x = known.position.x, z = known.position.z} end
+	-- An order as a rally field, with its target followed or dropped
+	local function _RallyField(r)
+		if r.target then
+			if _Gone(r.target) then
+				r.target = nil
+			else
+				local known = sent.entities[r.target]
+				if known and known.position then r.position = {x = known.position.x, z = known.position.z} end
+			end
 		end
+		return _Complete({target = r.target, position = r.position})
 	end
-	return _Complete({target = r.target, position = r.position})
-end
 
-local function _Rally(e, id)
-	local points = Entity_GetRallyPointPositions(e)
-	local point = type(points) == "table" and points.position1 or nil
-	local st = AOE4AI_ORDERS[id] and AOE4AI_ORDERS[id].rally
-	if not st then return point and _Complete({position = _Pos2(point)}) or _NULL end
-	_SettleRally(st, point)
-	return st.now and not st.now.clear and _RallyField(st.now) or _NULL
+	_Rally = function(e, id)
+		local points = Entity_GetRallyPointPositions(e)
+		local point = type(points) == "table" and points.position1 or nil
+		local st = AOE4AI_ORDERS[id] and AOE4AI_ORDERS[id].rally
+		if not st then return point and _Complete({position = _Pos2(point)}) or _NULL end
+		_SettleRally(st, point)
+		return st.now and not st.now.clear and _RallyField(st.now) or _NULL
+	end
 end
 
 -- known is what the reader holds: a deposit already sent keeps its res until a refresh reads it
@@ -1392,6 +1396,10 @@ local function _PollPlayers(errors)
 		f.resources = _ReadResources(p, id, errors)
 		out[_Sid(id)] = f
 	end
+	for _, t in ipairs(teams) do
+		local explored = _Try("explored", AoE4AITerrain_Explore, t.rep, t.ground, tick)
+		for _, key in ipairs(t.keys) do out[key].explored = explored end
+	end
 	return out
 end
 
@@ -1784,6 +1792,7 @@ local function _RecordTick()
 		_DueReads()
 		local cur = _PollAll()
 		_SpotTrees()
+		for _, p in pairs(sent.players) do AoE4AITerrain_Resend(p.explored or _NONE, tick, ring) end
 		return {entities = _Diff(sent.entities, cur), players = _Changed(sent.players, _PollPlayers(errors)),
 			view = _Changed(sent.view, _PollView())}
 	end)
@@ -1888,7 +1897,7 @@ function AoE4AI_Start()
 		local n, key = Player_GetTeam(p), _Sid(Player_GetID(p))
 		local t = by_number[n]
 		if not t then
-			t = {rep = p, keys = {}}
+			t = {rep = p, keys = {}, ground = {}}
 			by_number[n] = t
 			teams[#teams + 1] = t
 		end

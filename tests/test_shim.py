@@ -185,16 +185,32 @@ def test_a_mode_change_is_recorded_in_every_trace_file(tmp_path: Path, traces: O
                           'component': "gameshim", 'tick': None}
 
 
-def test_the_terrain_is_there_once_the_recorder_wrote_it(tmp_path: Path, traces: ObservabilityManager) -> None:
-    shim = FileBasedGameShim(tmp_path, 1, traces)
+def test_the_null_agents_terrain_is_the_whole_map_once_the_recorder_wrote_it(tmp_path: Path, traces: ObservabilityManager) -> None:
+    shim = FileBasedGameShim(tmp_path, NULL_SEAT, traces)
     assert shim.terrain() is None
     write(tmp_path / "terrain.json", {})
     assert shim.terrain() is None
     # three columns, so the map's centre is the middle of a cell
-    write(tmp_path / "terrain.json", {'cell': 4, 'ground': [".~=", "..#"], 'height': [[8, 7, 5], [8, 9, 20]]})
+    write(tmp_path / "terrain.json", {'cell': 4, 'explored_cell': 8, 'ground': [".~=", "..#"], 'height': [[8, 7, 5], [8, 9, 20]]})
     terrain = shim.terrain()
     assert terrain.at(-6, -4) == (Ground.LAND, 8)
     assert terrain.at(1.9, -0.1) == (Ground.SHALLOW_WATER, 7)
     assert terrain.at(2, -0.1) == (Ground.DEEP_WATER, 5)
     assert terrain.at(5.9, 0) == (Ground.IMPASSABLE, 20)
     assert terrain.at(6, 0) is None and terrain.at(0, -4.1) is None
+
+
+def test_an_agents_terrain_is_what_its_team_has_explored(tmp_path: Path, traces: ObservabilityManager) -> None:
+    write(tmp_path / "terrain.json", {'cell': 4, 'explored_cell': 8, 'ground': ["....", "....", "~~==", "~~=="],
+                                      'height': [[1] * 4, [2] * 4, [3] * 4, [4] * 4]})
+    shim = FileBasedGameShim(tmp_path, 1, traces)
+    ticks = [tick(1, players={"1000": {'team': 0, 'explored': {"0": "10"}}, "1001": {'team': 1, 'explored': {"0": "11"}},
+                              "1002": {'team': 0}}),
+             tick(2, players={"1001": {'explored': {"1": "11"}}, "1002": {'explored': {"1": "01"}}})]
+    sink = Sink()
+    _play(shim, traces, tmp_path, ticks, sink, 3)
+    terrain = shim.terrain()
+    assert terrain.ground == ["..??", "..??", "??==", "??=="]
+    assert terrain.height == [[1, 1, None, None], [2, 2, None, None], [None, None, 3, 3], [None, None, 4, 4]]
+    assert terrain.at(5, 5) == (Ground.DEEP_WATER, 4) and terrain.at(5, -5) == (Ground.UNKNOWN, None)
+    assert [p for s in sink.records for p, f in s.data.get('players', {}).items() if 'explored' in f] == ["1000", "1002"]

@@ -19,7 +19,7 @@ from typing import Any, Callable, Dict, Iterator, List, Optional
 from aoe4ai.gameshim.command_scripts import CommandScriptWriter
 from aoe4ai.gameshim.commands import Aoe4Command, CommandBatch, CommandSender
 from aoe4ai.gameshim.provider import TickCallback, TickProvider, TickSnapshot
-from aoe4ai.gameshim.terrain import Terrain, load_terrain
+from aoe4ai.gameshim.terrain import Terrain, add_explored, load_terrain
 from aoe4ai.gameshim.tick_file_reader import TickFileReader, game_log_line
 from aoe4ai.gameshim.visibility import VisibilityFilter
 from aoe4ai.observability.component import Component, ComponentDetails
@@ -167,6 +167,8 @@ class FileBasedGameShim(CombinationGameShim, Component):
                                 started_at, None if seat == NULL_SEAT else VisibilityFilter(seat).filter)
         reader.on_new_tick(self._confirm)  # registered first, so it runs before the agent's callbacks
         self._ready_written = False
+        self._terrain: Optional[Terrain] = None  # the whole map's
+        self._explored: Dict[int, int] = {}  # what the seat's team has explored, as add_explored keeps it
         super().__init__(reader, self._writer, mode=mode)
 
     @staticmethod
@@ -197,13 +199,20 @@ class FileBasedGameShim(CombinationGameShim, Component):
             return
         if self._last_tick is None or snapshot.tick > self._last_tick:
             self._last_tick = snapshot.tick
+        # the filter leaves no other team's
+        for player in snapshot.data.get('players', {}).values():
+            add_explored(self._explored, player.get('explored', {}))
         self._writer.confirm(snapshot.data.get('executed_script', []))
 
     def terrain(self) -> Optional[Terrain]:
-        """The whole map's terrain, explored or not. None until the recorder has written it, some
+        """The map's terrain as far as the seat's team has explored it by the last snapshot, and the
+        rest unknown; the null agent gets all of it. None until the recorder has written it, some
         ticks into the game; ask only once a snapshot has arrived, as a reused folder still holds
-        the last game's before. Reads the file on every call, so keep what it returns."""
-        return load_terrain(self._game_dir / "terrain.json")
+        the last game's before."""
+        self._terrain = self._terrain or load_terrain(self._game_dir / "terrain.json")
+        if self._terrain is None or self._seat == NULL_SEAT:
+            return self._terrain
+        return self._terrain.only(self._explored)
 
     def ready(self) -> None:
         """Writes the ready file once; a write that fails is tried again on the next call."""

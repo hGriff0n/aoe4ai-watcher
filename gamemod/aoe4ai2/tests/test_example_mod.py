@@ -19,6 +19,7 @@ GAME = "aoe4ai/game_0001/"
 @pytest.fixture
 def world() -> World:
     world = World(width=300, length=400)
+    world.sees_ground = lambda player, x, z: False
     world.add_player(id=1, name="Me", race="english", team=1, local=True, start=(10, 0, 10),
                      resources={'food': 200, 'wood': 150, 'gold': 100, 'stone': 0, 'popcap': 20},
                      population=6, max_population=200, age=1)
@@ -664,7 +665,7 @@ def test_a_queued_villager_shows_up_in_the_recording_when_trained(world: World) 
         "pbg": {"bp": "unit_villager_1_abb"},
     }]
     assert last["entities"][str(squad.id)] == {
-        "owner": "1", "blueprint": "unit_villager_1_abb", "position": {"x": 10, "z": 10},
+        "owner": "1", "blueprint": "unit_villager_1_abb", "position": {"x": 15.5, "z": 10},
         "hp": {"current": 50}, "resource": {"current": 0, "max": 0}, "visible": {"1": True, "2": True},
         "order": {"type": "idle"}, "members": {str(squad.entities[0]): True}}
     assert world.players[1].population == 7
@@ -822,6 +823,7 @@ def test_a_civ_progress_bar_is_read_only_for_its_race(world: World) -> None:
 
 def test_the_ottoman_vizier_bar_is_sent_when_it_changes() -> None:
     world = World()
+    world.sees_ground = lambda player, x, z: False
     world.add_player(id=1, name="Me", race="ottoman", team=1, local=True)
     runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world)
     runner.start()
@@ -1450,3 +1452,45 @@ def test_a_building_lists_the_orders_for_its_new_units_apart_from_its_rally(runn
     runner.sim.destroy_entity(101)
     runner.step()
     assert runner.env.lua.eval('next(AOE4AI_ORDERS)') is None
+
+
+def explored(runner: Runner, start: int, end: int, player: str = "1") -> dict:
+    """The rows a reader of these ticks holds."""
+    rows = {}
+    for n in range(start, end):
+        rows |= json.loads(runner.scratch[f"{GAME}tick_{n:03d}.json"]).get("players", {}).get(player, {}).get("explored", {})
+    return rows
+
+
+def test_a_team_keeps_the_ground_it_has_seen_and_a_late_reader_gets_all_of_it(runner: Runner, world: World) -> None:
+    looks = []
+
+    def sees(x0: float):
+        def seen(player: int, x: float, z: float) -> bool:
+            looks.append(player)
+            return player == 1 and x0 <= x < x0 + 40 and z < -190
+        return seen
+
+    world.sees_ground = sees(-150)
+    runner.start()
+    runner.step(32)
+    # 300 x 400 m in 8 m cells: 38 columns whose first middle is x -148, 50 rows from z -196
+    assert explored(runner, 1, 33) == {"0": "11111" + "0" * 33}
+    assert explored(runner, 1, 33, "2") == {}
+    assert len(looks) == 2 * 38 * 50  # each team at each cell, once
+    world.sees_ground = sees(-110)
+    runner.step(32)
+    assert explored(runner, 33, 65) == {"0": "1" * 10 + "0" * 28}
+    # half a ring, with nothing new in it
+    runner.step(192)
+    assert explored(runner, 128, 256) == {"0": "1" * 10 + "0" * 28}
+
+
+def test_a_wholly_explored_map_isnt_looked_at_again(runner: Runner, world: World) -> None:
+    looks = []
+    world.sees_ground = lambda player, x, z: looks.append(player) or True
+    runner.start()
+    runner.step(32)
+    assert len(looks) == 2 * 38 * 50 and explored(runner, 1, 33) == {str(row): "1" * 38 for row in range(50)}
+    runner.step(40)
+    assert len(looks) == 2 * 38 * 50

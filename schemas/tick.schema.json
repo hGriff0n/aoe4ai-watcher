@@ -46,6 +46,17 @@
                             "population": {
                                 "description": "population.max -> Pop Cap",
                                 "$ref": "#/$defs/health_bar"
+                            },
+                            "explored": {
+                                "description": "The ground the player's team has ever seen: a row number to one digit per cell, 1 explored and 0 not. Rows and columns count as terrain.json's do, in cells of its explored_cell. A row with nothing explored is missing, and rows are sent again now and then unchanged",
+                                "type": "object",
+                                "propertyNames": {
+                                    "pattern": "^[0-9]+$"
+                                },
+                                "additionalProperties": {
+                                    "type": "string",
+                                    "pattern": "^[01]+$"
+                                }
                             }
                         }
                     }
@@ -152,6 +163,10 @@
             "properties": {
                 "cell": {
                     "description": "Side of a cell in world units",
+                    "type": "number"
+                },
+                "explored_cell": {
+                    "description": "Side of a cell of a player's explored rows",
                     "type": "number"
                 },
                 "ground": {
