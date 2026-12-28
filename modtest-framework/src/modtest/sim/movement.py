@@ -48,9 +48,18 @@ def send(squad: Squad, target: Vec3, reason: str) -> None:
 
 
 def move(sim: Simulator, command: Command) -> None:
-    """A plain move: the last order wins, so it also ends a build or gather task."""
+    """A plain move: the last order wins, so it also ends a build or gather task. With `queued`, a
+    walking squad goes there afterwards (seen in game_0091)."""
     squad = squad_of(sim, command)
-    send(squad, position(command.args.get('target'), "move"), "move order")
+    target = position(command.args.get('target'), "move")
+    if command.args.get('queued'):
+        if squad.building is not None or squad.gathering is not None:
+            raise Refused(f"squad {squad.id} builds or gathers, and a move queued behind that isn't modelled")
+        if squad.destination is not None:
+            squad.queued_moves.append(target)
+            return
+    squad.queued_moves = []
+    send(squad, target, "move order")
     squad.building = None
     squad.gathering = None
     squad.dropoff = None
@@ -82,17 +91,20 @@ def tick(sim: Simulator) -> None:
             place(sim, squad, squad.destination)
             squad.destination = None
             squad.move_reason = ""
+            if squad.queued_moves:
+                send(squad, squad.queued_moves.pop(0), "queued move order")
             continue
         place(sim, squad, tuple(p + (t - p) * step / left for p, t in zip(squad.pos, squad.destination)))
 
 
 def mod_move_pos(sim: Simulator, player: int, args: tuple) -> Iterable[Tuple[str, dict]]:
     """`LocalCommand_SquadMovePos(player, sgroup, target, queued, reverseMove, split,
-    acceptableProximity)`: one move per squad of the player's in the group; the flags are
-    ignored."""
+    acceptableProximity)`: one move per squad of the player's in the group; the flags after
+    `queued` are ignored."""
     if len(args) < 3 or not isinstance(args[2], tuple):
         return []
-    return [("move", {'squad': squad, 'target': args[2]}) for squad in queue.group_squads(sim, args[1], player)]
+    queued = {'queued': True} if len(args) > 3 and args[3] else {}
+    return [("move", {'squad': squad, 'target': args[2]} | queued) for squad in queue.group_squads(sim, args[1], player)]
 
 
 register(Mechanic(NAME, tick, commands={'move': move}, mod_commands={'LocalCommand_SquadMovePos': mod_move_pos}))

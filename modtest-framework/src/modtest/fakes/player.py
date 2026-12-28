@@ -52,6 +52,11 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
     def Player_GetMaxPopulationCap(p: Any, cap_type: Any = None) -> int:
         return ctx.player("Player_GetMaxPopulationCap", p).max_population
 
+    def Player_GetStrategicPointCaptureProgress(p: Any, e: Any) -> float:
+        """0 to 1, and 1 for good once captured (game_0091)."""
+        player = ctx.player("Player_GetStrategicPointCaptureProgress", p)
+        return ctx.entity("Player_GetStrategicPointCaptureProgress", e, 2).capture.get(player.id, 0.0)
+
     def Player_GetStateModelFloat(p: Any, key: Any) -> float:
         return _state_model(ctx, "Player_GetStateModelFloat", p, key)
 

@@ -108,4 +108,5 @@ def test_an_upgrade_in_the_queue_blocks_the_squad_behind_it(world: World) -> Non
     sim.command(1, "research", building=100, upgrade=TEXTILES)
     sim.command(1, "train", building=100, squad=VILLAGER)
     names = [(e.tick, e.name) for e in sim.step(3)]
-    assert names == [(1, "GE_UpgradeStart"), (2, "GE_UpgradeComplete"), (2, "GE_UpgradeCancelled"), (3, "GE_BuildItemComplete")]
+    assert names == [(1, "GE_UpgradeStart"), (2, "GE_UpgradeComplete"), (2, "GE_UpgradeCancelled"),
+                     (3, "GE_BuildItemStart"), (3, "GE_BuildItemComplete")]

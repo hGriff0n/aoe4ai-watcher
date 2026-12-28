@@ -2,18 +2,20 @@
 
 from __future__ import annotations
 
-from typing import Any, Callable, Dict
+from typing import Any, Callable, Dict, Optional
 
 from modtest.fakes.context import Context, ScarError
+from modtest.fakes.squad import state_tree_targets
 from modtest.sim import Ref, ops
+from modtest.world import Squad
 
 
-# (target type, key) of the statetree_*_target_type slots that can hold a gatherer's deposit
-_DEPOSIT_SLOTS = {
-    ("statetree_commited_target_type", "COMMITTED_RESOURCE_DEPOSIT"),
-    ("statetree_entity_target_type", "RESOURCE_DEPOSIT"),
-    ("statetree_physical_target_type", "PHYSICAL_RESOURCE_DEPOSIT"),
-}
+def _slot(squad: Squad, target_type: str, name: str) -> Optional[int]:
+    """The entity in a slot, which only answers under the enum its name belongs to."""
+    kind = {'COMMITTED': "statetree_commited_target_type", 'PHYSICAL': "statetree_physical_target_type"}
+    if target_type != kind.get(name.split("_")[0], "statetree_entity_target_type"):
+        return None
+    return state_tree_targets(squad).get(name)
 
 
 def fakes(ctx: Context) -> Dict[str, Callable]:
@@ -55,28 +57,43 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
         return ctx.position_handle(ctx.entity("Entity_GetPosition", e).pos)
 
     def Entity_GetRallyPointPositions(e: Any) -> Any:
-        rally = ctx.entity("Entity_GetRallyPointPositions", e).rally
-        return ctx.env.lua.table_from({'position1': ctx.position_handle(rally)}) if rally else None
+        """An empty table with no rally, and always for a town center, whose rally works all the same
+        (game_0091)."""
+        entity = ctx.entity("Entity_GetRallyPointPositions", e)
+        shown = entity.rally and "town_center" not in entity.bp
+        return ctx.env.lua.table_from({'position1': ctx.position_handle(entity.rally)} if shown else {})
 
     def Entity_SetPosition(e: Any, pos: Any) -> None:
         entity = ctx.entity("Entity_SetPosition", e)
         ops.set_pos(ctx.sim, Ref('entity', entity.id), ctx.position("Entity_SetPosition", pos, 2))
 
     def Entity_GetResource(e: Any, rt: Any) -> float:
+        """What a node holds, or what a squad's member carries (game_0091)."""
         entity = ctx.entity("Entity_GetResource", e)
+        squad = world.squads.get(entity.squad)
+        if squad and squad.carried:
+            return squad.carried.get(ctx.resource("Entity_GetResource", rt), 0)
         return entity.resources.get(ctx.resource("Entity_GetResource", rt), 0)
 
     def Entity_GetRemainingResourceDepositAmount(e: Any) -> float:
         return sum(ctx.entity("Entity_GetRemainingResourceDepositAmount", e).resources.values())
 
     def Entity_GetStateTreeTargeting_EntityTarget(e: Any, target_type: Any, target_enum: Any) -> Any:
-        """Only the resource-deposit slots are modelled, each as the node the entity's squad
-        gathers from; every other slot is empty."""
+        """A squad's slots (`state_tree_targets`), read on a member; every other slot is empty."""
         entity = ctx.entity("Entity_GetStateTreeTargeting_EntityTarget", e)
-        if (target_type, target_enum) not in _DEPOSIT_SLOTS:
-            return None
-        squad = world.squads.get(entity.squad) if entity.squad is not None else None
-        return ctx.h.entity(squad.gathering) if squad and squad.gathering is not None else None
+        squad = world.squads.get(entity.squad)
+        target = _slot(squad, target_type, target_enum) if squad else None
+        return ctx.h.entity(target) if target in world.entities else None
+
+    def Entity_GetStateTreeTargeting_Vector3f(e: Any, target_type: Any, target_enum: Any) -> Any:
+        """Where a slot's entity is, or the squad's destination in the move slots; the origin when empty."""
+        entity = ctx.entity("Entity_GetStateTreeTargeting_Vector3f", e)
+        squad = world.squads.get(entity.squad)
+        target = _slot(squad, target_type, target_enum) if squad else None
+        if target in world.entities:
+            return ctx.position_handle(world.entities[target].pos)
+        moves = target_enum in ("COMMITTED_ENTITY_MOVE_TARGET", "ENTITY_MOVE_TARGET")
+        return ctx.position_handle(squad.destination if squad and moves and squad.destination else (0.0, 0.0, 0.0))
 
     def Entity_GetPlayerOwner(e: Any) -> Any:
         return ctx.owner_handle("Entity_GetPlayerOwner", ctx.entity("Entity_GetPlayerOwner", e).owner)
@@ -145,5 +162,11 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
 
     def Entity_GetStateModelBool(e: Any, key: Any) -> bool:
         return bool(ctx.entity("Entity_GetStateModelBool", e).state_model.get(ctx.string("Entity_GetStateModelBool", key, 2), 0))
+
+    def Entity_GetStateModelEntityTarget(e: Any, key: Any) -> Any:
+        """The entity whose ID the key holds; nil when unset or gone."""
+        entity = ctx.entity("Entity_GetStateModelEntityTarget", e)
+        target = entity.state_model.get(ctx.string("Entity_GetStateModelEntityTarget", key, 2))
+        return ctx.h.entity(target) if target in world.entities else None
 
     return {k: v for k, v in locals().items() if k.startswith("Entity_")}

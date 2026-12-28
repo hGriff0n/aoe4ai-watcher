@@ -6,6 +6,22 @@ from typing import Any, Callable, Dict
 
 from modtest.fakes.context import Context, ScarError
 from modtest.sim import Ref, ops
+from modtest.world import Squad
+
+
+def state_tree_targets(squad: Squad) -> Dict[str, int]:
+    """The entity in each filled slot of the statetree_*_target_type enums, by slot name (seen in
+    game_0091): what the squad's order works on, plus what a test put in `Squad.targets`."""
+    slots = dict(squad.targets)
+    if squad.building is not None:
+        slots |= dict.fromkeys(("COMMITTED_CONSTRUCT", "COMMITTED_ABILITY", "ENTITY_CONSTRUCT_TARGET"), squad.building)
+    if squad.gathering is not None:
+        slots['RESOURCE_DEPOSIT'] = squad.gathering
+        if squad.dropoff is None:
+            slots |= dict.fromkeys(("COMMITTED_RESOURCE_DEPOSIT", "PHYSICAL_RESOURCE_DEPOSIT"), squad.gathering)
+    if squad.dropoff is not None:
+        slots |= dict.fromkeys(("COMMITTED_RESOURCE_DROPOFF", "COMMITTED_ENTITY_MOVE_TARGET"), squad.dropoff)
+    return slots
 
 
 def fakes(ctx: Context) -> Dict[str, Callable]:
@@ -65,6 +81,13 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
     def Squad_GetHoldSquad(s: Any) -> Any:
         hold = ctx.squad("Squad_GetHoldSquad", s).hold_squad
         return ctx.h.squad(hold) if hold is not None else None
+
+    def Squad_IsIdle(s: Any) -> bool:
+        squad = ctx.squad("Squad_IsIdle", s)
+        return squad.destination is None and not squad.attack_moving and not state_tree_targets(squad)
+
+    def Squad_IsAttackMoving(s: Any) -> bool:
+        return ctx.squad("Squad_IsAttackMoving", s).attack_moving
 
     def Squad_CreateAndSpawnToward(sbp: Any, p: Any, loadout: Any, pos: Any, toward: Any = None) -> Any:
         bp = ctx.blueprint("Squad_CreateAndSpawnToward", sbp)

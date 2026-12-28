@@ -90,6 +90,9 @@ def cancel(sim: Simulator, command: Command) -> QueueItem:
     accounting.refund(sim, player_of(sim, command), item.cost)
     if item.kind == 'upgrade':
         sim.emit("GE_UpgradeCancelled", executer=('player', command.player), upgrade=('blueprint', 'upgrade', item.bp))
+    else:
+        # Observed (game_0091): the payload names the unit and the player, not the building
+        sim.emit("GE_BuildItemCancelled", pbg=('blueprint', item.kind, item.bp), player=('player', command.player))
     return item
 
 

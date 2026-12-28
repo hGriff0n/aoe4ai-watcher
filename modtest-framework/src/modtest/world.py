@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import copy
 from dataclasses import dataclass, field
-from typing import Any, Dict, Iterable, List, Optional, Tuple
+from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 from modtest import dump
 
@@ -94,7 +94,8 @@ class Entity:
     progress: float = 0.0  # construction done, 0 to 1 (sim.construction); meaningless once complete
     cost: Dict[str, float] = field(default_factory=dict)  # what was paid to place it, refunded on cancel
     rally: Optional[Vec3] = None  # where squads this building produces walk to (sim.production)
-    state_model: Dict[str, float] = field(default_factory=dict)  # Entity_GetStateModel* values by key, such as a civ building's counter
+    state_model: Dict[str, float] = field(default_factory=dict)  # Entity_GetStateModel* values by key, such as a civ building's counter; an EntityTarget key holds an entity ID
+    capture: Dict[int, float] = field(default_factory=dict)  # a holy site's capture progress, 0 to 1, by player ID
 
 
 @dataclass
@@ -109,11 +110,14 @@ class Squad:
     hold_squad: Optional[int] = None  # the squad (a ram, a ship) it is loaded in
     population: int = 0  # population the squad takes, freed when it's destroyed (sim.accounting)
     destination: Optional[Vec3] = None  # where the squad is walking to (sim.movement); None when still
+    queued_moves: List[Vec3] = field(default_factory=list)  # where it goes after `destination`, in turn
     move_reason: str = ""  # the order that sent it there, for error messages (sim.movement.send)
     building: Optional[int] = None  # the construction site this squad is assigned to (sim.construction)
     gathering: Optional[int] = None  # the resource node this squad works (sim.gathering)
     carried: Dict[str, float] = field(default_factory=dict)  # what it carries, by resource key, until dropped off
     dropoff: Optional[int] = None  # the drop-off building it's walking to with a full load; None on the way out
+    targets: Dict[str, int] = field(default_factory=dict)  # entity IDs in state-tree slots no mechanic fills, such as ATTACK_COMMAND_TARGET
+    attack_moving: bool = False  # whether its walk is an attack-move
 
 
 @dataclass
@@ -130,6 +134,8 @@ class World:
     def __init__(self, width: float = 256.0, length: float = 256.0) -> None:
         self.width = width
         self.length = length
+        # (x, z) -> (World_GetTerrainCellType's 1 land or 2 water, height, whether a unit can stand there)
+        self.terrain: Callable[[float, float], Tuple[int, float, bool]] = lambda x, z: (1, 0.0, True)
         self.game_time = 0.0  # only Simulator.step advances it
         self.players: Dict[int, Player] = {}
         self.squads: Dict[int, Squad] = {}

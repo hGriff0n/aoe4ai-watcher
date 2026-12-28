@@ -107,3 +107,13 @@ def test_entities_near_a_point_by_owner_type(world, lua, setup) -> None:
     assert lua(near.format(t="OT_Player")) == "11"  # height doesn't count
     assert lua(near.format(t="OT_Ally")) == "12"
     assert lua(near.format(t="OT_Enemy")) == "13"
+
+
+def test_the_ground_is_flat_land_unless_the_test_says_otherwise(world, lua, setup) -> None:
+    world.add_entity(id=300, owner=None, bp="relic")
+    moved = "World_GetSpawnablePosition(World_Pos({0}, 0, 2), Entity_FromID(300)).x - {0}"
+    assert (lua("World_GetTerrainCellType(1, 2)"), lua("World_GetHeightAt(1, 2)")) == (1, 0)
+    assert lua(moved.format(1)) == 0.5
+    world.terrain = lambda x, z: (2, 7.5, x < 0)
+    assert (lua("World_GetTerrainCellType(1, 2)"), lua("World_GetHeightAt(1, 2)")) == (2, 7.5)
+    assert (lua(moved.format(-1)), lua(moved.format(1))) == (0.5, 4)

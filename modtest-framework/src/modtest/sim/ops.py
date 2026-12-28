@@ -155,6 +155,27 @@ def set_entity_resource(sim: Simulator, entity: int, resource: str, amount: floa
     _entity(sim, entity, "set_entity_resource").resources[resource] = amount
 
 
+def set_capture(sim: Simulator, entity: int, player: int, progress: float) -> None:
+    """How far `player`'s capture of a holy site is, 0 to 1. At 1 the player owns it."""
+    site = _entity(sim, entity, "set_capture")
+    site.capture[player] = progress
+    if progress >= 1:
+        site.owner = player
+
+
+###
+# Squads
+###
+
+
+def set_targets(sim: Simulator, squad: int, targets: Dict[str, int], destination: Optional[Vec3] = None,
+                attack_moving: bool = False) -> None:
+    """What a squad does that no mechanic models: the entities in its state-tree slots, by slot
+    name, and where it walks to."""
+    record = _squad(sim, squad, "set_targets")
+    record.targets, record.destination, record.attack_moving = dict(targets), destination, attack_moving
+
+
 def _player(sim: Simulator, player: int, fn: str) -> Player:
     if player not in sim.world.players:
         raise SimError(f"{fn}: no player {player}")
@@ -198,7 +219,7 @@ def destroy_entity(sim: Simulator, entity: int) -> None:
 PRIMITIVES = [
     spawn_squad, set_resource, set_resources, set_population, set_state_model, set_age, grant_upgrade, defeat_player,
     set_pos, set_health, set_visible, create_entity, set_spawned, set_complete, set_entity_resource, set_rally,
-    set_entity_state_model, set_blueprint, destroy_squad, destroy_entity,
+    set_entity_state_model, set_capture, set_targets, set_blueprint, destroy_squad, destroy_entity,
 ]
 for _primitive in PRIMITIVES:
     setattr(Simulator, _primitive.__name__, _primitive)

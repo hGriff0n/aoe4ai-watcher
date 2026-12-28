@@ -3,7 +3,7 @@
 `train(building, squad)` checks `produced_by` and age, pays the cost and queues the squad;
 `cancel(building, index)` refunds it. The front squad counts down its `costs.time`, waiting
 while the player lacks population for it, and spawns at the building when done, with
-`GE_BuildItemComplete`. `rally(building, target)` sets `Entity.rally`; a squad spawned by a
+`GE_BuildItemComplete`; `GE_BuildItemStart` fires when its countdown begins. `rally(building, target)` sets `Entity.rally`; a squad spawned by a
 building with one walks there (`Squad.destination`, which the movement mechanic serves).
 """
 
@@ -48,6 +48,9 @@ def tick(sim: Simulator) -> None:
         # not just the spawn.
         if not accounting.population_free(sim, player, popcap):
             continue
+        if not item.started:
+            # Observed (game_0091): the payload names the unit and the player, not the building
+            sim.emit("GE_BuildItemStart", pbg=('blueprint', KIND, item.bp), player=('player', building.owner))
         if not queue.count_down(item):
             continue
         building.queue.pop(0)
