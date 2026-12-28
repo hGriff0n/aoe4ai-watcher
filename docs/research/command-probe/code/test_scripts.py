@@ -30,6 +30,7 @@ def runner() -> Iterator[Any]:
     world.add_player(id=1, name="Me", race="english", team=1, local=True, start=(10, 0, 10))
     world.add_squad(id=SQUAD, owner=1, bp="unit_villager_1_eng", pos=(12, 0, 12), health=50)
     world.add_entity(id=BUILDING, owner=1, bp="building_town_center_eng", pos=(10, 0, 10), health=2500)
+    world.add_entity(id=101, owner=None, bp="resource_gold_deposit", pos=(20, 0, 10), resources={'gold': 900})
     runner = modtest.Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world)
     runner.start()
     yield runner
@@ -46,6 +47,21 @@ def run(runner: Any, command: Aoe4Command) -> List[str]:
 def test_every_script_loads(runner: Any, command: Aoe4Command) -> None:
     script = _script("cmd_0_1", [command])
     runner.env.compile(script, "cmd_0_1")
+
+
+@pytest.mark.parametrize('command, field, expected', [
+    (cmdlib.Rally(BUILDING, 1, 2), 'rally', {'position': {'x': 1, 'z': 2}}),
+    (cmdlib.RallyToEntity(BUILDING, 101), 'rally', {'position': {'x': 20, 'z': 10}, 'target': "101"}),
+    (cmdlib.RallyToSquad(BUILDING, SQUAD), 'rally', {'position': {'x': 12, 'z': 12}, 'target': "5"}),
+    (cmdlib.Garrison([SQUAD], BUILDING, queued=True), 'pending_orders', [{'type': "garrison", 'target': "100"}]),
+    (cmdlib.Gather([SQUAD], 101, queued=True), 'pending_orders', [{'type': "gather", 'target': "101"}]),
+], ids=str)
+def test_an_order_reaches_the_recording(runner: Any, command: Aoe4Command, field: str, expected: Any) -> None:
+    assert run(runner, command) == []
+    runner.step(10)  # a town center's rally shows after a second
+    sent = [json.loads(runner.scratch[f"{GAME}tick_{n:03d}.json"]).get('entities', {}) for n in range(1, 12)]
+    owner = str(BUILDING if field == 'rally' else SQUAD)
+    assert expected in [tick.get(owner, {}).get(field) for tick in sent]
 
 
 @pytest.mark.parametrize('command', READS, ids=str)

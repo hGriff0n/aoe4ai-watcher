@@ -264,6 +264,12 @@ def position(x: float, z: float) -> str:
     return f"World_Pos({_num(x)}, 0.0, {_num(z)})"
 
 
+def _note(holders: str, kind: str, target: str, queued: bool = False) -> str:
+    """The line after an order's call that reports it to the recorder, which can't read a script's
+    queued orders or rallies. Orders without it leave the recorder's list for the unit as it was."""
+    return f'\n\tAoE4AI_NoteOrder({holders}, "{kind}", {target}, {str(queued).lower()})'
+
+
 ###
 # Reads
 ###
@@ -666,7 +672,9 @@ class Garrison(Aoe4Command):
 @translates(Garrison, confirmed=True)
 def _garrison(c: Garrison) -> Lua:
     return Lua(f"LocalCommand_SquadEntity(P, {group('squads', c.squads)}, SCMD_Load, "
-               f"{egroup('building', [c.building])}, {str(c.queued).lower()})", squads=c.squads, entities=[c.building])
+               f"{egroup('building', [c.building])}, {str(c.queued).lower()})" + _note(
+                   group('squads', c.squads), "garrison", egroup('building', [c.building]), c.queued),
+               squads=c.squads, entities=[c.building])
 
 
 @dataclass
@@ -707,7 +715,8 @@ class DepositRelic(Aoe4Command):
 @translates(DepositRelic, confirmed=True)
 def _deposit_relic(c: DepositRelic) -> Lua:
     return Lua(f"LocalCommand_SquadEntityAbility(P, {group('monk', [c.monk])}, {egroup('building', [c.building])}, "
-               f"{ability('monk_statetree_deposit_relic')}, false, {str(c.queued).lower()})",
+               f"{ability('monk_statetree_deposit_relic')}, false, {str(c.queued).lower()})" + _note(
+                   group('monk', [c.monk]), "ability", egroup('building', [c.building]), c.queued),
                squads=[c.monk], entities=[c.building])
 
 
@@ -754,7 +763,9 @@ class Gather(Aoe4Command):
 @translates(Gather, confirmed=True)
 def _gather(c: Gather) -> Lua:
     return Lua(f"LocalCommand_SquadEntity(P, {group('villagers', c.villagers)}, SCMD_Gather, "
-               f"{egroup('node', [c.node])}, {str(c.queued).lower()})", squads=c.villagers, entities=[c.node])
+               f"{egroup('node', [c.node])}, {str(c.queued).lower()})" + _note(
+                   group('villagers', c.villagers), "gather", egroup('node', [c.node]), c.queued),
+               squads=c.villagers, entities=[c.node])
 
 
 @dataclass
@@ -841,7 +852,8 @@ def _build(c: Build) -> Lua:
     return Lua(f"""local from = Squad_GetPosition(squads[{int(c.villager)}])
 	local site = World_Pos({x}, from.y, {z})
 	local facing = World_Pos(2 * {x} - from.x, from.y, 2 * {z} - from.z)
-	build({group('builders', [c.villager])}, {building(c.building)}, site, facing, {str(c.queued).lower()})""",
+	build({group('builders', [c.villager])}, {building(c.building)}, site, facing, {str(c.queued).lower()})"""
+               + _note(group('builders', [c.villager]), "build", "site", c.queued),
                squads=[c.villager])
 
 
@@ -1051,8 +1063,8 @@ class Rally(Aoe4Command):
 
 @translates(Rally, confirmed=True)
 def _rally(c: Rally) -> Lua:
-    return Lua(f"LocalCommand_EntityPos(P, {egroup('building', [c.building])}, CMD_RallyPoint, {position(c.x, c.z)})",
-               entities=[c.building])
+    return Lua(f"LocalCommand_EntityPos(P, {egroup('building', [c.building])}, CMD_RallyPoint, {position(c.x, c.z)})"
+               + _note(egroup('building', [c.building]), "rally", position(c.x, c.z)), entities=[c.building])
 
 
 # The API gives these three calls no `queued` parameter: that they take one more argument is a guess. The engine may
@@ -1108,7 +1120,9 @@ class RallyToEntity(Aoe4Command):
 @translates(RallyToEntity, confirmed=True)
 def _rally_to_entity(c: RallyToEntity) -> Lua:
     return Lua(f"LocalCommand_EntityEntity(P, {egroup('building', [c.building])}, CMD_RallyPoint, "
-               f"{egroup('target', [c.target])})", entities=[c.building, c.target])
+               f"{egroup('target', [c.target])})" + _note(
+                   egroup('building', [c.building]), "rally", egroup('target', [c.target])),
+               entities=[c.building, c.target])
 
 
 @dataclass
@@ -1121,7 +1135,9 @@ class RallyToSquad(Aoe4Command):
 @translates(RallyToSquad, confirmed=True)
 def _rally_to_squad(c: RallyToSquad) -> Lua:
     return Lua(f"LocalCommand_EntitySquad(P, {egroup('building', [c.building])}, CMD_RallyPoint, "
-               f"{group('target', [c.target])})", entities=[c.building], squads=[c.target])
+               f"{group('target', [c.target])})" + _note(
+                   egroup('building', [c.building]), "rally", group('target', [c.target])),
+               entities=[c.building], squads=[c.target])
 
 
 @dataclass
