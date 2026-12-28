@@ -366,5 +366,5 @@ The foundation became visible at about the distance where the `Planned` call cha
 
 Also found:
 
-- `held_item` stayed 0 on three monks that carried a relic, after `pickup_relic` had fired. The recorder reads `Squad_GetSlotItemCount`, so that call doesn't count a carried relic. Meanwhile the relic's `position`, which moves with the monk, is the sign ([known bug](../../../plans/known_bugs.md#recorder)).
+- `held_item` stayed 0 on three monks that carried a relic, after `pickup_relic` had fired. The recorder reads `Squad_GetSlotItemCount`, so that call doesn't count a carried relic. Meanwhile the relic's `position`, which moves with the monk, is the sign.
 - The player's own unload of the outpost was `EntityCommandType(20)`, `CMD_UnloadSquads`.

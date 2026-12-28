@@ -7,13 +7,10 @@
     - Doesn't seem to be possible currently (observer mods are not for replay)
     - Could probably create a "TAS" agent that just replays a sequence of commands from the replay file
     - Or, without the game: `.rec` files are a command stream, so a replay-file TickProvider could feed recorded games through the same Agent for reviews and evals
-- Export unit orders: what each unit is ordered to do now and next. **Not approved for implementation: needs more thought first**
-    - Would help these [player journeys](../research/command-probe/drafts/journeys.md): [queued orders](../research/command-probe/drafts/journeys.md#queued-orders), [hold or stop](../research/command-probe/drafts/journeys.md#hold-or-stop) and [attacking a chosen target](../research/command-probe/drafts/journeys.md#attack-a-chosen-unit-or-building). The last two need a unit's current order, not only its pending ones
-    - How to get pending orders, and how to send them in a tick, is unknown. See [what command events show](../research/command-probe/drafts/localcommand.md#evidence)
-    - Visibility: an order would presumably be recorded on the unit, so an opponent who sees the unit would see the order too
-        - The opponent should only know which way the unit is moving, not where it's going or what it will do there
-        - They may infer more, from vision along the path and a building blueprint they know was placed there. It stays an inference until they see the villagers working on it
-        - So exported orders have to be filtered out of opponents' views
+- Record a player's shifted orders in `pending_orders`, which holds only what [command scripts report](../codemap/gamemod/aoe4ai2/recorder.md#pending-orders)
+    - Matters when a human shares the agent's seat. Nothing found so far marks a shifted order
+- Give a building's `unit_orders` to each unit it produces; they are [only recorded](../codemap/gamemod/aoe4ai2/recorder.md#unit-orders) today
+    - Blocked on [telling which building a unit came from](../research/unknown_gameplay.md)
 
 ### Watcher / Library
 

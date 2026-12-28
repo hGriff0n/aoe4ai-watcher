@@ -47,13 +47,14 @@ Every `add_*` takes `id=None` plus the dataclass fields as keywords. IDs left ou
 | `health`, `max_health` | float | `Entity_GetHealth`/`GetHealthMax`. `add_entity(health=h)` sets both; `Entity_SetHealth(e, fraction)` scales `max_health` |
 | `spawned` | bool | `Entity_IsSpawned`; the `*Spawned*` group functions count only spawned members. `Entity_Create` makes one with `False` (`sim.create_entity`), `Entity_Spawn`/`DeSpawn` flip it (`ops.set_spawned`) |
 | `squad` | int or None | The squad this entity is a member of; `None` for buildings and world objects. `Player_GetEntities` lists only entities with `None` |
-| `resources` | dict | What a resource node holds, by resource key, for `Entity_GetResource`. Any entity with an amount above 0 is a node to the `gathering` mechanic, which draws it down and leaves it at 0 |
+| `resources` | dict | What a resource node holds, by resource key, for `Entity_GetResource`, which on a squad's member gives `Squad.carried` instead while the squad carries a load. Any entity with an amount above 0 is a node to the `gathering` mechanic, which draws it down and leaves it at 0 |
 | `complete` | bool | Whether a building is finished. Defaults `True`, so every declared building produces; a `False` building refuses `train`/`research`, its queue doesn't advance and it is no drop-off. The `construction` mechanic adds sites with `False` and flips it when `progress` reaches 1 |
 | `queue` | [`QueueItem`] | The production queue, front first; `Entity_GetProductionQueue*` read it and the Simulator's queue fills and empties it |
 | `progress` | float | Construction done, 0 to 1; `construction` raises it while builders are in reach and `health` with it. Meaningless once `complete` |
 | `cost` | dict | What was paid to place the building, by resource key; `cancel_construction` refunds it. Empty for a declared building, so cancelling one refunds nothing |
 | `rally` | (x, y, z) or None | Where squads this building trains walk to: `production` gives a spawned squad it as `destination`. `None` leaves them where they spawn |
-| `state_model` | {str: float} | Entity state-model values by key, such as a civ building's counter; `Entity_GetStateModelFloat`/`Int`/`Bool` read it |
+| `state_model` | {str: float} | Entity state-model values by key, such as a civ building's counter; `Entity_GetStateModelFloat`/`Int`/`Bool` read it. A key read with `Entity_GetStateModelEntityTarget` holds an entity ID |
+| `capture` | {int: float} | A holy site's capture progress, 0 to 1, by player ID, for `Player_GetStrategicPointCaptureProgress`. `sim.set_capture` sets it |
 
 #### `QueueItem`
 
@@ -81,11 +82,14 @@ A squad is `count` member entities sharing its `bp` and `pos`; `add_squad(health
 | `hold_squad` | int or None | The squad, such as a ram or a ship, it is loaded in; `Squad_IsInHoldSquad`, `Squad_GetHoldSquad`. Set as `hold_entity` is, and independent of it: clear one when setting the other |
 | `population` | int | Population the squad takes, set from `costs.popcap` when it spawns through `sim.ops.spawn_squad` with `accounting` on (production, `Squad_CreateAndSpawnToward`) and freed from its owner when it's destroyed. Declared squads keep 0: their population is in the declared `Player.population` |
 | `destination` | (x, y, z) or None | Where the squad is walking to; `None` when still. Only `movement` moves a squad toward it; `construction`, `gathering` and a rally point set it through `movement.send`, as does a test arranging a declared squad that starts out walking |
+| `queued_moves` | [(x, y, z)] | Where the squad goes after `destination`, in turn: the `move`s given with `queued` while it walked |
 | `move_reason` | str | The order that sent the squad walking ("rally point of building 100", "trip to drop-off 100 with its load"), set with `destination` by `movement.send`; a missing `movement.speed` error names it, to tell which order walked a squad the test never moved. Empty when still |
 | `building` | int or None | The construction site this squad is assigned to; `construction` counts it as a builder while it is in reach and clears this on completion or cancel |
 | `gathering` | int or None | The resource node this squad works; cleared when the node is gone and the load is home |
 | `carried` | dict | What the squad carries, by resource key, until it deposits; stays with it when it takes another order |
 | `dropoff` | int or None | The drop-off building it's walking to with a full load; `None` on the way out or at the node |
+| `targets` | {str: int} | Entity IDs by [state-tree slot](api/entity.md#state-tree-slots) name, for what no mechanic fills, such as `ATTACK_COMMAND_TARGET`. Only the test sets it (`sim.set_targets`) |
+| `attack_moving` | bool | Whether the squad's walk is an attack-move, for `Squad_IsAttackMoving`. Only the test sets it (`sim.set_targets`) |
 
 `destination`, `building`, `gathering` and `dropoff` together are the squad's one task: each of the Simulator's orders clears the others ([sim.md](sim.md#mechanics)).
 
@@ -100,6 +104,10 @@ A named `SGroup` or `EGroup`. `add_group(kind, name, members)` with `kind` `'sgr
 ### Visibility
 
 `world.visibility` is a sparse `(kind, id, player) -> bool` map; anything unset is visible. `set_visible(player, visible, squad=|entity=)` sets one squad (and all its members) or one entity for one player. `Player_CanSeeSquad`/`CanSeeEntity` return true for the player's own objects regardless of the map.
+
+### Terrain
+
+`world.terrain` is a function `(x, z) -> (type, height, walkable)`, `type` being 1 for land or 2 for water. The default is flat, walkable land; a test assigns its own. Only the `World_*` terrain fakes read it: no mechanic does, so squads walk over water and cliffs.
 
 ### Lobby options
 

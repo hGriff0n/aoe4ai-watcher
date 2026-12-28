@@ -107,13 +107,13 @@ With accounting off, `charge` takes nothing and population is unlimited, so a te
 
 | Command | Arguments | Rule |
 |---|---|---|
-| `move` | `squad` (squad ID), `target` (position) | Refused unless the squad is live and the player's. Sets `Squad.destination`; a new order replaces the old one |
+| `move` | `squad` (squad ID), `target` (position), `queued=False` | Refused unless the squad is live and the player's. Sets `Squad.destination`; a new order replaces the old one and its queued moves. With `queued`, a walking squad goes there after the moves it has (`Squad.queued_moves`) and a still one at once; one that builds or gathers refuses it, since that isn't modelled |
 
-Each tick, every squad with a `destination` (in squad-ID order) advances `movement.speed` × `TICK` toward it along the straight 3D line, members moved with it; no pathfinding, collision or terrain. On the tick the rest of the way fits in one step the squad is put exactly on the target and `destination` and `move_reason` cleared, so a reach check in a later mechanic can compare positions, not distances. Every order that sets a destination goes through `movement.send(squad, target, reason)`, which also sets `Squad.move_reason`. A squad sent walking whose blueprint has no `movement.speed` raises `MissingAttribute` on that tick, naming the squad and that order ("move order", "build order for site N", "gather order on node N", "trip to drop-off N with its load", "trip back to node N", "rally point of building N"), since several of them are orders the test never gave directly. A squad already standing on its destination arrives without reading `movement.speed`.
+Each tick, every squad with a `destination` (in squad-ID order) advances `movement.speed` × `TICK` toward it along the straight 3D line, members moved with it; no pathfinding, collision or terrain. On the tick the rest of the way fits in one step the squad is put exactly on the target and `destination` and `move_reason` cleared, so a reach check in a later mechanic can compare positions, not distances. The next queued move, if any, starts from there on the next tick. Every order that sets a destination goes through `movement.send(squad, target, reason)`, which also sets `Squad.move_reason`. A squad sent walking whose blueprint has no `movement.speed` raises `MissingAttribute` on that tick, naming the squad and that order ("move order", "queued move order", "build order for site N", "gather order on node N", "trip to drop-off N with its load", "trip back to node N", "rally point of building N"), since several of them are orders the test never gave directly. A squad already standing on its destination arrives without reading `movement.speed`.
 
 Reads: squad `movement.speed` (World units per game second).
 
-Mod commands: `LocalCommand_SquadMovePos(player, sgroup, target, queued, reverseMove, split, acceptableProximity)` becomes one `move` per own squad in the group; the flags are ignored.
+Mod commands: `LocalCommand_SquadMovePos(player, sgroup, target, queued, reverseMove, split, acceptableProximity)` becomes one `move` per own squad in the group, `queued` when that flag is set; the flags after it are ignored.
 
 ### `construction`
 
@@ -154,7 +154,7 @@ Mod commands: `LocalCommand_SquadEntity(player, sgroup, SCMD_Gather, egroup, que
 | `cancel` | `building`, `index` | Removes the item at `index` (0 is the one in production, as `Entity_CancelProductionQueueItem` counts) and refunds what it paid; out of range is refused. Shared with `research`; the same handler does both kinds |
 | `rally` | `building`, `target` (position) | Sets `Entity.rally` on any of the player's buildings, complete or not; refused for a foreign one or a squad member |
 
-Each tick, for every complete building whose front item is a squad: if the player lacks population for the squad's `costs.popcap`, the countdown waits; otherwise `remaining` drops by `TICK` and, at 0, the squad spawns at the building's position as one member with the data's `hitpoints` (after owned upgrade effects), sent to the building's `rally` when it has one, and `GE_BuildItemComplete` fires. The walk itself is `movement`'s: a building with a rally point spawning while `movement` is off raises `SimError`, since a rally point means the squad walks and the test is missing a mechanic. Cancelling a squad emits nothing.
+Each tick, for every complete building whose front item is a squad: if the player lacks population for the squad's `costs.popcap`, the countdown waits; otherwise `GE_BuildItemStart` fires on the first countdown tick, `remaining` drops by `TICK` and, at 0, the squad spawns at the building's position as one member with the data's `hitpoints` (after owned upgrade effects), sent to the building's `rally` when it has one, and `GE_BuildItemComplete` fires. The walk itself is `movement`'s: a building with a rally point spawning while `movement` is off raises `SimError`, since a rally point means the squad walks and the test is missing a mechanic. Cancelling a squad emits `GE_BuildItemCancelled`.
 
 Reads: squad `produced_by`, `age`, `costs` (resources, `popcap`, `time`), `hitpoints`; entity `base_id`.
 
@@ -219,6 +219,8 @@ Every primitive is also a Simulator method, so a test calls `sim.set_age(1, 2)` 
 | `set_complete(sim, entity, complete)` | Whether a building is complete; an incomplete one can't produce |
 | `set_rally(sim, entity, target)` | A building's rally point (`Entity.rally`); `None` clears it. Production's `rally` command uses it |
 | `set_entity_resource(sim, entity, resource, amount)` | What a resource node holds of one resource |
+| `set_capture(sim, entity, player, progress)` | How far a player's capture of a holy site is, 0 to 1 (`Entity.capture`); at 1 the player becomes its owner. No event fires |
+| `set_targets(sim, squad, targets, destination=None, attack_moving=False)` | What a squad does that no mechanic models: replaces `Squad.targets`, `destination` and `attack_moving`, so a value left out is cleared |
 | `set_entity_state_model(sim, entity, key, value)` | Sets one `Entity.state_model` value, such as a civ building's counter, with no event. For a squad, set it on a member: `squad.entities[0]` is the one `Squad_GetFirstEntity` returns |
 | `set_blueprint(sim, id, bp)` | Changes a squad's or entity's blueprint in place, keeping its ID, as veterancy or an animal's death does, with no event; takes an ID as `set_pos` does |
 | `destroy_squad(sim, squad)`, `destroy_entity(sim, entity)` | Destroy the record as the World's `destroy_*` do ([world.md](world.md#destroying)), firing no event. With `accounting` on, a squad's population is freed on the next tick. `Squad_Destroy` and `Entity_Destroy` use them |

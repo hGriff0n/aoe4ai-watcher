@@ -113,10 +113,11 @@ While an agent is disconnected the Watcher queues its messages and sends them in
 | File | Writer | Contents |
 |---|---|---|
 | `lobby.json` | Mod, at load | The lobby, as [`schemas/tick.schema.json`](../schemas/tick.schema.json) describes it. `seats` gives every player's ID, the key of a tick's `players`, by seat number, agent seat or not: `{"1": "1003", "2": "1005"}` |
+| `terrain.json` | Mod, once, some ticks into the game | The whole map's ground and heights, as `$defs/terrain` of [`schemas/tick.schema.json`](../schemas/tick.schema.json) describes them. `{}` until then. The library reads it with [`terrain()`](#terrain-aoe4aigameshimterrain) |
 | `tick_NNN.json` | Mod, every 0.125 s of game time | One tick: a JSON merge patch (RFC 7396) onto the state built from every earlier tick, applied in `tick` order. Tick `n` goes to `tick_<n % ring>.json` (zero-padded to three digits), so a file is overwritten once the ring laps it; with ring 0, `tick_<n>.json`. Identify a tick by its `tick` field, never the file name. `events` and `executed_script` are delivered once, not merged |
 | `errors_NNNNNN.json` | Mod | A string array: tick `NNNNNN`'s errors (its number padded to six digits, not its ring slot), written before its tick file and only when there are any. `TickFileReader` attaches it as that tick's `errors`. `errors_lobby.json` holds the error when building `lobby.json` failed |
 | `agent_<seat>.json` | Agent | The ready file: `{"agent": <agent id>}`. The mod only checks it is non-empty; with every agent seat's there, the game runs on |
-| `cmd_<seq>_<seat>.scar` | Agent | A command script. `seq` counts from 0 per seat, per game; the mod runs only the next `seq`, at most one per seat per tick. It runs as a Lua chunk with `P` the seat's player, then is deleted and its name, `cmd_<seq>_<seat>`, reported in the tick's `executed_script`. It returns a list of strings, the commands that failed or were skipped, which arrive in that tick's errors as `cmd_<seq>_<seat>: <message>` |
+| `cmd_<seq>_<seat>.scar` | Agent | A command script. `seq` counts from 0 per seat, per game; the mod runs only the next `seq`, at most one per seat per tick. It runs as a Lua chunk with `P` the seat's player, then is deleted and its name, `cmd_<seq>_<seat>`, reported in the tick's `executed_script`. It returns a list of strings, the commands that failed or were skipped, which arrive in that tick's errors as `cmd_<seq>_<seat>: <message>`. No event tells the mod of a script's orders, so call `AoE4AI_NoteOrder(<sgroup>, <type>, <target>, <queued>)` after each one, `<type>` being one of the schema's `$defs/pendingOrder`, or `AoE4AI_NoteOrder(<egroup>, "rally", <target>)` for a rally; otherwise the unit's `pending_orders` and the rally's `target` miss it. `AoE4AI_SetUnitOrders(<egroup>, {{<type>, <target>}, ...})` sets a building's `unit_orders`, which are recorded but not yet given to any unit |
 
 ## Library
 
@@ -180,7 +181,7 @@ The batch is sent when the block closes. An empty block, or one that raises, sen
 | `new_batch(hold=False)` | Context manager yielding a `CommandBatch` with `add(command)`. With `hold`, the batch is traced, not sent, as `disable_command_send` would; a `Gameshim` passes it in `send_disabled` mode |
 | `disable_command_send` | Constructor argument and settable property. While set, a closed batch is traced but never reaches the game: for when the mod won't run command scripts. Separate from a `Gameshim`'s `mode` |
 
-Every command is a dataclass subclassing `Aoe4Command`, whose `to_dict()` gives its class name as `type`, then its fields. `Move(squads, x, z, y=0.0)` walks the squads to the position; it is the only command until the command set is settled.
+Every command is a dataclass subclassing `Aoe4Command`, whose `to_dict()` gives its class name as `type`, then its fields. `Move(squads, x, z, y=0.0, queued=False)` walks the squads to the position, with `queued` once they are done with the orders they have; it is the only command until the command set is settled.
 
 `CommandScriptWriter(game_dir, seat: str, trace=None, tick=..., disable_command_send=False)` (`aoe4ai.gameshim.command_scripts`) is the sender for the recorder mod: each batch becomes one SCAR script in the game folder that the mod runs on its next tick. A command whose squad or entity is gone by then is skipped and reported in that tick's `errors`. `trace` is a [`TraceWriter`](#observabilitymanager-aoe4aiobservabilitymanager) from `get_trace_writer`, which its manager opens and stops. `FileBasedGameShim` builds and confirms one; a script uses it directly only without the shim.
 
@@ -191,6 +192,7 @@ One object for an agent's seat that is both a `TickProvider` and a `CommandSende
 - `CombinationGameShim(ticks, commands, ready=None, mode=AgentMode.UNSPECIFIED)` joins any provider and sender, and calls `ready` once on the first `ready()`. `stop()` stops the provider.
 - `FileBasedGameShim(game_dir, seat, observability, agent_id=None, started_at=None, disable_command_send=False, mode=AgentMode.UNSPECIFIED)` is the recorder mod's: a `TickFileReader` and a `CommandScriptWriter` on `game_dir` for `seat`. It confirms each tick's executed scripts before the tick reaches the agent's callbacks. For every seat but `0`, each snapshot is narrowed to the seat's view before the game log and the callbacks see it ([Visibility filter](#visibility-filter)); seat `0` runs in `shim_only` mode, unfiltered. `ready()` writes `agent_<seat>.json` to the game folder, retrying on the next call when the write fails. `agent_id` defaults to `agent_<seat>`. A `game_dir` of `None` (no `--game-dir`) raises `ValueError`.
 - `observability` is the [`ObservabilityManager`](#observabilitymanager-aoe4aiobservabilitymanager) its [trace files](#trace-files) come from, as component `gameshim`. The caller builds it and stops it after `shim.stop()`; the shim never does.
+- `FileBasedGameShim.terrain()` returns the map's [`Terrain`](#terrain-aoe4aigameshimterrain).
 - `FileBasedGameShim.from_args(args, observability)` builds one from arguments parsed with `add_watcher_args`, with the mode and `disable_command_send` they give.
 
 `AgentMode` says how much of the agent runs. `mode` is fixed for the game: it takes a new value only while it is `UNSPECIFIED`, and any other change is logged and ignored.
@@ -211,10 +213,22 @@ For every seat but 0, each snapshot is narrowed to the seat's view; `gamestate.j
 - **Seat's player.** The one the lobby's `seats` gives for the seat. Another player is on its team when their last reported `team`s match, so only once both have been reported. With a lobby that lacks the seat (a mod build that doesn't write `seats`, or `errors_lobby.json`) it logs `[VisibilityFilter] No player ID in the lobby for seat=<n>; dropping every item` and the seat gets no items, no `view` and only the public fields of every player.
 - **Players.** The changes of the seat's player and its team in full; the others' public fields, `name`, `race`, `team`, `alive` and `age`.
 - **Sight.** The seat sees an item while its `visible` is `true` under the seat's key, except another team's squad while it has `garrison`: the recorder marks a garrisoned squad visible to whoever sees its holder. The recorder sends nothing for an item that didn't change, so an item missing from a delta keeps its place.
-- **Items.** While the seat sees an item, its patch is kept, with or without a `visible` key, with `visible`, `selected` and `on_screen` cut to the seat's key and, on another team's item, without `queue` and `contents`; a removal (`null`) is kept too. Another team's `rally` is kept. When it leaves sight only `{"visible": {"<seat's player>": false}}` is sent. Nothing is sent for an item the seat doesn't see: one first reported unseen, a patch that leaves it unseen, or a removal out of sight.
-- **Rest.** The lobby passes through. `view` only when the seat's player is the lobby's `local_player`; `executed_script` only the seat's scripts; `events` and `errors` unfiltered, so an opponent's `GE_BuildItemComplete` and `GE_UpgradeStart` reach the agent.
+- **Items.** While the seat sees an item, its patch is kept, with or without a `visible` key, with `visible`, `selected` and `on_screen` cut to the seat's key; a removal (`null`) is kept too. Another team's item comes without `queue`, `unit_orders`, `rally`, `order`, `pending_orders` and `carried_resources`, and its `contents` keeps only items no player has owned, such as a relic a monk carries. When it leaves sight only `{"visible": {"<seat's player>": false}}` is sent. Nothing is sent for an item the seat doesn't see: one first reported unseen, a patch that leaves it unseen, or a removal out of sight.
+- **Rest.** The lobby passes through, and [`terrain()`](#terrain-aoe4aigameshimterrain) gives the whole map, explored or not. `view` only when the seat's player is the lobby's `local_player`; `executed_script` only the seat's scripts; `events` and `errors` unfiltered, so an opponent's `GE_BuildItemComplete` and `GE_UpgradeStart` reach the agent.
 
 **An item coming into sight replaces what the Agent held for it.** Whenever an item comes into sight, or changes `owner` while in sight, the filtered tick holds the item's whole current state, plus a `null` for each field, nested ones too, that the Agent still holds from when the item last left sight, or from before the new owner, and the item no longer has. A first sighting has no such nulls. The tick is a plain merge patch (RFC 7396): once folded, the Agent's item equals the item's current state, less what the filter removes. This also holds when the item was removed out of sight and its ID reused. While an item is out of sight the Agent keeps what it last saw, with only `visible` turned `false`. An item that flickers in and out of sight costs its whole state each time it reappears.
+
+#### `Terrain` (`aoe4ai.gameshim.terrain`)
+
+`FileBasedGameShim.terrain()` gives the whole map's terrain, or `None` until the mod has written it, some ticks into the game. Call it only once a snapshot has arrived, as a reused game folder holds the last game's file before that. It reads the file on every call, so keep what it returns.
+
+| Member | Meaning |
+|---|---|
+| `at(x, z)` | `(Ground, height)` at a position, or `None` off the map |
+| `cell` | Side of a square cell in world units. The map is centred on 0,0 |
+| `ground`, `height` | One row per z, lowest first, holding one `Ground` letter or height per x, lowest first |
+
+`Ground` is `LAND` (`.`), `IMPASSABLE` (`#`, a cliff or the map's edge), `SHALLOW_WATER` (`~`, units can cross it) or `DEEP_WATER` (`=`). Ground under a tree or building is `LAND`: what stands on it is in the ticks.
 
 #### Trace files
 

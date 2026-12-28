@@ -8,11 +8,27 @@ A command script is `<game dir>/cmd_<seq>_<seat>.scar`, the game folder being th
 
 Each run, the executor looks for each player's next script, in `World_GetPlayerAt` order. It looks only for the next `seq`, so a script whose `seq` skips one is never run. A missing file reads as `""`, so an empty script is never run either. A found script is:
 
-1. **Run** as a Lua chunk named after the file, `cmd_<seq>_<seat>`, with an environment of its own: `P` is the seat's player, other globals read through to `_G`, and the globals it sets stay in that environment, so a script can't leave state behind for the next.
+1. **Run** as a Lua chunk named after the file, `cmd_<seq>_<seat>`, with an environment of its own: `P` is the seat's player, other globals read through to `_G`, and the globals it sets stay in that environment, so a script can't leave state behind for the next. What must outlive a script goes through a global function, as in [Reporting orders](#reporting-orders).
 2. **Deleted** with `Misc_RemoveFile`.
 3. **Reported** in the tick's [`executed_script`](recorder.md#tick_nnnjson) by name, and the player's `seq` goes up by one. With `enable_tick_export` off nothing is reported, so the `CommandScriptWriter` never learns which scripts ran.
 
 So each player runs at most one script per tick, and a run script counts as executed even when it failed. `seq` lives in Lua state only and starts at 0 in every game.
+
+## Reporting orders
+
+The recorder can't read a script's queued orders or its rallies' targets, and no event tells of any script order, so a script reports them through these global functions of `recorder.scar`. What becomes of a report is in [recorder.md](recorder.md#pending-orders).
+
+| Function | Meaning |
+|---|---|
+| `AoE4AI_NoteOrder(holders, type, target, queued)` | Call it right after sending an order. `holders` is the sgroup that got it, or the egroup of buildings for a `"rally"`, which is never queued. `type` is `"rally"` or one of `$defs/pendingOrder` in `schemas/tick.schema.json`. `queued` is what the order was sent with. A target that is gone reports nothing |
+| `AoE4AI_SetUnitOrders(buildings, orders)` | Sets the orders for every unit the egroup's buildings produce, each `{type, target}`, in turn. It replaces the list set before; `{}` clears it. A target that is gone raises. The orders are [only recorded](recorder.md#unit-orders) |
+
+A `target` is a position, a squad, an entity, or a group, which stands for its first member.
+
+```lua
+LocalCommand_SquadMovePos(P, walkers, pos, true, false, false, 0)
+AoE4AI_NoteOrder(walkers, "move", pos, true)
+```
 
 ## Errors
 

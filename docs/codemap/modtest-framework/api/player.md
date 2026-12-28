@@ -24,6 +24,7 @@
 | `Player_GetStateModelInt(player, key: string)` | integer | As `Float`, truncated |
 | `Player_GetStateModelBool(player, key: string)` | boolean | As `Float`; true for any non-zero value |
 | `Player_GetStateModelEntityTarget(player, key: string)` | entity or nil | The entity whose ID `Player.state_model[key]` holds; nil when the key is unset or the ID names no live entity |
+| `Player_GetStrategicPointCaptureProgress(player, entity)` | number | `Entity.capture` for the player, 0 to 1; 0 when unset |
 | `Player_GetSquads(player)` | sgroup | The group `__Player_GetSquads_<id>`, created on first call. Each call replaces its members with every squad the player owns, spawned or not, so the same group comes back with fresh contents |
 | `Player_GetEntities(player)` | egroup | The group `__Player_GetEntities_<id>`, refilled the same way with the player's entities that are not squad members |
 | `Player_GetEntitiesEGroup(player, egroup)` | nil | Replaces the members of `egroup` (argument 2) with the player's entities that are not squad members |

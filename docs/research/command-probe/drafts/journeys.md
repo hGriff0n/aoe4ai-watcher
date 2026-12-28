@@ -165,7 +165,7 @@ Open: whether a script can queue a building's orders. Players can queue its rall
 | `garrison` | which building or ram a squad is inside. Nothing showed for a ram in [live 2][l2]; the recorder has read it since, not yet seen in a game |
 | `rally` | a building's rally. A rally set by script shows only as a position |
 | `queue` | what a building has in production and waiting, up to 1 s late |
-| the relic's `position` | that it is carried: it moves with the monk. `held_item` [stays 0](../../../plans/known_bugs.md#recorder) |
+| the relic's `position` | that it is carried: it moves with the monk. The monk's [`contents`](../../../codemap/gamemod/aoe4ai2/recorder.md#orders-and-loads) lists it; `held_item` stays 0 |
 | `hp` | repair and damage |
 | player resources | cost, refund, market |
 | `GE_ConstructionStart`, `GE_ConstructionComplete`, `GE_ConstructionCancelled` | buildings. The last one fires for a foundation that is destroyed too, with `GE_EntityKilled`, so it must not trigger a refund ([live 6][l6]) |

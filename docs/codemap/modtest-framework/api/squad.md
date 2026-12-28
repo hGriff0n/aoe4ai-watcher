@@ -20,5 +20,7 @@
 | `Squad_GetHoldEntity(squad)` | entity or nil | The building in `Squad.hold_entity`; nil when not held |
 | `Squad_IsInHoldSquad(squad)` | boolean | Whether `Squad.hold_squad` is set |
 | `Squad_GetHoldSquad(squad)` | squad or nil | The squad in `Squad.hold_squad`; nil when not held |
+| `Squad_IsIdle(squad)` | boolean | Whether the squad has no `destination`, isn't attack-moving and fills no [state-tree slot](entity.md#state-tree-slots) |
+| `Squad_IsAttackMoving(squad)` | boolean | `Squad.attack_moving` |
 | `Squad_CreateAndSpawnToward(blueprint, player, loadout: integer, pos, toward?: any)` | squad | Adds a spawned squad of `loadout` members (at least 1) at `pos` through `ops.spawn_squad`, as production spawns. Members get the blueprint's `hitpoints` after the player's upgrades, else 100. With `accounting` on, the squad takes its `costs.popcap` (0 without a record) from the player's population, past the cap if need be. No event fires and no command is recorded; `toward` is ignored |
 | `Squad_Destroy(squad)` | nil | Removes the squad and its members at once through `ops.destroy_squad`, and from every group ([world.md](../world.md#destroying)). No event fires; with `accounting` on, its population is freed on the next tick |

@@ -10,6 +10,8 @@ Shape says whether the payload's field names and types were seen in a recording,
 | `GE_ConstructionWorkerStart` | `construction`, on the first tick a builder in reach raises the site's progress | As `GE_ConstructionStart` | Assumed |
 | `GE_ConstructionComplete` | `construction`, on the tick progress reaches 1. `age_up` reads its `entity` on the next tick | As `GE_ConstructionStart` | Observed, `game_0048` |
 | `GE_ConstructionCancelled` | `construction`, on the tick a `cancel_construction` is applied, before the site is destroyed, so its handle still works in the listener | As `GE_ConstructionStart` | Observed, `game_0048` |
+| `GE_BuildItemStart` | `production`, on a squad's first countdown tick | `pbg` (squad blueprint), `player` (player, the building's owner). The building isn't named | Observed, `game_0091` |
+| `GE_BuildItemCancelled` | `production`'s `cancel` of a queued squad | As `GE_BuildItemStart` | Observed, `game_0091` |
 | `GE_BuildItemComplete` | `production`, on the tick a trained squad spawns | `pbg` (squad blueprint), `player` (player, the building's owner), `spawnedSquad` (squad) | Observed, `game_0045` to `game_0048` |
 | `GE_UpgradeStart` | `research`, on an upgrade's first countdown tick | `executer` (entity, the building), `upgrade` (upgrade blueprint) | Observed, `game_0045` to `game_0048` |
 | `GE_UpgradeComplete` | `research`, on the tick an upgrade completes; `age_up`, on the tick after a landmark's `GE_ConstructionComplete` that grants an age | `executer` (entity: the building, or the landmark), `upgrade` (upgrade blueprint: the one researched, or `feudal_age`, `castle_age`, `imperial_age`) | Observed, `game_0045` to `game_0048` |

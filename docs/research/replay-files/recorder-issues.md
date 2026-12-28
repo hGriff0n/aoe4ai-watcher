@@ -301,7 +301,8 @@ Only 22 of the 181 `GE_*` globals have fired in `game_0003` to `game_0025`. The 
 | `GE_SquadSpawn`, `GE_EntitySpawn` | Every squad and building that appeared |
 | `GE_EntityBlueprintChanged`, `GE_SquadReplaced` | Mongol buildings' `GE_ConstructionComplete` names a new blueprint on the same ID (`game_0024`) |
 | `GE_SquadVeterancyRank`, `GE_ExperienceGranted` | Jeanne's level-ups and `jeanne_d_arc_experience_gain_fre_ha_01` (`game_0018`, `game_0019`) |
-| `GE_BuildItemStart` | Every `GE_BuildItemComplete` |
+
+`GE_BuildItemStart` was silent in these runs too, but it does fire: in `game_0091` it and `GE_BuildItemCancelled` both arrived, naming only the blueprint and the player.
 
 The subscribed count doesn't vary by civ. It's 179 in all 23 runs, so these runs give no sign of a set of events loaded only for Jeanne or another civ, though only the count was compared, not the names. All 179 subscriptions succeed, so a global accepting a listener doesn't mean it delivers. Why these don't arrive is unconfirmed. These runs only used `Rule_AddGlobalEvent`.
 

@@ -28,17 +28,25 @@ Game interactions we don't know the answer to yet, including guesses shipped cod
   - Why: Agent-vs-Agent games, on one machine or several, and online games against humans need it.
   - What to find out: whether a script read on one machine can desync the others, which machine's `LocalCommand_*` calls take effect, and which machine's Watcher should run each seat's Agent. The answers decide whether commands stay mod-issued in multiplayer or move to human-style input.
 
-- **Do `Squad_IsInHoldSquad` and `Squad_GetHoldSquad` cover a squad in a ram or a ship?** The first should be true for the passenger, and the second give the ram or ship. The [probe game](command-probe/drafts/probe-game.md#8-rams-and-an-opponents-garrison) checks a ram.
-  - Why: the recorder's `garrison` and `contents` for rams and ships rest on it. If it fails, both stay absent there.
-  - If not: find the getter that does, starting from the ram's side, and read it in `_GarrisonedIn`.
+- **Is a rally point always within 5 units of its target?** For a rally onto a building, resource or unit, the recorder expects `Entity_GetRallyPointPositions` to give a point within 5 units of the target's position, at the order or now. Check a large building, and a unit that walks off.
+  - Why: a rally whose point is farther away is never confirmed, so its `target` is dropped and it is recorded as a bare position.
+  - If not: raise `_RALLY_SLACK`, or measure from the building's edge in `_Confirms`.
 
-- **What do the production queue getters return?** The recorder assumes that indexes start at 0, that 0 is the item in production, that `Entity_GetProductionQueueItem` gives a named blueprint for an upgrade as for a unit, and that a building or landmark reports its queue once it is built. The [probe game](command-probe/drafts/probe-game.md#5-queue-contents) checks this.
-  - Why: a wrong base index shifts `queue` or makes its read raise, and a building that gains its queue without a blueprint re-read never sends one.
-  - If they differ: change the indexes or the name lookup in `_Queue`, or when `_QueueField` asks `Entity_HasProductionQueue`.
+- **Does a scout's `COMMITTED_ABILITY` slot keep naming the carcass it carries after another order?** It was only read while the scout walked to the drop-off on its own.
+  - Why: the recorder remembers the last carcass while the scout reads as carrying, in case the slot empties. A slot that names another carcass instead would put the wrong one in `contents`.
+  - If it keeps it: drop the remembered ID in `_Item`.
 
-- **What does `Entity_GetRallyPointPositions` return after a `CMD_RallyPoint` order?** The recorder assumes that within 8 ticks a point is where the order put it, that for a rally onto a building, resource or unit it is within 5 units of the target's position, at the order or now. Check a large building and a unit that walks off. Also unknown is whether a cleared rally can be told from one whose target is gone: the getter gives no points for the second, and the recorder keeps the last order for both. The [probe game](command-probe/drafts/probe-game.md#6-queued-rallies) checks this.
-  - Why: when the building has points and none agrees, the recorder takes the rally for a later script's one and drops the order's target. A rally a script clears after an order stays reported.
-  - If they differ: change `_RALLY_SETTLE` or `_RALLY_SLACK`, or what `_AgreesWith` compares.
+- **What does a unit walking to garrison show as?** No garrison order was read in a game.
+  - Why: `order` has no `garrison` type. The unit may show as a `move` or an `ability` with the building as `target`, or as not known, which would leave a garrison order in `pending_orders` once the unit is inside.
+  - If it fills a slot of its own: add a type for it to `_ORDERS` and the schema.
+
+- **Does `GE_SquadCommandIssued` name every squad of a group order?** In `game_0009` a group move [named only one](replay-files/recorder-issues.md#misleading-events).
+  - Why: a player's order makes `pending_orders` unknown only for the squads the events name, so the others would keep a list that is out of date.
+  - If not: also mark the selected squads' lists unknown.
+
+- **Which building did a new unit come from?** `GE_BuildItemComplete` names the squad and the player, not the building.
+  - Why: a building's `unit_orders` can't be given to its units until this is known.
+  - What to try: the building nearest the unit's first position, or the one whose `queue` lost that blueprint. Check with two buildings of the same kind side by side.
 
 - **Does the game show an opponent how many units, or which, a building, ram or ship holds?** The [probe game](command-probe/drafts/probe-game.md#8-rams-and-an-opponents-garrison) checks a town center.
   - Why: the visibility filter hides all of it, `contents` and the garrisoned squads themselves, so an agent may know less than a human player.
