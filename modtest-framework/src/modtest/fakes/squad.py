@@ -52,6 +52,20 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
             raise ScarError(f"Squad_GetFirstEntity: squad {squad.id} has no entities")
         return ctx.h.entity(squad.entities[0])
 
+    def Squad_IsInHoldEntity(s: Any) -> bool:
+        return ctx.squad("Squad_IsInHoldEntity", s).hold_entity is not None
+
+    def Squad_GetHoldEntity(s: Any) -> Any:
+        hold = ctx.squad("Squad_GetHoldEntity", s).hold_entity
+        return ctx.h.entity(hold) if hold is not None else None
+
+    def Squad_IsInHoldSquad(s: Any) -> bool:
+        return ctx.squad("Squad_IsInHoldSquad", s).hold_squad is not None
+
+    def Squad_GetHoldSquad(s: Any) -> Any:
+        hold = ctx.squad("Squad_GetHoldSquad", s).hold_squad
+        return ctx.h.squad(hold) if hold is not None else None
+
     def Squad_CreateAndSpawnToward(sbp: Any, p: Any, loadout: Any, pos: Any, toward: Any = None) -> Any:
         bp = ctx.blueprint("Squad_CreateAndSpawnToward", sbp)
         player = ctx.player("Squad_CreateAndSpawnToward", p, 2)

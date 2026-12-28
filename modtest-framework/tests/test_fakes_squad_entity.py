@@ -38,6 +38,23 @@ def test_squad_members_are_entities(lua, setup) -> None:
     assert lua("Squad_GetID(Entity_GetSquad(Squad_GetFirstEntity(Squad_FromID(7))))") == 7
 
 
+def test_a_squad_names_the_building_or_squad_it_is_held_in(lua, world, setup) -> None:
+    squad, _ = setup
+    world.add_entity(id=100, owner=2, bp="building_house_control_eng")
+    world.add_squad(id=8, owner=2, bp="unit_ram_3_eng")
+
+    def held() -> tuple:
+        return lua("Squad_IsInHoldEntity(Squad_FromID(7))"), lua("Squad_IsInHoldSquad(Squad_FromID(7))")
+
+    assert held() == (False, False)
+    squad.hold_entity = 100
+    assert held() == (True, False)
+    assert lua("Entity_GetID(Squad_GetHoldEntity(Squad_FromID(7)))") == 100
+    squad.hold_entity, squad.hold_squad = None, 8
+    assert held() == (False, True)
+    assert lua("Squad_GetID(Squad_GetHoldSquad(Squad_FromID(7)))") == 8
+
+
 def test_entity_round_trips_and_world_ownership(lua, setup) -> None:
     assert lua("Entity_GetID(Entity_FromID(300))") == 300
     assert lua("Entity_FromID(300) == Entity_FromID(300)") is True

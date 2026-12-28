@@ -334,7 +334,9 @@ local animals = {}  -- node ID -> true for wild animals
 -- A killed animal stays a node under its ID, as a carcass. Only gathering changes it from then on,
 -- so it is read only when the wheel says so: once a second while gathered.
 local carcasses = {}  -- node ID -> true
-local due = {}  -- animal or carcass ID -> true when this tick's poll reads it, set from the wheel
+-- animal, carcass or production building ID -> true when this tick's poll reads it (a building's
+-- queue only), set from the wheel
+local due = {}
 
 -- A node's res is read at its first poll, and once a second while a squad gathers from it:
 -- reading every node every tick is the recorder's largest cost.
@@ -358,8 +360,13 @@ local function _Schedule(id, delay)
 	wheel[at % _WHEEL][id] = true
 end
 
--- Delay to an animal's next own tick: 1 to _ANIMAL_TICKS, by ID, so animals spread over the ticks
-local function _AnimalDelay(id) return 1 + (id - tick - 1) % _ANIMAL_TICKS end
+-- Delay to an item's next own tick: 1 to every, by ID, so items read once per every ticks spread
+-- over them
+local function _OwnDelay(id, every) return 1 + (id - tick - 1) % every end
+-- No event tells of a script's or an AI player's production order, so a building's queue is read
+-- once per this many ticks, 1 s, each on its own tick by ID
+local _QUEUE_TICKS = 8
+local queues = {}  -- building ID -> true for those with a production queue
 -- A landmark that acts on a cadence pulses 0.5 game seconds after its GE_ConstructionComplete, then
 -- 0.375 s past each cadence mark from it (a Meditation Gardens, game_0062). The recorder acts on
 -- the first tick at or after each pulse.
@@ -378,7 +385,9 @@ local sent = {entities = {}, players = {}, view = {}}  -- what the reader holds,
 local reread_all = 0  -- last tick on which every blueprint is re-read
 local reread = {}  -- item ID -> last tick on which its blueprint is re-read
 local reread_owner = {}  -- player ID (string) -> last tick on which its items' blueprints are re-read
-local rallies = {}  -- building ID (string) -> {target, position} from its last CMD_RallyPoint event
+-- building ID (string) -> {target, position, placed, tick} from its last CMD_RallyPoint event: placed
+-- is the position at the order, position follows the target
+local rallies = {}
 local reported = {}  -- unknown Player_GetResources keys and blueprints already written to errors
 local unknown = {}  -- unknown blueprints from events since the last tick, for its errors
 
@@ -396,6 +405,10 @@ local _STEP = {x = _POS_STEP, y = _POS_STEP, z = _POS_STEP, zoom = _VIEW_STEP, o
 -- A complete table lists every key it has: a key the reader holds that it lacks is sent as _NULL
 local _COMPLETE = {}
 local function _Complete(t) return setmetatable(t, _COMPLETE) end
+-- A list is sent whole when it differs, as a merge patch can't change part of an array. The
+-- recorder holds the one it sent as its joined text, so a list's values are strings with no comma.
+local _LIST = {}
+local function _List(t) return setmetatable(t, _LIST) end
 local _NONE = {}
 
 -- The merge patch that turns known into cur, or nil when they match. A key missing from cur is
@@ -407,6 +420,8 @@ local function _Changed(known, cur)
 		local kv, dv = known[k], nil
 		if v == _NULL then
 			if kv ~= nil then dv = _NULL end
+		elseif getmetatable(v) == _LIST then
+			if kv ~= table.concat(v, ",") then dv = v end
 		elseif type(v) == "table" then
 			dv = _Changed(kv, v)
 		elseif _STEP[k] and type(v) == "number" and type(kv) == "number" then
@@ -434,6 +449,8 @@ local function _Commit(known, patch)
 	for k, v in pairs(patch) do
 		if v == _NULL then
 			known[k] = nil
+		elseif getmetatable(v) == _LIST then
+			known[k] = table.concat(v, ",")
 		elseif type(v) == "table" then
 			if type(known[k]) ~= "table" then known[k] = {} end
 			_Commit(known[k], v)
@@ -480,19 +497,27 @@ end
 local _GATHER_SLOT = {"statetree_commited_target_type", "COMMITTED_RESOURCE_DEPOSIT"}
 
 local function _GarrisonedIn(s)
-	return Squad_IsInHoldEntity(s) and _EntityItemId(Squad_GetHoldEntity(s)) or _NULL
+	if Squad_IsInHoldEntity(s) then return _EntityItemId(Squad_GetHoldEntity(s)) end
+	if Squad_IsInHoldSquad(s) then return _Sid(Squad_GetID(Squad_GetHoldSquad(s))) end
+	return _NULL
+end
+
+-- The ID the state reports a target under, whether a player, squad or entity, or nil for none. One
+-- that is gone keeps its own ID.
+local function _TargetId(t)
+	local kind, id, h = _AsHandle(t)
+	if h and _HANDLES[kind].item_id then return _HANDLES[kind].item_id(h, id) end
+	return _Sid(id)
 end
 
 -- e is the gatherer's squad's first entity
 local function _GatherTarget(e)
-	local t = Entity_GetStateTreeTargeting_EntityTarget(e, _GATHER_SLOT[1], _GATHER_SLOT[2])
-	local kind, id, h = _AsHandle(t)
-	if h and _HANDLES[kind].item_id then return _HANDLES[kind].item_id(h, id) end
-	return _Sid(id) or _NULL
+	return _TargetId(Entity_GetStateTreeTargeting_EntityTarget(e, _GATHER_SLOT[1], _GATHER_SLOT[2])) or _NULL
 end
 
 -- State-model kinds -> the getter's suffix: "float", "int", "bool" (sent as 1/0), and target keys
--- "player"/"entity"/"squad", sent as the target's ID. The engine has no string getter.
+-- "player"/"entity"/"squad", sent as the ID the state reports the target under. The engine
+-- has no string getter.
 local _STATE_MODEL = {float = "Float", int = "Int", bool = "Bool",
 	player = "PlayerTarget", entity = "EntityTarget", squad = "SquadTarget"}
 
@@ -519,8 +544,7 @@ local function _ReadKeys(scope, target, keys, step, into)
 		elseif type(v) == "number" then
 			v = _Round(v, step)
 		elseif v ~= nil then
-			local _, id = _AsHandle(v)
-			v = id
+			v = _Try(key, _TargetId, v)
 		end
 		if v ~= nil then out = out or into or {}; out[key] = v end
 	end
@@ -598,7 +622,7 @@ local function _Parts(id)
 		return p
 	end
 	p = {f = {}, position = {}, hp = {}, selected = {}, on_screen = {}, visible = {}, resource = {},
-		state_model = {}, members = _Complete({})}
+		state_model = {}, members = _Complete({}), contents = _Complete({}), queue = _List({})}
 	scratch[id] = p
 	return p
 end
@@ -661,6 +685,7 @@ end
 local function _SquadFields(s, owner, bp, known, P, id)
 	local f, e = _CommonFields("squad", s, owner, bp, known, P, id), _Try("Squad_GetFirstEntity", Squad_GetFirstEntity, s)
 	f.garrison = _Try("garrisoned_in", _GarrisonedIn, s)
+	f.contents = _NULL  -- filled by _FillContents
 	f.held_item = _Try("Squad_GetSlotItemCount", Squad_GetSlotItemCount, s)
 	-- herded animals are the only squads whose deposit changes; every unit's reads 0 from first sight
 	if bp and not _BpTraits(bp).gaia then
@@ -689,8 +714,9 @@ local function _EntityFields(e, owner, bp, known, P, id, fixed)
 	return _AddItemKeys(_CommonFields("entity", e, owner, bp, known, P, id, fixed and bp), e, P)
 end
 
--- No getter returns a rally target's ID, so it comes from the last CMD_RallyPoint event. A rally
--- no event reported (a script's, or an AI player's) is read back as a position.
+-- No getter returns a rally target's ID, so it comes from the last CMD_RallyPoint event. The
+-- building's own rally points are read back as positions, and win over that event when none is where
+-- it put one: a script's or an AI player's order, which fires no event, came after it.
 -- A rally always has a position: the target's, followed while the state holds it. The target is
 -- dropped once it's gone, from the state (a felled tree, a used-up node) or from the game.
 -- Villagers still walk to the spot and gather from a node nearby, or idle if none (game_0037).
@@ -701,8 +727,26 @@ local function _Gone(t)
 	return not Entity_IsValid(n) and not Squad_IsValid(n)
 end
 
+-- Ticks an event's rally is trusted for before the building's own must agree with it
+local _RALLY_SETTLE = 8
+-- How far a rally point may be from the centre of the target it names, such as at a building's edge.
+-- ponytail: a script's rally this close to an earlier order's target keeps that target
+local _RALLY_SLACK = 5
+
+local function _Near(a, b, d) return (a.x - b.x) ^ 2 + (a.z - b.z) ^ 2 <= d * d end
+
+-- Whether one of a building's rally points is where order r put it, or where r's target is now
+local function _AgreesWith(points, r)
+	local slack = r.target and _RALLY_SLACK or _POS_STEP
+	for _, p in pairs(points) do
+		if _Near(p, r.placed, slack) or _Near(p, r.position, slack) then return true end
+	end
+	return false
+end
+
 local function _Rally(e)
-	local r = rallies[tostring(Entity_GetID(e))]
+	local id = tostring(Entity_GetID(e))
+	local r = rallies[id]
 	if r and r.target then
 		if _Gone(r.target) then
 			r.target = nil
@@ -711,9 +755,13 @@ local function _Rally(e)
 			if known and known.position then r.position = {x = known.position.x, z = known.position.z} end
 		end
 	end
+	local points = Entity_GetRallyPointPositions(e)
+	points = type(points) == "table" and points or _NONE
+	if r and tick > r.tick + _RALLY_SETTLE and not _AgreesWith(points, r) then
+		r, rallies[id] = nil, nil
+	end
 	if r then return _Complete({target = r.target, position = r.position}) end
-	local p = Entity_GetRallyPointPositions(e)
-	p = type(p) == "table" and p.position1
+	local p = points.position1
 	return p and _Complete({position = _Pos2(p)}) or _NULL
 end
 
@@ -737,9 +785,37 @@ local function _DepositFields(f, e, known, P)
 	return f
 end
 
+-- The blueprints in e's production queue, the one in production first
+local function _Queue(e, into)
+	for i = 0, Entity_GetProductionQueueSize(e) - 1 do
+		into[i + 1] = BP_GetName(Entity_GetProductionQueueItem(e, i))
+	end
+	return #into > 0 and into or _NULL
+end
+
+-- Whether a building has a queue is read with its blueprint: a site or a packed building gets one
+-- when it is done. A farm's turns on the wheel are for its food, so it never counts as having one.
+local function _QueueField(f, e, bp, P)
+	local id = Entity_GetID(e)
+	if not bp then
+		queues[id] = not _BpTraits(f.blueprint).farm
+			and _Try("Entity_HasProductionQueue", Entity_HasProductionQueue, e)
+			or nil
+	end
+	if not queues[id] then
+		f.queue = _NULL
+	elseif due[id] or not bp then
+		due[id] = nil
+		f.queue = _Try("queue", _Queue, e, P.queue)
+		_Schedule(id, _OwnDelay(id, _QUEUE_TICKS))
+	end
+end
+
 local function _BuildingFields(e, owner, bp, known, P, id)
 	local f = _EntityFields(e, owner, bp, known, P, id, true)
 	f.rally = _Try("rally", _Rally, e)
+	f.contents = _NULL  -- filled by _FillContents
+	_QueueField(f, e, bp, P)
 	if _BpTraits(f.blueprint).farm then _DepositFields(f, e, known, P) end
 	return f
 end
@@ -896,6 +972,18 @@ local function _ReadSelection()
 		Entity_GetID, selection.entities)
 end
 
+-- What each building or squad holds, as the inverse of its passengers' garrison: every squad's is
+-- read anyway, so this costs no getter calls
+local function _FillContents(cur)
+	for id, f in pairs(cur) do
+		local holder = cur[f.garrison]
+		if holder and holder.contents then
+			holder.contents = scratch[f.garrison].contents
+			holder.contents[id] = true
+		end
+	end
+end
+
 -- ponytail: every player's squads and buildings are read in full each tick, so the cost grows
 -- with the total item count, not one player's view. If the 0.125 s cadence slips, spread item
 -- reads across ticks by ID, as wild animals are (_ANIMAL_TICKS), or raise _TREE_SLICES.
@@ -943,7 +1031,7 @@ local function _PollAll()
 			if animals[id] and f.hp and (f.hp.current == 0 or _BpTraits(f.blueprint).corpse) then
 				animals[id], carcasses[id] = nil, true
 			end
-			if animals[id] then _Schedule(id, _AnimalDelay(id)) end
+			if animals[id] then _Schedule(id, _OwnDelay(id, _ANIMAL_TICKS)) end
 			-- read each tick until its blueprint is a corpse's, which may come after its hp reads 0
 			if carcasses[id] and f.blueprint and not _BpTraits(f.blueprint).corpse then _Schedule(id, 1) end
 		else
@@ -953,6 +1041,7 @@ local function _PollAll()
 	for id in pairs(scratch) do
 		if out[id] == nil then scratch[id] = nil end
 	end
+	_FillContents(out)
 	_TrackTargets(out)
 	return out
 end
@@ -977,15 +1066,15 @@ local function _CheckTree(id)
 end
 
 -- Reads this tick's set of the wheel: a tree's wood straight into spotted, an animal or carcass
--- whole on this poll (which also sends it as gone), and a node's or farm's amount for this poll to
--- send. A tree not yet reported is read in full when it is.
+-- whole on this poll (which also sends it as gone), a building's queue on this poll, and a node's or
+-- farm's amount for this poll to send. A tree not yet reported is read in full when it is.
 local function _DueReads()
 	local set = wheel[tick % _WHEEL]
 	for id in pairs(set) do
 		set[id], wheel_at[id] = nil, nil
 		if trees[id] ~= nil then
 			if trees[id] then _CheckTree(id) end
-		elseif animals[id] or carcasses[id] then
+		elseif animals[id] or carcasses[id] or queues[id] then
 			due[id] = true
 		elseif nodes[id] or _BpTraits((sent.entities[tostring(id)] or _NONE).blueprint or "").farm then
 			local e = entity_of(id)
@@ -1345,11 +1434,13 @@ local function _NoteRally(ctx)
 	if building == nil then return end
 	local kind, id, h = _AsHandle(ctx.target)
 	local k = _HANDLES[kind]
+	local target, pos
 	if h and k.item_id then
-		rallies[_Sid(building)] = {target = k.item_id(h, id), position = _Pos2(k.pos(h))}
+		target, pos = k.item_id(h, id), _Pos2(k.pos(h))
 	elseif kind == nil then
-		rallies[_Sid(building)] = {position = _Pos2(ctx.target)}
+		pos = _Pos2(ctx.target)
 	end
+	if pos then rallies[_Sid(building)] = {target = target, position = pos, placed = pos, tick = tick} end
 end
 
 -- Rule_AddGlobalEvent needs a named global, hence _G[fname]

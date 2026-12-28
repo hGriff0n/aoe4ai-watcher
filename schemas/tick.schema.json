@@ -199,6 +199,45 @@
                         }
                     ]
                 },
+                "contents": {
+                    "description": "squads and buildings: the IDs, as in entities, of what is inside, such as the squads garrisoned in a building or a ram; one that leaves is null, and the whole field is null once empty. The inverse of garrison",
+                    "anyOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "object",
+                            "propertyNames": {
+                                "$ref": "#/$defs/idKey"
+                            },
+                            "additionalProperties": {
+                                "anyOf": [
+                                    {
+                                        "const": true
+                                    },
+                                    {
+                                        "type": "null"
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                },
+                "queue": {
+                    "description": "building-only: blueprints of the units and upgrades in the production queue, the one in production first. Sent whole when it changes, null once empty",
+                    "anyOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    ]
+                },
                 "held_item": {
                     "description": "squad-only",
                     "anyOf": [
@@ -259,7 +298,14 @@
                     "description": "Civ state-model keys of the item's blueprint (ITEM_KEYS in recorder.scar), such as cistern_network_level_byz: bools as 1/0, targets as IDs; only the keys that changed are sent",
                     "type": "object",
                     "additionalProperties": {
-                        "type": "number"
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "$ref": "#/$defs/idKey"
+                            }
+                        ]
                     }
                 },
                 "members": {
@@ -333,7 +379,14 @@
                     "description": "Civ state-model keys of the player (PROGRESS and PROGRESS_ALL in recorder.scar), such as imperial_council_exp_ott: bools as 1/0, targets as IDs; only the keys that changed are sent",
                     "type": "object",
                     "additionalProperties": {
-                        "type": "number"
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "$ref": "#/$defs/idKey"
+                            }
+                        ]
                     }
                 }
             }

@@ -10,6 +10,7 @@ from jsonschema import Draft202012Validator
 
 from modtest import Runner, World
 from modtest.sim import Simulator
+from modtest.world import QueueItem
 
 MOD_ROOT = Path(__file__).resolve().parents[1] / "assets" / "scar"
 GAME = "aoe4ai/game_0001/"
@@ -374,6 +375,12 @@ def test_an_event_naming_only_hidden_or_gone_items_is_kept(runner: Runner) -> No
 
 
 def rally_order(runner: Runner, target) -> None:
+    """A player's rally order on building 100: the event, and the rally the game then sets."""
+    if isinstance(target, tuple):
+        pos = (runner.world.squads if target[0] == 'squad' else runner.world.entities)[target[1]].pos
+    else:
+        pos = (target.x, target.y, target.z)
+    runner.sim.set_rally(100, pos)
     runner.fire_event("GE_EntityCommandIssued", {'command': runner.ctx.enum("CMD_RallyPoint"),
                                                  'entity': ('entity', 100), 'target': target})
 
@@ -420,6 +427,80 @@ def test_a_rally_onto_a_target_that_is_gone_keeps_its_spot(runner: Runner) -> No
     runner.world.destroy_entity(300)
     runner.step()
     assert entities(runner, 3)["100"]["rally"] == {"target": None}
+
+
+def test_a_scripts_rally_replaces_an_earlier_ordered_one(runner: Runner) -> None:
+    runner.start()
+    runner.step()
+    rally_order(runner, ('entity', 300))
+    runner.step(12)
+    assert [n for n in range(2, 14) if "100" in entities(runner, n)] == [2]  # the order holds while the rally agrees
+    runner.sim.set_rally(100, (50, 0, 50))  # as a script order does: no event
+    runner.step()
+    assert entities(runner, 14)["100"] == {"rally": {"target": None, "position": {"x": 50, "z": 50}}}
+    runner.sim.set_rally(100, None)
+    runner.step()
+    assert entities(runner, 15)["100"] == {"rally": None}
+
+
+def test_a_rally_set_near_an_ordered_spot_is_followed_and_an_order_waits_for_the_game(runner: Runner) -> None:
+    runner.start()
+    runner.step()
+    rally_order(runner, runner.ctx.h.position(20, 0, 20))
+    runner.sim.set_rally(100, (90, 0, 90))  # the building still has its old rally when the event comes
+    runner.step()
+    assert entities(runner, 2)["100"]["rally"] == {"position": {"x": 20, "z": 20}}
+    runner.sim.set_rally(100, (21, 0, 20))
+    runner.step(10)
+    assert [entities(runner, n)["100"] for n in range(3, 13) if "100" in entities(runner, n)] == [
+        {"rally": {"position": {"x": 21}}}]
+
+
+def test_a_rally_onto_a_unit_keeps_it_as_it_walks_off(runner: Runner) -> None:
+    runner.start()
+    runner.step()
+    rally_order(runner, ('squad', 5))
+    runner.world.squads[5].pos = (60, 0, 12)
+    runner.step(12)
+    assert [entities(runner, n)["100"] for n in range(2, 14) if "100" in entities(runner, n)] == [
+        {"rally": {"target": "5", "position": {"x": 12, "z": 12}}}, {"rally": {"position": {"x": 60}}}]
+
+
+def test_a_buildings_queue_is_sent_in_order_whoever_queued_it(runner: Runner, world: World) -> None:
+    villager, textiles = QueueItem('squad', "unit_villager_1_eng", 20), QueueItem('upgrade', "upgrade_econ_villager_hp_1", 20)
+    enemy = world.add_entity(id=200, owner=2, bp="building_town_center_fre", pos=(60, 0, 60), queue=[villager])
+    runner.start()
+    runner.step()
+    assert "queue" not in entities(runner, 1)["100"]
+    assert entities(runner, 1)["200"]["queue"] == ["unit_villager_1_eng"]
+    world.entities[100].queue = [villager, villager, textiles]  # as a script order does: no event
+    enemy.queue = []
+    runner.step(8)
+    sends = [(n, id, e["queue"]) for n in range(2, 10) for id, e in entities(runner, n).items()]
+    # each on its own tick: 100 % 8 is 4 and 200 % 8 is 0
+    assert sends == [(4, "100", ["unit_villager_1_eng", "unit_villager_1_eng", "upgrade_econ_villager_hp_1"]), (8, "200", None)]
+    world.entities[100].queue.pop(0)
+    runner.step(8)
+    assert [entities(runner, n)["100"] for n in range(10, 18) if "100" in entities(runner, n)] == [
+        {"queue": ["unit_villager_1_eng", "upgrade_econ_villager_hp_1"]}]
+
+
+def test_a_holder_lists_what_is_inside_it_and_a_passenger_names_it(runner: Runner, world: World) -> None:
+    ram = world.add_squad(id=20, owner=1, bp="unit_ram_3_eng", pos=(30, 0, 30))
+    rider = world.add_squad(id=21, owner=1, bp="unit_spearman_1_eng", pos=(30, 0, 30), hold_squad=ram.id)
+    runner.start()
+    runner.step()
+    assert entities(runner, 1)["21"]["garrison"] == "20"
+    assert entities(runner, 1)["20"]["contents"] == {"21": True}
+    assert "contents" not in entities(runner, 1)["100"]
+    world.squads[5].hold_entity = 100
+    rider.hold_squad, rider.hold_entity = None, 100
+    runner.step()
+    assert entities(runner, 2) == {"5": {"garrison": "100"}, "21": {"garrison": "100"},
+                                   "20": {"contents": None}, "100": {"contents": {"5": True, "21": True}}}
+    rider.hold_entity = None
+    runner.step()
+    assert entities(runner, 3) == {"21": {"garrison": None}, "100": {"contents": {"21": None}}}
 
 
 def test_an_unknown_currency_is_reported_once_in_the_ticks_errors_file(world: World) -> None:
@@ -740,7 +821,18 @@ def test_an_entity_target_key_is_sent_as_the_entity_id() -> None:
     runner.sim.set_state_model(1, "khan_active_spawner_mon", 100)
     runner.start()
     runner.step()
-    assert tick(runner, 1)["players"]["1"]["resources"]["progress_bars"]["khan_active_spawner_mon"] == 100
+    assert tick(runner, 1)["players"]["1"]["resources"]["progress_bars"]["khan_active_spawner_mon"] == "100"
+
+
+def test_an_entity_target_key_names_a_squad_member_by_its_squad() -> None:
+    world = World()
+    world.add_player(id=1, name="Me", race="mongol", team=1, local=True)
+    packed = world.add_squad(id=6, owner=1, bp="building_town_center_mon", pos=(10, 0, 10))
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world)
+    runner.sim.set_state_model(1, "khan_active_spawner_mon", packed.entities[0])
+    runner.start()
+    runner.step()
+    assert tick(runner, 1)["players"]["1"]["resources"]["progress_bars"]["khan_active_spawner_mon"] == "6"
 
 
 def test_a_building_sends_its_blueprints_state_keys(world: World) -> None:

@@ -63,16 +63,16 @@ def test_an_item_back_in_sight_replaces_what_the_agent_held() -> None:
         merge_patch(agent, out)
         return out
 
-    first = {'owner': "1002", 'garrison': "70", 'gather_target': "50",
+    first = {'owner': "1002", 'held_item': 1, 'gather_target': "50",
              'rally': {'position': {'x': 1, 'z': 1}, 'target': "60"}}
     assert fold(1, first | _seen(True, False, True))['entities'] == {"1": first | {'visible': {"1000": True}}}
     # the tick it leaves sight deletes a field too; the agent keeps what it last saw
-    fold(2, {'garrison': None} | _seen(False, False, True))
+    fold(2, {'held_item': None} | _seen(False, False, True))
     fold(3, {'gather_target': None, 'rally': {'target': None}})
     assert agent['entities'] == {"1": first | {'visible': {"1000": False}}}
     # back in sight: a null for each field gone meanwhile, nested ones too
     assert fold(4, _seen(True, False, True))['entities'] == {
-        "1": {'owner': "1002", 'garrison': None, 'gather_target': None,
+        "1": {'owner': "1002", 'held_item': None, 'gather_target': None,
               'rally': {'position': {'x': 1, 'z': 1}, 'target': None}, 'visible': {"1000": True}}}
     assert agent['entities'] == {"1": {'owner': "1002", 'rally': {'position': {'x': 1, 'z': 1}}, 'visible': {"1000": True}}}
     # removed while hidden and its ID reused: nothing of the old item is left
@@ -110,3 +110,48 @@ def test_the_seats_player_is_the_lobbys_whatever_the_id_order() -> None:
     f.filter(check("lobby", LOBBY | {'seats': {"1": "1002", "2": "1000", "3": "1001"}}))
     assert f.filter(check("tick", tick(1, entities={"1": _seen(True, True, False), "2": _seen(False, False, True)}))) == \
         {'tick': 1, 'entities': {"2": {'visible': {"1002": True}}}}
+
+
+def _filtered(f: VisibilityFilter, n: int, entities: dict) -> dict:
+    return f.filter(check("tick", tick(n, entities=entities))).get('entities', {})
+
+
+def _playing() -> VisibilityFilter:
+    f = VisibilityFilter(seat=1)
+    f.filter(LOBBY)
+    f.filter(check("tick", tick(1, players=PLAYERS)))
+    return f
+
+
+def test_only_a_buildings_own_team_gets_its_queue_and_contents() -> None:
+    f = _playing()
+    secret = {'queue': ["unit_villager_1_eng"], 'contents': {"7": True}}
+    mine = {'owner': "1000"} | secret | _seen(True, True, True)
+    ally = {'owner': "1001"} | secret | _seen(True, True, True)
+    enemy = {'owner': "1002"} | secret | _seen(True, True, True)
+    out = _filtered(f, 2, {"1": mine, "2": ally, "3": enemy})
+    assert out == {"1": {'owner': "1000", **secret, 'visible': {"1000": True}},
+                   "2": {'owner': "1001", **secret, 'visible': {"1000": True}},
+                   "3": {'owner': "1002", 'visible': {"1000": True}}}
+    # not even that something changed
+    change = {'queue': None, 'contents': {"7": None, "8": True}}
+    assert _filtered(f, 3, {"1": change, "3": change}) == {"1": change}
+    # taken over: whole for its new team, and gone for its old one
+    assert _filtered(f, 4, {"1": {'owner': "1002"}, "3": {'owner': "1000"}}) == {
+        "1": {'owner': "1002", 'contents': None, 'visible': {"1000": True}},
+        "3": {'owner': "1000", 'contents': {"8": True}, 'visible': {"1000": True}}}
+
+
+def test_an_enemy_squad_is_out_of_sight_while_garrisoned() -> None:
+    f = _playing()
+    assert _filtered(f, 2, {"1": {'owner': "1000", 'garrison': "70"} | _seen(True, True, True),
+                            "2": {'owner': "1002", 'position': {'x': 1, 'z': 1}} | _seen(True, True, True)}) == {
+        "1": {'owner': "1000", 'garrison': "70", 'visible': {"1000": True}},
+        "2": {'owner': "1002", 'position': {'x': 1, 'z': 1}, 'visible': {"1000": True}}}
+    assert _filtered(f, 3, {"2": {'garrison': "80", 'position': {'x': 5}}}) == {"2": {'visible': {"1000": False}}}
+    assert _filtered(f, 4, {"2": {'hp': {'current': 5}}}) == {}
+    # still inside when its holder comes back into sight
+    assert _filtered(f, 5, {"2": _seen(False, False, True)}) == {}
+    assert _filtered(f, 6, {"2": _seen(True, True, True)}) == {}
+    assert _filtered(f, 7, {"2": {'garrison': None}}) == {
+        "2": {'owner': "1002", 'position': {'x': 5, 'z': 1}, 'hp': {'current': 5}, 'visible': {"1000": True}}}
