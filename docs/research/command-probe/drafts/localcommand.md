@@ -37,7 +37,7 @@ Every function takes the player first, except the two `MultiTarget` ones, which 
 
 | Argument | What the probe sent |
 |---|---|
-| `queued` | `false`: replaces the current order. `true`, to follow the current order, was sent only where a row says so |
+| `queued` | `false`: replaces the current order. `true`, to follow the current order, was sent only where a row says so. The API list gives `EntityPos`, `EntityEntity` and `EntitySquad` no such parameter, and [whether they take one is open](journeys.md#queued-orders) |
 | `cmdparam` | a number whose meaning depends on the command type: an on flag for `SCMD_HoldPosition`, an item's number for `CMD_CancelProduction` |
 | `skipCostAndPrereq` | `false`: costs and requirements apply |
 | `instant` | `false` |

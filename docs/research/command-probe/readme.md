@@ -16,6 +16,7 @@ The probe notes were copied from aoe4-ai's unmerged `claude/command-probe` branc
 | [`code/commands.py`](code/commands.py) | the commands a live session can send, each with the one SCAR translation we currently think works and whether it is confirmed |
 | [`code/inject.py`](code/inject.py) | sends those commands into the running game, and shows the selection and ids to aim them at |
 | `code/test_inject.py` | `inject.py` against a fake mod ([how to run](../../testing.md#research-tests)) |
+| [`code/test_scripts.py`](code/test_scripts.py) | the scripts of `commands.py` in the Mod test runner ([how to run](../../testing.md#research-tests)) |
 | [`data/run_report.md`](data/run_report.md) | what each probe run sent and what was observed |
 | [`data/failed_translations.md`](data/failed_translations.md) | translations that failed in a live session, by command, with the likely reason, so that the next attempt builds on them |
 | `data/` | parsed results. Without `--out`, each `parse` overwrites `results.csv` |
@@ -23,6 +24,7 @@ The probe notes were copied from aoe4-ai's unmerged `claude/command-probe` branc
 | [`drafts/localcommand.md`](drafts/localcommand.md) | every `LocalCommand_*` function: arguments, what was sent and observed, whether the function itself works, and the journeys it serves |
 | [`drafts/ai.md`](drafts/ai.md) | the engine's AI functions: what might serve a journey, and what to establish first |
 | [`drafts/other-channels.md`](drafts/other-channels.md) | every other way to send a command: script wrappers, state functions, network events, UI, OS input, RPC |
+| [`drafts/probe-game.md`](drafts/probe-game.md) | the run sheet for the next live session: the recorder's open questions, the cancel number and queued building orders |
 | [`drafts/command-probe.md`](drafts/command-probe.md) | the probe module: console functions, keys, commands and what its checks read |
 
 ## Live session
@@ -111,6 +113,8 @@ Look first in [journeys.md](drafts/journeys.md) for the calls to try, in [localc
 - List every id the call uses in `squads=` or `entities=`. A player-level command has neither.
 - `ability()`, `unit()`, `building()` and `upgrade()` find the civ's blueprint.
 - Check the SCAR with `send --dry-run` before sending.
+
+`ReadSquad`, `ReadEntity`, `ReadLine`, `ReadMap` and `Watched` report values instead of giving an order. They always answer through a script error, so a read that worked shows as an `ERROR` line and `inject.py` exits 1. `READS` lists the named reads for the first two. Send `Watch` once per game before `Watched`.
 
 During the game, edit `commands.py` and `failed_translations.md` yourself. This is the exception to [AGENTS.md](../../../AGENTS.md)'s rule that `doc-writer` makes every change under `docs/`, for those two files only.
 

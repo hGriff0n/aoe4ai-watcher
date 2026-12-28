@@ -154,6 +154,8 @@ Choose the building by what it can produce, and check it is finished. Don't use 
 
 A second order after the first, as with shift-click, needs `queued` set to `true`. The recordings don't mark shift-queued orders. In [live 1][l1], a garrison queued after a relic deposit worked. In [live 2][l2], a building and a gather queued after a building both worked. A deposit queued after a pickup, and a gather queued after `force_dropoff`, didn't visibly happen. The other way is to wait for the first order to finish and then send the next.
 
+Open: whether a script can queue a building's orders. Players can queue its rally: the game's tooltip (locale entries 40885 and 11266146) says "You can queue multiple Rally Points by holding Shift and issuing additional Rally Point orders." No tooltip text found says the same of a building's attack. That `Rally`, `Attack` from a building and `Ungarrison` [can't take `queued`](../../../plans/specs/core-commands.md#queued-orders) rests only on the API list, which gives `LocalCommand_EntityPos`, `EntityEntity` and `EntitySquad` no such parameter. As of 2026-12-28 none was sent with one, and no session tried shift by hand. The probe game tries [a rally](probe-game.md#6-queued-rallies) and [an attack](probe-game.md#7-queued-attacks-from-a-building).
+
 ### Confirm the result
 
 | Signal | Shows |
@@ -174,6 +176,15 @@ A second order after the first, as with shift-click, needs `queued` set to `true
 | `GE_TradeRouteCompleted` | a trader finished a trip |
 
 Fields are described in [recorder.md](../../../codemap/gamemod/aoe4ai2/recorder.md#entity-fields). Nothing recorded shows what a villager is carrying, a unit's current order or attack target, its shift-queued orders, or its formation. From script, `Squad_IsIdle`, `Squad_HasActiveCommand`, `Squad_IsHoldingPosition`, `Squad_IsAttacking` and `Squad_IsAttackMoving` can fill some of those gaps.
+
+The state tree and state model may fill more. These names are in `Attrib.sga` (found 2026-12-28), and the recorder reads none of them. None has been read in a game so far; the [probe game](probe-game.md) reads them.
+
+| Kind | Names |
+|---|---|
+| Entity target slots (`statetree_entity_target_type`), among others | `COMBAT_TARGET`, `ATTACK_COMMAND_TARGET`, `ATTACK_MOVE_TARGET`, `ENTITY_COMMAND_TARGET`, `ENTITY_MOVE_TARGET`, `ENTITY_CONSTRUCT_TARGET`, `RESOURCE_DROPOFF` |
+| Committed target slots (`statetree_commited_target_type`), among others | `COMMITTED_PICK_UP_TARGET`, `COMMITTED_CONSTRUCT`, `COMMITTED_HOLD`, `COMMITTED_RESOURCE_DROPOFF` |
+| State-model bools that may tell about carrying | `is_carrying_entity` (the caster-mode selection card shows a carcass icon by it), `is_carried`, `is_being_carried` |
+| State-model int that may tell about carrying | `pickup_attachments_count`, which the game's training script reads on a scout |
 
 ## Economy
 
@@ -790,6 +801,11 @@ Confirm: the relic's `position` follows the monk's, then stays on the ground, or
 Not tried: conversion's range; `SquadSquadAbility(P, sg, sg2, monk_heal_target, false, false)` on a damaged unit; `SquadEntityAbility(P, sg, eg, monk_capture_holy_site, false, false)` from a monk already out.
 
 Confirm: the player sees the capture, since the recording showed neither a change on the site nor an event for it ([live 1][l1]); the converted unit's `owner`; the healed unit's `hp`.
+
+The game's own `religious.scar` shows two ways to see a capture from script (found 2026-12-28), which the [probe game](probe-game.md#9-relic-holy-site-and-deer) tries:
+
+- It handles `GE_StrategicPointChanged`, with the context fields `strategicPointEntity`, `strategicPointOwner`, `instigatorSquad` and `changeType`: 1 reverting, 2 secured, 3 uncaptured, 4 seized, 5 started capture.
+- It reads progress, from -1 to 1, with `Player_GetStrategicPointCaptureProgress(player, site)`.
 
 ## Abilities and other
 

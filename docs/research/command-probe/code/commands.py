@@ -270,8 +270,9 @@ def position(x: float, z: float) -> str:
 
 # What ReadSquad and ReadEntity can report, each a list of Lua expressions. `s` is the squad, `e` the entity;
 # a squad's `e` is its first member, and a building has no `s`. All but `Entity_GetStateModelInt`'s
-# pickup_attachments_count and the slots COMBAT_TARGET and COMMITTED_RESOURCE_DEPOSIT are guesses: the names are
-# in the API list or Attrib.sga, and nobody has seen them answer.
+# pickup_attachments_count, the slots COMBAT_TARGET and COMMITTED_RESOURCE_DEPOSIT, and
+# Player_GetStrategicPointCaptureProgress, which the game's scripts use, are guesses: the names are in the API list
+# or Attrib.sga, and nobody has seen them answer.
 READS: Dict[str, List[str]] = {
     'held': [
         'Entity_GetStateModelInt(e, "pickup_attachments_count")',
