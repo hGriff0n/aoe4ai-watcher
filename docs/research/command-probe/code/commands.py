@@ -1107,48 +1107,6 @@ def _rally(c: Rally) -> Lua:
 # They are kept as a record of what was tried (data/failed_translations.md)
 
 @dataclass
-class QueueRally(Aoe4Command):
-    """Always fails: `LocalCommand_EntityPos` has no place for `queued`. Meant to add a rally point after the
-    building's present one."""
-    building: int
-    x: float
-    z: float
-
-
-@translates(QueueRally, confirmed=False)
-def _queue_rally(c: QueueRally) -> Lua:
-    return Lua(f"LocalCommand_EntityPos(P, {egroup('building', [c.building])}, CMD_RallyPoint, {position(c.x, c.z)}, "
-               "true)", entities=[c.building])
-
-
-@dataclass
-class QueueRallyToEntity(Aoe4Command):
-    """Always fails: `LocalCommand_EntityEntity` has no place for `queued`. Meant as `QueueRally`, onto an entity."""
-    building: int
-    target: int
-
-
-@translates(QueueRallyToEntity, confirmed=False)
-def _queue_rally_to_entity(c: QueueRallyToEntity) -> Lua:
-    return Lua(f"LocalCommand_EntityEntity(P, {egroup('building', [c.building])}, CMD_RallyPoint, "
-               f"{egroup('target', [c.target])}, true)", entities=[c.building, c.target])
-
-
-@dataclass
-class QueueTargetFire(Aoe4Command):
-    """Always fails: `LocalCommand_EntitySquad` has no place for `queued`. Meant to have the building shoot at an enemy
-    squad after its present target; send `TargetFire` once that one is dead instead (untested)."""
-    building: int
-    target: int
-
-
-@translates(QueueTargetFire, confirmed=False)
-def _queue_target_fire(c: QueueTargetFire) -> Lua:
-    return Lua(f"LocalCommand_EntitySquad(P, {egroup('building', [c.building])}, CMD_AttackForced, "
-               f"{group('target', [c.target])}, true)", squads=[c.target], entities=[c.building])
-
-
-@dataclass
 class RallyToEntity(Aoe4Command):
     """The building's new units go to the entity: a resource, a relic or a building."""
     building: int

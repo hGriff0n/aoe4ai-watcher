@@ -20,8 +20,7 @@ SQUAD, BUILDING = 5, 100
 READS = [cmdlib.ReadSquad(SQUAD, what) for what in ("held", "carried", "orders", "inside", "holds")]
 READS += [cmdlib.ReadEntity(BUILDING, what) for what in ("queue", "rally", "aim", "site", "holds")]
 READS += [cmdlib.ReadLine(SQUAD, 0, 0, 5, 5), cmdlib.ReadMap(0, 2), cmdlib.Watched()]
-SENDS = [cmdlib.Watch(), cmdlib.QueueRally(BUILDING, 1, 2), cmdlib.QueueRallyToEntity(BUILDING, BUILDING),
-         cmdlib.QueueTargetFire(BUILDING, SQUAD), cmdlib.CancelQueueItem(BUILDING, 1), cmdlib.CancelProduction(BUILDING, 1),
+SENDS = [cmdlib.Watch(), cmdlib.CancelQueueItem(BUILDING, 1), cmdlib.CancelProduction(BUILDING, 1),
          cmdlib.WatchBuilds([BUILDING])]
 
 
