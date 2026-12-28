@@ -1,0 +1,95 @@
+"""commands.py's scripts in the Mod test runner, through the recorder's own commands.scar: each one loads, and a read
+reports what it can when a getter is missing or fails. Run with
+`uv run --with-editable ./modtest-framework pytest docs/research/command-probe/code`; skipped without modtest."""
+import json
+from pathlib import Path
+from typing import Any, Iterator, List
+
+import pytest
+
+import commands as cmdlib
+from aoe4ai.gameshim.command_scripts import _script
+from aoe4ai.gameshim.commands import Aoe4Command
+
+modtest = pytest.importorskip("modtest")
+
+MOD_ROOT = Path(__file__).resolve().parents[4] / "gamemod" / "aoe4ai2" / "assets" / "scar"
+GAME = "aoe4ai/game_0001/"
+SQUAD, BUILDING = 5, 100
+
+READS = [cmdlib.ReadSquad(SQUAD, what) for what in ("held", "carried", "orders", "inside", "holds")]
+READS += [cmdlib.ReadEntity(BUILDING, what) for what in ("queue", "rally", "aim", "site", "holds")]
+READS += [cmdlib.ReadLine(SQUAD, 0, 0, 5, 5), cmdlib.ReadMap(0, 2), cmdlib.Watched()]
+SENDS = [cmdlib.Watch(), cmdlib.QueueRally(BUILDING, 1, 2), cmdlib.QueueRallyToEntity(BUILDING, BUILDING),
+         cmdlib.QueueTargetFire(BUILDING, SQUAD), cmdlib.CancelQueueItem(BUILDING, 1), cmdlib.CancelProduction(BUILDING, 1)]
+
+
+@pytest.fixture
+def runner() -> Iterator[Any]:
+    world = modtest.World(width=40, length=40)
+    world.add_player(id=1, name="Me", race="english", team=1, local=True, start=(10, 0, 10))
+    world.add_squad(id=SQUAD, owner=1, bp="unit_villager_1_eng", pos=(12, 0, 12), health=50)
+    world.add_entity(id=BUILDING, owner=1, bp="building_town_center_eng", pos=(10, 0, 10), health=2500)
+    runner = modtest.Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world)
+    runner.start()
+    yield runner
+
+
+def run(runner: Any, command: Aoe4Command) -> List[str]:
+    runner.scratch[f"{GAME}cmd_0_1.scar"] = _script("cmd_0_1", [command])
+    runner.step()
+    assert json.loads(runner.scratch[f"{GAME}tick_001.json"])['executed_script'] == ["cmd_0_1"]
+    return json.loads(runner.scratch.get(f"{GAME}errors_000001.json", "[]"))
+
+
+@pytest.mark.parametrize('command', READS + SENDS, ids=str)
+def test_every_script_loads(runner: Any, command: Aoe4Command) -> None:
+    script = _script("cmd_0_1", [command])
+    runner.env.compile(script, "cmd_0_1")
+
+
+@pytest.mark.parametrize('command', READS, ids=str)
+def test_a_read_reports_every_line(runner: Any, command: Aoe4Command) -> None:
+    [report] = run(runner, command)
+    assert report.startswith(f"cmd_0_1: #1 {type(command).__name__}: ")
+    for expression in cmdlib.READS.get(getattr(command, 'what', None), []):
+        assert f"{expression[:60]} = " in report
+
+
+def test_a_missing_function_leaves_the_other_reads(runner: Any) -> None:
+    cmdlib.READS['mixed'] = ["No_SuchFunction(e)", "nil", "e", "Entity_GetPosition(e)", "Entity_GetHealth(e)"]
+    try:
+        [report] = run(runner, cmdlib.ReadEntity(BUILDING, "mixed"))
+    finally:
+        del cmdlib.READS['mixed']
+    assert "No_SuchFunction(e) = failed: " in report
+    assert "; nil = nil; e = entity 100 building_town_center_eng; Entity_GetPosition(e) = (10.00, 0.00, 10.00)" in report
+    assert report.endswith("Entity_GetHealth(e) = 2500")
+
+
+def test_the_ground_is_drawn_from_its_type_and_height(runner: Any) -> None:
+    # Water to the west of x = -10, a cliff at x = 10
+    runner.env.install("World_GetTerrainCellType", lambda x, z: 2 if x < -10 else 1)
+    runner.env.install("World_GetHeightAt", lambda x, z: 9.0 if x > 10 else 1.0)
+    [report] = run(runner, cmdlib.ReadMap(9, 5))
+    assert "ReadMap: 9:~~......#.; map 40 x 40, " in report  # the map ends at row 9
+
+
+def test_a_line_shows_how_far_the_spawn_point_moves(runner: Any) -> None:
+    runner.env.install("World_GetTerrainCellType", lambda x, z: 1)
+    runner.env.install("World_GetHeightAt", lambda x, z: 2.0)
+    runner.env.install("World_GetSpawnablePosition", lambda pos, entity: pos)
+    [report] = run(runner, cmdlib.ReadLine(SQUAD, 0, 0, 3, 4, step=5))
+    assert "ReadLine: (0.0, 0.0) type 1 height 2 moved 0; (3.0, 4.0) type 1 height 2 moved 0" in report
+
+
+def test_watched_reports_an_event_once(runner: Any) -> None:
+    runner.scratch[f"{GAME}cmd_0_1.scar"] = _script("cmd_0_1", [cmdlib.Watch()])
+    runner.step()
+    runner.fire_event("GE_StrategicPointChanged", {'changeType': 2})
+    for seq in (1, 2):
+        runner.scratch[f"{GAME}cmd_{seq}_1.scar"] = _script(f"cmd_{seq}_1", [cmdlib.Watched()])
+        runner.step()
+    first, second = (json.loads(runner.scratch[f"{GAME}errors_{n:06d}.json"])[0] for n in (2, 3))
+    assert "GE_StrategicPointChanged: " in first and "changeType=2" in first
+    assert "changeType" not in second
