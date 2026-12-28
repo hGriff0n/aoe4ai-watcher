@@ -1,6 +1,6 @@
 # Failed translations
 
-Translations of a command to SCAR that didn't work in a [live session](../readme.md#live-session), so that the next attempt builds on them. The translation in use is in [`commands.py`](../code/commands.py). Calls that failed in the console probe runs are in [localcommand.md](../drafts/localcommand.md).
+Translations of a command to SCAR that didn't work in a [live session](../readme.md#live-session), so that the next attempt builds on them. The translation in use is in [`commands.py`](../code/commands.py), which has none for `QueueRally`, `QueueRallyToEntity` and `QueueTargetFire`: no call for them was found. Calls that failed in the console probe runs are in [localcommand.md](../drafts/localcommand.md).
 
 Each command is an L2 heading, and each attempt an L4 heading under it, in the order tried. Add a new attempt at the end of its command's section. The same call retried with other arguments is an attempt of its own, and its heading shows what differed.
 

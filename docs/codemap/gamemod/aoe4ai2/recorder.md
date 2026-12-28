@@ -46,7 +46,7 @@ The map name is not recorded: We have not found a SCAR method for getting it (`g
 
 Ticks are numbered from 1. Tick `n` goes to `tick_<n % ring>.json`, zero-padded to at least three digits, where `ring` is the [ring size](#settings): with the default 256 (32 s of game time), tick 256 overwrites `tick_000.json` and tick 257 `tick_001.json`. With ring 0 there is no ring: tick `n` goes to `tick_<n>.json` (`tick_257.json`) and is never overwritten. The overwrite is the only rotation; the recorder never reads or deletes tick files, so with a ring a game folder holds at most `ring` tick files, `lobby.json` and the errors files. A reader identifies a tick by its `tick` field, never by the file name, and must read each ring file before the recorder laps it. Polling starts in `AoE4AI_Start`; nothing before game start is recorded. Polling stops at `AoE4AI_OnGameOver`, the delegate `Core_OnGameOver` calls when the win condition declares a victory: that call writes one last tick (the defeat and anything else since the previous tick), and no tick follows. The game runs on for some seconds after, until its `GAME OVER` log line, which the Watcher turns into `game_over` `match_end` ([watcher.md](../../aoe4ai/watcher.md#signals)); none of that is recorded. Game time is `tick` × 0.125 s.
 
-Each file is a [JSON merge patch](https://www.rfc-editor.org/rfc/rfc7396) onto the state built from all previous tick files, starting from `{}`. Apply the ticks in `tick` order to get the current game state. Tick 1 holds every polled item and every player; trees arrive at their first sighting ([Trees](#trees)). After that, only fields that changed are sent (see [Diff rules](#diff-rules)): a unit that moves sends `{"position": {"x": ..}}` under its ID and nothing else. A tick where nothing changed is `{"tick": n}`, so every tick still writes a file.
+Each file is a [JSON merge patch](https://www.rfc-editor.org/rfc/rfc7396) onto the state built from all previous tick files, starting from `{}`. Apply the ticks in `tick` order to get the current game state. Tick 1 holds every polled item and every player; trees arrive at their first sighting ([Trees](#trees)). After that, only fields that changed are sent (see [Diff rules](#diff-rules)): a unit that moves sends `{"position": {"x": ..}}` under its ID and nothing else. The exception is a player's `explored` rows, which are [sent again](terrain.md#explored-ground) unchanged. A tick where nothing changed is `{"tick": n}`, so every tick still writes a file.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -96,6 +96,7 @@ Each tick reads every field of every player.
 | `resources.command` | integer | Ottoman vizier points waiting to be spent: 1 while a point waits, 0 once spent |
 | `resources.action`, `militia_hre` | integer | Read from `Player_GetResources`; meaning unknown |
 | `resources.progress_bars` | object | The player's civ's [state-model keys](#player-keys) by key |
+| `explored` | object | The ground the player's team has ever seen, `{"12": "0011110…"}`: a row number to one digit per cell, 1 explored and 0 not. Rows and columns are ordered as `terrain.json`'s, in cells of its `explored_cell` (8 m). A missing row has nothing explored in it. Rows are also sent again unchanged. See [Explored ground](terrain.md#explored-ground) |
 
 ### Entity fields
 

@@ -618,7 +618,7 @@ Confirm: `GE_UpgradeStart`, then `GE_UpgradeComplete` for `feudal_age`, `castle_
 
 Not tried: a point inside a forest or cliff in the fog; several points with `queued` `true`.
 
-Confirm: `position`, and `visible` on what the scout uncovers. The recording doesn't mark fog itself.
+Confirm: `position`, and `visible` on what the scout uncovers. The recording doesn't mark fog itself, only the ground a team has [explored](../../../codemap/gamemod/aoe4ai2/terrain.md#explored-ground).
 
 ### Reposition or retreat units
 

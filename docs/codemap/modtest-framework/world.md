@@ -105,6 +105,8 @@ A named `SGroup` or `EGroup`. `add_group(kind, name, members)` with `kind` `'sgr
 
 `world.visibility` is a sparse `(kind, id, player) -> bool` map; anything unset is visible. `set_visible(player, visible, squad=|entity=)` sets one squad (and all its members) or one entity for one player. `Player_CanSeeSquad`/`CanSeeEntity` return true for the player's own objects regardless of the map.
 
+`world.sees_ground` is a function `(player ID, x, z) -> bool`, what `Player_CanSeePosition` returns. The default sees everything; a test assigns its own. It and `visibility` don't affect each other.
+
 ### Terrain
 
 `world.terrain` is a function `(x, z) -> (type, height, walkable)`, `type` being 1 for land or 2 for water. The default is flat, walkable land; a test assigns its own. Only the `World_*` terrain fakes read it: no mechanic does, so squads walk over water and cliffs.

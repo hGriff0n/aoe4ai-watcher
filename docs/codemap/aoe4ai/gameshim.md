@@ -8,7 +8,7 @@
 | `tick_file_reader.py` | `TickFileReader`, the `TickProvider` over the recorder's files |
 | `commands.py` | `Aoe4Command`, the commands, `CommandBatch` and the `CommandSender` interface |
 | `command_scripts.py` | `CommandScriptWriter`, the `CommandSender` over the mod's command scripts |
-| `terrain.py` | `Terrain`, the map's ground and heights ([Terrain](#terrain)) |
+| `terrain.py` | `Terrain`, the map's ground and heights, and `add_explored`, which folds the ticks' explored rows ([Terrain](#terrain)) |
 | `shim.py` | `Gameshim`, `CombinationGameShim` and `FileBasedGameShim` |
 | `visibility.py` | `VisibilityFilter`, which narrows each tick delta to one seat's view ([Visibility filter](#visibility-filter)) |
 
@@ -37,7 +37,7 @@ The writer ([Traces](observability.md#traces)) encodes with `game_log_line`; its
 
 For every seat but `NULL_SEAT` (0), `FileBasedGameShim` passes `visibility.py`'s `VisibilityFilter(seat).filter` to `TickFileReader` as its `transform`. Every snapshot goes through it on the reader's thread before the [game log](#game-log) and any callback, so a seated Agent's `gamestate.jsonl` and its callbacks both get the seat's view ([recorder.md](../gamemod/aoe4ai2/recorder.md#visibility)). The reader serializes the filtered snapshot for the log there, so a callback that changes it can't race the writer. A snapshot the filter raises on is logged (`[TickFileReader] Dropped snapshot the transform failed on`) and dropped rather than delivered unfiltered. Seat 0 is reserved for the null agent, which runs without the filter, so its `gamestate.jsonl` is the whole game ([Agent modes](#agent-modes)).
 
-What the seat sees is part of the contract, in [interface.md](../../interface.md#visibility-filter). Across ticks the filter keeps the seat's player from the lobby, which the reader delivers before every tick, each player's last reported `team`, every item's full state (every tick's item patches folded in as a merge patch, whether the seat sees the item or not; a `null` deletes it), the IDs of the items the seat sees, every item ID that has had an owner (which is how it tells a relic in another team's `contents` from a passenger) and, for each item that left sight, what the Agent holds of it: a copy of its state, narrowed as the Agent's is, from just before the patch that took it out of sight. The copy outlives the item's removal, since the Agent isn't told of it and the ID may be reused; it is dropped when the item comes back. An item coming into sight is sent whole from its full state, with a `null` for each field only the copy has, so an item that flickers in and out of sight costs its whole state each time it reappears, and every seated Agent folds the whole game's items itself. Planned improvements to both are in [optimizations.md](../../plans/optimizations.md).
+What the seat sees is part of the contract, in [interface.md](../../interface.md#visibility-filter). Across ticks the filter keeps the seat's player from the lobby, which the reader delivers before every tick, each player's last reported `team`, every item's full state (every tick's item patches folded in as a merge patch, whether the seat sees the item or not; a `null` deletes it), the IDs of the items the seat sees, every item ID that has had an owner (which is how it tells a relic in another team's `contents` from a passenger; a carcass from a player's herded sheep has had an owner, so it is dropped as a passenger is) and, for each item that left sight, what the Agent holds of it: a copy of its state, narrowed as the Agent's is, from just before the patch that took it out of sight. The copy outlives the item's removal, since the Agent isn't told of it and the ID may be reused; it is dropped when the item comes back. An item coming into sight is sent whole from its full state, with a `null` for each field only the copy has, so an item that flickers in and out of sight costs its whole state each time it reappears, and every seated Agent folds the whole game's items itself. Planned improvements to both are in [optimizations.md](../../plans/optimizations.md).
 
 ## CommandSender
 
@@ -62,7 +62,9 @@ Given a `TraceWriter` (`commands.jsonl` in the Agent's `--trace-dir`), each clos
 
 ### Terrain
 
-`FileBasedGameShim.terrain()` reads the recorder's `terrain.json` ([terrain.md](../gamemod/aoe4ai2/terrain.md)) through `load_terrain`, which gives `None` for a missing, partly written or `{}` file. The file bypasses the `TickFileReader`, so it isn't filtered, logged to `gamestate.jsonl` or checked against `--started-at`. Its API is in [interface.md](../../interface.md#terrain-aoe4aigameshimterrain).
+`FileBasedGameShim.terrain()` reads the recorder's `terrain.json` ([terrain.md](../gamemod/aoe4ai2/terrain.md)) through `load_terrain`, which gives `None` for a missing, partly written or `{}` file. It keeps the map once a tick has been delivered; before that it reads the file on every call, as a reused folder may still hold the last game's. For a seated Agent it returns `Terrain.only` of that map: the cells its team has explored, the rest `Ground.UNKNOWN`. The explored cells come from the `explored` rows of every filtered snapshot, folded with `add_explored` before the Agent's callbacks run. This relies on the filter dropping other teams' `explored`: the field must stay out of `PUBLIC_PLAYER_FIELDS`. `add_explored` only ever adds cells, so a late tick takes nothing back. The null agent gets the whole map.
+
+The file itself holds the whole map and bypasses the `TickFileReader`, so it isn't filtered, logged to `gamestate.jsonl` or checked against `--started-at`. Its API is in [interface.md](../../interface.md#terrain-aoe4aigameshimterrain).
 
 ### Agent modes
 

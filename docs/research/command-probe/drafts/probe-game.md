@@ -1,6 +1,6 @@
 # Check game run sheet
 
-One short English game that checks what the recorder of this branch writes against what you see, and looks for [which building made a unit](../../unknown_gameplay.md). It follows [live session 7](../data/run_report.md#live-session-7-2026-12-28-english-no-opponent), whose findings the recorder is built on. Allow 15 to 20 minutes without [part 11](#11-optional-an-opponent) (a guess).
+One short English game that checks what the recorder of this branch writes against what you see, and looks for [which building made a unit](../../unknown_gameplay.md). It follows [live session 7](../data/run_report.md#live-session-7-2026-12-28-english-no-opponent), whose findings the recorder is built on. Allow 20 to 25 minutes without [part 12](#12-optional-an-opponent) (a guess).
 
 ## How to read
 
@@ -18,10 +18,10 @@ Units take a while to come out, so give the next part's first order while one is
 ## 1. Setup
 
 1. **You:** build and install the mod from this branch, then start the Watcher with `--observer-mode --ring-size 0`. With ring size 0 every tick keeps its file. Without it, `Scratch` keeps only the last 256 ticks (32 s).
-2. **You:** lobby: English against one Easy AI, map Mongolian Heights, starting age Castle (III), the highest starting resources, map revealed. Turn the Agent Seats option **on for the AI's seat** and off for yours: that switches the AI off, and its units take our orders. No instant-build cheat: it hides which building made a unit.
+2. **You:** lobby: English against one Easy AI, map Mongolian Heights, starting age Castle (III), the highest starting resources, map visibility concealed: neither explored nor revealed, or [part 2](#2-start-and-terrain) has nothing to show. Turn the Agent Seats option **on for the AI's seat** and off for yours: that switches the AI off, and its units take our orders. No instant-build cheat: it hides which building made a unit.
 3. **You:** as the game starts, watch the first seconds for stutter, for [part 2](#2-start-and-terrain).
 4. **Claude:** `status`: right seat, advancing, no "ticks missing" warning. Then `send Watch()`.
-5. **You:** start what takes time: two barracks right next to each other (A and B), a mill and a monastery. Then research Professional Scouts at the mill, since a scout can't pick up a carcass without it, and train a monk.
+5. **You:** start what takes time: two barracks right next to each other (A and B), a mill and a monastery, all on ground in sight. Leave the scout where it is until [part 2](#2-start-and-terrain). Then research Professional Scouts at the mill, since a scout can't pick up a carcass without it, and train a monk.
     **Expect:** `queue` on the mill lists `upgrade_scout_forester`, and on the monastery the monk, within about a second.
 6. **Claude:** if resources run short: `send ReadEntity(TC, 'Player_GiftResource(P, RT_Food, 20000)')`, and the same with `RT_Wood`, `RT_Gold`, `RT_Stone`.
 
@@ -36,13 +36,23 @@ Units take a while to come out, so give the next part's first order while one is
     ```
 
     **Expect:** steady gaps, and `terrain.json` written about 11 ticks after the first tick with a villager. Until then it is `{}`.
-2. **Claude:** print the ground, high z on top, and look for the river and the cliffs:
+2. **Explored ground.** `terrain.json` holds the whole map from the start, but an agent gets only what its team has explored. **Claude:** before the scout goes anywhere, print the agent's view, high z on top, `?` for unexplored, with your player ID from `status`:
+
+    ```bash
+    uv run python -c "import sys, json; from pathlib import Path; from aoe4ai.gameshim.terrain import add_explored, load_terrain; e = {}; [add_explored(e, json.loads(l).get('players', {}).get(sys.argv[3], {}).get('explored', {})) for l in open(sys.argv[2], encoding='utf-8') if 'explored' in l and l.endswith('\n')]; print('\n'.join(reversed(load_terrain(Path(sys.argv[1])).only(e).ground)))" "$HOME/Documents/My Games/Age of Empires IV/Scratch/aoe4ai/game_NNNN/terrain.json" "<aoe4-ai main checkout>/data/runs/<date>/<time>/agent_null/gamestate.jsonl" <player ID>
+    ```
+
+    **Expect:** ground only around your start, and `players[<player ID>].explored` in the recording with only those rows.
+    **You:** send the scout across dark ground, toward the first place of step 4, and say which way it went and which part of the map is still black.
+    **Claude:** print it again while the scout walks, and once it has stopped.
+    **Expect:** known ground growing along its path, within about 4 s of it seeing the ground, and `?` (0 in `explored`) wherever nothing has been. A thin strip missing at the edge of its sight is expected.
+3. **Claude:** print the whole map's ground, high z on top, and look for the river and the cliffs:
 
     ```bash
     uv run python -c "import sys, json; print('\n'.join(reversed(json.load(open(sys.argv[1]))['ground'])))" "$HOME/Documents/My Games/Age of Empires IV/Scratch/aoe4ai/game_NNNN/terrain.json"
     ```
 
-3. **You:** put the scout at each of these in turn, and say when it stands there and which way the water or the cliff is: the edge of the river, a ford, the foot of the cliff above your town center, the top of that cliff, among trees.
+4. **You:** put the scout at each of these in turn, and say when it stands there and which way the water or the cliff is: the edge of the river, a ford, the foot of the cliff above your town center, the top of that cliff, among trees.
     **Claude:** look up the scout's cell and those around it:
 
     ```bash
@@ -74,13 +84,13 @@ Then **you** let it out again.
 
 ## 4. A soldier
 
-**You** train a spearman at A, give it each order by hand, and say which.
+**You** train a spearman at A and find a deer or another wild animal with the scout: Claude can say where one is with `find huntable`, which also lists animals you can't see. Give the spearman each order by hand, and say which.
 
 | You | Expect |
 |---|---|
 | move it beside the mill | `order` type `move` with a `position`, then `idle` once it stands there |
 | attack-move it back | `order` type `attack_move` with a `position` |
-| attack a deer or another wild animal | `order` type `attack` with the animal's ID as `target` |
+| attack the animal, once it is in sight | `order` type `attack` with the animal's ID as `target` |
 | stop it | `order` type `idle` |
 
 `pending_orders` is `null` or missing after each: a player's order makes the list unknown.
@@ -88,7 +98,7 @@ Then **you** let it out again.
 ## 5. Queued moves
 
 1. **You:** gather 5 soldiers or villagers on open ground, and select them.
-2. **Claude:** pick three points at least 20 m apart on `.` ground, and send in one call:
+2. **Claude:** pick three points at least 20 m apart on explored `.` ground, and send in one call:
     `send "Move([S1, S2, S3, S4, S5], x1, z1)" "Move([S1, S2, S3, S4, S5], x2, z2, queued=True)" "Move([S1, S2, S3, S4, S5], x3, z3, queued=True)"`
     **You:** say whether they walk to three places.
     **Expect:** `pending_orders` on each of the five: three entries, then fewer as each point's turn comes, then `[]`.
@@ -123,9 +133,9 @@ The mod keeps these and records them. **No unit follows them yet**, so nothing i
 
 `GE_BuildItemComplete` names no building. This part finds what tells: the distance, the queue, or neither.
 
-1. **You:** say when A's and B's queues are empty. Rally A to a landmark on A's side and B to one on B's side, far apart. Where a unit walks is then the truth.
+1. **You:** say when A's and B's queues are empty. Rally A to something recognizable on A's side and B to something on B's side, far apart, on ground you have explored. Where a unit walks is then the truth.
 2. **Claude:** `send WatchBuilds([A, B])`.
-3. **(a) One unit.** **Claude:** `send "Train(A, 'spearman')"`. **You:** say which landmark it walks to.
+3. **(a) One unit.** **Claude:** `send "Train(A, 'spearman')"`. **You:** say which of the two it walks to.
 4. **(b) Two on one tick.** **Claude:** once it is out, `send "Train(A, 'spearman')" "Train(B, 'spearman')" "Train(B, 'spearman')"`. **You:** say where each walks.
     **Expect:** the first unit of A and of B on the same tick, and B's second one alone, later.
 5. **(c) The worst case for "nearest".** **You:** swap the rallies, so each barracks' units come out toward the other one. **Claude:** send step 4 again. **You:** say where each walks.
@@ -140,11 +150,11 @@ The mod keeps these and records them. **No unit follows them yet**, so nothing i
 
 `orders` isn't expected to name the building. It only says which buildings' units need any: A has `unit_orders`, B doesn't.
 
-Now **Claude** copies `errors_*.json` and the run folder once, as in [part 12](#12-save-the-recording), in case the game crashes.
+Now **Claude** copies `errors_*.json` and the run folder once, as in [part 13](#13-save-the-recording), in case the game crashes.
 
 ## 9. A deer
 
-1. **You:** kill a deer with the scout `S` and pick up the carcass.
+1. **You:** find a deer (`find huntable` helps, as in part 4), kill it with the scout `S` and pick up the carcass.
     **Expect:** `contents` on the scout with the carcass's ID.
 2. **You:** before it reaches a drop-off, move it somewhere else, away from the mill and the town center.
     **Expect:** `contents` keeps the same ID, since a move doesn't make it drop the carcass (the user's statement).
@@ -154,25 +164,35 @@ Now **Claude** copies `errors_*.json` and the run folder once, as in [part 12](#
 
 ## 10. A monk
 
-1. **You:** pick up a relic with the monk, then move it.
+1. **You:** explore a relic and a holy site with the scout first: Claude can say where they are with `find relic` and `find holy_site`. Pick up the relic with the monk, then move it.
     **Expect:** `contents` on the monk with the relic's ID, also after the move.
 2. **You:** drop the relic.
     **Expect:** the entry in `contents` `null`.
 3. **You:** walk the monk onto a holy site with a plain move.
     **Expect:** on the site, `capture` with your player ID, rising from 0 to 1 over 30 s. Then `capture` `null` and `owner` you.
 
-## 11. Optional: an opponent
+## 11. A queued upgrade
+
+Cancelling an upgrade by its place in the queue is [untested](journeys.md#cancel-a-queued-unit-or-research).
+
+1. **You:** at the town center, queue a villager and an upgrade behind it, and say which upgrade.
+    **Expect:** the town center's `queue` lists the villager, then the upgrade, within about a second.
+2. **Claude:** note your player's `resources` and the upgrade's place in `queue`, 0 being the item in production, then `send "CancelQueueItem(TC, 1)"` before the villager is done.
+    **You:** say whether the upgrade left the queue.
+    **Expect:** on the tick that ran it, the whole cost back in `resources`, apart from what villagers drop off on that tick, and `GE_UpgradeCancelled` with no `GE_UpgradeComplete`. The upgrade is gone from `queue` within about a second, since `queue` is read once a second, and the villager keeps its progress.
+
+## 12. Optional: an opponent
 
 Still in the same game. `<AI>` is the AI's seat.
 
 1. **Claude:** `find "town center"` and `find villager` for the AI's ids, then `send "Garrison([V1, V2, V3], <the AI's town center>)" --seat <AI>`.
     **Expect:** `garrison` on the three, and `contents` on the town center.
-    **You:** click that town center, first from afar and then with a unit in sight of it. Say whether the game shows a count, the units, or nothing.
-2. **Claude:** build the AI a monastery near the holy site you hold, `send "Build(V4, 'monastery', x, z)" --seat <AI>`, then `send "Train(M, 'monk')" --seat <AI>` and `send "Move([<its monk>], x, z)" --seat <AI>` onto the site. Its resources can be topped up as in part 1, with `--seat <AI>`.
+    **You:** send a unit until the AI's town center is in sight, and click it. Move the unit away until it is out of sight, and click it again. Say whether the game shows a count, the units, or nothing.
+2. **Claude:** build the AI a monastery near the holy site you hold. A site in the fog is [untried](journeys.md#place-a-building), so first `send "Move([V4], x, z)" --seat <AI>` and wait until it stands there. Then `send "Build(V4, 'monastery', x, z)" --seat <AI>`, then `send "Train(M, 'monk')" --seat <AI>` and `send "Move([<its monk>], x, z)" --seat <AI>` onto the site. Its resources can be topped up as in part 1, with `--seat <AI>`.
     **You:** move your monk away first, and say what the site shows.
     **Expect:** `capture` with the AI's player ID, and `owner` changing. **Claude:** `send Watched()` for the `changeType` of each `GE_StrategicPointChanged`.
 
-## 12. Save the recording
+## 13. Save the recording
 
 Do this before starting another game or restarting the Watcher. Earlier recordings were lost, so copy, and don't rely on `data/runs/`.
 

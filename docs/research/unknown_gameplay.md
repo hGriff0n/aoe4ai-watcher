@@ -50,6 +50,6 @@ Game interactions we don't know the answer to yet, including guesses shipped cod
   - Seen in `game_0091`: units first appeared 4.5 to 6.5 m from the middle of the barracks that made them, once 7.9 m, and the neighbouring barracks 12 m away was never closer than 8.7 m. Nearest was right each time, but no two finished on one tick, and the side a unit comes out on varies ([details](command-probe/data/run_report.md#live-session-7-2026-12-28-english-no-opponent)). The distance depends on the building: 8.5 m at a town center.
   - If nothing tells two buildings apart on one tick: match the unit's walk with the buildings' rallies.
 
-- **Does the game show an opponent how many units, or which, a building, ram or ship holds?** The [check game](command-probe/drafts/probe-game.md#11-optional-an-opponent) checks a town center.
+- **Does the game show an opponent how many units, or which, a building, ram or ship holds?** The [check game](command-probe/drafts/probe-game.md#12-optional-an-opponent) checks a town center.
   - Why: the visibility filter hides all of it, `contents` and the garrisoned squads themselves, so an agent may know less than a human player.
   - If it does: have the filter pass on what the game shows, such as a count.

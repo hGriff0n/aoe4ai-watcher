@@ -30,4 +30,4 @@
 | `Player_GetEntitiesEGroup(player, egroup)` | nil | Replaces the members of `egroup` (argument 2) with the player's entities that are not squad members |
 | `Player_CanSeeSquad(player, squad, all?: any)` | boolean | True for the player's own squad; otherwise the World's visibility map, visible when unset. `all` is ignored |
 | `Player_CanSeeEntity(player, entity)` | boolean | As `Player_CanSeeSquad`, for an entity |
-| `Player_CanSeePosition(player, pos)` | boolean | Always true; both arguments are still checked |
+| `Player_CanSeePosition(player, pos)` | boolean | `World.sees_ground` for the player and the position, true everywhere by default ([world.md](../world.md#visibility)) |
