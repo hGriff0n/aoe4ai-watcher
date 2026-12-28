@@ -136,6 +136,8 @@ class World:
         self.length = length
         # (x, z) -> (World_GetTerrainCellType's 1 land or 2 water, height, whether a unit can stand there)
         self.terrain: Callable[[float, float], Tuple[int, float, bool]] = lambda x, z: (1, 0.0, True)
+        # (player ID, x, z) -> whether the player sees that ground
+        self.sees_ground: Callable[[int, float, float], bool] = lambda player, x, z: True
         self.game_time = 0.0  # only Simulator.step advances it
         self.players: Dict[int, Player] = {}
         self.squads: Dict[int, Squad] = {}

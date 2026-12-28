@@ -2,7 +2,7 @@
 
 `train(building, squad)` checks `produced_by` and age, pays the cost and queues the squad;
 `cancel(building, index)` refunds it. The front squad counts down its `costs.time`, waiting
-while the player lacks population for it, and spawns at the building when done, with
+while the player lacks population for it, and spawns beside the building when done, with
 `GE_BuildItemComplete`; `GE_BuildItemStart` fires when its countdown begins. `rally(building, target)` sets `Entity.rally`; a squad spawned by a
 building with one walks there (`Squad.destination`, which the movement mechanic serves).
 """
@@ -16,6 +16,9 @@ from modtest.sim.simulator import Command, Mechanic, Refused, SimError, Simulato
 
 NAME = "production"
 KIND = 'squad'
+# How far from its building's middle a new squad appears: 4.5 to 6.5 in game_0091, on a side that varies.
+# Here always toward positive x, so a test can tell where.
+EXIT = 5.5
 
 
 def train(sim: Simulator, command: Command) -> None:
@@ -59,7 +62,8 @@ def tick(sim: Simulator) -> None:
 
 def spawn(sim: Simulator, building, bp: str, popcap: float) -> None:
     # One member per squad (assumed): the base data has no loadout size.
-    squad = ops.spawn_squad(sim, building.owner, bp, building.pos, count=1, popcap=popcap)
+    x, y, z = building.pos
+    squad = ops.spawn_squad(sim, building.owner, bp, (x + EXIT, y, z), count=1, popcap=popcap)
     if building.rally is not None:
         # A rally point means the squad walks there; with nothing to walk it, the test is
         # missing a mechanic rather than the game ignoring the rally.
@@ -95,4 +99,5 @@ def mod_entity_pos(sim: Simulator, player: int, args: tuple) -> Iterable[Tuple[s
 
 register(Mechanic(NAME, tick, commands={'train': train, 'cancel': queue.cancel, 'rally': rally},
                   mod_commands={'LocalCommand_EntityBuildSquad': mod_build_squad,
+                                'Entity_CancelProductionQueueItem': queue.mod_cancel,
                                 'LocalCommand_EntityPos': mod_entity_pos}))

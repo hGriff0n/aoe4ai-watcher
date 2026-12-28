@@ -99,10 +99,10 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
         return entity.owner == player.id or world.is_visible('entity', entity.id, player.id)
 
     def Player_CanSeePosition(p: Any, pos: Any) -> bool:
-        """The World has fog per object, not per position, so every position is in sight."""
-        ctx.player("Player_CanSeePosition", p)
-        ctx.position("Player_CanSeePosition", pos, 2)
-        return True
+        """`World.sees_ground`, which has no tie to the fog on objects."""
+        player = ctx.player("Player_CanSeePosition", p)
+        x, _, z = ctx.position("Player_CanSeePosition", pos, 2)
+        return ctx.world.sees_ground(player.id, x, z)
 
     def Player_CanSeeSquad(p: Any, s: Any, all_units: Any = False) -> bool:
         player = ctx.player("Player_CanSeeSquad", p)

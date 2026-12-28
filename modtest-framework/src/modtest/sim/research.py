@@ -100,14 +100,7 @@ def mod_player_upgrade(sim: Simulator, player: int, args: tuple) -> Iterable[Tup
     return [("research", {'building': building, 'upgrade': upgrade, 'instant': bool(args[2]) if len(args) > 2 else False})]
 
 
-def mod_cancel(sim: Simulator, player: int, args: tuple) -> Iterable[Tuple[str, dict]]:
-    """`Entity_CancelProductionQueueItem(entity, index)`, recorded by its fake as a command."""
-    if len(args) < 2 or not (isinstance(args[0], tuple) and args[0][0] == 'entity'):
-        return []
-    return [("cancel", {'building': args[0][1], 'index': int(args[1])})]
-
-
 register(Mechanic(NAME, tick, commands={'research': research, 'cancel': queue.cancel},
                   mod_commands={'LocalCommand_EntityUpgrade': mod_entity_upgrade,
                                 'LocalCommand_PlayerUpgrade': mod_player_upgrade,
-                                'Entity_CancelProductionQueueItem': mod_cancel}))
+                                'Entity_CancelProductionQueueItem': queue.mod_cancel}))

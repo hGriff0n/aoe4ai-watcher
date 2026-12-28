@@ -99,11 +99,17 @@ def test_queue_fakes_read_the_world(runner: Runner, world: World) -> None:
     assert lua("Entity_GetProductionQueueItemType(Entity_FromID(100), 0) == PITEM_Spawn") is True
     assert lua("Entity_GetProductionQueueItemType(Entity_FromID(100), 1) == PITEM_Upgrade") is True
     assert lua(f"Player_HasUpgrade(Player_FromId(1), BP_GetUpgradeBlueprint('{TEXTILES}'))") is False
+    # takes effect and is heard on the call, not on the next tick
+    heard = []
+    runner.sim.subscribe(lambda e: heard.append(e.name))
     runner.env.run_string("Entity_CancelProductionQueueItem(Entity_FromID(100), 1)", "t")
     assert runner.commands[-1].args == (('entity', 100), 1)
-    runner.step()
     assert lua("Entity_GetProductionQueueSize(Entity_FromID(100))") == 1
     assert world.players[1].resources == {'food': 450, 'gold': 500}
+    runner.step()
+    assert heard == ["GE_UpgradeCancelled"]
+    runner.env.run_string("Entity_CancelProductionQueueItem(Entity_FromID(100), 9)", "t")
+    assert "no queue item 9" in runner.sim.applied[-1].refused
 
 
 def test_a_simulator_over_another_world_is_refused(tmp_path: Path, world: World) -> None:

@@ -72,9 +72,9 @@ def test_play_from_a_town_center_to_a_trained_unit(world: World) -> None:
     sim.step(7)  # 8 ticks of 1 s in all
     spearman = world.squads[max(world.squads)]
     assert spearman.bp == SPEARMAN and sim.events[-1].name == "GE_BuildItemComplete"
-    assert spearman.pos == (-10, 0, 0) and spearman.destination == (-10, 0, 5)
+    assert spearman.pos == (-4.5, 0, 0) and spearman.destination == (-10, 0, 5)
     assert player.population == 1
-    sim.step(5)
+    sim.step(8)
     assert spearman.pos == (-10, 0, 5) and spearman.destination is None
 
     # Every entry applied, none refused, and the same game replays identically.

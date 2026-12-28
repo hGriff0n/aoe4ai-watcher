@@ -96,6 +96,14 @@ def cancel(sim: Simulator, command: Command) -> QueueItem:
     return item
 
 
+def mod_cancel(sim: Simulator, player: int, args: tuple) -> Iterable[Tuple[str, dict]]:
+    """`Entity_CancelProductionQueueItem(entity, index)`, recorded by its fake as a command. A state
+    function, so it takes effect on the call (observed, game_0091) and leaves no entry to apply."""
+    if len(args) >= 2 and isinstance(args[0], tuple) and args[0][0] == 'entity':
+        sim.apply_now(player, "cancel", building=args[0][1], index=int(args[1]))
+    return []
+
+
 def shortest_queue(sim: Simulator, player: int, entity_ids: List[int]) -> Optional[int]:
     """Of a group order, the one building the item goes to: the player's complete building
     with the fewest items queued, first on ties (assumed; the game picks one too)."""
