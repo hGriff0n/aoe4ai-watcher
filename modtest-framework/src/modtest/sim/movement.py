@@ -42,8 +42,9 @@ def position(value: object, what: str) -> Vec3:
 
 def send(squad: Squad, target: Vec3, reason: str) -> None:
     """Starts the squad walking to `target`. `reason` names the order that sent it ("move
-    order", "rally point of building 100"), so a missing `movement.speed` names it too."""
+    order", "rally point of building 100"), so a missing `movement.speed` names it too. Moves queued behind the last order go."""
     squad.destination = target
+    squad.queued_moves = []
     squad.move_reason = reason
 
 
@@ -58,7 +59,6 @@ def move(sim: Simulator, command: Command) -> None:
         if squad.destination is not None:
             squad.queued_moves.append(target)
             return
-    squad.queued_moves = []
     send(squad, target, "move order")
     squad.building = None
     squad.gathering = None
@@ -92,7 +92,9 @@ def tick(sim: Simulator) -> None:
             squad.destination = None
             squad.move_reason = ""
             if squad.queued_moves:
-                send(squad, squad.queued_moves.pop(0), "queued move order")
+                target, *later = squad.queued_moves
+                send(squad, target, "queued move order")
+                squad.queued_moves = later
             continue
         place(sim, squad, tuple(p + (t - p) * step / left for p, t in zip(squad.pos, squad.destination)))
 
