@@ -21,7 +21,8 @@ READS = [cmdlib.ReadSquad(SQUAD, what) for what in ("held", "carried", "orders",
 READS += [cmdlib.ReadEntity(BUILDING, what) for what in ("queue", "rally", "aim", "site", "holds")]
 READS += [cmdlib.ReadLine(SQUAD, 0, 0, 5, 5), cmdlib.ReadMap(0, 2), cmdlib.Watched()]
 SENDS = [cmdlib.Watch(), cmdlib.QueueRally(BUILDING, 1, 2), cmdlib.QueueRallyToEntity(BUILDING, BUILDING),
-         cmdlib.QueueTargetFire(BUILDING, SQUAD), cmdlib.CancelQueueItem(BUILDING, 1), cmdlib.CancelProduction(BUILDING, 1)]
+         cmdlib.QueueTargetFire(BUILDING, SQUAD), cmdlib.CancelQueueItem(BUILDING, 1), cmdlib.CancelProduction(BUILDING, 1),
+         cmdlib.WatchBuilds([BUILDING])]
 
 
 @pytest.fixture
@@ -109,3 +110,17 @@ def test_watched_reports_an_event_once(runner: Any) -> None:
     first, second = (json.loads(runner.scratch[f"{GAME}errors_{n:06d}.json"])[0] for n in (2, 3))
     assert "GE_StrategicPointChanged: " in first and "changeType=2" in first
     assert "changeType" not in second
+
+
+def test_a_built_unit_is_reported_with_each_building_watched(runner: Any) -> None:
+    orders = "AoE4AI_SetUnitOrders(egroup([[b]], {100}), {{[[move]], World_Pos(1, 0, 2)}})"
+    for seq, command in enumerate([cmdlib.ReadEntity(BUILDING, orders), cmdlib.WatchBuilds([BUILDING])]):
+        runner.scratch[f"{GAME}cmd_{seq}_1.scar"] = _script(f"cmd_{seq}_1", [command])
+        runner.step()
+    runner.fire_event("GE_BuildItemComplete", {'spawnedSquad': ('squad', SQUAD)})
+    runner.scratch[f"{GAME}cmd_2_1.scar"] = _script("cmd_2_1", [cmdlib.Watched()])
+    runner.step()
+    [report] = json.loads(runner.scratch[f"{GAME}errors_000003.json"])
+    assert "squad 5 unit_villager_1_eng" in report and "at (12.00, 0.00, 12.00)" in report
+    assert "entity 100 building_town_center_eng away 2.828427125 queue {} orders {unit_orders=" in report
+    assert "type=move" in report

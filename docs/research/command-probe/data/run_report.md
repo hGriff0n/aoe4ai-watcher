@@ -368,3 +368,81 @@ Also found:
 
 - `held_item` stayed 0 on three monks that carried a relic, after `pickup_relic` had fired. The recorder reads `Squad_GetSlotItemCount`, so that call doesn't count a carried relic. Meanwhile the relic's `position`, which moves with the monk, is the sign.
 - The player's own unload of the outpost was `EntityCommandType(20)`, `CMD_UnloadSquads`.
+
+## Live session 7: 2026-12-28, English, no opponent
+
+Game `game_0091`, on Mongolian Heights, seat 1 (player 1006). A probe game for the recorder's open questions: what a script can read that the recording didn't have, how production is cancelled, and whether a building's orders queue. The recording is in the aoe4-ai repo's `data/probe-game-0091/`, which isn't committed: `run/agent_null/gamestate.jsonl` is the whole game, and every read below is an `errors` line of the tick given. "Seen", "recording" and "error text" are as in the sessions above; "user" marks what the user said about the game from their own knowledge. An instant-build cheat was on until about tick 2580, so no build time comes from before that. Barracks A, B and C are `1000005903`, `1000005957` and `1000005958`. A time in seconds is `World_GetGameTime`, which runs 9 ticks (1.125 s) ahead of the tick number.
+
+**Cancelling production**
+
+M is a man-at-arms and S a spearman. Each step was its own tick unless it says otherwise.
+
+| Command | Call and target | Tick | Result | Evidence |
+|---|---|---|---|---|
+| `CancelProduction` | `EntityExt/CMD_CancelProduction`, B, orders 1 to 3 queued as M S M | 3272 | 1 removed the first M and refunded it | recording |
+| | same | 3288 | 2 removed S | recording |
+| | same, after S and M were added as orders 4 and 5 | 3321 | 1 did nothing | recording |
+| | same | 3338 | 4 removed that S, second in the queue | recording |
+| | A, three `Train`s, then 1 and 7 in one script | 2578 | 1 did nothing; 7 removed the building's 7th accepted order. `Train`s refused earlier, for the blueprint of another age, hadn't counted | recording |
+| `CancelQueueItem` | `Entity_CancelProductionQueueItem(e, 1)`, C, M S M queued | 3420 | S, which was waiting, went, and its 60 food and 20 wood came back on that tick. The M in production kept its progress | recording |
+| | `(e, 0)`, C, M M queued | 4263 | the M in production went, and its 90 food and 20 gold came back on that tick. The next finished 117 ticks (14.6 s) later, its full time | recording |
+
+After the item in production is cancelled, by either call, the next one starts from nothing. The user says it is the same for a player.
+
+**Queueing a building's orders**
+
+| Command | Call and target | Tick | Result | Evidence |
+|---|---|---|---|---|
+| the user's shifted rally | town center, three points | 5055, 5060, 5069 | a villager trained there walked to all three in order, 5280 to 5433 | recording |
+| the user's shifted rally | C | 12010 to 12027 | `Entity_GetRallyPointPositions` gave only the first point | error text |
+| the user's shifted attacks | an outpost, onto 4 of 7 deer | 731 to 775 | the 4 clicked died and the other 3 lived | seen; recording |
+| `QueueRally`, `QueueRallyToEntity`, `QueueTargetFire` | `EntityPos`, `EntityEntity` and `EntitySquad` with a fifth argument, `true` | 3543, 3559, 4026 | refused: `invalid number of arguments. expected: 4 received: 5` | error text |
+| other ways to queue a rally | `EntityPosSquad` with a sixth argument, `EntityExt/CMD_RallyPoint`, `EGroup_SetRallyPoint` | 3574 to 3927 | refused, or moved the one point ([each try](failed_translations.md#queuerally)) | error text |
+
+No event marks a shifted click: each is one `GE_EntityCommandIssued`, type 12 for a rally and 22 for an attack. The user thinks a queued rally is no part of the rally itself but extra commands given to each new unit. The user also says that queued orders come after the new unit's walk to the rally point, and that only an unqueued order, given after the unit is produced and before it arrives, replaces that walk.
+
+**Units**
+
+| Command | Call and target | Tick | Result | Evidence |
+|---|---|---|---|---|
+| `Move`, queued | `SquadMovePos` with `queued` `true`, two points, soldier 50087 | 6909 | it walked to one, then the other | recording |
+| `GarrisonSquad` | `SquadSquad/SCMD_Load`, man-at-arms 50087 into ram 50049 | 7174 to 7214 | inside. The recording's `garrison` named the ram, and the ram's `contents` the soldier | recording |
+| pick up a carcass | `SquadSquadAbility@pickup_carcass`, scout 50037 onto a deer carcass's squad, with Professional Scouts researched | 8316 | picked up on 8342 | recording |
+| `PickUpRelic` | `SquadEntityAbility@pickup_relic`, monk 50090 | before 8348 | picked up on 8348, and still carried after a `Move` on 8567 | recording |
+| `DropRelic` | `SquadPosAbility@monk_statetree_drop_relic` | 8661 | on the ground | recording |
+| `Move` | a monk onto a holy site | about 8470 | it captured the site, in 30 s | recording |
+
+The user says a scout drops a carcass only on the drop command or at a mill or the town center, not on a move.
+
+**What a script can read**
+
+`e` is the unit's member entity, `s` its squad. Slots are read with `Entity_GetStateTreeTargeting_EntityTarget`, `_SquadTarget` or `_Vector3f`.
+
+| What | Read | Answer |
+|---|---|---|
+| Resources carried | `Entity_GetResource(e, RT_...)` | 0, 3, 5.2, 8.4, 10, then 0 after the drop-off. `Squad_GetResource` stays 0 |
+| Move | slot `COMMITTED_ENTITY_MOVE_TARGET` | the position. On the way to a node or drop-off it holds that entity instead. `Squad_IsAttackMoving` tells an attack-move; `Squad_GetDestination` works while `Squad_HasDestination` |
+| Gather, drop off, build | slots `RESOURCE_DEPOSIT` and `COMMITTED_RESOURCE_DEPOSIT`; `COMMITTED_RESOURCE_DROPOFF`; `COMMITTED_CONSTRUCT` | the target |
+| Attack | slot `ATTACK_COMMAND_TARGET` | the target, as entity and squad. `CACHED_ATTACK_TARGET` keeps its value after the attack |
+| Idle | all slots | only `LEASH_TARGET` is filled |
+| A shift-queued move | slots, `Squad_HasAcceptedCommands` | nothing until the unit gets to it |
+| Inside a ram | `Squad_IsInHoldSquad`, `Squad_GetHoldSquad` | right |
+| Carrying something | `Entity_GetStateModelBool(e, "is_carrying_entity")` | true for a monk with a relic and a scout with a deer, false after |
+| Which relic | `Entity_GetStateModelEntityTarget(e, "held_ability_target")` | the relic, also after a move; the monk itself after a drop. `Relic_Count` (a float) is 1 |
+| Which carcass | slot `COMMITTED_ABILITY` | the carcass, read only while the scout walked to the drop-off by itself. `pickup_attachments_count` is 1 |
+| A building's rally | `Entity_GetRallyPointPositions` | the first point, for a barracks, a siege workshop and two landmarks. Always `{}` for the town center, whose rally works, set by hand or by script |
+| Holy site | `Player_GetStrategicPointCaptureProgress` | 0 to 1 over the 30 s. Before, `World_OwnsEntity` is true; after, the player owns the site and `Entity_IsStrategicPointCapturedBy` is true |
+| Ground | `World_GetTerrainCellType(x, z)` | 1 land, 2 water |
+| Where a unit can stand | `World_GetSpawnablePosition(pos, e)` | moves the point more than 1 m on a cliff, deep water, a tree, a building or the map's edge. A move of up to 0.71 m is only snapping. Water that doesn't move it can be crossed |
+
+Also found:
+
+- "Clearing" a rally is rallying onto the building itself (user). The event's target is then the building and the getter gives `{}`; a scripted `Rally` afterwards reads normally (13368).
+- `GE_BuildItemStart` and `GE_BuildItemCancelled` do fire, with only `pbg` and `player`. Start comes when an item goes into production, not when it is queued: three `Train`s in one script gave one, at 408.125 s, and after the front item was cancelled at 410.125 s the next one's came at 410.250 s.
+- `GE_StrategicPointChanged` came with `changeType` 5 as the capture started (1086.875 s) and 0, with `strategicPointOwner`, as it ended (1117.000 s).
+- `GE_AbilityExecuted` for `pickup_carcass` and `pickup_relic` names the target.
+- The recording's `queue` matched the game for units and for an upgrade (`upgrade_scout_forester`, 7317), up to about 1 s late.
+- **Where new units appear.** The first recorded position was 4.5 to 6.5 m from the middle of the barracks that made the unit, once 7.9 m in an instant-build burst. The other barracks, about 12 m away, was 8.7 m away at the nearest (3405, 3522) and otherwise 15 to 17 m. So the nearest building was the right one each time, by the two `queue` fields. But no two barracks finished on the same tick, and the side a unit comes out on varies. A villager appeared 8.5 m from the town center, and monks 6.5 m from the monastery.
+- **Terrain.** The map is 416 x 416 m, or 104 x 104 cells of 4 m. Reading cell type, height and spawnable position for 18 rows a tick caused no measurable stall. A script error's text is cut at roughly 3 rows. Away from entities, blocked land slopes 0.7 to 2.0 or more to a neighbouring cell, and free land almost always less than 0.7, at most 1.1. A cliff at x 140 to 152, z 84 to 95 rises 12 to 18 m, which the user confirmed.
+
+Not tried: what an opponent sees of a garrison, a rally whose target is gone, and a scout's carcass slot after another order. The [check game](../drafts/probe-game.md) covers the first and the last.

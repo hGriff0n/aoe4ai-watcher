@@ -275,10 +275,9 @@ def _note(holders: str, kind: str, target: str, queued: bool = False) -> str:
 ###
 
 # What ReadSquad and ReadEntity can report, each a list of Lua expressions. `s` is the squad, `e` the entity;
-# a squad's `e` is its first member, and a building has no `s`. All but `Entity_GetStateModelInt`'s
-# pickup_attachments_count, the slots COMBAT_TARGET and COMMITTED_RESOURCE_DEPOSIT, and
-# Player_GetStrategicPointCaptureProgress, which the game's scripts use, are guesses: the names are in the API list
-# or Attrib.sga, and nobody has seen them answer.
+# a squad's `e` is its first member, and a building has no `s`. The names come from the API list and Attrib.sga, and
+# most were read in game_0091: which ones answer, and what they give, is in data/run_report.md, live session 7. A name
+# that report doesn't list is still unsettled. The recorder reads the useful ones itself.
 READS: Dict[str, List[str]] = {
     'held': [
         'Entity_GetStateModelInt(e, "pickup_attachments_count")',
@@ -339,7 +338,9 @@ READS: Dict[str, List[str]] = {
     ],
 }
 
-# Events the recorder doesn't record, that Watch listens to. Only GE_StrategicPointChanged's payload is known
+# Events the recorder doesn't record, that Watch listens to. In game_0091 GE_StrategicPointChanged came with changeType,
+# strategicPointEntity, instigatorSquad and, once captured, strategicPointOwner, and GE_BuildItemStart and
+# GE_BuildItemCancelled with only pbg and player. The other payloads aren't known
 WATCHED = [
     "GE_StrategicPointChanged", "GE_EntityOwnerChange", "GE_SquadItemPickup", "GE_SquadItemDeposit",
     "GE_BuildItemStart", "GE_BuildItemCancelled", "GE_Garrison", "GE_GarrisonSquad", "GE_SquadUnloaded",
@@ -423,10 +424,44 @@ def _watched(c: Watched) -> Lua:
 
 
 @dataclass
+class WatchBuilds(Aoe4Command):
+    """From now on each unit made adds a `built` line for `Watched`: where the unit stands and, for each of these
+    buildings, how far away it is, its queue and its entry in the recorder's `AOE4AI_ORDERS`, all read as
+    `GE_BuildItemComplete` arrives. Sent again, it reads the new buildings instead."""
+    buildings: List[int]
+
+
+@translates(WatchBuilds, confirmed=False)
+def _watch_builds(c: WatchBuilds) -> Lua:
+    return Lua(f"""_G.aoe4ai_probe_events = _G.aoe4ai_probe_events or {{}}
+	_G.aoe4ai_probe_builders = {{{', '.join(f'entities[{int(b)}]' for b in c.buildings)}}}
+	if not _G.AoE4AIProbe_OnBuilt then
+		_G.AoE4AIProbe_OnBuilt = function(ctx)
+			local all = _G.aoe4ai_probe_events
+			all.built = all.built or {{}}
+			local line = {{string.format("%.3f s ", World_GetGameTime()) .. show(ctx) .. " at "
+				.. try(Squad_GetPosition, ctx.spawnedSquad)}}
+			for _, b in ipairs(_G.aoe4ai_probe_builders) do
+				line[#line + 1] = show(b) .. " away " .. try(function()
+					local at, from = Squad_GetPosition(ctx.spawnedSquad), Entity_GetPosition(b)
+					return math.sqrt((at.x - from.x) ^ 2 + (at.z - from.z) ^ 2)
+				end) .. " queue " .. try(queue, b) .. " orders " .. try(function()
+					return AOE4AI_ORDERS[tostring(Entity_GetID(b))]
+				end)
+			end
+			table.insert(all.built, table.concat(line, ", "))
+			if #all.built > 30 then table.remove(all.built, 1) end
+		end
+		Rule_AddGlobalEvent(_G.AoE4AIProbe_OnBuilt, GE_BuildItemComplete)
+	end""", entities=c.buildings)
+
+
+@dataclass
 class ReadLine(Aoe4Command):
     """Reports the ground every `step` metres from one point to another: its cell type (0 sky, 1 land, 2 water), its
-    height, and how far the game moves `walker`'s spawn point to find room there. The last is a guess at passability:
-    0 should mean free ground, but a unit or building in the way moves it too."""
+    height, and how far the game moves `walker`'s spawn point to find room there. Up to 0.71 m is only the snap to the
+    middle of a 1 m cell; more than 1 m is ground that can't be walked: a cliff, deep water, a tree, a building or the
+    map's edge."""
     walker: int
     x1: float
     z1: float
@@ -1067,12 +1102,14 @@ def _rally(c: Rally) -> Lua:
                + _note(egroup('building', [c.building]), "rally", position(c.x, c.z)), entities=[c.building])
 
 
-# The API gives these three calls no `queued` parameter: that they take one more argument is a guess. The engine may
-# ignore it, which replaces the current order, or raise
+# These three always fail: the calls take exactly 4 arguments and raise with a fifth, "invalid number of arguments.
+# expected: 4 received: 5" (game_0091). A player can shift-queue both orders, but no call found does it from a script.
+# They are kept as a record of what was tried (data/failed_translations.md)
 
 @dataclass
 class QueueRally(Aoe4Command):
-    """Tries to add a rally point after the building's present one."""
+    """Always fails: `LocalCommand_EntityPos` has no place for `queued`. Meant to add a rally point after the
+    building's present one."""
     building: int
     x: float
     z: float
@@ -1086,7 +1123,7 @@ def _queue_rally(c: QueueRally) -> Lua:
 
 @dataclass
 class QueueRallyToEntity(Aoe4Command):
-    """As `QueueRally`, onto an entity."""
+    """Always fails: `LocalCommand_EntityEntity` has no place for `queued`. Meant as `QueueRally`, onto an entity."""
     building: int
     target: int
 
@@ -1099,7 +1136,8 @@ def _queue_rally_to_entity(c: QueueRallyToEntity) -> Lua:
 
 @dataclass
 class QueueTargetFire(Aoe4Command):
-    """Tries to have the building shoot at an enemy squad after its present target."""
+    """Always fails: `LocalCommand_EntitySquad` has no place for `queued`. Meant to have the building shoot at an enemy
+    squad after its present target; send `TargetFire` once that one is dead instead (untested)."""
     building: int
     target: int
 
@@ -1142,8 +1180,9 @@ def _rally_to_squad(c: RallyToSquad) -> Lua:
 
 @dataclass
 class CancelProduction(Aoe4Command):
-    """The building cancels one queued unit or upgrade, for a refund. `item` is its number in everything ever
-    ordered at that building, from 1: not its place in the queue."""
+    """The building cancels one queued unit or upgrade, for a refund. `item` is its number among the orders the
+    building has accepted, from 1, finished and cancelled ones included: not its place in the queue. An order the game
+    refused doesn't count. `CancelQueueItem` needs no count."""
     building: int
     item: int
 
@@ -1156,14 +1195,15 @@ def _cancel_production(c: CancelProduction) -> Lua:
 
 @dataclass
 class CancelQueueItem(Aoe4Command):
-    """As `CancelProduction`, by place in the queue: 0 is the item in production."""
+    """As `CancelProduction`, by place in the queue: 0 is the item in production. The whole cost comes back at once.
+    Seen with units; an upgrade is untested."""
     building: int
     index: int
 
 
-@translates(CancelQueueItem, confirmed=False)
+@translates(CancelQueueItem, confirmed=True)
 def _cancel_queue_item(c: CancelQueueItem) -> Lua:
-    # A state function, not a player command: whether it refunds is unknown
+    # A state function, not a player command, so in multiplayer it would probably desync the game
     return Lua(f"Entity_CancelProductionQueueItem(entities[{int(c.building)}], {int(c.index)})", entities=[c.building])
 
 

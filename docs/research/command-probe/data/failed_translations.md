@@ -138,7 +138,7 @@ The likely reason is one of the [three reasons](../readme.md#when-a-translation-
 - **Sent:** `LocalCommand_EntityExt(P, egroup("building", {1000005885}), CMD_CancelProduction, 0, true)` on tick 4708, game_0086 (French), the barracks producing its only queued item, a spearman ordered on tick 4682
 - **Seen:** no refund in the recording in the 2 s after it, and the spearman came out by tick 4802
 - **Errors:** none
-- **Likely reason:** wrong arguments. The parameter is the item's number in everything ordered at that building, from 1, not its place in the queue. With 1 to 8 on tick 6047, four queued spearmen were refunded; with 7 and then 6, on ticks 6907 and 6919, the barracks' seventh and sixth orders were, one each
+- **Likely reason:** wrong arguments. The parameter is the item's number among the orders that building has accepted, from 1, finished and cancelled ones included, not its place in the queue. With 1 to 8 on tick 6047, four queued spearmen were refunded; with 7 and then 6, on ticks 6907 and 6919, the barracks' seventh and sixth orders were, one each
 
 #### `LocalCommand_Entity(P, barracks, CMD_CancelProduction)`
 
@@ -237,3 +237,51 @@ No longer in `commands.py`: `Build` replaced it.
 - **Seen:** the outpost shot the nearer villager until it died on tick 9505, and the target's `hp` stayed at 50
 - **Errors:** none
 - **Likely reason:** wrong command. `CMD_AttackForced` worked: sent on tick 11091, it moved the outpost's fire from the villager it had picked to the farthest one, 50077, hit on ticks 11108, 11126 and 11144
+
+## QueueRally
+
+#### `LocalCommand_EntityPos(P, barracks, CMD_RallyPoint, pos, true)`
+
+- **Sent:** `LocalCommand_EntityPos(P, egroup("building", {1000005958}), CMD_RallyPoint, World_Pos(145, 0, -70), true)`, game_0091 (English), tick 3543, after a plain `Rally` on tick 3526
+- **Seen:** `Entity_GetRallyPointPositions` gave the plain rally's point before and after
+- **Errors:** `invalid number of arguments. expected: 4 received: 5`
+- **Likely reason:** wrong command: it has no place for `queued`. A player's shift-click does queue a rally
+
+#### `LocalCommand_EntityPosSquad(P, barracks, CMD_RallyPoint, pos, <empty sgroup>, true)`
+
+- **Sent:** the call through `ReadEntity`, game_0091, tick 3574
+- **Seen:** the rally point stayed as it was
+- **Errors:** `invalid number of arguments. expected: 5 received: 6`
+- **Likely reason:** wrong command: it has no place for `queued` either
+
+#### `LocalCommand_EntityExt(P, barracks, CMD_RallyPoint, 0, true)`, then `Rally`
+
+- **Sent:** `LocalCommand_EntityExt(P, egroup('b', {1000005958}), CMD_RallyPoint, 0, true)`, then a plain `Rally` in the same script, game_0091, tick 3891. A try on tick 3748 never reached the call: its group was empty
+- **Seen:** the building's one point moved to the new spot
+- **Errors:** none
+- **Likely reason:** wrong command: it has no place for the point, and it doesn't make the next `Rally` a queued one
+
+#### `EGroup_SetRallyPoint(barracks, pos[, true])`
+
+- **Sent:** on barracks 1000005958, game_0091, with `true` on tick 3908 and without it on 3927. Tries on ticks 3765 and 3782 had an empty group and changed nothing
+- **Seen:** the building's one point moved each time, to (110.5, -69.5) and then (145.5, -69.5)
+- **Errors:** none
+- **Likely reason:** wrong command: it replaces the rally, and the extra argument is ignored
+
+## QueueRallyToEntity
+
+#### `LocalCommand_EntityEntity(P, barracks, CMD_RallyPoint, target, true)`
+
+- **Sent:** the call on barracks 1000005958, game_0091 (English), tick 3559, onto gold node 1000005132
+- **Seen:** the rally point stayed as it was
+- **Errors:** `invalid number of arguments. expected: 4 received: 5`
+- **Likely reason:** wrong command: it has no place for `queued`, as with [`QueueRally`](#queuerally)
+
+## QueueTargetFire
+
+#### `LocalCommand_EntitySquad(P, outpost, CMD_AttackForced, target, true)`
+
+- **Sent:** the call from outpost 1000005911 onto deer squad 50002, after a plain `TargetFire` onto squad 50003 in the same script, game_0091 (English), tick 4026
+- **Seen:** nothing; the game refused the call
+- **Errors:** `invalid number of arguments. expected: 4 received: 5`
+- **Likely reason:** wrong command: it has no place for `queued`. A player's shifted attacks from an outpost do queue. Next: send `TargetFire` again once the first target is dead

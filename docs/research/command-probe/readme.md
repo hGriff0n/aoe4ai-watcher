@@ -2,7 +2,7 @@
 
 Question: for everything a player wants to do in a game, which commands can a mod script send to do it, and with what arguments? Start with [drafts/journeys.md](drafts/journeys.md), whose index shows what works and what's missing. Naval play isn't covered for now.
 
-Status: in progress. Three probe runs and six live sessions are in [data/run_report.md](data/run_report.md). The user judges that enough is covered for general gameplay, and the next work is the [overseer](../../glossary.md)'s design. The [main gaps](drafts/journeys.md#main-gaps) are walls and gates that charge, and civ-specific abilities. Nearly everything sent was a `LocalCommand_*` function; the [other channels](drafts/other-channels.md) are surveyed but mostly untried. The probe module is described in [drafts/command-probe.md](drafts/command-probe.md).
+Status: in progress. Three probe runs and seven live sessions are in [data/run_report.md](data/run_report.md). The user judges that enough is covered for general gameplay, and the next work is the [overseer](../../glossary.md)'s design. The [main gaps](drafts/journeys.md#main-gaps) are walls and gates that charge, and civ-specific abilities. Nearly everything sent was a `LocalCommand_*` function; the [other channels](drafts/other-channels.md) are surveyed but mostly untried. The probe module is described in [drafts/command-probe.md](drafts/command-probe.md).
 
 There are two ways to test a call. In a [live session](#live-session), a Claude session sends it from outside the game while the user plays, with no mod change. With the [console probe](#session-steps), the person at the keyboard types it in the game's dev console, and the module logs what its checks saw.
 
@@ -24,7 +24,7 @@ The probe notes were copied from aoe4-ai's unmerged `claude/command-probe` branc
 | [`drafts/localcommand.md`](drafts/localcommand.md) | every `LocalCommand_*` function: arguments, what was sent and observed, whether the function itself works, and the journeys it serves |
 | [`drafts/ai.md`](drafts/ai.md) | the engine's AI functions: what might serve a journey, and what to establish first |
 | [`drafts/other-channels.md`](drafts/other-channels.md) | every other way to send a command: script wrappers, state functions, network events, UI, OS input, RPC |
-| [`drafts/probe-game.md`](drafts/probe-game.md) | the run sheet for the next live session: the recorder's open questions, the cancel number and queued building orders |
+| [`drafts/probe-game.md`](drafts/probe-game.md) | the run sheet for the next live session: a short game that checks the recorder's newest fields, and which building made a unit |
 | [`drafts/command-probe.md`](drafts/command-probe.md) | the probe module: console functions, keys, commands and what its checks read |
 
 ## Live session
@@ -63,7 +63,7 @@ Options such as `--data-dir` go after the subcommand.
 2. Otherwise the current selection, whenever it can do the action. The target can come from it too, as in "research here".
 3. Otherwise pick them yourself, and say so in the reply.
 
-The recording has no idle flag. A villager shown as "not gathering" may also be building or walking.
+`status` and `find` show a villager without a `gather_target` as "not gathering", but it may be building or walking. The recording's [`order`](../../codemap/gamemod/aoe4ai2/recorder.md#orders-and-loads) tells: its type is `idle` for an idle unit.
 
 ### The reply
 
@@ -114,7 +114,7 @@ Look first in [journeys.md](drafts/journeys.md) for the calls to try, in [localc
 - `ability()`, `unit()`, `building()` and `upgrade()` find the civ's blueprint.
 - Check the SCAR with `send --dry-run` before sending.
 
-`ReadSquad`, `ReadEntity`, `ReadLine`, `ReadMap` and `Watched` report values instead of giving an order. They always answer through a script error, so a read that worked shows as an `ERROR` line and `inject.py` exits 1. `READS` lists the named reads for the first two. Send `Watch` once per game before `Watched`.
+`ReadSquad`, `ReadEntity`, `ReadLine`, `ReadMap` and `Watched` report values instead of giving an order. They always answer through a script error, so a read that worked shows as an `ERROR` line and `inject.py` exits 1. `READS` lists the named reads for the first two. Send `Watch` once per game before `Watched`. `WatchBuilds` adds to `Watched` a line for each unit made, with its distance to the buildings you name and what is known of them at that moment.
 
 During the game, edit `commands.py` and `failed_translations.md` yourself. This is the exception to [AGENTS.md](../../../AGENTS.md)'s rule that `doc-writer` makes every change under `docs/`, for those two files only.
 
