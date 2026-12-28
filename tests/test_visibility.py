@@ -64,17 +64,17 @@ def test_an_item_back_in_sight_replaces_what_the_agent_held() -> None:
         return out
 
     first = {'owner': "1002", 'held_item': 1, 'gather_target': "50",
-             'rally': {'position': {'x': 1, 'z': 1}, 'target': "60"}}
+             'capture': {"1000": 0.2, "1001": 0.3}}
     assert fold(1, first | _seen(True, False, True))['entities'] == {"1": first | {'visible': {"1000": True}}}
     # the tick it leaves sight deletes a field too; the agent keeps what it last saw
     fold(2, {'held_item': None} | _seen(False, False, True))
-    fold(3, {'gather_target': None, 'rally': {'target': None}})
+    fold(3, {'gather_target': None, 'capture': {"1001": None}})
     assert agent['entities'] == {"1": first | {'visible': {"1000": False}}}
     # back in sight: a null for each field gone meanwhile, nested ones too
     assert fold(4, _seen(True, False, True))['entities'] == {
         "1": {'owner': "1002", 'held_item': None, 'gather_target': None,
-              'rally': {'position': {'x': 1, 'z': 1}, 'target': None}, 'visible': {"1000": True}}}
-    assert agent['entities'] == {"1": {'owner': "1002", 'rally': {'position': {'x': 1, 'z': 1}}, 'visible': {"1000": True}}}
+              'capture': {"1000": 0.2, "1001": None}, 'visible': {"1000": True}}}
+    assert agent['entities'] == {"1": {'owner': "1002", 'capture': {"1000": 0.2}, 'visible': {"1000": True}}}
     # removed while hidden and its ID reused: nothing of the old item is left
     fold(5, _seen(False, False, True))
     fold(6, None)
@@ -123,18 +123,22 @@ def _playing() -> VisibilityFilter:
     return f
 
 
-def test_only_a_buildings_own_team_gets_its_queue_and_contents() -> None:
+def test_only_an_items_own_team_gets_its_queue_contents_rally_order_and_load() -> None:
     f = _playing()
-    secret = {'queue': ["unit_villager_1_eng"], 'contents': {"7": True}}
+    secret = {'queue': ["unit_villager_1_eng"], 'contents': {"7": True}, 'rally': {'position': {'x': 1, 'z': 1}},
+              'order': {'type': "move", 'position': {'x': 1, 'z': 1}}, 'carried_resources': {'food': 5},
+              'pending_orders': [{'type': "gather", 'target': "50"}], 'unit_orders': [{'type': "gather", 'target': "50"}]}
     mine = {'owner': "1000"} | secret | _seen(True, True, True)
     ally = {'owner': "1001"} | secret | _seen(True, True, True)
     enemy = {'owner': "1002"} | secret | _seen(True, True, True)
-    out = _filtered(f, 2, {"1": mine, "2": ally, "3": enemy})
+    # the passengers come after their holder, and none is in the seat's sight
+    out = _filtered(f, 2, {"1": mine, "2": ally, "3": enemy, "7": {'owner': "1002"}, "8": {'owner': "1002"}})
     assert out == {"1": {'owner': "1000", **secret, 'visible': {"1000": True}},
                    "2": {'owner': "1001", **secret, 'visible': {"1000": True}},
                    "3": {'owner': "1002", 'visible': {"1000": True}}}
     # not even that something changed
-    change = {'queue': None, 'contents': {"7": None, "8": True}}
+    change = {'queue': None, 'contents': {"7": None, "8": True}, 'rally': None, 'order': None,
+              'carried_resources': None, 'pending_orders': None, 'unit_orders': None}
     assert _filtered(f, 3, {"1": change, "3": change}) == {"1": change}
     # taken over: whole for its new team, and gone for its old one
     assert _filtered(f, 4, {"1": {'owner': "1002"}, "3": {'owner': "1000"}}) == {
@@ -155,3 +159,19 @@ def test_an_enemy_squad_is_out_of_sight_while_garrisoned() -> None:
     assert _filtered(f, 6, {"2": _seen(True, True, True)}) == {}
     assert _filtered(f, 7, {"2": {'garrison': None}}) == {
         "2": {'owner': "1002", 'position': {'x': 5, 'z': 1}, 'hp': {'current': 5}, 'visible': {"1000": True}}}
+
+
+def test_an_enemys_carried_relic_shows_while_its_carrier_does() -> None:
+    f = _playing()
+    out = _filtered(f, 2, {"1": {'owner': "1002", 'contents': {"300": True}} | _seen(True, True, True),
+                           "2": {'owner': "1002", 'contents': {"9": True}} | _seen(True, True, True),
+                           "9": {'owner': "1002"}, "300": {'blueprint': "relic"} | _seen(True, True, True)})
+    assert out["1"] == {'owner': "1002", 'contents': {"300": True}, 'visible': {"1000": True}}
+    assert out["2"] == {'owner': "1002", 'visible': {"1000": True}}
+    # the monk's drop shows, the ram's emptying doesn't, also when its passenger dies inside
+    assert _filtered(f, 3, {"1": {'contents': None}, "2": {'contents': None}, "9": None}) == {"1": {'contents': None}}
+    # dropped out of sight: gone once the monk is seen again
+    _filtered(f, 4, {"1": {'contents': {"300": True}}})
+    _filtered(f, 5, {"1": _seen(False, False, True)})
+    _filtered(f, 6, {"1": {'contents': None}})
+    assert _filtered(f, 7, {"1": _seen(True, True, True)})["1"] == {'owner': "1002", 'contents': None, 'visible': {"1000": True}}

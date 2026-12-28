@@ -12,7 +12,7 @@ PUBLIC_PLAYER_FIELDS = ('name', 'race', 'team', 'alive', 'age')
 # Per-player maps on an item, narrowed to the seat's own key
 PER_PLAYER_FIELDS = ('visible', 'selected', 'on_screen')
 # What a player sees only of their team's items
-TEAM_ITEM_FIELDS = ('queue', 'contents')
+TEAM_ITEM_FIELDS = ('queue', 'unit_orders', 'rally', 'order', 'pending_orders', 'carried_resources')
 # The item fields that decide whether the seat sees it, and what of it
 _SIGHT_FIELDS = {'visible', 'garrison', 'owner'}
 
@@ -20,8 +20,8 @@ _SIGHT_FIELDS = {'visible', 'garrison', 'owner'}
 class VisibilityFilter:
     """Keeps, from each tick delta: the seat's team's player changes in full and the others'
     `PUBLIC_PLAYER_FIELDS`; and an item's changes only while the seat sees it, with its per-player
-    maps cut to the seat's key and another team's items without `TEAM_ITEM_FIELDS`; and when an
-    item comes into sight, its whole current state, which replaces what the agent held for it. The
+    maps cut to the seat's key and another team's items without `TEAM_ITEM_FIELDS` and with
+    only the unowned items in its `contents`, such as a relic; and when an item comes into sight, its whole current state, which replaces what the agent held for it. The
     lobby passes through.
 
     The seat's player is the one the lobby's `seats` gives, by the ID that keys the tick's `players`.
@@ -29,7 +29,7 @@ class VisibilityFilter:
 
     Across ticks the filter keeps each player's last reported team, every item's full state,
     folded from every tick's patches, the state in which each item last left the seat's sight, and
-    the IDs of the items the seat sees: in on the seat's `visible` key turning `true`, out on it
+    every item ID that has had an owner, and the IDs of the items the seat sees: in on the seat's `visible` key turning `true`, out on it
     turning `false` or the item's `null`. Another team's squad is also out while it is garrisoned
     (`_sees`). An item missing from a delta is unchanged, not gone or out of sight, so it keeps its
     place."""
@@ -41,6 +41,7 @@ class VisibilityFilter:
         # ponytail: every seated Agent folds the whole game's items itself; see docs/plans/optimizations.md
         self._entities: Dict[str, Dict[str, Any]] = {}  # item ID -> full state
         self._held: Dict[str, Dict[str, Any]] = {}  # item ID -> what the agent holds of an item out of sight
+        self._owned: Set[str] = set()  # every item that has had an owner, also once it's gone
         self._local_player: Optional[str] = None
         self._teams: Dict[str, int] = {}  # player ID -> team, from the ticks that report it
 
@@ -60,6 +61,8 @@ class VisibilityFilter:
                 players[player_id] = kept
         if players:
             out['players'] = players
+        # first, as a holder can come before its passenger
+        self._owned |= {item_id for item_id, p in data.get('entities', {}).items() if p and p.get('owner')}
         entities = {}
         for item_id, p in data.get('entities', {}).items():
             if (change := self._entity(item_id, p)) is not _DROPPED:
@@ -86,6 +89,8 @@ class VisibilityFilter:
         if seen and patch is not None and not _SIGHT_FIELDS.isdisjoint(patch):
             # before the fold: when the item leaves sight, the agent never gets the rest of this patch
             held = copy.deepcopy(self._narrow(self._entities[item_id], self._entities[item_id].get('owner')))
+        # before the fold too: whether the agent has contents to clear
+        carried = self._unowned(self._entities.get(item_id, {}).get('contents'))
         full = self._fold(item_id, patch)
         if full is None or not self._sees(full):
             self._visible.discard(item_id)
@@ -100,7 +105,10 @@ class VisibilityFilter:
             # a new owner can turn TEAM_ITEM_FIELDS on or off, so the item is sent whole then too
             self._visible.add(item_id)
             return _replacing(held if seen else self._held.pop(item_id, {}), self._narrow(copy.deepcopy(full), owner))
-        return self._narrow(patch, owner) or _DROPPED
+        change = self._narrow(patch, owner)
+        if carried and 'contents' in patch and patch['contents'] is None:
+            change['contents'] = None
+        return change or _DROPPED
 
     def _sees(self, item: Dict[str, Any]) -> bool:
         """Whether the seat sees an item. The recorder has a garrisoned squad visible to whoever sees
@@ -111,7 +119,8 @@ class VisibilityFilter:
 
     def _narrow(self, patch: Dict[str, Any], owner: Optional[str]) -> Dict[str, Any]:
         """A patch of an item of `owner`'s with its per-player maps cut to the seat's key and, for
-        another team's item, without `TEAM_ITEM_FIELDS`."""
+        another team's item, without `TEAM_ITEM_FIELDS` and with only the unowned items in `contents`:
+        a player sees a relic being carried, but not who is in a building."""
         me = self._player
         narrowed = dict(patch)
         for key in PER_PLAYER_FIELDS:
@@ -123,7 +132,12 @@ class VisibilityFilter:
         if not self._in_team(owner):
             for key in TEAM_ITEM_FIELDS:
                 narrowed.pop(key, None)
+            if contents := self._unowned(narrowed.pop('contents', None)):
+                narrowed['contents'] = contents
         return narrowed
+
+    def _unowned(self, contents: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+        return {item_id: v for item_id, v in (contents or {}).items() if item_id not in self._owned}
 
     def _fold(self, item_id: str, patch: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
         """Applies an item's patch to its full state and returns that, or None once it's gone."""

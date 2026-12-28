@@ -19,6 +19,7 @@ from typing import Any, Callable, Dict, Iterator, List, Optional
 from aoe4ai.gameshim.command_scripts import CommandScriptWriter
 from aoe4ai.gameshim.commands import Aoe4Command, CommandBatch, CommandSender
 from aoe4ai.gameshim.provider import TickCallback, TickProvider, TickSnapshot
+from aoe4ai.gameshim.terrain import Terrain, load_terrain
 from aoe4ai.gameshim.tick_file_reader import TickFileReader, game_log_line
 from aoe4ai.gameshim.visibility import VisibilityFilter
 from aoe4ai.observability.component import Component, ComponentDetails
@@ -197,6 +198,12 @@ class FileBasedGameShim(CombinationGameShim, Component):
         if self._last_tick is None or snapshot.tick > self._last_tick:
             self._last_tick = snapshot.tick
         self._writer.confirm(snapshot.data.get('executed_script', []))
+
+    def terrain(self) -> Optional[Terrain]:
+        """The whole map's terrain, explored or not. None until the recorder has written it, some
+        ticks into the game; ask only once a snapshot has arrived, as a reused folder still holds
+        the last game's before. Reads the file on every call, so keep what it returns."""
+        return load_terrain(self._game_dir / "terrain.json")
 
     def ready(self) -> None:
         """Writes the ready file once; a write that fails is tried again on the next call."""

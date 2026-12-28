@@ -24,6 +24,7 @@ def world() -> World:
                      population=6, max_population=200, age=1)
     world.add_player(id=2, name="Bot", race="french", team=2)
     world.add_entity(id=100, owner=1, bp="building_town_center_eng", pos=(10, 0, 10), health=2500)
+    world.add_entity(id=101, owner=1, bp="building_unit_infantry_control_eng", pos=(0, 0, 40), health=1000)
     world.add_squad(id=5, owner=1, bp="unit_villager_1_eng", pos=(12, 0, 12), health=50)
     world.add_squad(id=7, owner=2, bp="unit_knight_3_eng", pos=(60, 0, 60), health=180)
     world.add_entity(id=300, owner=None, bp="resource_gold_deposit", pos=(20, 0, 20), resources={'gold': 900})
@@ -36,7 +37,7 @@ SCHEMA = json.loads((MOD_ROOT.parents[3] / "schemas" / "tick.schema.json").read_
 
 def schema_errors(name: str, text: str) -> list:
     """Where a recorder file breaks tick.schema.json, the contract with the harness's game shim."""
-    kind = name.split("_")[0].removesuffix(".json")  # tick_, errors_ or lobby.json
+    kind = name.split("_")[0].removesuffix(".json")  # tick_, errors_, lobby.json or terrain.json
     validator = Draft202012Validator({"$ref": f"#/$defs/{kind}", **SCHEMA})
     return [f"{name}: {e.json_path}: {e.message}" for e in validator.iter_errors(json.loads(text))]
 
@@ -65,8 +66,9 @@ def tick(runner: Runner, n: int) -> dict:
 def test_entry_file_imports_and_registers_its_modules(runner: Runner) -> None:
     runner.start()
     assert runner.modules == ["AoE4AI", "AoE4AIWait", "Mod"]
-    civs = runner.env.imported[3:-1]
-    assert runner.env.imported[:3] + runner.env.imported[-1:] == ["recorder.scar", "commands.scar", "civs/civ.scar", "agent_wait.scar"]
+    civs = runner.env.imported[4:-1]
+    assert runner.env.imported[:4] + runner.env.imported[-1:] == [
+        "recorder.scar", "commands.scar", "terrain.scar", "civs/civ.scar", "agent_wait.scar"]
     # every civ plugin file is imported
     assert sorted(civs) == sorted(f"civs/{f.name}" for f in (MOD_ROOT / "civs").glob("*.scar") if f.name != "civ.scar")
     assert runner.env.game_imports == ["cardinal.scar", "scarutil.scar", "gamemodes/standard_mode.scar"]
@@ -94,7 +96,7 @@ def test_first_tick_holds_every_item_and_every_players_economy(runner: Runner) -
     assert "gt" not in first
     assert first["entities"]["7"] == {"owner": "2", "blueprint": "unit_knight_3_eng", "position": {"x": 60, "z": 60},
                                       "hp": {"current": 180}, "resource": {"current": 0, "max": 0},
-                                      "visible": {"1": True, "2": True}, "members": {str(runner.world.squads[7].entities[0]): True}}
+                                      "visible": {"1": True, "2": True}, "order": {"type": "idle"}, "members": {str(runner.world.squads[7].entities[0]): True}}
     assert first["entities"]["300"]["resource"] == {"current": 900, "max": 900}
     assert first["entities"]["301"] == {"blueprint": "tree_ponytail", "position": {"x": 30, "z": 30},
                                         "resource": {"current": 100, "max": 100}, "visible": {"1": True, "2": True}}
@@ -269,7 +271,7 @@ def test_squad_spawned_by_the_world_appears_with_all_fields(runner: Runner, worl
     runner.step()
     assert entities(runner, 3) == {"9": {"owner": "1", "blueprint": "unit_archer_2_eng", "position": {"x": 14, "z": 14},
                                          "hp": {"current": 70}, "resource": {"current": 0, "max": 0},
-                                         "visible": {"1": True, "2": True}, "members": {str(world.squads[9].entities[0]): True}}}
+                                         "order": {"type": "idle"}, "visible": {"1": True, "2": True}, "members": {str(world.squads[9].entities[0]): True}}}
 
 
 def test_an_items_own_team_always_sees_it(runner: Runner, world: World) -> None:
@@ -374,27 +376,32 @@ def test_an_event_naming_only_hidden_or_gone_items_is_kept(runner: Runner) -> No
     }]
 
 
+def rally_click(runner: Runner, target, building: int = 101) -> None:
+    """The event alone, before or without the building's own rally following."""
+    runner.fire_event("GE_EntityCommandIssued", {'command': runner.ctx.enum("CMD_RallyPoint"),
+                                                 'entity': ('entity', building), 'target': target})
+
+
 def rally_order(runner: Runner, target) -> None:
-    """A player's rally order on building 100: the event, and the rally the game then sets."""
+    """A player's rally order on building 101: the event, and the rally the game then sets."""
     if isinstance(target, tuple):
         pos = (runner.world.squads if target[0] == 'squad' else runner.world.entities)[target[1]].pos
     else:
         pos = (target.x, target.y, target.z)
-    runner.sim.set_rally(100, pos)
-    runner.fire_event("GE_EntityCommandIssued", {'command': runner.ctx.enum("CMD_RallyPoint"),
-                                                 'entity': ('entity', 100), 'target': target})
+    runner.sim.set_rally(101, pos)
+    rally_click(runner, target)
 
 
 def test_a_rally_names_its_target_and_drops_it_for_a_position(runner: Runner) -> None:
     runner.start()
     runner.step()
-    assert "rally" not in entities(runner, 1)["100"]
+    assert "rally" not in entities(runner, 1)["101"]
     rally_order(runner, ('entity', 300))
     runner.step()
-    assert entities(runner, 2) == {"100": {"rally": {"target": "300", "position": {"x": 20, "z": 20}}}}
+    assert entities(runner, 2) == {"101": {"rally": {"target": "300", "position": {"x": 20, "z": 20}}}}
     rally_order(runner, runner.ctx.h.position(10.04, 0, 20))
     runner.step()
-    assert entities(runner, 3) == {"100": {"rally": {"target": None, "position": {"x": 10}}}}
+    assert entities(runner, 3) == {"101": {"rally": {"target": None, "position": {"x": 10}}}}
     runner.step()
     assert "entities" not in tick(runner, 4)
 
@@ -404,10 +411,10 @@ def test_a_rally_onto_a_squad_member_names_the_squad_and_follows_it(runner: Runn
     runner.step()
     rally_order(runner, ('entity', runner.world.squads[5].entities[0]))
     runner.step()
-    assert entities(runner, 2)["100"]["rally"] == {"target": "5", "position": {"x": 12, "z": 12}}
+    assert entities(runner, 2)["101"]["rally"] == {"target": "5", "position": {"x": 12, "z": 12}}
     runner.world.squads[5].pos = (40, 0, 40)
     runner.step(2)  # the squad's move goes out first
-    assert entities(runner, 4)["100"]["rally"] == {"position": {"x": 40, "z": 40}}
+    assert entities(runner, 4)["101"]["rally"] == {"position": {"x": 40, "z": 40}}
 
 
 def test_a_rally_onto_a_world_owned_squad_names_its_entity(runner: Runner) -> None:
@@ -416,7 +423,7 @@ def test_a_rally_onto_a_world_owned_squad_names_its_entity(runner: Runner) -> No
     runner.step()
     rally_order(runner, ('squad', 9))
     runner.step()
-    assert entities(runner, 2)["100"]["rally"] == {"target": str(deer.entities[0]), "position": {"x": 30, "z": 30}}
+    assert entities(runner, 2)["101"]["rally"] == {"target": str(deer.entities[0]), "position": {"x": 30, "z": 30}}
 
 
 def test_a_rally_onto_a_target_that_is_gone_keeps_its_spot(runner: Runner) -> None:
@@ -425,9 +432,9 @@ def test_a_rally_onto_a_target_that_is_gone_keeps_its_spot(runner: Runner) -> No
     rally_order(runner, ('entity', 300))
     runner.step()
     runner.world.destroy_entity(300)
-    runner.sim.set_rally(100, None)  # the getter gives nothing for a rally whose target is gone (game_0038)
+    runner.sim.set_rally(101, None)  # the getter gives nothing for a rally whose target is gone (game_0038)
     runner.step(12)
-    assert [entities(runner, n)["100"] for n in range(3, 15) if "100" in entities(runner, n)] == [{"rally": {"target": None}}]
+    assert [entities(runner, n)["101"] for n in range(3, 15) if "101" in entities(runner, n)] == [{"rally": {"target": None}}]
 
 
 def test_a_scripts_rally_replaces_an_earlier_ordered_one(runner: Runner) -> None:
@@ -435,23 +442,57 @@ def test_a_scripts_rally_replaces_an_earlier_ordered_one(runner: Runner) -> None
     runner.step()
     rally_order(runner, ('entity', 300))
     runner.step(12)
-    assert [n for n in range(2, 14) if "100" in entities(runner, n)] == [2]  # the order holds while the rally agrees
-    runner.sim.set_rally(100, (50, 0, 50))  # as a script order does: no event
+    assert [n for n in range(2, 14) if "101" in entities(runner, n)] == [2]  # the order holds while the rally agrees
+    runner.sim.set_rally(101, (50, 0, 50))  # as a script order does: no event
     runner.step()
-    assert entities(runner, 14)["100"] == {"rally": {"target": None, "position": {"x": 50, "z": 50}}}
+    assert entities(runner, 14)["101"] == {"rally": {"target": None, "position": {"x": 50, "z": 50}}}
 
 
-def test_a_rally_set_near_an_ordered_spot_is_followed_and_an_order_waits_for_the_game(runner: Runner) -> None:
+def test_a_rally_waits_for_the_building_and_a_shifted_click_never_shows(runner: Runner) -> None:
+    """The clicks of game_0091, ticks 12010 to 12027: a new rally, then two shifted behind it."""
+    runner.sim.set_rally(101, (121.5, 0, -52.5))
     runner.start()
     runner.step()
-    rally_order(runner, runner.ctx.h.position(20, 0, 20))
-    runner.sim.set_rally(100, (90, 0, 90))  # the building still has its old rally when the event comes
+    rally_click(runner, runner.ctx.h.position(159.09, 0, -54.38))
     runner.step()
-    assert entities(runner, 2)["100"]["rally"] == {"position": {"x": 20, "z": 20}}
-    runner.sim.set_rally(100, (21, 0, 20))
+    assert entities(runner, 2) == {}  # the building still gives its old rally
+    runner.sim.set_rally(101, (159.5, 0, -54.5))
+    rally_click(runner, runner.ctx.h.position(140.5, 0, -64.61))
+    rally_click(runner, runner.ctx.h.position(127.9, 0, -51.94))
+    runner.step(16)
+    assert [entities(runner, n)["101"] for n in range(3, 19) if "101" in entities(runner, n)] == [
+        {"rally": {"position": {"x": 159.1, "z": -54.4}}}]
+
+
+def test_a_rally_onto_the_building_itself_is_none(runner: Runner) -> None:
+    runner.start()
+    rally_order(runner, ('entity', 300))
+    runner.step()
+    runner.sim.set_rally(101, None)
+    rally_click(runner, ('entity', 101))
+    runner.step(12)
+    assert [entities(runner, n)["101"] for n in range(2, 14) if "101" in entities(runner, n)] == [{"rally": None}]
+    runner.sim.set_rally(101, (50, 0, 50))
+    runner.step()
+    assert entities(runner, 14)["101"] == {"rally": {"position": {"x": 50, "z": 50}}}
+
+
+def test_a_scripts_rally_at_a_town_center_replaces_a_clicked_one(runner: Runner) -> None:
+    """The getter never gives a town center's rally, so the recorder goes by the orders (game_0091)."""
+    runner.start()
+    rally_click(runner, runner.ctx.h.position(90, 0, 50), building=100)
     runner.step(10)
-    assert [entities(runner, n)["100"] for n in range(3, 13) if "100" in entities(runner, n)] == [
-        {"rally": {"position": {"x": 21}}}]
+    assert [entities(runner, n)["100"] for n in range(2, 11) if "100" in entities(runner, n)] == [
+        {"rally": {"position": {"x": 90, "z": 50}}}]
+    group = 'local function g(id) local g = EGroup_CreateIfNotFound("g" .. id) EGroup_Add(g, Entity_FromID(id)) return g end\n'
+    runner.scratch[f"{GAME}cmd_0_1.scar"] = group + "AoE4AI_NoteOrder(g(100), 'rally', g(300))"
+    runner.step(10)
+    assert f"{GAME}errors_000011.json" not in runner.scratch
+    assert [entities(runner, n)["100"] for n in range(11, 21) if "100" in entities(runner, n)] == [
+        {"rally": {"target": "300", "position": {"x": 20, "z": 20}}}]
+    rally_click(runner, ('entity', 100), building=100)
+    runner.step()
+    assert entities(runner, 21)["100"] == {"rally": None}
 
 
 def test_a_rally_onto_a_unit_keeps_it_as_it_walks_off(runner: Runner) -> None:
@@ -460,7 +501,7 @@ def test_a_rally_onto_a_unit_keeps_it_as_it_walks_off(runner: Runner) -> None:
     rally_order(runner, ('squad', 5))
     runner.world.squads[5].pos = (60, 0, 12)
     runner.step(12)
-    assert [entities(runner, n)["100"] for n in range(2, 14) if "100" in entities(runner, n)] == [
+    assert [entities(runner, n)["101"] for n in range(2, 14) if "101" in entities(runner, n)] == [
         {"rally": {"target": "5", "position": {"x": 12, "z": 12}}}, {"rally": {"position": {"x": 60}}}]
 
 
@@ -625,7 +666,7 @@ def test_a_queued_villager_shows_up_in_the_recording_when_trained(world: World) 
     assert last["entities"][str(squad.id)] == {
         "owner": "1", "blueprint": "unit_villager_1_abb", "position": {"x": 10, "z": 10},
         "hp": {"current": 50}, "resource": {"current": 0, "max": 0}, "visible": {"1": True, "2": True},
-        "members": {str(squad.entities[0]): True}}
+        "order": {"type": "idle"}, "members": {str(squad.entities[0]): True}}
     assert world.players[1].population == 7
 
 
@@ -762,10 +803,10 @@ def test_a_rally_onto_a_felled_tree_keeps_its_spot(world: World) -> None:
     rally_order(runner, ('entity', 301))
     sim.command(1, "gather", squad=6, node=301)
     runner.step()
-    assert entities(runner, 2)["100"]["rally"] == {"target": "301", "position": {"x": 30, "z": 30}}
+    assert entities(runner, 2)["101"]["rally"] == {"target": "301", "position": {"x": 30, "z": 30}}
     sim.set_entity_resource(301, 'wood', 0)
     runner.step(16)
-    rallies = [entities(runner, n)["100"]["rally"] for n in range(3, 19) if "100" in entities(runner, n)]
+    rallies = [entities(runner, n)["101"]["rally"] for n in range(3, 19) if "101" in entities(runner, n)]
     assert rallies == [{"target": None}]
 
 
@@ -1184,3 +1225,228 @@ def test_a_veterancy_shaped_upgrade_no_civ_lists_is_reported_as_unknown(runner: 
     veterancy(runner, 5, "unit_villager_1_eng", "upgrade_unit_new_unit_4_eng", ('entity', 100))
     runner.step()
     assert json.loads(runner.scratch[f"{GAME}errors_000002.json"]) == ["unknown upgrade upgrade_unit_new_unit_4_eng"]
+
+
+def order(runner: Runner, n: int, id: str = "5"):
+    return entities(runner, n).get(id, {}).get("order")
+
+
+def test_a_units_order_follows_what_it_does(runner: Runner, world: World) -> None:
+    runner.start()
+    runner.step()
+    assert order(runner, 1) == {"type": "idle"}
+    steps = [
+        ({}, (40, 0, 50), False, {"type": "move", "position": {"x": 40, "z": 50}}),
+        ({}, (40, 0, 50), True, {"type": "attack_move"}),
+        ({"ATTACK_COMMAND_TARGET": world.squads[7].entities[0]}, (60, 0, 60), False, {"type": "attack", "target": "7", "position": None}),
+        ({"COMMITTED_ENTITY_MOVE_TARGET": 100}, (10, 0, 10), False, {"type": "move", "target": "100"}),
+        # a builder's slots, as game_0091 read them
+        ({"COMMITTED_ABILITY": 100, "COMMITTED_CONSTRUCT": 100}, None, False, {"type": "build"}),
+        ({"COMMITTED_ABILITY": 300}, None, False, {"type": "ability", "target": "300"}),
+        # a villager with a full load keeps its node in RESOURCE_DEPOSIT
+        ({"RESOURCE_DEPOSIT": 300, "COMMITTED_RESOURCE_DROPOFF": 100, "COMMITTED_ENTITY_MOVE_TARGET": 100}, (10, 0, 10), False,
+         {"type": "drop_off", "target": "100"}),
+        # busy with something the slots don't name
+        ({"CACHED_ATTACK_TARGET": 100}, None, False, None),
+        ({}, None, False, {"type": "idle"}),
+    ]
+    for i, (targets, destination, attacks, expected) in enumerate(steps):
+        runner.sim.set_targets(5, targets, destination, attacks)
+        runner.step(8)
+        sent = [entities(runner, n)["5"]["order"] for n in range(2 + 8 * i, 10 + 8 * i) if "order" in entities(runner, n).get("5", {})]
+        assert sent == [expected], targets
+
+
+def test_a_players_order_shows_before_the_units_own_tick(runner: Runner) -> None:
+    runner.start()
+    runner.step(5)  # squad 5's own tick, then every 8th
+    runner.sim.set_targets(5, {}, (40, 0, 50))
+    runner.fire_event("GE_SquadCommandIssued", {'squad': ('squad', 5)})
+    runner.step(2)
+    assert order(runner, 7) == {"type": "move", "position": {"x": 40, "z": 50}}
+
+
+def test_a_garrisoned_unit_has_no_order(runner: Runner, world: World) -> None:
+    runner.start()
+    runner.step()
+    world.squads[5].hold_entity = 100
+    runner.step(8)
+    assert [entities(runner, n)["5"]["order"] for n in range(2, 10) if "order" in entities(runner, n).get("5", {})] == [None]
+
+
+def test_a_monk_lists_the_relic_it_carries(runner: Runner, world: World) -> None:
+    world.add_entity(id=302, owner=None, bp="relic", pos=(25, 0, 25), health=0)
+    monk = world.add_squad(id=6, owner=2, bp="unit_monk_3_fre", pos=(25, 0, 25))
+    member = monk.entities[0]
+    runner.sim.set_entity_state_model(member, "is_carrying_entity", 1)
+    runner.sim.set_entity_state_model(member, "held_ability_target", 302)
+    runner.start()
+    runner.step()
+    assert entities(runner, 1)["6"]["contents"] == {"302": True}
+    assert "302" in entities(runner, 1)
+    runner.sim.set_entity_state_model(member, "is_carrying_entity", 0)
+    runner.sim.set_entity_state_model(member, "held_ability_target", member)  # what the key holds after a drop
+    runner.fire_event("GE_AbilityExecuted", {'executer': ('entity', member)})
+    runner.step()
+    assert entities(runner, 2)["6"] == {"contents": None}
+
+
+def test_a_scout_keeps_its_carcass_when_another_order_empties_the_slot(runner: Runner, world: World) -> None:
+    deer = world.add_squad(id=9, owner=None, bp="gaia_huntable_deer_corpse", pos=(25, 0, 25), health=0).entities[0]
+    scout = world.add_squad(id=6, owner=1, bp="unit_scout_1_eng", pos=(25, 0, 25))
+    runner.sim.set_entity_state_model(scout.entities[0], "is_carrying_entity", 1)
+    runner.sim.set_targets(6, {"COMMITTED_ABILITY": deer}, (10, 0, 10))
+    runner.start()
+    runner.step()
+    first = entities(runner, 1)["6"]
+    assert first["contents"] == {str(deer): True}
+    assert first["order"] == {"type": "move", "position": {"x": 10, "z": 10}}  # not the pickup, which is done
+    runner.sim.set_targets(6, {}, (40, 0, 40))
+    runner.sim.set_pos(9, (30, 0, 25))
+    runner.step(16)
+    assert not any("contents" in entities(runner, n).get("6", {}) for n in range(2, 18))
+    assert any(entities(runner, n).get(str(deer)) == {"position": {"x": 30}} for n in range(2, 18))
+
+
+def test_a_gatherer_sends_what_it_carries_until_it_drops_it_off(world: World) -> None:
+    runner, sim = gathering_runner(world)
+    sim.command(1, "gather", squad=6, node=301)
+    runner.step(200)
+    loads = [entities(runner, n)["6"]["carried_resources"] for n in range(2, 202) if "carried_resources" in entities(runner, n).get("6", {})]
+    wood = [load and load["wood"] for load in loads]
+    dropped = wood.index(None)
+    assert wood[:dropped] == sorted(wood[:dropped]) and wood[dropped - 1] == 10
+    assert "carried_resources" not in entities(runner, 1)["6"]
+
+
+def test_a_holy_site_names_its_owner_and_who_is_capturing_it(runner: Runner, world: World) -> None:
+    world.add_entity(id=304, owner=None, bp="holy_site", pos=(60, 0, -60), health=0)
+    runner.start()
+    runner.step()
+    assert not {"owner", "capture"} & entities(runner, 1)["304"].keys()
+    runner.sim.set_capture(304, 2, 0.504)
+    runner.step(8)
+    runner.sim.set_capture(304, 2, 1)
+    runner.step(8)
+    assert [entities(runner, n)["304"] for n in range(2, 18) if "304" in entities(runner, n)] == [
+        {"capture": {"2": 0.5}}, {"owner": "2", "capture": None}]
+
+
+@pytest.mark.parametrize("name, ground", [
+    # a cliff with the trees that stand above it, blocked too but on flat ground
+    ("cliff", ["...###.......", "...###.......", "...###......."]),
+    ("river", ["..~===~......", ".~===~.......", "..~~~~......."]),
+])
+def test_the_terrain_file_tells_cliffs_from_trees_and_deep_water_from_shallow(name: str, ground: list) -> None:
+    """Cells recorded in game_0091 as [cell type, blocked, height]: 5 rows of 15, the outer ones only as neighbours
+    (the river's rows aren't adjacent)."""
+    cells = json.loads((Path(__file__).parent / "terrain_game_0091.json").read_text(encoding="utf-8"))[name]
+    world = World(width=60, length=20)
+    world.add_player(id=1, local=True)
+    world.add_squad(owner=1, bp="unit_villager_1_eng")
+
+    def terrain(x: float, z: float):
+        kind, blocked, height = cells[int((z + 10) // 4)][int((x + 30) // 4)]
+        return kind, height, not blocked
+
+    world.terrain = terrain
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world)
+    runner.start()
+    assert runner.scratch[f"{GAME}terrain.json"] == "{}"
+    runner.step()
+    text = runner.scratch[f"{GAME}terrain.json"]
+    assert schema_errors("terrain.json", text) == []
+    written = json.loads(text)
+    assert [row[1:-1] for row in written["ground"][1:-1]] == ground
+    assert written["cell"] == 4 and written["height"] == [[int(h + 0.5) for _, _, h in row] for row in cells]
+
+
+def test_a_large_maps_terrain_is_spread_over_ticks(runner: Runner) -> None:
+    runner.start()
+    runner.step(7)  # 300 x 400 m: 7500 cells, 1000 a tick
+    assert runner.scratch[f"{GAME}terrain.json"] == "{}"
+    runner.step()
+    assert len(json.loads(runner.scratch[f"{GAME}terrain.json"])["ground"]) == 100
+
+
+GROUPS = """
+local function units(...) local g = SGroup_Create("units" .. table.concat({...}, "_")) for _, id in ipairs({...}) do SGroup_Add(g, Squad_FromID(id)) end return g end
+local function things(...) local g = EGroup_Create("things" .. table.concat({...}, "_")) for _, id in ipairs({...}) do EGroup_Add(g, Entity_FromID(id)) end return g end
+"""
+
+
+def script(runner: Runner, seq: int, text: str) -> None:
+    runner.scratch[f"{GAME}cmd_{seq}_1.scar"] = GROUPS + text
+    runner.step()
+    n = len([p for p in runner.scratch if p.startswith(f"{GAME}tick_")])
+    assert f"{GAME}errors_{n:06d}.json" not in runner.scratch, runner.scratch[f"{GAME}errors_{n:06d}.json"]
+
+
+def sent_values(runner: Runner, id: str, field: str, start: int, end: int) -> list:
+    return [entities(runner, n)[id][field] for n in range(start, end) if field in entities(runner, n).get(id, {})]
+
+
+def test_a_scripts_orders_are_pending_until_the_unit_gets_to_them(runner: Runner, world: World) -> None:
+    runner.start()
+    runner.step()
+    assert "pending_orders" not in entities(runner, 1)["5"]
+    move, gather = {"type": "move", "position": {"x": 40, "z": 50}}, {"type": "gather", "target": "300"}
+    runner.sim.set_targets(5, {"COMMITTED_RESOURCE_DEPOSIT": 300})  # already at the node it is to come back to
+    runner.step(8)
+    script(runner, 0, """AoE4AI_NoteOrder(units(5), "move", World_Pos(40, 0, 50), false)
+AoE4AI_NoteOrder(units(5), "gather", things(300), true)
+AoE4AI_NoteOrder(units(5), "garrison", things(100), true)""")
+    assert entities(runner, 10)["5"]["pending_orders"] == [move, gather, {"type": "garrison", "target": "100"}]
+    runner.step(8)
+    assert sent_values(runner, "5", "pending_orders", 11, 19) == []  # not taken for the gather that waits
+    runner.sim.set_targets(5, {}, (42, 0, 50))  # its place in the group
+    runner.step(8)
+    runner.sim.set_targets(5, {"COMMITTED_RESOURCE_DEPOSIT": 300})
+    runner.step(8)
+    assert sent_values(runner, "5", "pending_orders", 19, 35) == [
+        [gather, {"type": "garrison", "target": "100"}], [{"type": "garrison", "target": "100"}]]
+    # one that isn't queued replaces them, and one the unit never starts goes once it stands idle
+    script(runner, 1, 'AoE4AI_NoteOrder(units(5), "build", World_Pos(1, 0, 1), false)')
+    assert entities(runner, 35)["5"]["pending_orders"] == [{"type": "build", "position": {"x": 1, "z": 1}}]
+    runner.sim.set_targets(5, {})
+    runner.step(24)
+    assert sent_values(runner, "5", "pending_orders", 36, 60) == [[]]
+
+
+def test_a_players_order_makes_the_pending_ones_unknown_until_a_script_replaces_them(runner: Runner) -> None:
+    runner.start()
+    runner.sim.set_targets(5, {"COMMITTED_CONSTRUCT": 100})
+    move = 'AoE4AI_NoteOrder(units(5), "move", World_Pos(40, 0, 50), %s)'
+    script(runner, 0, move % "false")
+    runner.fire_event("GE_SquadCommandIssued", {'squad': ('squad', 5)})
+    runner.step()
+    assert entities(runner, 2)["5"]["pending_orders"] is None
+    script(runner, 1, move % "true")  # behind orders nobody knows
+    assert sent_values(runner, "5", "pending_orders", 3, 4) == []
+    script(runner, 2, move % "false")
+    assert entities(runner, 4)["5"]["pending_orders"] == [{"type": "move", "position": {"x": 40, "z": 50}}]
+
+
+def test_a_dead_units_orders_go_with_it(runner: Runner) -> None:
+    runner.start()
+    script(runner, 0, 'AoE4AI_NoteOrder(units(5), "move", World_Pos(40, 0, 50), false)')
+    runner.sim.destroy_squad(5)
+    runner.step()
+    assert runner.env.lua.eval('next(AOE4AI_ORDERS)') is None
+
+
+def test_a_building_lists_the_orders_for_its_new_units_apart_from_its_rally(runner: Runner) -> None:
+    runner.start()
+    runner.sim.set_rally(101, (30, 0, 30))
+    script(runner, 0, 'AoE4AI_SetUnitOrders(things(101), {{"move", World_Pos(40, 0, 50)}, {"gather", things(300)}})')
+    assert entities(runner, 1)["101"]["unit_orders"] == [
+        {"type": "move", "position": {"x": 40, "z": 50}}, {"type": "gather", "target": "300"}]
+    assert entities(runner, 1)["101"]["rally"] == {"position": {"x": 30, "z": 30}}
+    script(runner, 1, 'AoE4AI_SetUnitOrders(things(101), {{"gather", things(300)}})')
+    assert entities(runner, 2)["101"] == {"unit_orders": [{"type": "gather", "target": "300"}]}
+    script(runner, 2, 'AoE4AI_SetUnitOrders(things(101), {})')
+    assert entities(runner, 3)["101"] == {"unit_orders": None}
+    script(runner, 3, 'AoE4AI_SetUnitOrders(things(101), {{"gather", things(300)}})')
+    runner.sim.destroy_entity(101)
+    runner.step()
+    assert runner.env.lua.eval('next(AOE4AI_ORDERS)') is None

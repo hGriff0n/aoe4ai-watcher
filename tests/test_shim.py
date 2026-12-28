@@ -8,6 +8,7 @@ import pytest
 
 from aoe4ai.gameshim.commands import Move
 from aoe4ai.client import add_watcher_args
+from aoe4ai.gameshim.terrain import Ground
 from aoe4ai.gameshim.shim import NULL_SEAT, AgentMode, FileBasedGameShim
 from aoe4ai.observability.manager import ObservabilityManager
 from tests.recorder import LOBBY, tick, write
@@ -182,3 +183,18 @@ def test_a_mode_change_is_recorded_in_every_trace_file(tmp_path: Path, traces: O
         assert header['$component']['config'] == {'seat': 1, 'mode': "unspecified", 'disable_command_send': False}
         assert change == {'$config': {'seat': 1, 'mode': "unspecified", 'disable_command_send': True},
                           'component': "gameshim", 'tick': None}
+
+
+def test_the_terrain_is_there_once_the_recorder_wrote_it(tmp_path: Path, traces: ObservabilityManager) -> None:
+    shim = FileBasedGameShim(tmp_path, 1, traces)
+    assert shim.terrain() is None
+    write(tmp_path / "terrain.json", {})
+    assert shim.terrain() is None
+    # three columns, so the map's centre is the middle of a cell
+    write(tmp_path / "terrain.json", {'cell': 4, 'ground': [".~=", "..#"], 'height': [[8, 7, 5], [8, 9, 20]]})
+    terrain = shim.terrain()
+    assert terrain.at(-6, -4) == (Ground.LAND, 8)
+    assert terrain.at(1.9, -0.1) == (Ground.SHALLOW_WATER, 7)
+    assert terrain.at(2, -0.1) == (Ground.DEEP_WATER, 5)
+    assert terrain.at(5.9, 0) == (Ground.IMPASSABLE, 20)
+    assert terrain.at(6, 0) is None and terrain.at(0, -4.1) is None

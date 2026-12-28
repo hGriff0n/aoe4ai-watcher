@@ -2,7 +2,7 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "tick.schema.json",
     "title": "AoE4 Tick Export",
-    "description": "The aoe4ai2 recorder's files, the contract with the harness's game shim: lobby.json validates against $defs/lobby, each tick_NNN.json against $defs/tick, and each errors_NNNNNN.json (a tick's) or errors_lobby.json against $defs/errors. A tick is a JSON merge patch (RFC 7396) of what changed since the last tick, so any field can be missing at any depth: the schema checks types, not completeness",
+    "description": "The aoe4ai2 recorder's files, the contract with the harness's game shim: lobby.json validates against $defs/lobby, terrain.json against $defs/terrain, each tick_NNN.json against $defs/tick, and each errors_NNNNNN.json (a tick's) or errors_lobby.json against $defs/errors. A tick is a JSON merge patch (RFC 7396) of what changed since the last tick, so any field can be missing at any depth: the schema checks types, not completeness",
     "$defs": {
         "tick": {
             "type": "object",
@@ -145,6 +145,35 @@
                 }
             }
         },
+        "terrain": {
+            "description": "terrain.json, written once, some ticks into the game; {} until then. Row 0 is the lowest z and column 0 the lowest x, with the map centred on 0,0",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "cell": {
+                    "description": "Side of a cell in world units",
+                    "type": "number"
+                },
+                "ground": {
+                    "description": "One string per row, one letter per cell: . land, # land that can't be walked (a cliff or the map's edge), ~ water that can be crossed, = deep water. Ground under a tree or building is land",
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "pattern": "^[.#~=]+$"
+                    }
+                },
+                "height": {
+                    "description": "The height at each cell's centre, rounded to 1, by row",
+                    "type": "array",
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        }
+                    }
+                }
+            }
+        },
         "payload": {
             "description": "A copied event, ping or broadcast payload: a table of the engine's fields with handles converted (recorder.md, Events), or {error} when copying raised. Its fields depend on the event, so only the top level is checked",
             "anyOf": [
@@ -161,7 +190,14 @@
             "additionalProperties": false,
             "properties": {
                 "owner": {
-                    "$ref": "#/$defs/idKey"
+                    "anyOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "$ref": "#/$defs/idKey"
+                        }
+                    ]
                 },
                 "blueprint": {
                     "type": "string"
@@ -185,7 +221,7 @@
                     "$ref": "#/$defs/playerBooleanMap"
                 },
                 "resource": {
-                    "description": "squads, resource nodes, trees and farms",
+                    "description": "squads, resource nodes, trees and farms: what is left to gather from the item. What a unit carries is in carried_resources",
                     "$ref": "#/$defs/health_bar"
                 },
                 "garrison": {
@@ -200,7 +236,7 @@
                     ]
                 },
                 "contents": {
-                    "description": "squads and buildings: the IDs, as in entities, of what is inside, such as the squads garrisoned in a building or a ram; one that leaves is null, and the whole field is null once empty. The inverse of garrison",
+                    "description": "squads and buildings: the IDs, as in entities, of what is inside or carried: the squads garrisoned in a building or a ram, whose garrison names the holder, or the relic or carcass a unit carries, whose node has no garrison. One that leaves is null, and the whole field is null once empty",
                     "anyOf": [
                         {
                             "type": "null"
@@ -239,7 +275,7 @@
                     ]
                 },
                 "held_item": {
-                    "description": "squad-only",
+                    "description": "squad-only: slot items; a carried relic or carcass isn't one, see contents",
                     "anyOf": [
                         {
                             "type": "integer"
@@ -260,8 +296,126 @@
                         }
                     ]
                 },
+                "carried_resources": {
+                    "description": "squad-only: what a gatherer carries, by resource; one it no longer has is null, and the whole field is null once empty",
+                    "anyOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                                "food": {
+                                    "anyOf": [
+                                        {
+                                            "type": "null"
+                                        },
+                                        {
+                                            "type": "integer",
+                                            "minimum": 1
+                                        }
+                                    ]
+                                },
+                                "wood": {
+                                    "anyOf": [
+                                        {
+                                            "type": "null"
+                                        },
+                                        {
+                                            "type": "integer",
+                                            "minimum": 1
+                                        }
+                                    ]
+                                },
+                                "gold": {
+                                    "anyOf": [
+                                        {
+                                            "type": "null"
+                                        },
+                                        {
+                                            "type": "integer",
+                                            "minimum": 1
+                                        }
+                                    ]
+                                },
+                                "stone": {
+                                    "anyOf": [
+                                        {
+                                            "type": "null"
+                                        },
+                                        {
+                                            "type": "integer",
+                                            "minimum": 1
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                "order": {
+                    "description": "squad-only: what the unit does now, whoever ordered it, null when that isn't known or it is inside something. target is the ID of what it works on; position is where it goes when it names no target",
+                    "anyOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                                "type": {
+                                    "enum": [
+                                        "idle",
+                                        "move",
+                                        "attack_move",
+                                        "attack",
+                                        "gather",
+                                        "drop_off",
+                                        "build",
+                                        "ability"
+                                    ]
+                                },
+                                "target": {
+                                    "anyOf": [
+                                        {
+                                            "type": "null"
+                                        },
+                                        {
+                                            "$ref": "#/$defs/idKey"
+                                        }
+                                    ]
+                                },
+                                "position": {
+                                    "anyOf": [
+                                        {
+                                            "type": "null"
+                                        },
+                                        {
+                                            "$ref": "#/$defs/pos2"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                "pending_orders": {
+                    "description": "squad-only: the orders command scripts gave the unit that it hasn't got to yet, in turn, sent whole when they change. [] is none; null is not known: no script has ordered it, or a player has since, whose orders don't say whether they were shifted",
+                    "anyOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/$defs/pendingOrder"
+                            }
+                        }
+                    ]
+                },
                 "rally": {
-                    "description": "building-only: where the building's units go. position is always set; target is the ID of the node, tree, building or squad the rally names, removed (null) once that target is gone",
+                    "description": "building-only: where the building's units go, the first point when more are shifted behind it. position is always set; target is the ID of the node, tree, building or squad the rally names, removed (null) once that target is gone. Null once cleared",
                     "anyOf": [
                         {
                             "type": "null"
@@ -290,6 +444,46 @@
                                         }
                                     ]
                                 }
+                            }
+                        }
+                    ]
+                },
+                "unit_orders": {
+                    "description": "building-only: the orders a command script set for each unit the building produces, in turn, apart from its rally, sent whole when they change. Null for none. Only recorded: no unit gets them yet",
+                    "anyOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/$defs/pendingOrder"
+                            }
+                        }
+                    ]
+                },
+                "capture": {
+                    "description": "holy sites only: how far each player's capture is, 0 to 1, by player ID; null once nobody is capturing. owner is the player who holds the site",
+                    "anyOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "object",
+                            "propertyNames": {
+                                "$ref": "#/$defs/idKey"
+                            },
+                            "additionalProperties": {
+                                "anyOf": [
+                                    {
+                                        "type": "null"
+                                    },
+                                    {
+                                        "type": "number",
+                                        "exclusiveMinimum": 0,
+                                        "exclusiveMaximum": 1
+                                    }
+                                ]
                             }
                         }
                     ]
@@ -324,6 +518,34 @@
                             }
                         ]
                     }
+                }
+            }
+        },
+        "pendingOrder": {
+            "description": "An order that waits its turn: target is the ID of what it is aimed at, position the spot when it is aimed at none",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "type"
+            ],
+            "properties": {
+                "type": {
+                    "enum": [
+                        "move",
+                        "attack_move",
+                        "attack",
+                        "gather",
+                        "drop_off",
+                        "build",
+                        "garrison",
+                        "ability"
+                    ]
+                },
+                "target": {
+                    "$ref": "#/$defs/idKey"
+                },
+                "position": {
+                    "$ref": "#/$defs/pos2"
                 }
             }
         },

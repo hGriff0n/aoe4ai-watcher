@@ -1,0 +1,108 @@
+-- The map's terrain, written once to terrain.json (schemas/tick.schema.json, $defs/terrain): what
+-- the ground of each cell is and its height. The measurements behind it are game_0091's.
+
+-----------------------------------------------------------------------
+-- Imports
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Data
+-----------------------------------------------------------------------
+
+AOE4AI_TERRAIN_FILE = "terrain.json"
+
+local _CELL = 4  -- side of a cell, world units
+-- ponytail: a fixed share per tick, about 4 engine calls a cell; a 416 m map takes 11 ticks. Lower it
+-- if the start of a large map stalls (1900 cells a tick showed no stall in game_0091)
+local _CELLS_PER_TICK = 1000
+local _WATER = 2  -- World_GetTerrainCellType's; land is 1
+-- The game moves a point on ground a unit can stand on by at most 0.71, to the middle of its 1 m cell
+local _BLOCKED = 1
+-- Rise per unit of distance to a neighbour cell that makes blocked land a cliff. Blocked land that is
+-- flatter only has a tree, a node or a building on it, and those are in the ticks.
+local _CLIFF = 0.7
+
+local cells = {}  -- cell index from 0, by row -> {water, blocked, height}
+local count = 0  -- cells measured so far
+local done = false
+
+-----------------------------------------------------------------------
+-- Private Implementation
+-----------------------------------------------------------------------
+
+-- A villager's entity, for whom ground can or can't be walked; nil when there is none
+local function _Walker()
+	for i = 1, World_GetPlayerCount() do
+		local squads = Player_GetSquads(World_GetPlayerAt(i))
+		for j = 1, SGroup_CountSpawned(squads) do
+			local s = SGroup_GetSpawnedSquadAt(squads, j)
+			if BP_GetName(Squad_GetBlueprint(s)):find("^unit_villager") then return Squad_GetFirstEntity(s) end
+		end
+	end
+end
+
+local function _Measure(x, z, walker)
+	local height = World_GetHeightAt(x, z)
+	local spot = World_GetSpawnablePosition(World_Pos(x, height, z), walker)
+	return {water = World_GetTerrainCellType(x, z) == _WATER, height = height,
+		blocked = (spot.x - x) ^ 2 + (spot.z - z) ^ 2 > _BLOCKED ^ 2}
+end
+
+-- Whether the ground rises or falls like a cliff's between a cell and one next to it
+local function _IsSteep(col, row, cols, rows)
+	local height = cells[row * cols + col].height
+	for r = math.max(row - 1, 0), math.min(row + 1, rows - 1) do
+		for c = math.max(col - 1, 0), math.min(col + 1, cols - 1) do
+			local distance = _CELL * math.sqrt((r - row) ^ 2 + (c - col) ^ 2)
+			if math.abs(cells[r * cols + c].height - height) >= _CLIFF * distance and distance > 0 then return true end
+		end
+	end
+	return false
+end
+
+-- A cell's letter, as the schema's ground gives them
+local function _Ground(col, row, cols, rows)
+	local cell = cells[row * cols + col]
+	if cell.water then return cell.blocked and "=" or "~" end
+	local edge = col == 0 or row == 0 or col == cols - 1 or row == rows - 1
+	return cell.blocked and (edge or _IsSteep(col, row, cols, rows)) and "#" or "."
+end
+
+local function _Json(cols, rows)
+	local ground, heights = {}, {}
+	for row = 0, rows - 1 do
+		local letters, line = {}, {}
+		for col = 0, cols - 1 do
+			letters[#letters + 1] = _Ground(col, row, cols, rows)
+			line[#line + 1] = string.format("%d", math.floor(cells[row * cols + col].height + 0.5))
+		end
+		ground[#ground + 1] = '"' .. table.concat(letters) .. '"'
+		heights[#heights + 1] = "[" .. table.concat(line, ",") .. "]"
+	end
+	return '{"cell":' .. _CELL .. ',"ground":[' .. table.concat(ground, ",") .. '],"height":[' .. table.concat(heights, ",") .. "]}"
+end
+
+-----------------------------------------------------------------------
+-- Public Interface
+-----------------------------------------------------------------------
+
+-- Measures the next cells, once a tick, and writes the file into game_dir after the last
+function AoE4AITerrain_Step(game_dir)
+	if done then return end
+	local walker = _Walker()
+	if not walker then return end
+	local cols, rows = math.ceil(World_GetWidth() / _CELL), math.ceil(World_GetLength() / _CELL)
+	for _ = 1, math.min(_CELLS_PER_TICK, cols * rows - count) do
+		local x = (count % cols + 0.5 - cols / 2) * _CELL
+		local z = (count // cols + 0.5 - rows / 2) * _CELL
+		cells[count] = _Measure(x, z, walker)
+		count = count + 1
+	end
+	if count < cols * rows then return end
+	done = Misc_WriteFile(game_dir .. AOE4AI_TERRAIN_FILE, _Json(cols, rows)) > 0
+	if done then cells = {} end
+end
+
+-----------------------------------------------------------------------
+-- Public Implementation
+-----------------------------------------------------------------------

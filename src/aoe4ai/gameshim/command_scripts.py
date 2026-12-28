@@ -68,9 +68,12 @@ def _num(v: float) -> str:
 
 def _move(cmd: Move) -> _Lua:
     pos = f"World_Pos({_num(cmd.x)}, {_num(cmd.y)}, {_num(cmd.z)})"
-    # queued, reverseMove, split, acceptableProximity: the command probe's values
-    return _Lua(f"LocalCommand_SquadMovePos(P, sgroup({_ids(cmd.squads)}), {pos}, false, false, false, 0)",
-                squads=cmd.squads)
+    queued = str(cmd.queued).lower()
+    # queued, then reverseMove, split, acceptableProximity: the command probe's values.
+    # AoE4AI_NoteOrder tells the recorder, which can't read a script's order
+    return _Lua(f"""local walkers, pos = sgroup({_ids(cmd.squads)}), {pos}
+	LocalCommand_SquadMovePos(P, walkers, pos, {queued}, false, false, 0)
+	AoE4AI_NoteOrder(walkers, "move", pos, {queued})""", squads=cmd.squads)
 
 
 _TRANSLATORS: Dict[type, Callable[[Any], _Lua]] = {
