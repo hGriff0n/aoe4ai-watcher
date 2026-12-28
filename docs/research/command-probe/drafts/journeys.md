@@ -160,8 +160,9 @@ A second order after the first, as with shift-click, needs `queued` set to `true
 |---|---|
 | `gather_target` | what a villager is gathering |
 | `position` | movement, and garrisoning: a garrisoned squad sits at the building's centre |
-| `garrison` | which building a squad is inside. Nothing shows for a squad inside a ram ([live 2][l2]) |
-| `rally` | a building's rally. A rally set by script shows only as a position, if at all ([live 1][l1]) |
+| `garrison` | which building or ram a squad is inside. Nothing showed for a ram in [live 2][l2]; the recorder has read it since, not yet seen in a game |
+| `rally` | a building's rally. A rally set by script shows only as a position |
+| `queue` | what a building has in production and waiting, up to 1 s late |
 | the relic's `position` | that it is carried: it moves with the monk. `held_item` [stays 0](../../../plans/known_bugs.md#recorder) |
 | `hp` | repair and damage |
 | player resources | cost, refund, market |
@@ -172,7 +173,7 @@ A second order after the first, as with shift-click, needs `queued` set to `true
 | `GE_*CommandIssued` | the player's own orders only: script orders fire none ([live 1][l1]) |
 | `GE_TradeRouteCompleted` | a trader finished a trip |
 
-Fields are described in [recorder.md](../../../codemap/gamemod/aoe4ai2/recorder.md#entity-fields). Nothing recorded shows an unfinished production queue, what a villager is carrying, a unit's current order or attack target, its shift-queued orders, or its formation. From script, `Squad_IsIdle`, `Squad_HasActiveCommand`, `Squad_IsHoldingPosition`, `Squad_IsAttacking`, `Squad_IsAttackMoving` and `Entity_GetProductionQueueSize` can fill some of those gaps.
+Fields are described in [recorder.md](../../../codemap/gamemod/aoe4ai2/recorder.md#entity-fields). Nothing recorded shows what a villager is carrying, a unit's current order or attack target, its shift-queued orders, or its formation. From script, `Squad_IsIdle`, `Squad_HasActiveCommand`, `Squad_IsHoldingPosition`, `Squad_IsAttacking` and `Squad_IsAttackMoving` can fill some of those gaps.
 
 ## Economy
 
@@ -334,7 +335,7 @@ Next: a monastery rallied onto a relic, then back to the monastery. `EntityEntit
 
 Not tried: `EntitySquad` onto a scout that then moves.
 
-Confirm: where the next unit goes. `rally` shows a script's rally only as a position, if at all.
+Confirm: where the next unit goes. `rally` shows a script's rally only as a position.
 
 ### Keep buildings producing without a break
 
@@ -346,7 +347,7 @@ The goal is constant production: no producing building stands idle while it coul
 
 Steps 1 and 2 are the two journeys above. Queueing at several buildings in one script [works](localcommand.md#entity-functions) ([live 1][l1]). Commit `4c9c647` in the aoe4-ai repo added a loop that queues villagers at every town center. Queueing villagers at one town center as food allowed kept it producing [without a gap](localcommand.md#entity-functions) ([live 2][l2]).
 
-Step 3 needs to know when a queue runs out, which the recording doesn't show: count what was queued against `GE_BuildItemComplete`, or read `Entity_GetProductionQueueSize` from script.
+Step 3 needs to know when a queue runs out: the building's `queue` is gone, up to 1 s late, or read `Entity_GetProductionQueueSize` from script.
 
 Not tried: step 3 at several buildings at once; several buildings in one EGroup, to see whether one call queues a unit in each or in only one; what happens at the population cap and with too few resources.
 
@@ -710,7 +711,7 @@ Confirm: the player sees shots land, or something at the point loses `hp`.
 
 Not tried: a ram that is already full.
 
-Confirm: the units disappear into the ram, and their `position` is the ram's. The recording shows no `garrison` for them.
+Confirm: the units disappear into the ram, and their `position` is the ram's. `garrison` should name the ram, not yet seen in a game.
 
 ### Ungarrison units from a ram
 

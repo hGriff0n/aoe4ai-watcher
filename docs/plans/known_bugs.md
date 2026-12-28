@@ -11,13 +11,18 @@ Bugs in the command probe's own `code/` are in [journeys.md](../research/command
     - Evidence: [live session 6](../research/command-probe/data/run_report.md#live-session-6-2026-12-26-english-against-an-intermediate-ai), "Also found"
 - **Holy-site captures aren't recorded.** In `game_0085` a capture showed neither as a change on the site nor as an event, so an agent can't tell who holds a site.
     - Evidence: [live session 1](../research/command-probe/data/run_report.md#live-session-1-2026-12-24-hre-age-i-to-ii-no-opponent), the `RallyToEntity` rows, and [the journey](../research/command-probe/drafts/journeys.md#capture-a-holy-site-convert-or-heal)
-- **A rally a script sets onto a resource, building or unit is recorded without its target.** It shows as a position only, and one in `game_0085` (tick 4900) not at all. Agents' own rallies are script ones.
-    - Cause of the missing one (inferred from `_Rally` in `recorder.scar`): the last command event wins and script orders fire none, so a rally the player ordered earlier by hand keeps being reported over a later script one
+- **A rally a script sets onto a resource, building or unit is recorded without its target.** It shows as a position only. Agents' own rallies are script ones.
     - Meanwhile: the sender remembers what it set
     - Evidence: [live session 1](../research/command-probe/data/run_report.md#live-session-1-2026-12-24-hre-age-i-to-ii-no-opponent), "Also found"
-- **`garrison` is absent for a squad inside a ram.** Seen in `game_0086` with a field-built French ram, though [recorder.md](../codemap/gamemod/aoe4ai2/recorder.md#entity-fields) says the field covers rams.
-    - Meanwhile: the squad's `position` is the ram's
-    - Evidence: [live session 2](../research/command-probe/data/run_report.md#live-session-2-2026-12-24-french-age-i-to-iii-no-opponent), the `GarrisonSquad` row, and [the journey](../research/command-probe/drafts/journeys.md#garrison-units-inside-a-ram)
+- **A state-model target that is cleared keeps its old ID.** The getter reads nil for a target key with no target, which the recorder takes as "not read", so it sends nothing and the reader keeps the last target.
+    - Evidence: `_ReadKeys` in `recorder.scar`, and [the diff rules](../codemap/gamemod/aoe4ai2/recorder.md#diff-rules)
+
+## Gameshim
+
+- **Opponents' events reach a seated agent.** The [visibility filter](../interface.md#visibility-filter) passes `events` on whole, so an agent learns what an opponent produced (`GE_BuildItemComplete`) and is researching (`GE_UpgradeStart`) out of its sight, though `queue` is hidden. The same goes for any command event the game fires for an opponent; it fires none for AI players, and a human opponent is untested.
+    - Evidence: `VisibilityFilter.filter` in `visibility.py`; [opponent events in recorded games](../research/replay-files/recorder-issues.md#events-show-what-the-state-cant)
+- **An opponent's `rally` reaches an agent that sees the building.** The filter hides only `queue` and `contents` of another team's items.
+    - Evidence: `TEAM_ITEM_FIELDS` in `visibility.py`
 
 ## Simulator
 

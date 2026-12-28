@@ -735,8 +735,11 @@ local _RALLY_SLACK = 5
 
 local function _Near(a, b, d) return (a.x - b.x) ^ 2 + (a.z - b.z) ^ 2 <= d * d end
 
--- Whether one of a building's rally points is where order r put it, or where r's target is now
+-- Whether one of a building's rally points is where order r put it, or where r's target is now. No
+-- points don't disagree: the game gives none once a rally's target is gone (game_0038), though
+-- units still walk to the spot.
 local function _AgreesWith(points, r)
+	if next(points) == nil then return true end
 	local slack = r.target and _RALLY_SLACK or _POS_STEP
 	for _, p in pairs(points) do
 		if _Near(p, r.placed, slack) or _Near(p, r.position, slack) then return true end

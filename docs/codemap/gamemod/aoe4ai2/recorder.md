@@ -72,7 +72,8 @@ The recorder keeps the state it has sent (`sent`), builds the current state in t
 
 - **A key missing from the current state** was not read, such as a wild animal's fields between its reads or a read that raised. Nothing is sent and the reader keeps its value.
 - **`_NULL`** means none, such as `garrison` when the squad isn't garrisoned. It is sent as `null` once, when the reader holds a value, so the reader deletes the key. A table the reader doesn't hold yet is sent without its `_NULL` keys: a squad first seen ungarrisoned has no `garrison` key.
-- **`_Complete(t)`** marks a table that lists every key it has, so a key the reader holds that `t` lacks is sent as `null`. `members` and `rally` use it: a dead member is removed, and a rally that loses its `target` removes it.
+- **`_Complete(t)`** marks a table that lists every key it has, so a key the reader holds that `t` lacks is sent as `null`. `members` and `rally` use it: a dead member is removed, and a rally that loses its `target` removes it. `contents` uses it too.
+- **`_List(t)`** marks an array, sent whole when it differs, since a merge patch can't change part of one; `queue` uses it. `sent` holds it as its values joined with commas, so the values must be strings without a comma.
 - **`_STEP`**: a number under the key `x`, `y` or `z` (anywhere: positions, `camera_center`, `rally.position`) is sent once it is `_POS_STEP` (0.5) or more from the last sent value; `zoom`, `orbit` and `view_angle` at `_VIEW_STEP` (0.1). The value is rounded to 0.1 (`_PRECISION`), not to the step, so slow drift adds up and the reader sees where the item is to 0.1. Any other value is sent when it differs at all, so a number sent often is rounded first (resources and `hp` to 1).
 
 `_Json()` writes an empty Lua table as `{}`.
@@ -110,14 +111,16 @@ Each tick reads every field of every player.
 | `selected` | squad, building, node | `{<player>: boolean}` | Whether the item is in the local player's selection. The whole selection is read once a tick (`Misc_GetSelectedSquads`/`Misc_GetSelectedEntities`); absent when it can't be read |
 | `on_screen` | squad, building, node | `{<player>: boolean}` | Whether the item is on the local player's screen (`Misc_IsSquadOnScreen`/`Misc_IsEntityOnScreen`) |
 | `resource` | squad, node, tree, farm | `{current, max}` | Resource left to gather (`Entity_GetRemainingResourceDepositAmount`, on a squad's first member), rounded to 1; 0 for a squad that isn't a deposit. A farm is a building with the `farm` [trait](#blueprint-traits); its food is read as a node's is (see [Resource nodes](#resource-nodes)). A herded sheep stays a squad at 0 HP as a carcass, and this is its food. `max` is the largest amount read, since no API gives a deposit's starting amount and a live sheep may read 0 first. A deposit usually only shrinks, but some gain under certain conditions: a farm refills as it is worked, Abbasid, Ayyubid and Sultanate mills and the Ayyubid economic wings add to berry bushes, and the Ottoman Twin Minaret Medrese regrows its bushes. `current` then rises, and `max` with it when it passes the largest amount read. The [civ plugins](civ_plugins.md)' [hooks](#civ-plugin-hooks) have the recorder re-read those. A herded animal's (a `gaia_` squad) is read every tick. Any other squad's never changes from its first read, so it is read only when its blueprint is ([Blueprint re-reads](#blueprint-re-reads)). A node's and a tree's only at the times in [Resource nodes](#resource-nodes) and [Trees](#trees) |
-| `garrison` | squad | string | ID of the building or squad (a ship, a ram) the squad is garrisoned in. Absent when it isn't |
+| `garrison` | squad | string | ID of the building (`Squad_IsInHoldEntity`) or squad, such as a ram or a ship (`Squad_IsInHoldSquad`), the squad is garrisoned in. Absent when it isn't. That a ram's passengers answer to the squad getters is [unchecked in a game](../../../research/unknown_gameplay.md) |
+| `contents` | squad, building | `{<id>: true}` | IDs, as in `entities`, of what is inside: the inverse of the passengers' `garrison`, filled from it (`_FillContents`) with no getter calls of its own. One that leaves is sent as `null`; absent when nothing is inside. Its keys are squads today, but carried items may be added later, so look a key up rather than assume its kind; until then see `held_item` |
+| `queue` | building | string array | Blueprint names of the units and upgrades in the production queue, the one in production first. Sent whole when it changes; absent when empty. Up to 1 s late. See [Production queues](#production-queues) |
 | `held_item` | squad | integer | Slot items carried (`Squad_GetSlotItemCount`), such as a relic |
 | `gather_target` | squad | string | ID of the node, tree or carcass the squad's first member is gathering (`Entity_GetStateTreeTargeting_EntityTarget`, slot `COMMITTED_RESOURCE_DEPOSIT`). Absent when the slot is empty. It follows a villager onto the next tree with no new order, and is absent while the villager walks to a drop-off |
-| `state_model` | squad, building, node | `{<key>: number}` | The [item keys](#item-keys) of the item's blueprint. A key that can't be read is absent |
+| `state_model` | squad, building, node | `{<key>: number or string}` | The [item keys](#item-keys) of the item's blueprint. A key that can't be read is absent |
 | `members` | squad | `{<entity>: true}` | Member entity IDs; a dead member is sent as `null`. Only the first member (`Squad_GetFirstEntity`) is listed, plus a packed building's own entity; most squads have one member. See [Open questions](#open-questions) |
 | `rally` | building | `{position, target}` | Where the building's units go: a position `{x, z}`, and the target's ID while the order's squad or entity exists. Absent when there is none. See [Rally points](#rally-points) |
 
-`garrison`, `gather_target` and `rally.target` give an entity that belongs to a player's squad, such as a herded sheep's carcass or a packed building, by its squad ID: the key it has under `entities` (`item_id`). A world-owned animal or carcass (deer, boar, wild sheep) is a node, given by its entity ID. Which one applies goes by the squad's owner (`World_OwnsSquad`), not the entity's: a herded sheep's carcass entity is world-owned while its squad is the player's (game_0035).
+`garrison`, `gather_target`, `rally.target` and the [target keys](#civ-state) of a state model give an entity that belongs to a player's squad, such as a herded sheep's carcass or a packed building, by its squad ID: the key it has under `entities` (`item_id`). A world-owned animal or carcass (deer, boar, wild sheep) is a node, given by its entity ID. Which one applies goes by the squad's owner (`World_OwnsSquad`), not the entity's: a herded sheep's carcass entity is world-owned while its squad is the player's (game_0035).
 
 ### View
 
@@ -132,7 +135,7 @@ Polled every tick. These are local-only reads, so they must not feed anything sy
 
 ### Visibility
 
-Squads and buildings of every player, and the polled resource nodes, are read in full each tick, in sight or not; wild animals every 2 s and carcasses as in [Resource nodes](#resource-nodes). Trees have their own pass ([Trees](#trees)).
+Squads and buildings of every player, and the polled resource nodes, are read in full each tick, in sight or not, except a building's [`queue`](#production-queues); wild animals every 2 s and carcasses as in [Resource nodes](#resource-nodes). Trees have their own pass ([Trees](#trees)).
 
 At start the recorder groups the players by `Player_GetTeam` into `teams`, each with one player (`rep`) whose sight stands for the team, since allies share sight. Each read fills `visible` for every team: `true` for the owner's team, otherwise `Player_CanSeeSquad`/`Player_CanSeeEntity` on the team's `rep`, written under every teammate's key (`_FillVisible`). A node has no owner, so every team is checked. The grouping isn't written out; a reader rebuilds it from `players[p].team`.
 
@@ -176,7 +179,7 @@ A node spawned after game start, such as a Cifte Minareli Medrese orchard or a H
 
 #### Deferred reads
 
-A read the recorder puts off goes on a timing wheel: `_Schedule(id, delay)` reads the item `delay` ticks from now, or keeps the earlier time when it is already due sooner, so an ID waits for one read at most. At the start of each tick, before the poll, `_DueReads` reads that tick's set: a tree's wood, a wild animal's or carcass's whole node, or another node's or farm's `resource`. What it reads is sent in that tick's file. The wheel has `_WHEEL` (32) slots, so every delay must stay below 32 ticks.
+A read the recorder puts off goes on a timing wheel: `_Schedule(id, delay)` reads the item `delay` ticks from now, or keeps the earlier time when it is already due sooner, so an ID waits for one read at most. At the start of each tick, before the poll, `_DueReads` reads that tick's set: a tree's wood, a wild animal's or carcass's whole node, a building's [`queue`](#production-queues), or another node's or farm's `resource`. What it reads is sent in that tick's file. The wheel has `_WHEEL` (32) slots, so every delay must stay below 32 ticks.
 
 Every node except a wild animal or carcass is read each tick, but its `resource` only:
 
@@ -185,7 +188,7 @@ Every node except a wild animal or carcass is read each tick, but its `resource`
 - 8 ticks after a read that found a `refills` deposit below its `max`, until a read finds it full again, whether or not anyone gathers it. Farms and olive groves refill as they are worked; a Twin Minaret Medrese orchard regrows to full on a 120 s cycle, gathered out or not, keeping its ID. A farm reads 0 while it is built, so its `GE_ConstructionComplete` schedules it too;
 - when a civ plugin's hook asks for it, such as after a berry mill is built or at a Meditation Gardens pulse ([Civ plugin hooks](#civ-plugin-hooks)).
 
-A wild animal (`animal` trait), such as a deer, boar, wolf or unclaimed sheep, is read, sight check included, at its first sight, then once every `_ANIMAL_TICKS` (16 ticks, 2 s), on the ticks where its ID mod 16 equals `tick` mod 16 (`_AnimalDelay`). On other ticks nothing is sent for it and the reader keeps its fields, so a move, sighting or loss of sight shows up to 2 s late. Whether it is still there is part of that read, so a removal also shows up to 2 s late. A captured animal is dropped as a node as soon as it shows up as its new owner's squad's first member.
+A wild animal (`animal` trait), such as a deer, boar, wolf or unclaimed sheep, is read, sight check included, at its first sight, then once every `_ANIMAL_TICKS` (16 ticks, 2 s), on the ticks where its ID mod 16 equals `tick` mod 16 (`_OwnDelay`). On other ticks nothing is sent for it and the reader keeps its fields, so a move, sighting or loss of sight shows up to 2 s late. Whether it is still there is part of that read, so a removal also shows up to 2 s late. A captured animal is dropped as a node as soon as it shows up as its new owner's squad's first member.
 
 A killed animal stays a node under its ID, as a carcass to gather: once a read finds it at 0 hp or with a `corpse` blueprint, it is read each tick until its blueprint is a corpse's, and from then on only within a second of a squad gathering it, which also sends it as gone once gathered out. It is otherwise never read again, so its `visible` and `on_screen` stay as they were at that read.
 
@@ -229,7 +232,7 @@ Some civs keep bars, counters and flags in a state model, on the player or on th
 |---|---|---|
 | `float`, `int` | `*_GetStateModelFloat`/`Int` | The number, rounded to 1 in `resources.progress_bars` and to 0.01 (`_ITEM_STEP`) on items, since item values such as `UI_Progress` are fractions |
 | `bool` | `*_GetStateModelBool` | 1 or 0 |
-| `player`, `entity`, `squad` | `*_GetStateModelPlayerTarget`/`EntityTarget`/`SquadTarget` | The target's ID |
+| `player`, `entity`, `squad` | `*_GetStateModelPlayerTarget`/`EntityTarget`/`SquadTarget` | The target's ID as a string, the key the state reports it under: a packed building's entity is given by its squad ([Entity fields](#entity-fields)) |
 
 The engine has no string getter, so a string key can't be added. A key that can't be read (the getter raises or returns nil) is omitted. Keys come from the official HUD (`hudresources.xaml`) or official SCAR; the [civ audit](../../scripts/civ-audit.md) checks recorded games against the plugins.
 
@@ -297,11 +300,19 @@ A [civ plugin](civ_plugins.md)'s `on_built` and `on_upgrade` hooks run at that b
 
 The hook makers the plugins share, `Civ_RecheckTrait`, `Civ_BerryMill`, `Civ_Spawner` and `Civ_Booster`, are in `civs/civ.scar`, documented there; each civ's page ([Civs](civ_plugins.md#civs)) groups its blueprints under the maker that handles them. A `Civ_Booster` node still at its first amount at the landmark's second pulse is out of reach, and the scarlog shows `[AOE4AI] <bp> <id>: node <id> unchanged by its second pulse; dropped`.
 
+### Production queues
+
+A script's or an AI player's production order fires no event, so a building's `queue` is polled: at its first sight, then once every `_QUEUE_TICKS` (8 ticks, 1 s), on its own tick by ID on the [timing wheel](#deferred-reads) (`_OwnDelay`). Whether a building has a queue (`Entity_HasProductionQueue`) is read with its blueprint ([Blueprint re-reads](#blueprint-re-reads)), and so is the queue. A farm never counts as having one, since its turns on the wheel are for its food.
+
+The items come from `Entity_GetProductionQueueItem` for indexes 0 to `Entity_GetProductionQueueSize` - 1. That index 0 is the item in production, that an upgrade gives a named blueprint as a unit does, and that a finished site or landmark reports its queue are [unchecked in a game](../../../research/unknown_gameplay.md).
+
 ### Rally points
 
-A rally point set on a building is a `GE_EntityCommandIssued` with `command` `CMD_RallyPoint` (`EntityCommandType(12)`), the building as `entity`, and a `target` that is a position `{x, y, z}`, a resource node `{entity, bp}` or a squad such as a sheep `{squad, bp}`. A group order gives one event per building. The recorder keeps each building's last such event, before the spam rules, as its `rally`. `position` is always set: the order's position, or the target's, followed while the state holds the target. `target` is set when the order names a live squad or entity, under the ID the state reports it by (a deer's squad becomes its entity).
+A rally point set on a building is a `GE_EntityCommandIssued` with `command` `CMD_RallyPoint` (`EntityCommandType(12)`), the building as `entity`, and a `target` that is a position `{x, y, z}`, a resource node `{entity, bp}` or a squad such as a sheep `{squad, bp}`. A group order gives one event per building. The recorder keeps each building's last such event, before the spam rules, as its `rally`, until the building's own rally points disagree with it (below). `position` is always set: the order's position, or the target's, followed while the state holds the target. `target` is set when the order names a live squad or entity, under the ID the state reports it by (a deer's squad becomes its entity).
 
-No getter returns a rally target's ID, so a rally no event reported (a script's, or an AI player's, which fire no command events) is read back with `Entity_GetRallyPointPositions(e).position1` as a `position`.
+A script's or an AI player's rally fires no event and no getter returns a rally target's ID, so such a rally is read back with `Entity_GetRallyPointPositions(e).position1` as a `position` and never has a `target`.
+
+It also replaces an earlier order's rally. Once `_RALLY_SETTLE` (8 ticks) have passed since the event, the event and its target are dropped when none of the building's rally points is within reach of where the order put the rally or of where its target is now. Reach is 0.5 units (`_POS_STEP`), or 5 (`_RALLY_SLACK`) for a rally with a target, whose point may be at a building's edge. So a script's rally within 5 units of an earlier order's target keeps that target. A building with no rally points counts as agreeing, because the getter also gives none once an order's target is gone (game_0038), where the rally must stay. So a rally a script clears after a player's order is still reported. Both limits are guesses about what the getter returns after an order, [unchecked in a game](../../../research/unknown_gameplay.md).
 
 `target` is removed once the target is gone, from the state (a felled tree, a used-up node) or from the game (`Entity_IsValid` and `Squad_IsValid` both false), and `position` stays where the target was last. Villagers produced after that walk to the spot and gather from a node of the same resource nearby, or idle if there is none. The getter reads nothing for such a rally (game_0038).
 
