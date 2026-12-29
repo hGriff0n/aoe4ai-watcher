@@ -208,7 +208,10 @@ local function _Json(v)
 		-- an empty table is {} unless it's a _List
 		local is_array = n > 0 or getmetatable(v) == _LIST
 		for k in pairs(v) do
-			if math.type(k) ~= "integer" or k < 1 or k > n then is_array = false; break end
+			if math.type(k) ~= "integer" or k < 1 or k > n then
+				is_array = false
+				break
+			end
 		end
 		if is_array then
 			for i = 1, n do parts[i] = _Json(v[i]) end
@@ -559,7 +562,10 @@ local function _ReadKeys(scope, target, keys, step, into)
 		elseif v ~= nil then
 			v = _Try(key, _TargetId, v)
 		end
-		if v ~= nil then out = out or into or {}; out[key] = v end
+		if v ~= nil then
+			out = out or into or {}
+			out[key] = v
+		end
 	end
 	return out
 end
@@ -912,7 +918,8 @@ end
 -- first, with every team's sight of it; a team's later first sighting (new, from _SightTree) sends
 -- its keys as true. A team's key stays true once seen: trees don't move, and the fog still shows them.
 local function _ReportTree(id, e, bp, new)
-	if _M.trees[id] == false then return end  -- felled: sent as null, never again
+	-- felled: sent as null, never again
+	if _M.trees[id] == false then return end
 	local key = tostring(id)
 	if _M.trees[id] ~= nil then
 		-- merged, in case an earlier change is still waiting on a write
