@@ -91,9 +91,13 @@ local function _Order(s, e, item, into, position)
 	end
 	local p = Entity_GetStateTreeTargeting_Vector3f(e, _COMMITTED, "COMMITTED_ENTITY_MOVE_TARGET")
 	-- an empty slot reads as the origin
-	if p and p.x == 0 and p.z == 0 then p = nil end
+	if p and p.x == 0 and p.z == 0 then
+		p = nil
+	end
 	local attacks = Squad_IsAttackMoving(s)
-	if not p and not attacks then return _NULL end
+	if not p and not attacks then
+		return _NULL
+	end
 	into.type = attacks and "attack_move" or "move"
 	into.target = _TargetId(Entity_GetStateTreeTargeting_EntityTarget(e, _COMMITTED, "COMMITTED_ENTITY_MOVE_TARGET"))
 	into.position = p and not into.target and _Pos2(p, position) or nil
@@ -109,7 +113,9 @@ end
 -- Whether a unit whose order reads as now is carrying out order o. A building it places has no ID
 -- when it's ordered, so that is found by the foundation's position.
 local function _Follows(now, o)
-	if o.target then return now.target == o.target end
+	if o.target then
+		return now.target == o.target
+	end
 	local site = _M.rec.sent.entities[now.target or ""]
 	local pos = now.position or site and site.position
 	local same = now.type == o.type or now.type == "garrison" and o.type == "move"
@@ -121,8 +127,12 @@ end
 -- ponytail: one of the same type as the unit's order isn't noticed, such as a gather of another tree
 local function _Strange(o, now)
 	local own = o.active and _OWN[o.active.type]
-	if not own or _M.rec.tick < o.given + _GRACE or now.type == "ability" then return false end
-	if now.position then return true end
+	if not own or _M.rec.tick < o.given + _GRACE or now.type == "ability" then
+		return false
+	end
+	if now.position then
+		return true
+	end
 	local due_next = o.pending[1]
 	return now.type ~= o.active.type and not own[now.type] and not (due_next and due_next.type == now.type)
 end
@@ -139,7 +149,9 @@ local function _TakeUp(o, now)
 		return
 	end
 	o.idle = nil
-	if not now then return end
+	if not now then
+		return
+	end
 	local n
 	for i, order in ipairs(o.pending) do
 		if _Follows(now, order) then
@@ -147,7 +159,9 @@ local function _TakeUp(o, now)
 			break
 		end
 		-- still at the order before them, which a later one can look like: back to the same tree
-		if o.active and _Follows(now, o.active) then return end
+		if o.active and _Follows(now, o.active) then
+			return
+		end
 	end
 	if not n then
 		if not o.active then
@@ -170,13 +184,17 @@ end
 local function _Gone(t)
 	local n = math.tointeger(tonumber(t))
 	local tree = _M.rec.trees[n]
-	if tree == false or (tree == nil and _M.rec.sent.entities[t] == nil) then return true end
+	if tree == false or (tree == nil and _M.rec.sent.entities[t] == nil) then
+		return true
+	end
 	return not Entity_IsValid(n) and not Squad_IsValid(n)
 end
 
 -- Whether order r put a building's rally at point, what its getter gives (nil for none), or r's target is there now
 local function _Confirms(point, r)
-	if r.clear or not point then return r.clear and not point end
+	if r.clear or not point then
+		return r.clear and not point
+	end
 	local slack = r.target and _RALLY_SLACK or _RALLY_SNAP
 	return _Near(point, r.placed, slack) or _Near(point, r.position, slack)
 end
@@ -192,13 +210,17 @@ local function _SettleRally(st, point)
 	for i = #st.waiting, 1, -1 do
 		if _Confirms(point, st.waiting[i]) then
 			st.now = st.waiting[i]
-			for _ = 1, i do table.remove(st.waiting, 1) end
+			for _ = 1, i do
+				table.remove(st.waiting, 1)
+			end
 			break
 		end
 	end
 	while st.waiting[1] and _M.rec.tick > st.waiting[1].tick + _RALLY_SETTLE do
 		local r = table.remove(st.waiting, 1)
-		if not point then st.now = r end
+		if not point then
+			st.now = r
+		end
 	end
 	if point and not (st.now and _Confirms(point, st.now)) then
 		local pos = _Pos2(point)
@@ -213,7 +235,9 @@ local function _RallyField(r)
 			r.target = nil
 		else
 			local known = _M.rec.sent.entities[r.target]
-			if known and known.position then r.position = {x = known.position.x, z = known.position.z} end
+			if known and known.position then
+				r.position = {x = known.position.x, z = known.position.z}
+			end
 		end
 	end
 	return _Complete({target = r.target, position = r.position})
@@ -223,7 +247,9 @@ local function _Rally(e, id)
 	local points = Entity_GetRallyPointPositions(e)
 	local point = type(points) == "table" and points.position1 or nil
 	local st = AOE4AI_ORDERS[id] and AOE4AI_ORDERS[id].rally
-	if not st then return point and _Complete({position = _Pos2(point)}) or _NULL end
+	if not st then
+		return point and _Complete({position = _Pos2(point)}) or _NULL
+	end
 	_SettleRally(st, point)
 	return st.now and not st.now.clear and _RallyField(st.now) or _NULL
 end
@@ -232,12 +258,20 @@ end
 -- position, nil when it's gone. A group stands for its first member.
 local function _OrderTarget(target)
 	local st = _Try("scartype", scartype, target)
-	if st == ST_EGROUP then target = EGroup_GetEntityAt(target, 1) end
-	if st == ST_SGROUP then target = SGroup_GetSpawnedSquadAt(target, 1) end
+	if st == ST_EGROUP then
+		target = EGroup_GetEntityAt(target, 1)
+	end
+	if st == ST_SGROUP then
+		target = SGroup_GetSpawnedSquadAt(target, 1)
+	end
 	local kind, id, h = _AsHandle(target)
 	local k = _HANDLES[kind]
-	if h and k.item_id then return k.item_id(h, id), _Pos2(k.pos(h)) end
-	if kind == nil then return nil, _Pos2(target) end
+	if h and k.item_id then
+		return k.item_id(h, id), _Pos2(k.pos(h))
+	end
+	if kind == nil then
+		return nil, _Pos2(target)
+	end
 end
 
 local function _OrdersOf(id)
@@ -248,11 +282,17 @@ end
 -- A building's rally order, kept for its rally field. A group order fires one event per building. A script's,
 -- which fires none, comes with by_script set.
 local function _NoteRally(ctx, by_script)
-	if ctx.command ~= CMD_RallyPoint then return end
+	if ctx.command ~= CMD_RallyPoint then
+		return
+	end
 	local _, building = _AsHandle(ctx.entity)
-	if building == nil then return end
+	if building == nil then
+		return
+	end
 	local target, pos = _OrderTarget(ctx.target)
-	if not pos then return end
+	if not pos then
+		return
+	end
 	local o = _OrdersOf(_Sid(building))
 	o.rally = o.rally or {waiting = {}}
 	local clear = target == _Sid(building)
@@ -280,7 +320,9 @@ end
 
 -- An order shows in the unit's slots within 2 ticks (a guess); if not, its next own tick reads it
 local function _ReadSoon(id)
-	if _M.rec.units[id] then _M.rec.units[id].due = _M.rec.tick + 2 end
+	if _M.rec.units[id] then
+		_M.rec.units[id].due = _M.rec.tick + 2
+	end
 end
 
 -----------------------------------------------------------------------
@@ -320,13 +362,17 @@ end
 function AoE4AIOrders_ReadBuilding(f, e, id, new)
 	f.rally = _Try("rally", _Rally, e, id)
 	f.unit_orders = AOE4AI_ORDERS[id] and AOE4AI_ORDERS[id].unit_orders or _NULL
-	if new then _M.centres[f.position.x .. " " .. f.position.z] = id end
+	if new then
+		_M.centres[f.position.x .. " " .. f.position.z] = id
+	end
 end
 
 -- Drops the orders of items no longer in items (ID -> anything)
 function AoE4AIOrders_Forget(items)
 	for id in pairs(AOE4AI_ORDERS) do
-		if items[id] == nil then AOE4AI_ORDERS[id] = nil end
+		if items[id] == nil then
+			AOE4AI_ORDERS[id] = nil
+		end
 	end
 end
 
@@ -339,7 +385,9 @@ function AoE4AIOrders_UnitBuilt(ctx)
 	local _, squad, h = _AsHandle(ctx.spawnedSquad)
 	local _, player = _AsHandle(ctx.player)
 	local maker = h and player and _Maker(h, _Sid(player))
-	if not maker then return end
+	if not maker then
+		return
+	end
 	local o = AOE4AI_ORDERS[_Sid(maker)]
 	local known
 	if o and o.rally then
@@ -358,9 +406,13 @@ end
 -- A group order names one of its units only; _Strange finds the others.
 function AoE4AIOrders_SquadOrdered(ctx)
 	local _, squad = _AsHandle(ctx.squad)
-	if not squad then return end
+	if not squad then
+		return
+	end
 	local id = _Sid(squad)
-	if AOE4AI_ORDERS[id] then AOE4AI_ORDERS[id].pending = nil end
+	if AOE4AI_ORDERS[id] then
+		AOE4AI_ORDERS[id].pending = nil
+	end
 	_ReadSoon(id)
 end
 
@@ -376,7 +428,9 @@ function AoE4AI_NoteOrder(holders, type, target, queued)
 		return
 	end
 	local aim, pos = _OrderTarget(target)
-	if not pos then return end
+	if not pos then
+		return
+	end
 	for i = 1, SGroup_CountSpawned(holders) do
 		local s = SGroup_GetSpawnedSquadAt(holders, i)
 		local id = _Sid(Squad_GetID(s))
@@ -401,7 +455,9 @@ function AoE4AI_SetUnitOrders(buildings, orders)
 	local list = _List({})
 	for i, order in ipairs(orders) do
 		local aim, pos = _OrderTarget(order[2])
-		if not pos then error("order " .. i .. "'s target is gone", 0) end
+		if not pos then
+			error("order " .. i .. "'s target is gone", 0)
+		end
 		list[i] = {type = order[1], target = aim, position = not aim and pos or nil}
 	end
 	for i = 1, EGroup_Count(buildings) do

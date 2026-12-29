@@ -46,9 +46,13 @@ local _rechecks = {}  -- trait -> its Civ_RecheckTrait hook
 -----------------------------------------------------------------------
 
 local function _ForRace(plugin, races)
-	if plugin.races == nil then return true end
+	if plugin.races == nil then
+		return true
+	end
 	for _, race in ipairs(plugin.races) do
-		if races[race] then return true end
+		if races[race] then
+			return true
+		end
 	end
 	return false
 end
@@ -94,7 +98,9 @@ end
 
 -- Registers every plugin, once
 function Civ_RegisterAll()
-	if _registered then return end
+	if _registered then
+		return
+	end
 	_registered = true
 	Common_Register()
 	Abbasid_Register()
@@ -127,7 +133,9 @@ end
 function Civ_Plugins(races)
 	local out = {}
 	for _, plugin in pairs(_plugins) do
-		if races == nil or _ForRace(plugin, races) then out[#out + 1] = plugin end
+		if races == nil or _ForRace(plugin, races) then
+			out[#out + 1] = plugin
+		end
 	end
 	return out
 end
@@ -176,7 +184,9 @@ function Civ_Booster(k)
 			return (t.node and not t.animal) or t.tree
 		end
 		local base = {}
-		for id in pairs(api.near(ctx.h, k.radius, _Keep)) do base[id] = api.deposit(id) end
+		for id in pairs(api.near(ctx.h, k.radius, _Keep)) do
+			base[id] = api.deposit(id)
+		end
 		api.pulse{id = ctx.id, every = k.every, count = k.count, on_pulse = function(_, n)
 			local i = 0
 			for id, amount in pairs(base) do

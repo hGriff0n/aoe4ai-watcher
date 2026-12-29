@@ -44,7 +44,9 @@ local function _Walker()
 		local squads = Player_GetSquads(World_GetPlayerAt(i))
 		for j = 1, SGroup_CountSpawned(squads) do
 			local s = SGroup_GetSpawnedSquadAt(squads, j)
-			if BP_GetName(Squad_GetBlueprint(s)):find("^unit_villager") then return Squad_GetFirstEntity(s) end
+			if BP_GetName(Squad_GetBlueprint(s)):find("^unit_villager") then
+				return Squad_GetFirstEntity(s)
+			end
 		end
 	end
 end
@@ -62,7 +64,9 @@ local function _IsSteep(col, row, cols, rows)
 	for r = math.max(row - 1, 0), math.min(row + 1, rows - 1) do
 		for c = math.max(col - 1, 0), math.min(col + 1, cols - 1) do
 			local distance = _CELL * math.sqrt((r - row) ^ 2 + (c - col) ^ 2)
-			if math.abs(_M.cells[r * cols + c].height - height) >= _CLIFF * distance and distance > 0 then return true end
+			if math.abs(_M.cells[r * cols + c].height - height) >= _CLIFF * distance and distance > 0 then
+				return true
+			end
 		end
 	end
 	return false
@@ -71,7 +75,9 @@ end
 -- A cell's letter, as the schema's ground gives them
 local function _Ground(col, row, cols, rows)
 	local cell = _M.cells[row * cols + col]
-	if cell.water then return cell.blocked and "=" or "~" end
+	if cell.water then
+		return cell.blocked and "=" or "~"
+	end
 	local edge = col == 0 or row == 0 or col == cols - 1 or row == rows - 1
 	return cell.blocked and (edge or _IsSteep(col, row, cols, rows)) and "#" or "."
 end
@@ -114,9 +120,13 @@ end
 
 -- Measures the next cells, once a tick, and writes the file into game_dir after the last
 function AoE4AITerrain_Step(game_dir)
-	if _M.done then return end
+	if _M.done then
+		return
+	end
 	local walker = _Walker()
-	if not walker then return end
+	if not walker then
+		return
+	end
 	local cols, rows = math.ceil(World_GetWidth() / _CELL), math.ceil(World_GetLength() / _CELL)
 	for _ = 1, math.min(_CELLS_PER_TICK, cols * rows - _M.count) do
 		local x = (_M.count % cols + 0.5 - cols / 2) * _CELL
@@ -124,9 +134,13 @@ function AoE4AITerrain_Step(game_dir)
 		_M.cells[_M.count] = _Measure(x, z, walker)
 		_M.count = _M.count + 1
 	end
-	if _M.count < cols * rows then return end
+	if _M.count < cols * rows then
+		return
+	end
 	_M.done = Misc_WriteFile(game_dir .. _M.file, _Json(cols, rows)) > 0
-	if _M.done then _M.cells = {} end
+	if _M.done then
+		_M.cells = {}
+	end
 end
 
 -- Adds what player sees of this tick's share of the rows to its team's explored ground, kept in state,
@@ -144,10 +158,14 @@ function AoE4AITerrain_Explore(player, state, tick)
 				if cell[col] ~= "1" then
 					local seen = Player_CanSeePosition(player, spot)
 					cell[col] = seen and "1" or "0"
-					if seen then cell.left = cell.left - 1 end
+					if seen then
+						cell.left = cell.left - 1
+					end
 				end
 			end
-			if cell.left < before then state.text[tostring(row)] = table.concat(cell) end
+			if cell.left < before then
+				state.text[tostring(row)] = table.concat(cell)
+			end
 		end
 	end
 	return state.text
@@ -157,9 +175,13 @@ end
 -- lap of the ring: an agent that joins once the first ticks are overwritten still gets all of them
 function AoE4AITerrain_Resend(held, tick, ring)
 	local period = ring // 2
-	if period == 0 then return end
+	if period == 0 then
+		return
+	end
 	for row in pairs(held) do
-		if (tonumber(row) - tick) % period == 0 then held[row] = nil end
+		if (tonumber(row) - tick) % period == 0 then
+			held[row] = nil
+		end
 	end
 end
 
