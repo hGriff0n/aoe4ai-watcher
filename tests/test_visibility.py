@@ -123,55 +123,118 @@ def _playing() -> VisibilityFilter:
     return f
 
 
-def test_only_an_items_own_team_gets_its_queue_contents_rally_order_and_load() -> None:
+def test_only_an_items_own_team_gets_its_queue_rally_orders_and_load() -> None:
     f = _playing()
-    secret = {'queue': ["unit_villager_1_eng"], 'contents': {"7": True}, 'rally': {'position': {'x': 1, 'z': 1}},
+    secret = {'queue': ["unit_villager_1_eng"], 'rally': {'position': {'x': 1, 'z': 1}},
               'order': {'type': "move", 'position': {'x': 1, 'z': 1}}, 'carried_resources': {'food': 5},
               'pending_orders': [{'type': "gather", 'target': "50"}], 'unit_orders': [{'type': "gather", 'target': "50"}]}
     mine = {'owner': "1000"} | secret | _seen(True, True, True)
     ally = {'owner': "1001"} | secret | _seen(True, True, True)
     enemy = {'owner': "1002"} | secret | _seen(True, True, True)
-    # the passengers come after their holder, and none is in the seat's sight
-    out = _filtered(f, 2, {"1": mine, "2": ally, "3": enemy, "7": {'owner': "1002"}, "8": {'owner': "1002"}})
+    out = _filtered(f, 2, {"1": mine, "2": ally, "3": enemy})
     assert out == {"1": {'owner': "1000", **secret, 'visible': {"1000": True}},
                    "2": {'owner': "1001", **secret, 'visible': {"1000": True}},
                    "3": {'owner': "1002", 'visible': {"1000": True}}}
     # not even that something changed
-    change = {'queue': None, 'contents': {"7": None, "8": True}, 'rally': None, 'order': None,
+    change = {'queue': None, 'rally': None, 'order': None,
               'carried_resources': None, 'pending_orders': None, 'unit_orders': None}
     assert _filtered(f, 3, {"1": change, "3": change}) == {"1": change}
     # taken over: whole for its new team, and gone for its old one
-    assert _filtered(f, 4, {"1": {'owner': "1002"}, "3": {'owner': "1000"}}) == {
-        "1": {'owner': "1002", 'contents': None, 'visible': {"1000": True}},
-        "3": {'owner': "1000", 'contents': {"8": True}, 'visible': {"1000": True}}}
+    _filtered(f, 4, {"1": {'queue': ["unit_scout_1_eng"]}, "3": {'queue': ["unit_scout_1_eng"]}})
+    assert _filtered(f, 5, {"1": {'owner': "1002"}, "3": {'owner': "1000"}}) == {
+        "1": {'owner': "1002", 'queue': None, 'visible': {"1000": True}},
+        "3": {'owner': "1000", 'queue': ["unit_scout_1_eng"], 'visible': {"1000": True}}}
 
 
-def test_an_enemy_squad_is_out_of_sight_while_garrisoned() -> None:
+def test_an_enemys_holder_in_sight_shows_what_is_inside() -> None:
+    """A building as in game_0092 (villagers in the enemy town center), a ram, and a monk with a relic."""
     f = _playing()
-    assert _filtered(f, 2, {"1": {'owner': "1000", 'garrison': "70"} | _seen(True, True, True),
-                            "2": {'owner': "1002", 'position': {'x': 1, 'z': 1}} | _seen(True, True, True)}) == {
-        "1": {'owner': "1000", 'garrison': "70", 'visible': {"1000": True}},
-        "2": {'owner': "1002", 'position': {'x': 1, 'z': 1}, 'visible': {"1000": True}}}
-    assert _filtered(f, 3, {"2": {'garrison': "80", 'position': {'x': 5}}}) == {"2": {'visible': {"1000": False}}}
-    assert _filtered(f, 4, {"2": {'hp': {'current': 5}}}) == {}
-    # still inside when its holder comes back into sight
-    assert _filtered(f, 5, {"2": _seen(False, False, True)}) == {}
-    assert _filtered(f, 6, {"2": _seen(True, True, True)}) == {}
-    assert _filtered(f, 7, {"2": {'garrison': None}}) == {
-        "2": {'owner': "1002", 'position': {'x': 5, 'z': 1}, 'hp': {'current': 5}, 'visible': {"1000": True}}}
+    villager = {'owner': "1002", 'blueprint': "unit_villager_1_eng", 'garrison': "70", 'order': None}
+    assert _filtered(f, 2, {"70": {'owner': "1002", 'contents': {"50075": True}} | _seen(False, False, True),
+                            "50075": villager | _seen(False, False, True)}) == {}
+    # the recorder has a passenger visible to whoever sees its holder, so its type comes with its ID
+    out = _filtered(f, 3, {"70": _seen(True, True, True), "50075": _seen(True, True, True)})
+    assert out["70"] == {'owner': "1002", 'contents': {"50075": True}, 'visible': {"1000": True}}
+    assert out["50075"] == {'owner': "1002", 'blueprint': "unit_villager_1_eng", 'garrison': "70", 'visible': {"1000": True}}
+    # another goes in and out of sight with it, and what it held stays the last known
+    assert _filtered(f, 4, {"70": {'contents': {"50076": True}}}) == {"70": {'contents': {"50076": True}}}
+    hidden = {'visible': {"1000": False}}
+    assert _filtered(f, 5, {"70": _seen(False, False, True), "50075": _seen(False, False, True)}) == {"70": hidden, "50075": hidden}
+    assert _filtered(f, 6, {"70": {'contents': None}, "50075": {'garrison': None}}) == {}
+    assert _filtered(f, 7, {"70": _seen(True, True, True)}) == {
+        "70": {'owner': "1002", 'contents': None, 'visible': {"1000": True}}}
+    for holder, inside in (("20", "21"), ("30", "300")):
+        assert _filtered(f, 8, {holder: {'owner': "1002", 'contents': {inside: True}} | _seen(True, True, True)}) == {
+            holder: {'owner': "1002", 'contents': {inside: True}, 'visible': {"1000": True}}}
+        assert _filtered(f, 9, {holder: {'contents': None}}) == {holder: {'contents': None}}
 
 
-def test_an_enemys_carried_relic_shows_while_its_carrier_does() -> None:
+def _events(f: VisibilityFilter, n: int, events: dict, **fields) -> dict:
+    return f.filter(check("tick", tick(n, events=events, **fields))).get('events', {})
+
+
+def _team_events(player: str, building: str, squad: str) -> dict:
+    """What a player's own economy fires, in game_0092's shapes."""
+    unit, upgrade = {'bp': "unit_villager_1_eng"}, {'bp': "upgrade_econ_villager_hunting_gear_1"}
+    move = {'scartype': "ENUM", 'str': "SquadCommandType(62)"}
+    return {
+        'GE_BuildItemStart': [{'pbg': unit, 'player': {'player': player}}],
+        'GE_BuildItemCancelled': [{'pbg': unit, 'player': {'player': player}}],
+        'GE_BuildItemComplete': [{'pbg': unit, 'player': {'player': player}, 'spawnedSquad': unit | {'squad': squad}}],
+        'GE_UpgradeStart': [{'executer': {'bp': "building_econ_food_control_eng", 'entity': building}, 'upgrade': upgrade}],
+        'GE_UpgradeCancelled': [{'executer': {'player': player}, 'upgrade': upgrade}],
+        'GE_UpgradeComplete': [{'executer': {'bp': "building_econ_food_control_eng", 'entity': building}, 'upgrade': upgrade}],
+        'GE_SquadCommandIssued': [{'command': move, 'squad': unit | {'squad': squad}, 'target': {'x': 1, 'y': 0, 'z': 1}}],
+        'GE_EntityCommandIssued': [{'command': move, 'entity': {'bp': "building_econ_food_control_eng", 'entity': building}}],
+        'GE_PlayerCommandIssued': [{'command': move, 'executer': {'player': player}}],
+        'GE_PlayerAddResource': [{'player': {'player': player}, 'resources': {'food': 100}}],
+    }
+
+
+def test_another_teams_production_research_orders_and_income_events_are_dropped() -> None:
     f = _playing()
-    out = _filtered(f, 2, {"1": {'owner': "1002", 'contents': {"300": True}} | _seen(True, True, True),
-                           "2": {'owner': "1002", 'contents': {"9": True}} | _seen(True, True, True),
-                           "9": {'owner': "1002"}, "300": {'blueprint': "relic"} | _seen(True, True, True)})
-    assert out["1"] == {'owner': "1002", 'contents': {"300": True}, 'visible': {"1000": True}}
-    assert out["2"] == {'owner': "1002", 'visible': {"1000": True}}
-    # the monk's drop shows, the ram's emptying doesn't, also when its passenger dies inside
-    assert _filtered(f, 3, {"1": {'contents': None}, "2": {'contents': None}, "9": None}) == {"1": {'contents': None}}
-    # dropped out of sight: gone once the monk is seen again
-    _filtered(f, 4, {"1": {'contents': {"300": True}}})
-    _filtered(f, 5, {"1": _seen(False, False, True)})
-    _filtered(f, 6, {"1": {'contents': None}})
-    assert _filtered(f, 7, {"1": _seen(True, True, True)})["1"] == {'owner': "1002", 'contents': None, 'visible': {"1000": True}}
+    # the enemy's are in sight: its queue is hidden then too
+    _filtered(f, 2, {"100": {'owner': "1000"} | _seen(True, True, True), "101": {'owner': "1001"} | _seen(True, True, True),
+                     "102": {'owner': "1002"} | _seen(True, True, True), "5": {'owner': "1000"} | _seen(True, True, True),
+                     "6": {'owner': "1001"} | _seen(True, True, True), "7": {'owner': "1002"} | _seen(True, True, True)})
+    for player, building, squad in (("1000", "100", "5"), ("1001", "101", "6")):
+        events = _team_events(player, building, squad)
+        assert _events(f, 3, events) == events
+    assert _events(f, 4, _team_events("1002", "102", "7")) == {}
+    # its orders on the tick it is gone, too
+    assert _events(f, 5, {'GE_SquadCommandIssued': _team_events("1002", "102", "7")['GE_SquadCommandIssued']}, entities={"7": None}) == {}
+    # nobody can tell whose this is
+    unknown = {'GE_SquadCommandIssued': [{'squad': {'squad': "999"}}], 'GE_Ping': [{}]}
+    assert _events(f, 6, unknown) == unknown
+
+
+def test_an_age_up_reaches_everyone_but_the_landmark_only_who_sees_it() -> None:
+    f = _playing()
+    landmark = {'bp': "building_landmark_age1_westminster_abbey_eng", 'entity': "80"}
+    built = {'entity': landmark, 'pbg': {'bp': landmark['bp']}, 'player': {'player': "1002"}}
+    aged = {'executer': landmark, 'upgrade': {'bp': "feudal_age"}}
+    assert _events(f, 2, {'GE_ConstructionStart': [built]}, entities={"80": {'owner': "1002"} | _seen(False, False, True)}) == {}
+    age = {"1002": {'age': 2}}
+    out = f.filter(check("tick", tick(3, players=age, events={'GE_ConstructionComplete': [built], 'GE_UpgradeComplete': [aged]}))
+                   | {'errors': [f"unknown landmark {landmark['bp']}", "cmd_0_1: no such squad"]})
+    assert out == {'tick': 3, 'players': age, 'errors': ["cmd_0_1: no such squad"],
+                   'events': {'GE_UpgradeComplete': [{'executer': {'player': "1002"}, 'upgrade': {'bp': "feudal_age"}}]}}
+    in_sight = {'GE_ConstructionComplete': [built], 'GE_UpgradeComplete': [aged]}
+    assert _events(f, 4, in_sight, entities={"80": _seen(True, True, True)}) == in_sight
+
+
+def test_another_teams_abilities_and_deaths_reach_the_seat_only_in_sight() -> None:
+    f = _playing()
+    _filtered(f, 2, {"7": {'owner': "1002"} | _seen(False, False, True), "8": {'owner': "1002"} | _seen(True, True, True),
+                     "9": {'blueprint': "gaia_huntable_deer"} | _seen(False, False, True), "5": {'owner': "1000"} | _seen(True, True, True)})
+
+    def events(squad: str, member: str) -> dict:
+        unit = {'bp': "unit_spearman_2_eng", 'entity': member, 'squad': squad}
+        return {'GE_AbilityExecuted': [{'ability': {'bp': "spearman_spearwall"}, 'executer': unit, 'target': unit}],
+                'GE_SquadKilled': [{'victim': {'squad': squad}, 'lastMember': {'entity': member}}],
+                'GE_EntityKilled': [{'victim': {'entity': member}, 'victimSquad': {'squad': squad}}]}
+
+    assert _events(f, 3, events("7", "1007")) == {}
+    assert _events(f, 4, events("50002", "9")) == {'GE_SquadKilled': events("50002", "9")['GE_SquadKilled']}  # only its squad is named
+    for squad in ("8", "5"):  # seen until the tick they die
+        assert _events(f, 5, events(squad, "1008"), entities={squad: None}) == events(squad, "1008")

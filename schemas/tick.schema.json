@@ -370,7 +370,7 @@
                     ]
                 },
                 "order": {
-                    "description": "squad-only: what the unit does now, whoever ordered it, null when that isn't known or it is inside something. target is the ID of what it works on; position is where it goes when it names no target",
+                    "description": "squad-only: what the unit does now, whoever ordered it, null when that isn't known or it is inside something. garrison is walking to a building to go in. target is the ID of what it works on; position is where it goes when it names no target",
                     "anyOf": [
                         {
                             "type": "null"
@@ -388,6 +388,7 @@
                                         "gather",
                                         "drop_off",
                                         "build",
+                                        "garrison",
                                         "ability"
                                     ]
                                 },

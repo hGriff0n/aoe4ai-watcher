@@ -1,8 +1,8 @@
 """Research: a building researches upgrades from the same queue production uses.
 
 `research(building, upgrade)` checks `produced_by` and age, pays and queues; `cancel` refunds
-(`GE_UpgradeCancelled`). The front upgrade fires `GE_UpgradeStart` on its first countdown
-tick and, when done, the player owns it: `Player.upgrades` gains it, `GE_UpgradeComplete`
+(`GE_UpgradeCancelled`). An upgrade fires `GE_UpgradeStart` when it is queued, not when its
+countdown begins (game_0092), and, when done, the player owns it: `Player.upgrades` gains it, `GE_UpgradeComplete`
 fires and so does `GE_UpgradeCancelled` (the game fires both on completion, recorder-issues.md
 "Misleading events"). Its hitpoints effects apply to the player's live squads on that tick;
 cost and time effects apply to what's queued afterwards (sim.effects).
@@ -31,6 +31,7 @@ def research(sim: Simulator, command: Command) -> None:
     if any(i.kind == KIND and i.bp == upgrade for e in sim.world.entities.values() for i in e.queue if e.owner == player.id):
         raise Refused(f"player {player.id} is already researching {upgrade}")
     queue.enqueue(sim, player, building, KIND, upgrade, instant=bool(command.args.get('instant', False)))
+    sim.emit("GE_UpgradeStart", executer=('entity', building.id), upgrade=('blueprint', KIND, upgrade))
 
 
 def tick(sim: Simulator) -> None:
@@ -38,8 +39,6 @@ def tick(sim: Simulator) -> None:
         item = queue.front(building, KIND)
         if item is None:
             continue
-        if not item.started:
-            sim.emit("GE_UpgradeStart", executer=('entity', building.id), upgrade=('blueprint', KIND, item.bp))
         if not queue.count_down(item):
             continue
         building.queue.pop(0)

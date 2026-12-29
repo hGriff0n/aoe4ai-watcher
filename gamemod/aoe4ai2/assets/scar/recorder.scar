@@ -393,12 +393,13 @@ local reread = {}  -- item ID -> last tick on which its blueprint is re-read
 local reread_owner = {}  -- player ID (string) -> last tick on which its items' blueprints are re-read
 -- The orders the game has no getter for, by the ID of the unit or building they were given to:
 --   pending: a unit's known orders it hasn't got to, in turn, each {type, target, position}; nil when not
---     known. given is the tick of the last one, active the order it had before pending's first, and idle
---     the first tick in a row it was read as idle.
+--     known. given is the tick of the last one, active the order it had before pending's first, nil when not
+--     known, and idle the first tick in a row it was read as idle.
 --   unit_orders: the orders for each unit a building produces, in turn, in pending's shape.
 --   rally: a building's {now = the order it follows, waiting = the orders since that its own rally point
 --     hasn't confirmed}, each {target, position, placed, tick, clear}: placed is the position at the order,
---     position follows the target, and clear is set for one onto the building itself.
+--     position follows the target, and clear is set for one onto the building itself. by_hand is set while
+--     it may have shifted points the game doesn't report, which only a player adds.
 -- Global because it outlives the command scripts, which write to it with AoE4AI_NoteOrder and
 -- AoE4AI_SetUnitOrders.
 AOE4AI_ORDERS = {}
@@ -713,6 +714,8 @@ local _UNIT_TICKS = 8
 -- squad ID (string) -> {item = ID of the item it carries, gathers = true once it has gathered, due = tick
 -- of the read after an order, order = its order at the last read, nil when not known}
 local units = {}
+-- building's position ("x z") -> its ID, for the orders into one (_Order)
+local centres = {}
 local _ReadUnit
 do
 	local _COMMITTED = "statetree_commited_target_type"
@@ -773,6 +776,12 @@ do
 		into.type = attacks and "attack_move" or "move"
 		into.target = _TargetId(Entity_GetStateTreeTargeting_EntityTarget(e, _COMMITTED, "COMMITTED_ENTITY_MOVE_TARGET"))
 		into.position = p and not into.target and _Pos2(p, position) or nil
+		-- a unit entering a building is sent to its exact middle (game_0092), where a click can't send one.
+		-- ponytail: a script's move to a building's middle reads as entering it
+		local holder = into.position and not attacks and centres[into.position.x .. " " .. into.position.z]
+		if holder and sent.entities[holder] then
+			into.type, into.target, into.position = "garrison", holder, nil
+		end
 		return into
 	end
 
@@ -795,7 +804,32 @@ do
 		if o.target then return now.target == o.target end
 		local site = sent.entities[now.target or ""]
 		local pos = now.position or site and site.position
-		return now.type == o.type and pos and o.position and _Near(pos, o.position, _SPREAD)
+		local same = now.type == o.type or now.type == "garrison" and o.type == "move"
+		return same and pos and o.position and _Near(pos, o.position, _SPREAD)
+	end
+
+	-- What a unit goes on to by itself, by the type of its order. An order of another type isn't judged.
+	local _OWN = {
+		idle = {attack = true},
+		move = {},
+		attack_move = {attack = true},
+		attack = {},
+		gather = {attack = true, drop_off = true},
+		drop_off = {gather = true},
+		build = {gather = true, drop_off = true},
+	}
+	-- Ticks an order takes to show, so that the one before it isn't judged (a guess)
+	local _GRACE = 8
+
+	-- Whether a unit's order can only come from one the recorder wasn't told of: a player's group order
+	-- names one unit in its event (game_0092), so the others' show only here. now is neither o.active nor pending.
+	-- ponytail: one of the same type as the unit's order isn't noticed, such as a gather of another tree
+	local function _Strange(o, now)
+		local own = o.active and _OWN[o.active.type]
+		if not own or tick < o.given + _GRACE or now.type == "ability" then return false end
+		if now.position then return true end
+		local due_next = o.pending[1]
+		return now.type ~= o.active.type and not own[now.type] and not (due_next and due_next.type == now.type)
 	end
 
 	-- Drops from a unit's known orders o those it has got to, going by the one it has now
@@ -803,7 +837,7 @@ do
 		if now and now.type == "idle" then
 			-- not at the first idle read: an order takes a moment to start, and so does the next in turn
 			if o.idle and o.given < o.idle then
-				o.pending = _List({})
+				o.pending, o.active = _List({}), now
 			else
 				o.idle = tick
 			end
@@ -820,7 +854,14 @@ do
 			-- still at the order before them, which a later one can look like: back to the same tree
 			if o.active and _Follows(now, o.active) then return end
 		end
-		if not n then return end
+		if not n then
+			if not o.active then
+				o.active = now  -- such as a new unit's walk to the rally point
+			elseif not _Follows(now, o.active) and _Strange(o, now) then
+				o.pending = nil
+			end
+			return
+		end
 		o.active = o.pending[n]
 		o.pending = _List(table.move(o.pending, n + 1, #o.pending, 1, {}))
 	end
@@ -841,8 +882,9 @@ do
 		local now = f.order
 		u.order = now and now ~= _NULL and {type = now.type, target = now.target, position = now.position and _Pos2(now.position)} or nil
 		if o and o.pending then
-			_Try("pending_orders", _TakeUp, o, u.order)
-			f.pending_orders = o.pending
+			local inside = type(f.garrison) == "string" and {type = "garrison", target = f.garrison}
+			_Try("pending_orders", _TakeUp, o, inside or u.order)
+			f.pending_orders = o.pending or _NULL
 		end
 		if u.gathers then f.carried_resources = _Try("carried_resources", _Load, e, P.carried_resources) end
 	end
@@ -934,7 +976,7 @@ do
 		end
 		if point and not (st.now and _Confirms(point, st.now)) then
 			local pos = _Pos2(point)
-			st.now = {position = pos, placed = pos}
+			st.now, st.by_hand = {position = pos, placed = pos}, true
 		end
 	end
 
@@ -1012,6 +1054,7 @@ local function _BuildingFields(e, owner, bp, known, P, id)
 	f.rally = _Try("rally", _Rally, e, id)
 	f.unit_orders = AOE4AI_ORDERS[id] and AOE4AI_ORDERS[id].unit_orders or _NULL
 	f.contents = _NULL  -- filled by _FillContents
+	if not bp then centres[f.position.x .. " " .. f.position.z] = id end
 	_QueueField(f, e, bp, P)
 	if _BpTraits(f.blueprint).farm then _DepositFields(f, e, known, P) end
 	return f
@@ -1669,8 +1712,9 @@ local function _OrdersOf(id)
 	return AOE4AI_ORDERS[id]
 end
 
--- A building's rally order, kept for its rally field. A group order fires one event per building.
-local function _NoteRally(ctx)
+-- A building's rally order, kept for its rally field. A group order fires one event per building. A script's,
+-- which fires none, comes with by_script set.
+local function _NoteRally(ctx, by_script)
 	if ctx.command ~= CMD_RallyPoint then return end
 	local _, building = _AsHandle(ctx.entity)
 	if building == nil then return end
@@ -1678,7 +1722,50 @@ local function _NoteRally(ctx)
 	if not pos then return end
 	local o = _OrdersOf(_Sid(building))
 	o.rally = o.rally or {waiting = {}}
-	table.insert(o.rally.waiting, {target = target, position = pos, placed = pos, tick = tick, clear = target == _Sid(building)})
+	local clear = target == _Sid(building)
+	table.insert(o.rally.waiting, {target = target, position = pos, placed = pos, tick = tick, clear = clear})
+	o.rally.by_hand = not by_script and not clear
+end
+
+-- Starts the known orders of a new unit, so a script's queued ones join its walk to the rally point
+local _UnitBuilt
+do
+	-- The building that made squad h of player owner, which GE_BuildItemComplete doesn't name: its queue is
+	-- already shorter by then, and the nearest one was right each time two finished on one tick (game_0092).
+	-- ponytail: a unit queued since the last read of the queue, up to 1 s, hides it, and gives nil
+	local function _Maker(h, owner)
+		local pos, best, best_d = Squad_GetPosition(h), nil, nil
+		for id in pairs(queues) do
+			local k = sent.entities[tostring(id)]
+			if k and k.owner == owner and k.queue and k.position and Entity_IsValid(id) then
+				local _, commas = k.queue:gsub(",", "")
+				local d = (k.position.x - pos.x) ^ 2 + (k.position.z - pos.z) ^ 2
+				if Entity_GetProductionQueueSize(Entity_FromID(id)) <= commas and (not best or d < best_d) then
+					best, best_d = id, d
+				end
+			end
+		end
+		return best
+	end
+
+	_UnitBuilt = function(ctx)
+		local _, squad, h = _AsHandle(ctx.spawnedSquad)
+		local _, player = _AsHandle(ctx.player)
+		local maker = h and player and _Maker(h, _Sid(player))
+		if not maker then return end
+		local o = AOE4AI_ORDERS[_Sid(maker)]
+		local known
+		if o and o.rally then
+			known = not o.rally.by_hand
+		else
+			local points = Entity_GetRallyPointPositions(Entity_FromID(maker))
+			known = type(points) ~= "table" or not points.position1
+		end
+		if known then
+			local new = _OrdersOf(_Sid(squad))
+			new.pending, new.given = _List({}), tick
+		end
+	end
 end
 
 -- An order shows in the unit's slots within 2 ticks (a guess); if not, its next own tick reads it
@@ -1687,6 +1774,7 @@ local function _ReadSoon(id)
 end
 
 -- A player's order. The event doesn't tell a shifted one, so the unit's pending orders aren't known after it.
+-- A group order names one of its units only; _Strange finds the others.
 local function _NoteSquadOrder(ctx)
 	local _, squad = _AsHandle(ctx.squad)
 	if not squad then return end
@@ -1702,7 +1790,7 @@ end
 function AoE4AI_NoteOrder(holders, type, target, queued)
 	if type == "rally" then
 		for i = 1, EGroup_Count(holders) do
-			_NoteRally({command = CMD_RallyPoint, entity = EGroup_GetEntityAt(holders, i), target = target})
+			_NoteRally({command = CMD_RallyPoint, entity = EGroup_GetEntityAt(holders, i), target = target}, true)
 		end
 		return
 	end
@@ -1748,6 +1836,7 @@ local _EVENT_HOOKS = {
 	GE_UpgradeComplete = {on = {_UpgradeComplete}},
 	GE_ConstructionComplete = {on = {_ConstructionComplete}},
 	GE_AbilityExecuted = {on = {_AbilityExecuted}, drop = {_AbilitySpam}},
+	GE_BuildItemComplete = {on = {_UnitBuilt}},
 	GE_EntityCommandIssued = {on = {_NoteRally}},
 	GE_SquadCommandIssued = {on = {_NoteSquadOrder}},
 	GE_PlayerAddResource = {drop = {_NoIncome}},

@@ -34,7 +34,9 @@ function English_Register()
 		},
 		none_needed = {
 			building_landmark_age1_westminster_hall_eng = "Council Hall: an Archery Range; its faster work and cheaper longbowmen are stats the recorder doesn't record, and its units are polled like any others (game_0083)",
+			building_landmark_age1_westminster_abbey_eng = "Abbey of Kings: its healing shows in the units' hp, and its free King comes from its queue like any unit (game_0092)",
 			building_landmark_age2_westminster_palace_eng = "King's Palace: a Town Center, recorded like any building (game_0090)",
+			building_landmark_age3_windsor_castle_eng = "Berkshire Palace: a Keep, with a queue like any building's; its weapons are stats the recorder doesn't record (game_0092)",
 		},
 	})
 end

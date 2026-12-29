@@ -56,7 +56,7 @@ class QueueItem:
     bp: str
     remaining: float  # game seconds of work left; counts down while at the front of the queue
     cost: Dict[str, float] = field(default_factory=dict)  # what was paid, for the refund on cancel
-    started: bool = False  # whether the item has begun its countdown (GE_UpgradeStart fired)
+    started: bool = False  # whether the item has begun its countdown (GE_BuildItemStart fired, for a unit)
 
 
 @dataclass

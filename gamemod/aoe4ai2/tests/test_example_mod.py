@@ -667,7 +667,7 @@ def test_a_queued_villager_shows_up_in_the_recording_when_trained(world: World) 
     assert last["entities"][str(squad.id)] == {
         "owner": "1", "blueprint": "unit_villager_1_abb", "position": {"x": 15.5, "z": 10},
         "hp": {"current": 50}, "resource": {"current": 0, "max": 0}, "visible": {"1": True, "2": True},
-        "order": {"type": "idle"}, "members": {str(squad.entities[0]): True}}
+        "order": {"type": "idle"}, "pending_orders": [], "members": {str(squad.entities[0]): True}}
     assert world.players[1].population == 7
 
 
@@ -1206,6 +1206,15 @@ def test_a_landmark_with_no_hook_is_reported_once_as_unknown(runner: Runner, wor
     assert f"{GAME}errors_000003.json" not in runner.scratch
 
 
+def test_the_english_landmarks_seen_in_a_game_are_known(runner: Runner, world: World) -> None:
+    runner.start()
+    for id, bp in ((450, "building_landmark_age1_westminster_abbey_eng"), (451, "building_landmark_age3_windsor_castle_eng")):
+        world.add_entity(id=id, owner=1, bp=bp, pos=(80, 0, id - 400))
+        runner.fire_event("GE_ConstructionComplete", {'entity': ('entity', id), 'player': ('player', 1), 'pbg': ('blueprint', 'entity', bp)})
+    runner.step()
+    assert not [f for f in runner.scratch if "errors_" in f]
+
+
 def test_a_landmark_a_civ_trait_names_is_known_but_one_its_civ_wide_trait_matches_is_not(world: World) -> None:
     world.add_player(id=3, name="Zhu", race="chinese_ha_01", team=2)
     tower, library = "building_landmark_age1_prefecture_chi_ha_01", "building_landmark_age3_library_chi_ha_01"
@@ -1413,6 +1422,119 @@ AoE4AI_NoteOrder(units(5), "garrison", things(100), true)""")
     runner.sim.set_targets(5, {})
     runner.step(24)
     assert sent_values(runner, "5", "pending_orders", 36, 60) == [[]]
+
+
+def test_a_garrison_order_shows_as_one_and_is_taken_up(runner: Runner, world: World) -> None:
+    """Shapes from game_0092: 50076's order at 6902, its walk to the town center's middle, and inside at 6916."""
+    runner.start()
+    runner.step()
+    script(runner, 0, """AoE4AI_NoteOrder(units(5), "garrison", things(100), false)
+AoE4AI_NoteOrder(units(5), "move", World_Pos(40, 0, 50), true)""")
+    x, _, z = world.entities[100].pos
+    runner.sim.set_targets(5, {}, (x, 0, z))
+    runner.step(8)
+    move = [{"type": "move", "position": {"x": 40, "z": 50}}]
+    assert sent_values(runner, "5", "order", 3, 11) == [{"type": "garrison", "target": "100"}]
+    assert sent_values(runner, "5", "pending_orders", 3, 11) == [move]
+    world.squads[5].hold_entity = 100
+    runner.sim.set_targets(5, {})
+    runner.step(24)
+    assert sent_values(runner, "5", "pending_orders", 11, 35) == []
+    # sent in from a list that ends with it, and inside before any read of the walk
+    world.squads[5].hold_entity = None
+    script(runner, 1, 'AoE4AI_NoteOrder(units(5), "garrison", things(100), false)')
+    world.squads[5].hold_entity = 100
+    runner.step(8)
+    assert entities(runner, 35)["5"]["pending_orders"] == [{"type": "garrison", "target": "100"}]
+    assert sent_values(runner, "5", "pending_orders", 36, 44) == [[]]
+
+
+@pytest.mark.parametrize("later, expected", [
+    ({"destination": (-120.5, 0, -2.5)}, [None]),  # the order at 7760, neither the last one's spot nor the next's
+    ({"targets": {"COMMITTED_RESOURCE_DEPOSIT": 300}}, [None]),
+    ({"destination": (-180, 0, -75)}, [[]]),  # the next in turn, as at 7411
+    ({"destination": (-100, 0, 5)}, []),  # still at it
+])
+def test_an_order_no_event_named_the_unit_for_makes_its_pending_ones_unknown(runner: Runner, later: dict, expected: list) -> None:
+    """A group click names one squad (game_0092, tick 7757): the others show it only in their own order."""
+    runner.start()
+    runner.step()
+    script(runner, 0, """AoE4AI_NoteOrder(units(5), "move", World_Pos(-100, 0, 5), false)
+AoE4AI_NoteOrder(units(5), "move", World_Pos(-180, 0, -75), true)""")
+    runner.sim.set_targets(5, {}, (-100, 0, 5))
+    runner.step(16)
+    assert sent_values(runner, "5", "pending_orders", 3, 19) == [[{"type": "move", "position": {"x": -180, "z": -75}}]]
+    runner.sim.set_targets(5, later.get("targets", {}), later.get("destination"))
+    runner.step(8)
+    assert sent_values(runner, "5", "pending_orders", 19, 27) == expected
+
+
+def test_work_a_gatherer_goes_on_to_by_itself_keeps_its_pending_orders(runner: Runner) -> None:
+    runner.start()
+    runner.step()
+    script(runner, 0, """AoE4AI_NoteOrder(units(5), "gather", things(300), false)
+AoE4AI_NoteOrder(units(5), "move", World_Pos(40, 0, 50), true)""")
+    for targets in ({"COMMITTED_RESOURCE_DEPOSIT": 300}, {"COMMITTED_RESOURCE_DROPOFF": 100}, {"COMMITTED_RESOURCE_DEPOSIT": 300}):
+        runner.sim.set_targets(5, targets)
+        runner.step(16)
+    assert sent_values(runner, "5", "pending_orders", 3, 51) == [[{"type": "move", "position": {"x": 40, "z": 50}}]]
+
+
+@pytest.mark.parametrize("rally, known", [("script", True), ("none", True), ("hand", False), ("hand, then script", True),
+                                          ("script, then shifted by hand", False)])
+def test_a_new_units_orders_are_known_unless_its_rally_was_set_by_hand(runner: Runner, world: World, rally: str, known: bool) -> None:
+    """Shapes from game_0092, 5224 to 5317: made by the building whose queue got shorter, walks to its
+    rally, then follows the move a script queued behind it."""
+    world.entities[101].queue.append(QueueItem('squad', "unit_spearman_2_eng", remaining=99))
+    runner.start()
+    runner.step()
+    for by in rally.split(", then "):
+        if by == "script":
+            runner.sim.set_rally(101, (30, 0, 30))
+            script(runner, 0, 'AoE4AI_NoteOrder(things(101), "rally", World_Pos(30, 0, 30))')
+        elif by == "shifted by hand":
+            rally_click(runner, runner.ctx.h.position(60, 0, 30))
+        elif by == "hand":
+            rally_order(runner, runner.ctx.h.position(50, 0, 30))
+        runner.step(16)
+    x, _, z = world.entities[101].pos
+    world.entities[101].queue.clear()
+    world.add_squad(id=40, owner=1, bp="unit_spearman_2_eng", pos=(x + 6, 0, z))
+    runner.sim.set_targets(40, {}, (30, 0, 30))
+    runner.fire_event("GE_BuildItemComplete", {'pbg': ('blueprint', 'squad', "unit_spearman_2_eng"),
+                                               'player': ('player', 1), 'spawnedSquad': ('squad', 40)})
+    runner.step()
+    n = len(ticks_written(runner))
+    assert entities(runner, n)["40"].get("pending_orders") == ([] if known else None)
+    move = [{"type": "move", "position": {"x": -165, "z": -25}}]
+    runner.step(15)
+    script(runner, int("script" in rally), 'AoE4AI_NoteOrder(units(40), "move", World_Pos(-165, 0, -25), true)')
+    runner.step(16)  # still on its way to the rally point
+    assert sent_values(runner, "40", "pending_orders", n + 1, n + 33) == ([move] if known else [])
+    runner.sim.set_targets(40, {}, (-165, 0, -25))
+    runner.step(8)
+    assert sent_values(runner, "40", "pending_orders", n + 33, n + 41) == ([[]] if known else [])
+
+
+def test_units_made_on_one_tick_belong_to_the_nearest_building(runner: Runner, world: World) -> None:
+    world.add_entity(id=102, owner=1, bp="building_unit_infantry_control_eng", pos=(-50, 0, 12))
+    world.add_entity(id=103, owner=1, bp="building_unit_infantry_control_eng", pos=(-50, 0, 0))
+    for id in (102, 103):
+        world.entities[id].queue.append(QueueItem('squad', "unit_spearman_2_eng", remaining=99))
+    runner.start()
+    runner.step()
+    rally_click(runner, runner.ctx.h.position(50, 0, 30), 103)
+    runner.step()
+    for id in (102, 103):
+        world.entities[id].queue.clear()
+    world.add_squad(id=41, owner=1, bp="unit_spearman_2_eng", pos=(-50, 0, 18.4))
+    world.add_squad(id=42, owner=1, bp="unit_spearman_2_eng", pos=(-50, 0, -6.4))
+    for id in (41, 42):
+        runner.fire_event("GE_BuildItemComplete", {'pbg': ('blueprint', 'squad', "unit_spearman_2_eng"),
+                                                   'player': ('player', 1), 'spawnedSquad': ('squad', id)})
+    runner.step()
+    new = entities(runner, 3)
+    assert new["41"]["pending_orders"] == [] and "pending_orders" not in new["42"]
 
 
 def test_a_players_order_makes_the_pending_ones_unknown_until_a_script_replaces_them(runner: Runner) -> None:
