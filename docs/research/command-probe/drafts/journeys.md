@@ -155,7 +155,7 @@ A second order after the first, as with shift-click, needs `queued` set to `true
 
 A building's rally and its attacks can be queued by a player, not by a script. A player's shift-clicks queued three rally points at a town center, and an outpost's attacks on four deer ([live 7][l7]). The script calls take exactly 4 arguments, with none for `queued`, and [raise with a fifth](../data/failed_translations.md#queuerally). What the Agent does instead:
 
-- **Rally:** queued orders for each unit the building makes, once it is made. They come after its walk to the rally point (the user's statement). The [core command set](../../../plans/specs/core-commands.md#queued-orders) has the design; it is untested, and waits on telling [which building made a unit](../../unknown_gameplay.md).
+- **Rally:** queued orders for each unit the building makes, once it is made. They come after its walk to the rally point. Works when sent by hand: two new spearmen walked to the rally point, then followed two queued `Move`s ([live 8][l8]). The mod doesn't send them by itself yet; the [core command set](../../../plans/specs/core-commands.md#queued-orders) has the design.
 - **Attack:** the next attack, sent once the target is dead. Untested.
 
 ### Confirm the result
@@ -164,8 +164,8 @@ A building's rally and its attacks can be queued by a player, not by a script. A
 |---|---|
 | `gather_target` | what a villager is gathering |
 | `position` | movement, and garrisoning: a garrisoned squad sits at the building's centre |
-| `garrison` | which building or ram a squad is inside ([live 7][l7], for a ram) |
-| `order` | what a unit is doing, and its target. The type is `idle` for an idle unit |
+| `garrison` | which building or ram a squad is inside ([live 8][l8] and [live 7][l7]) |
+| `order` | what a unit is doing, and its target. The type is `idle` for an idle unit, and `garrison` for one walking into a building |
 | `pending_orders` | the queued orders a unit still has to get to, when the script that sent them reported them |
 | `carried_resources` | what a villager carries |
 | `rally` | a building's rally: its first point, and the target when the order named one |
@@ -175,10 +175,10 @@ A building's rally and its attacks can be queued by a player, not by a script. A
 | `hp` | repair and damage |
 | player resources | cost, refund, market |
 | `GE_ConstructionStart`, `GE_ConstructionComplete`, `GE_ConstructionCancelled` | buildings. The last one fires for a foundation that is destroyed too, with `GE_EntityKilled`, so it must not trigger a refund ([live 6][l6]) |
-| `GE_UpgradeStart`, `GE_UpgradeComplete` | research and age-ups. `GE_UpgradeCancelled` counts only without a `GE_UpgradeComplete` on the same tick |
+| `GE_UpgradeStart`, `GE_UpgradeComplete` | research and age-ups. The first comes when the upgrade is queued, not when its research begins ([live 8][l8]). `GE_UpgradeCancelled` counts only without a `GE_UpgradeComplete` on the same tick |
 | `GE_BuildItemComplete` | a unit came out, but [not who ordered it](../../replay-files/recorder-issues.md#misleading-events) |
 | `GE_AbilityExecuted` | the ability fired, not that it had an effect. One sent without the target it needs fires too |
-| `GE_*CommandIssued` | the player's own orders only: script orders fire none ([live 1][l1]) |
+| `GE_*CommandIssued` | the player's own orders only: script orders fire none ([live 1][l1]). A group order's `GE_SquadCommandIssued` names one squad ([live 8][l8]) |
 | `GE_TradeRouteCompleted` | a trader finished a trip |
 
 Fields are described in [recorder.md](../../../codemap/gamemod/aoe4ai2/recorder.md#entity-fields). Nothing recorded shows a player's own shift-queued orders, a unit's formation or whether it holds position; from script, `Squad_IsHoldingPosition` gives the last. What a script can read about a unit's order, target and load, and which getters stay empty, is in [live 7][l7].
@@ -371,7 +371,7 @@ Confirm: a steady flow of `GE_BuildItemComplete` from each building, with no gap
 
 | Tried | Status |
 |---|---|
-| `Entity_CancelProductionQueueItem(entity, index)`, with the place in the queue, 0 for the item in production | [Works](other-channels.md#direct-state-functions), for a waiting unit and for the one in production. An upgrade is untested |
+| `Entity_CancelProductionQueueItem(entity, index)`, with the place in the queue, 0 for the item in production | [Works](other-channels.md#direct-state-functions), for a waiting unit, the one in production, and a waiting upgrade ([live 8][l8]) |
 | `EntityExt(P, eg, CMD_CancelProduction, n, false)`, with the item's number | [Works](localcommand.md#command-types), for units, and for an upgrade (recording) |
 | same with `0`, and in [run 3][r3] with `0` and `1` | [Inconclusive](localcommand.md#command-types): probably the wrong number |
 | `Entity(P, eg, CMD_CancelProduction)` | [Failed](localcommand.md#command-types) |
@@ -382,8 +382,6 @@ The first call is the one to use, since it needs no count. It is a state functio
 `n` is the item's number among the orders the building has accepted, from 1. Finished and cancelled ones count, and a refused one doesn't ([live 7][l7]). It isn't the place in the queue. So the caller has to count every accepted order at each building, the player's own too. A number that is finished or not used yet does nothing, so without a count, sending 1 up to a high number cancels the whole queue.
 
 Either way the whole cost comes back. When the item in production is cancelled the next one starts from nothing, and cancelling a waiting one leaves the item in production alone.
-
-Next: an upgrade through `Entity_CancelProductionQueueItem`.
 
 Confirm: the resources come back, and the item leaves `queue`. For research, a `GE_UpgradeCancelled` with no `GE_UpgradeComplete`.
 
@@ -937,3 +935,4 @@ Confirm: the game ends with a loss. `Player_IsSurrendered` only shows that the p
 [l5]: ../data/run_report.md#live-session-5-2026-12-26-english-age-i-no-opponent
 [l6]: ../data/run_report.md#live-session-6-2026-12-26-english-against-an-intermediate-ai
 [l7]: ../data/run_report.md#live-session-7-2026-12-28-english-no-opponent
+[l8]: ../data/run_report.md#live-session-8-2026-12-29-english-against-an-idle-ai

@@ -110,7 +110,7 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
   - Carried by: `unit_ram_3_clocktower_chi`, `unit_ram_3_clocktower_song_cmp`, `unit_ram_ayy`, `unit_ram_cru`, `unit_ram_fire_3_byz`, `unit_ram_fire_3_byz_ha_mac`, `unit_ram_fire_byz_boss_rogue`, `unit_ram_tower_cru`, `unit_siege_ram_3_lan`, `unit_supa_ram_rogue`, `unit_workshop_ram_2_jin`, `unit_workshop_ram_3_abb` and 18 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:_AbilityExecuted](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-23/10-10-02
+  - Last covered in game: 2026-12-28/10-02-35
 - `military_charge`: Charge
   - Description: This unit automatically makes charge attacks against enemies. There is a short cooldown before it can charge again.
   - Carried by: `unit_abbey_king_2`, `unit_abbey_king_2_lan`, `unit_amir_warrior_sul_ha_tug`, `unit_baidar_cmp_mon`, `unit_baldwin_cmp_tem`, `unit_bandit_axeman_rogue`, `unit_bandit_common_rogue`, `unit_bandit_horseman_rogue`, `unit_bandit_swordsman_rogue`, `unit_banner_samurai_cavalry_2_jpn`, `unit_banner_samurai_cavalry_3_jpn`, `unit_banner_samurai_cavalry_4_jpn` and 520 more
@@ -152,7 +152,7 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
   - Carried by: `unit_monk_1_hre`, `unit_monk_1_hre_ha_01`, `unit_monk_2_byz`, `unit_monk_2_byz_ha_mac`, `unit_monk_2_sul`, `unit_monk_2_sul_ha_tug`, `unit_monk_3_abb`, `unit_monk_3_cambulance_abb_ha_01`, `unit_monk_3_chi`, `unit_monk_3_chi_ha_01`, `unit_monk_3_eng`, `unit_monk_3_fre` and 17 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:_AbilityExecuted](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-29/10-50-19
 - `naval_chain_shot`: Chain Shot
   - Description: Load chain shot into the cannons for the next volley, enemies hit with chain shot are briefly slowed.
   - Carried by: `unit_naval_baochuan_4_jin`, `unit_naval_baochuan_song_cmp`, `unit_naval_carrack_4_eng`, `unit_naval_carrack_cru`, `unit_naval_carrack_lan`, `unit_naval_combat_warship_4_abb`, `unit_naval_combat_warship_4_abb_ha_01`, `unit_naval_combat_warship_4_byz`, `unit_naval_combat_warship_4_byz_ha_mac`, `unit_naval_combat_warship_4_chi`, `unit_naval_combat_warship_4_chi_ha_01`, `unit_naval_combat_warship_4_fre` and 14 more
@@ -194,7 +194,7 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
   - Carried by: `unit_dummy_champion_scout_byz_ha_mac`, `unit_scout_1_abb`, `unit_scout_1_abb_ha_01`, `unit_scout_1_byz`, `unit_scout_1_byz_ha_mac`, `unit_scout_1_chi`, `unit_scout_1_eng`, `unit_scout_1_fre`, `unit_scout_1_fre_ha_01`, `unit_scout_1_hre`, `unit_scout_1_hre_ha_01`, `unit_scout_1_jin_grassland` and 17 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:_AbilityExecuted](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-29/10-50-19
 - `pickup_carcass_no_boar`: pickup_carcass_no_boar
   - Description: none in base data
   - Carried by: `unit_dummy_champion_scout_byz_ha_mac`, `unit_scout_1_abb`, `unit_scout_1_abb_ha_01`, `unit_scout_1_byz`, `unit_scout_1_byz_ha_mac`, `unit_scout_1_chi`, `unit_scout_1_eng`, `unit_scout_1_fre`, `unit_scout_1_fre_ha_01`, `unit_scout_1_hre`, `unit_scout_1_hre_ha_01`, `unit_scout_1_jin_grassland` and 17 more
@@ -206,7 +206,7 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
   - Carried by: `unit_monk_1_hre`, `unit_monk_1_hre_ha_01`, `unit_monk_2_byz`, `unit_monk_2_byz_ha_mac`, `unit_monk_2_sul`, `unit_monk_2_sul_ha_tug`, `unit_monk_3_abb`, `unit_monk_3_cambulance_abb_ha_01`, `unit_monk_3_chi`, `unit_monk_3_chi_ha_01`, `unit_monk_3_eng`, `unit_monk_3_fre` and 17 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:_AbilityExecuted](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-12/08-28-16
+  - Last covered in game: 2026-12-29/10-50-19
 - `regicide_king_sprint`: Sprint
   - Description: Temporarily move faster to escape danger.
   - Carried by: `unit_abbey_king_2`, `unit_king_1_abb`, `unit_king_1_abb_ha_01`, `unit_king_1_byz`, `unit_king_1_byz_ha_mac`, `unit_king_1_chi`, `unit_king_1_chi_ha_01`, `unit_king_1_eng`, `unit_king_1_fre`, `unit_king_1_fre_ha_01`, `unit_king_1_hre`, `unit_king_1_hre_ha_01` and 13 more
@@ -224,13 +224,13 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
   - Carried by: `unit_dummy_champion_scout_byz_ha_mac`, `unit_scout_1_abb`, `unit_scout_1_abb_ha_01`, `unit_scout_1_byz`, `unit_scout_1_byz_ha_mac`, `unit_scout_1_chi`, `unit_scout_1_eng`, `unit_scout_1_fre`, `unit_scout_1_fre_ha_01`, `unit_scout_1_hre`, `unit_scout_1_hre_ha_01`, `unit_scout_1_jin_grassland` and 17 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:_AbilityExecuted](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-29/10-50-19
 - `scout_drop_off_herd_at_entity`: Herd Sheep to Building
   - Description: Any Sheep following the Scout will wait at the targeted building or follow the targeted Scout. Villagers can harvest Sheep for Food.
   - Carried by: `unit_dummy_champion_scout_byz_ha_mac`, `unit_scout_1_abb`, `unit_scout_1_abb_ha_01`, `unit_scout_1_byz`, `unit_scout_1_byz_ha_mac`, `unit_scout_1_chi`, `unit_scout_1_eng`, `unit_scout_1_fre`, `unit_scout_1_fre_ha_01`, `unit_scout_1_hre`, `unit_scout_1_hre_ha_01`, `unit_scout_1_jin_grassland` and 17 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:_AbilityExecuted](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-23/10-10-02
+  - Last covered in game: 2026-12-29/10-50-19
 - `scout_set_dropoff_target`: Set Automatic Dropoff Target
   - Description: Choose a building where carried carcasses should be dropped when using the Scout to hunt.
   - Carried by: `unit_dummy_champion_scout_byz_ha_mac`, `unit_scout_1_abb`, `unit_scout_1_abb_ha_01`, `unit_scout_1_byz`, `unit_scout_1_byz_ha_mac`, `unit_scout_1_chi`, `unit_scout_1_eng`, `unit_scout_1_fre`, `unit_scout_1_fre_ha_01`, `unit_scout_1_hre`, `unit_scout_1_hre_ha_01`, `unit_scout_1_jin_grassland` and 17 more
@@ -254,7 +254,7 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
   - Carried by: `unit_heavy_spearman_3_tem`, `unit_heavy_spearman_4_tem`, `unit_merc_spearman_rogue`, `unit_militia_2_kremlin_levy_all_codex_dummy_rus`, `unit_militia_2_kremlin_levy_codex_dummy_rus`, `unit_spearman_1_abb`, `unit_spearman_1_abb_ha_01`, `unit_spearman_1_ayy`, `unit_spearman_1_byz`, `unit_spearman_1_byz_ha_mac`, `unit_spearman_1_chi`, `unit_spearman_1_chi_ha_01` and 99 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:_AbilityExecuted](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-23/10-10-02
+  - Last covered in game: 2026-12-29/10-50-19
 - `villager_repair`: Repair
   - Description: Repair damaged buildings, walls, naval units, or siege engines.
   - Carried by: `unit_jeanne_d_arc_1_fre_ha_01`, `unit_mounted_villager_1_jin`, `unit_villager_1_abb`, `unit_villager_1_abb_ha_01`, `unit_villager_1_byz`, `unit_villager_1_byz_ha_mac`, `unit_villager_1_chi`, `unit_villager_1_chi_ha_01`, `unit_villager_1_fre`, `unit_villager_1_fre_ha_01`, `unit_villager_1_hre`, `unit_villager_1_hre_ha_01` and 16 more
@@ -286,7 +286,7 @@ Base data names every effect, and each is a stat: hp (`hitpoints`) and resources
   - Description: Increase Villagers' gathering rate for Food by 10%. Does not apply to hunted meat.
   - Coverage: Base data says it changes only stats (foodGatherRate), none of which is recorded.
   - Source: none
-  - Last covered in game: 2026-12-23/10-10-02
+  - Last covered in game: 2026-12-29/10-50-19
 - `upgrade_econ_resource_food_harvest_rate_3`: Fertilization
   - Description: Increase Villagers' gathering rate for Food by 10%. Does not apply to hunted meat.
   - Coverage: Base data says it changes only stats (foodGatherRate), none of which is recorded.
@@ -326,7 +326,7 @@ Base data names every effect, and each is a stat: hp (`hitpoints`) and resources
   - Description: Increase Villagers' hunted meat gather rate by +15%.
   - Coverage: Base data says it changes only stats (huntGatherRate), none of which is recorded.
   - Source: none
-  - Last covered in game: 2026-12-23/10-10-02
+  - Last covered in game: 2026-12-29/10-50-19
 - `upgrade_manatarms_elite_army_tactics`: Elite Army Tactics
   - Description: Training elite infantry leads to improved prowess in battle. Melee Infantry gain +15% damage and +15% health.
   - Coverage: Base data says it changes only stats (hitpoints, meleeAttack); hp are read every tick.
@@ -451,7 +451,7 @@ Base data names every effect, and each is a stat: hp (`hitpoints`) and resources
   - Description: Scouts gain the ability to carry animal carcasses and +100% damage against wild animals. Scouts move -55% slower while carrying and cannot pick up Boar. Deer slowly decay while being carried.
   - Coverage: Base data says it changes only stats (huntCarryCapacity, rangedAttack), none of which is recorded.
   - Source: none
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-29/10-50-19
 - `upgrade_scout_los_increase`: Spyglass
   - Description: Increase the sight radius of Scouts by 30%.
   - Coverage: Base data says it changes only stats (lineOfSight), none of which is recorded.
@@ -506,7 +506,7 @@ Base data names every effect, and each is a stat: hp (`hitpoints`) and resources
   - Description: Increase the carry capacity of Villagers by +5 and their movement speed by +15%.
   - Coverage: Base data says it changes only stats (carryCapacity, moveSpeed), none of which is recorded.
   - Source: none
-  - Last covered in game: 2026-12-23/10-10-02
+  - Last covered in game: 2026-12-29/10-50-19
 - `upgrade_villager_health`: Textiles
   - Description: Increase Villagers' health by +50%.
   - Coverage: Base data says it changes only stats (hitpoints); hp are read every tick.

@@ -11,8 +11,8 @@ Bugs in the command probe's own `code/` are in [journeys.md](../research/command
 
 ## Gameshim
 
-- **Opponents' events reach a seated agent.** The [visibility filter](../interface.md#visibility-filter) passes `events` on whole, so an agent learns what an opponent produced (`GE_BuildItemComplete`) and is researching (`GE_UpgradeStart`) out of its sight, though `queue` is hidden. The same goes for any command event the game fires for an opponent; it fires none for AI players, and a human opponent is untested.
-    - Evidence: `VisibilityFilter.filter` in `visibility.py`; [opponent events in recorded games](../research/replay-files/recorder-issues.md#events-show-what-the-state-cant)
+- **An ability or kill event can name an item out of sight.** The [visibility filter](../interface.md#visibility-filter) goes by the unit using the ability or the victim, and passes the event on whole, so its `target` or `killer` can be an item the agent doesn't see.
+    - Evidence: `VisibilityFilter._event` in `visibility.py`
 
 ## Simulator
 

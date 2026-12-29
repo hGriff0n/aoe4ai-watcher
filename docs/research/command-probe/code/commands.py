@@ -1154,7 +1154,7 @@ def _cancel_production(c: CancelProduction) -> Lua:
 @dataclass
 class CancelQueueItem(Aoe4Command):
     """As `CancelProduction`, by place in the queue: 0 is the item in production. The whole cost comes back at once.
-    Seen with units; an upgrade is untested."""
+    Seen with units; an upgrade is refunded in full too (game_0092)."""
     building: int
     index: int
 

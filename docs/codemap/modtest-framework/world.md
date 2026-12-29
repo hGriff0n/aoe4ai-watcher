@@ -64,7 +64,7 @@ Every `add_*` takes `id=None` plus the dataclass fields as keywords. IDs left ou
 | `bp` | str | Blueprint name of that kind |
 | `remaining` | float | Game seconds of work left; only the front item counts down, `TICK` per tick, and it completes when this reaches 0 |
 | `cost` | dict | What was paid when queued, by resource key; refunded on cancel |
-| `started` | bool | Whether the countdown has begun; for an upgrade, that `GE_UpgradeStart` has fired |
+| `started` | bool | Whether the countdown has begun. Only `production` reads it, to fire a unit's `GE_BuildItemStart` once |
 
 ### `Squad`
 

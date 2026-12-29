@@ -165,10 +165,10 @@ Mod commands: `LocalCommand_EntityBuildSquad(player, egroup, sbp)` becomes one `
 
 | Command | Arguments | Rule |
 |---|---|---|
-| `research` | `building`, `upgrade` (upgrade blueprint name), `instant=False` | The same building, `produced_by` and age checks as `train`, plus refused when the player already owns the upgrade (`Player.upgrades`) or has it queued in any building. `instant` (the cheat flag of the `LocalCommand_*Upgrade` calls) makes it complete on its first countdown tick |
+| `research` | `building`, `upgrade` (upgrade blueprint name), `instant=False` | The same building, `produced_by` and age checks as `train`, plus refused when the player already owns the upgrade (`Player.upgrades`) or has it queued in any building. `instant` (the cheat flag of the `LocalCommand_*Upgrade` calls) makes it complete on its first countdown tick. `GE_UpgradeStart` fires as it is queued |
 | `cancel` | `building`, `index` | As for production; cancelling an upgrade emits `GE_UpgradeCancelled` |
 
-Each tick, for every complete building whose front item is an upgrade: `GE_UpgradeStart` fires on the first countdown tick; at 0 the upgrade is appended to `Player.upgrades`, its `hitpoints` effects raise the max and current HP of the player's live squads it selects, and `GE_UpgradeComplete` then `GE_UpgradeCancelled` fire on that tick, since the game fires both on completion ([Misleading events](../../research/replay-files/recorder-issues.md#misleading-events)).
+Each tick, for every complete building whose front item is an upgrade, `remaining` drops by `TICK`; at 0 the upgrade is appended to `Player.upgrades`, its `hitpoints` effects raise the max and current HP of the player's live squads it selects, and `GE_UpgradeComplete` then `GE_UpgradeCancelled` fire on that tick, since the game fires both on completion ([Misleading events](../../research/replay-files/recorder-issues.md#misleading-events)).
 
 Reads: upgrade `produced_by`, `age`, `costs`, `effects`; entity `base_id`.
 

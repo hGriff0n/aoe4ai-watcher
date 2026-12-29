@@ -32,24 +32,11 @@ Game interactions we don't know the answer to yet, including guesses shipped cod
   - Why: a rally whose point is farther away is never confirmed, so its `target` is dropped and it is recorded as a bare position.
   - If not: raise `_RALLY_SLACK`, or measure from the building's edge in `_Confirms`.
 
-- **Does a scout's `COMMITTED_ABILITY` slot keep naming the carcass it carries after another order?** It was only read while the scout walked to the drop-off on its own. The [check game](command-probe/drafts/probe-game.md#9-a-deer) reads it after a move.
-  - Why: the recorder remembers the last carcass while the scout reads as carrying, in case the slot empties. A slot that names another carcass instead would put the wrong one in `contents`.
-  - If it keeps it: drop the remembered ID in `_Item`.
+- **Does the game show an opponent what a ram or ship holds?** It shows a [town center's count and units](command-probe/data/run_report.md#live-session-8-2026-12-29-english-against-an-idle-ai) to an opponent who has it in sight. The user says rams and ships do the same; no game has shown it.
+  - Why: the visibility filter gives an agent the `contents` of any holder in sight, and the squads inside.
+  - If they don't: have the filter hide `contents` and the passengers for rams or ships.
 
-- **What does a unit walking to garrison show as?** No garrison order was read in a game. The [check game](command-probe/drafts/probe-game.md#3-a-villager) sends one.
-  - Why: `order` has no `garrison` type. The unit may show as a `move` or an `ability` with the building as `target`, or as not known, which would leave a garrison order in `pending_orders` once the unit is inside.
-  - If it fills a slot of its own: add a type for it to `_ORDERS` and the schema.
-
-- **Does `GE_SquadCommandIssued` name every squad of a group order?** In `game_0009` a group move [named only one](replay-files/recorder-issues.md#misleading-events). The [check game](command-probe/drafts/probe-game.md#5-queued-moves) counts them for a group of five.
-  - Why: a player's order makes `pending_orders` unknown only for the squads the events name, so the others would keep a list that is out of date.
-  - If not: also mark the selected squads' lists unknown.
-
-- **Which building did a new unit come from?** `GE_BuildItemComplete` names the squad and the player, not the building.
-  - Why: a building's `unit_orders` can't be given to its units until this is known.
-  - What to try: the building nearest the unit's first position, or the one whose `queue` lost that blueprint. The [check game](command-probe/drafts/probe-game.md#8-which-building-made-the-unit) tries both with two barracks side by side.
-  - Seen in `game_0091`: units first appeared 4.5 to 6.5 m from the middle of the barracks that made them, once 7.9 m, and the neighbouring barracks 12 m away was never closer than 8.7 m. Nearest was right each time, but no two finished on one tick, and the side a unit comes out on varies ([details](command-probe/data/run_report.md#live-session-7-2026-12-28-english-no-opponent)). The distance depends on the building: 8.5 m at a town center.
-  - If nothing tells two buildings apart on one tick: match the unit's walk with the buildings' rallies.
-
-- **Does the game show an opponent how many units, or which, a building, ram or ship holds?** The [check game](command-probe/drafts/probe-game.md#12-optional-an-opponent) checks a town center.
-  - Why: the visibility filter hides all of it, `contents` and the garrisoned squads themselves, so an agent may know less than a human player.
-  - If it does: have the filter pass on what the game shows, such as a count.
+- **Does an opponent's choice of landmark show in any other event?** An age-up is announced to every player, but what they aged up with takes sight of the building. The visibility filter strips it from `GE_UpgradeComplete` and drops the construction events out of sight.
+  - Why: an event the filter passes on that names the landmark would tell an agent more than a human knows.
+  - What to try: record a game where an opponent ages up out of sight, with a seated agent, and search its `gamestate.jsonl` for the landmark.
+  - If one does: narrow that event in `visibility.py` too.

@@ -127,7 +127,7 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
   - Carried by: `building_landmark_age1_abbey_lan`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data says it changes only stats (healingRate), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:_AbilityExecuted](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: not seen
+  - Last covered in game: 2026-12-29/10-50-19
 - `billmen_armor_debuff_lan`: Billmen
   - Description: Attacks reduce enemy armor by -1.
   - Carried by: no unit of this race in base data
@@ -145,7 +145,7 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
   - Carried by: `unit_scout_1_lan`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data says it changes only stats (lineOfSight), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:_AbilityExecuted](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-22/11-52-40
+  - Last covered in game: 2026-12-29/10-50-19
 - `donso_javelin_throw_mal`: donso_javelin_throw_mal
   - Description: none in base data
   - Carried by: `unit_earlsguard_3_lan`, `unit_earlsguard_4_lan`

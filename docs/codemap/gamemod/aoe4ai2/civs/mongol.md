@@ -182,7 +182,7 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
   - Carried by: `unit_manatarms_3_mon`, `unit_manatarms_4_mon`, `unit_militia_cmp_mon`, `unit_scout_female_mon`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data says it changes only stats (lineOfSight), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:_AbilityExecuted](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-22/11-52-40
+  - Last covered in game: 2026-12-29/10-50-19
 - `dummy_wonder_relics_buff_0_mon`: dummy_wonder_relics_buff_0_mon
   - Description: none in base data
   - Carried by: no unit of this race in base data

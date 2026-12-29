@@ -445,4 +445,58 @@ Also found:
 - **Where new units appear.** The first recorded position was 4.5 to 6.5 m from the middle of the barracks that made the unit, once 7.9 m in an instant-build burst. The other barracks, about 12 m away, was 8.7 m away at the nearest (3405, 3522) and otherwise 15 to 17 m. So the nearest building was the right one each time, by the two `queue` fields. But no two barracks finished on the same tick, and the side a unit comes out on varies. A villager appeared 8.5 m from the town center, and monks 6.5 m from the monastery.
 - **Terrain.** The map is 416 x 416 m, or 104 x 104 cells of 4 m. Reading cell type, height and spawnable position for 18 rows a tick caused no measurable stall. A script error's text is cut at roughly 3 rows. Away from entities, blocked land slopes 0.7 to 2.0 or more to a neighbouring cell, and free land almost always less than 0.7, at most 1.1. A cliff at x 140 to 152, z 84 to 95 rises 12 to 18 m, which the user confirmed.
 
-Not tried: what an opponent sees of a garrison, a rally whose target is gone, and a scout's carcass slot after another order. The [check game](../drafts/probe-game.md) covers the first and the last.
+Not tried: a rally whose target is gone. What an opponent sees of a garrison, and a scout's carcass slot after another order, are in [live session 8](#live-session-8-2026-12-29-english-against-an-idle-ai).
+
+## Live session 8: 2026-12-29, English, against an idle AI
+
+Game `game_0092`, the [check game](../drafts/probe-game.md), on Mongolian Heights with the map concealed, seat 1 (player 1003) against an AI switched off on seat 2 (player 1006). The mod was built from e6cce24, the Watcher ran 243a696, with ring size 256 instead of the sheet's 0. The recording is in the aoe4-ai repo's `data/probe-game-0092/`, which isn't committed: `run/agent_null/gamestate.jsonl` is the whole game. "Seen", "recording" and "user" are as in the sessions above.
+
+**What matched the sheet**
+
+| What | Tick | Result | Evidence |
+|---|---|---|---|
+| Stutter | | none at the start, a slight one while the Berkshire landmark was being built. The ring dropped the first ticks' files, so their write times are missing | seen |
+| Terrain | | `agent_null/terrain.json` equals the game folder's. The river's edge at (8.5, -40.4) is `.` with water in the next cell. The cliff's foot (-138, -162) has height 17, its top (-151, -165) 29, with `#` between | recording |
+| Explored ground | | it grew along the scout's path, and rows were sent again with the ring on: 142 rows in 800 ticks at the start | recording |
+| Villager 50065's orders | 1292 to 1793 | gather, carried gold 1 to 10, `drop_off`, `build`, `garrison` | recording |
+| Spearman 50088's orders | 3395 to 3632 | `move`, `attack_move`, `attack`, `idle` | recording |
+| Queued `Move`s | 4387 to 4506 | `pending_orders` 3, 2, 1, then `[]` | recording |
+| Rallies, by hand and by script | | right, the town center's included. Its getter still gives `{}` | recording |
+| `unit_orders` | 4685 | set | recording |
+| `CancelQueueItem(mill, 1)`, two upgrades queued at 5970 | 5999 | the waiting one went. Its 100 gold and 50 wood came back, and `GE_UpgradeCancelled` and the new `queue` came, all on that tick | recording |
+| Relic | 6023, 6231 | picked up and carried, then dropped | recording |
+| Holy site, squad 50087 | 6322 to 6562 | captured in 30 s | recording |
+| Deer's carcass, moved by hand | 7857 to 7877 on | `contents` kept it. The slot `COMMITTED_ABILITY` names the carcass after the pickup and is empty after the move, while `is_carrying_entity` stays true | recording |
+
+`GE_UpgradeStart` fires when an upgrade is queued, not when its research begins.
+
+**Which building made a unit**
+
+Six spearmen from barracks A `1000006230` and B `1000006231`, 12 m apart (4842, 4962, 5225, 5345). Two pairs finished on one tick, the second with the rallies crossed. The nearest building was right every time: 6.36 m from its own and 17.1 m from the other, 8.75 m in the crossed case. The building's queue is already shorter when `GE_BuildItemComplete` arrives.
+
+**Orders queued behind a rally**
+
+Spearmen 50092 and 50093 were sent two `Move(queued=True)` at 5241, while they walked to the script's rally point. They reached it first, then followed both. 50094 was sent nothing and stopped at the rally point.
+
+**What an opponent sees**
+
+| What the user had in sight and selected | Tick | The game showed | Evidence |
+|---|---|---|---|
+| the enemy town center, with villagers inside | 8490 to 8506, 8570 to 8576 | how many units, and which | seen |
+| the enemy mill `1000006269`, researching wheelbarrow | 12382 on | no research | seen |
+| the enemy town center, training three villagers | 12636 on | no production, only each new villager outside | seen |
+
+The user says rams and ships show what they hold as buildings do, which wasn't tested here. The user also says an age-up is announced to every player, while what was chosen, usually a landmark, takes sight of it.
+
+**Recorder and filter bugs found**
+
+All are fixed in 1651560. No game has been played with the fixes.
+
+- `pending_orders` kept `garrison` after the unit was inside (50076, 6916 on).
+- A new unit's `pending_orders` stayed missing when a script queued orders onto it (50092 and 50093, 5241 on).
+- A group order names only one squad in `GE_SquadCommandIssued`: at 7757 the user clicked with 50063, 50064, 50066, 50067 and 50068 selected, and only 50063 was named. The others' orders changed at 7758 to 7762, but they kept their old lists until idle (7794 to 7800).
+- Walking into a building showed as `move` with the building's position (50065, 1769 to 1785). A hand's click is `SCMD_Load` (73) and names the building, but the unit's slots show only the move.
+- The visibility filter hid an opponent building's garrison, which the user sees.
+- `unknown landmark` was reported for `building_landmark_age1_westminster_abbey_eng` (91) and `building_landmark_age3_windsor_castle_eng` (190).
+
+Not tried: what an opponent sees of a ram or ship, and a rally whose target is gone.

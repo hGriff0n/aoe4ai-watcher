@@ -58,8 +58,9 @@ These can't take it, because their calls [have no `queued` parameter](../../rese
 A player can shift-queue a rally and a building's attacks. The agent gets the same result another way:
 
 - **Rally.** The agent sets orders for each unit a building makes. The mod's `AOE4AI_ORDERS` table [keeps them per building](../../codemap/gamemod/aoe4ai2/recorder.md#unit-orders): a command script sets the list with `AoE4AI_SetUnitOrders`, a new list replaces the old one, and an empty one clears it. The mod sends them to each unit as queued orders when it is produced, so the unit walks to the rally point first and then follows them. Only an unqueued order, given after the unit is produced and before it arrives, replaces that walk.
-    - The list is kept and recorded today; sending it isn't built.
-    - Open: [which building made the unit](../../research/unknown_gameplay.md), since `GE_BuildItemComplete` doesn't name it.
+    - Orders sent by hand prove it works: new units walked to the rally point, then followed two `Move(queued=True)` ([live session 8](../../research/command-probe/data/run_report.md#live-session-8-2026-12-29-english-against-an-idle-ai)).
+    - `GE_BuildItemComplete` doesn't name the building. It is the one whose queue got shorter; when two finish on one tick, the nearest to the unit. The recorder's [`_Maker`](../../codemap/gamemod/aoe4ai2/recorder.md#pending-orders) does this already.
+    - The list is kept and recorded today. Sending it isn't built, and is part of this command set.
 - **Attack from a building.** The agent sends the next attack once the target is dead. Untested.
 
 ### Build
@@ -82,7 +83,7 @@ The arguments [depend on the civ](../../research/command-probe/drafts/journeys.m
 - For a foundation, it always gives the cost back. `Build` charged every foundation on the seat, and the game [refunds only what it charged itself](../../research/command-probe/drafts/journeys.md#cancel-a-foundation), so nothing is paid twice.
 - A human sharing the seat would break that. It is [an idea for the overseer](../ideas.md#watcher--library); nothing is added for it now.
 - For production, it names the item by its place in the building's `queue`, 0 for the one in production, and sends [`Entity_CancelProductionQueueItem`](../../research/command-probe/drafts/journeys.md#cancel-a-queued-unit-or-research). The game gives the whole cost back itself, and no count is kept. It is a state function, not a player's order, so in multiplayer it [would probably desync the game](../../research/command-probe/drafts/other-channels.md#direct-state-functions).
-- Open: cancelling an upgrade that way is untested.
+- An upgrade is cancelled the same way, with its [whole cost back](../../research/command-probe/data/run_report.md#live-session-8-2026-12-29-english-against-an-idle-ai).
 
 ### DropOff
 

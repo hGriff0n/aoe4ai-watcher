@@ -117,8 +117,8 @@ Each tick reads every field of every player.
 | `queue` | building | string array | Blueprint names of the units and upgrades in the production queue, the one in production first. Sent whole when it changes; absent when empty. Up to 1 s late. See [Production queues](#production-queues) |
 | `held_item` | squad | integer | Slot items carried (`Squad_GetSlotItemCount`). A relic or a carcass isn't one: it is in `contents` |
 | `carried_resources` | squad | `{<resource>: integer}` | What a gatherer carries, such as `{"wood": 5}`, rounded to 1; absent when it carries none. See [Orders and loads](#orders-and-loads) |
-| `order` | squad | `{type, target, position}` | What the unit does now, whoever ordered it. `type` is `idle`, `move`, `attack_move`, `attack`, `gather`, `drop_off`, `build` or `ability`; `target` is the ID of what it works on or walks to, and `position` where it walks when that is no item. `null` when not known, or inside something. See [Orders and loads](#orders-and-loads) |
-| `pending_orders` | squad | array of `{type, target or position}` | The orders command scripts gave the unit that it hasn't got to, in turn, sent whole when they change. `[]` is none; `null` or absent is not known: no script has ordered it, or a player has since. See [Pending orders](#pending-orders) |
+| `order` | squad | `{type, target, position}` | What the unit does now, whoever ordered it. `type` is `idle`, `move`, `attack_move`, `attack`, `gather`, `drop_off`, `build`, `garrison` (walking to a building to go in) or `ability`; `target` is the ID of what it works on or walks to, and `position` where it walks when that is no item. `null` when not known, or inside something. See [Orders and loads](#orders-and-loads) |
+| `pending_orders` | squad | array of `{type, target or position}` | The orders command scripts gave the unit that it hasn't got to, in turn, sent whole when they change. `[]` is none; `null` or absent is not known, such as after a player's order. See [Pending orders](#pending-orders) |
 | `gather_target` | squad | string | ID of the node, tree or carcass the squad's first member is gathering (`Entity_GetStateTreeTargeting_EntityTarget`, slot `COMMITTED_RESOURCE_DEPOSIT`). Absent when the slot is empty. It follows a villager onto the next tree with no new order, and is absent while the villager walks to a drop-off |
 | `state_model` | squad, building, node | `{<key>: number or string}` | The [item keys](#item-keys) of the item's blueprint. A key that can't be read is absent |
 | `members` | squad | `{<entity>: true}` | Member entity IDs; a dead member is sent as `null`. Only the first member (`Squad_GetFirstEntity`) is listed, plus a packed building's own entity; most squads have one member. See [Open questions](#open-questions) |
@@ -321,30 +321,33 @@ The items come from `Entity_GetProductionQueueItem` for indexes 0 to `Entity_Get
 
 What a unit does (`order`) and carries (its item in `contents`, and `carried_resources`) is read once every `_UNIT_TICKS` (8 ticks, 1 s), each unit on its own tick by ID, since no event tells of a script's or an AI player's order, a finished one or a load picked up. A unit is read sooner after a player's order or one a script [reports](commands.md#reporting-orders), 2 ticks later (a guess at when the order shows), and for 4 ticks after an ability it executes. Herded animals aren't read.
 
-- **Carried item.** The state-model key `is_carrying_entity` says that the unit carries something, and `_CARRY`, a list of functions tried in turn, finds what: a monk's relic in the key `held_ability_target`, a scout's carcass in the state-tree slot `COMMITTED_ABILITY`. Another kind of load is one more function there. The last ID found is kept while the unit still reads as carrying, since another order can empty a scout's slot ([untested in a game](../../../research/unknown_gameplay.md)). A carried item is re-read as a gather target is ([Deferred reads](#deferred-reads)), so its `position` follows.
+- **Carried item.** The state-model key `is_carrying_entity` says that the unit carries something, and `_CARRY`, a list of functions tried in turn, finds what: a monk's relic in the key `held_ability_target`, a scout's carcass in the state-tree slot `COMMITTED_ABILITY`. Another kind of load is one more function there. The last ID found is kept while the unit still reads as carrying, since a move empties a scout's slot while it still carries the carcass. A carried item is re-read as a gather target is ([Deferred reads](#deferred-reads)), so its `position` follows.
 - **Load.** `Entity_GetResource` on the squad's first member; `Squad_GetResource` stays 0. Read only for a unit that has had a `gather_target`.
-- **Order.** The first filled state-tree slot in `_ORDERS` gives the type and target. The list's order matters: a builder fills the ability slot too, and a unit on its way fills the move slot, which is read last. `CACHED_ATTACK_TARGET` isn't used, because it outlives the attack. A garrison order has no type of its own; what one shows as is [not known](../../../research/unknown_gameplay.md).
+- **Order.** The first filled state-tree slot in `_ORDERS` gives the type and target. The list's order matters: a builder fills the ability slot too, and a unit on its way fills the move slot, which is read last. `CACHED_ATTACK_TARGET` isn't used, because it outlives the attack. A garrison order fills no slot of its own: the unit shows a move to the building's exact middle, where a click can't send it. So a move to a position in `centres` is written as `garrison` with the building as `target`. A script's plain `Move` to a building's exact middle reads the same.
 
 ### Pending orders
 
 No getter shows a shifted order and no event marks one. Don't work it out from whether the unit's current order changes after the event: that is a race, as the order can finish or lag between the event and the read. Instead, command scripts report the orders they give through `AoE4AI_NoteOrder` ([commands.md](commands.md#reporting-orders)), and the recorder keeps them by item ID in the global table `AOE4AI_ORDERS`, which outlives a script.
 
 - **Joining.** An order that isn't queued replaces the unit's list, and stays in it until the unit gets to it. A queued one joins the list when it is known, and starts one when the unit is idle; otherwise the list stays unknown.
-- **Leaving.** An entry goes, with those before it, when the unit's current `order` is that one or a later one: the same target, or the same type within `_SPREAD` (5 units) of the spot. The list empties when the unit is idle at two reads in a row; one isn't enough, since an order takes a moment to start. It goes with the unit.
-- **Unknown again.** A player's order to the unit (`GE_SquadCommandIssued`) makes the list unknown, since the order may or may not have been shifted.
+- **Leaving.** An entry goes, with those before it, when the unit's current `order` is that one or a later one: the same target, or the same type within `_SPREAD` (5 units) of the spot. A `garrison` goes once the unit is on its way in or inside. The list empties when the unit is idle at two reads in a row; one isn't enough, since an order takes a moment to start. It goes with the unit.
+- **A new unit.** Its list starts empty, so orders a script queues behind its walk to the rally point join it. After a rally by hand it stays unknown, since the player may have shifted points onto the rally that no getter gives; a rally no order explains counts as by hand. With no rally, a script's or a cleared one, it is known. `_UnitBuilt` does this at `GE_BuildItemComplete`, which must stay in `_EVENTS`.
+- **Its building.** The event doesn't name it, so `_Maker` takes the owner's building whose queue is shorter than at its last read, and the nearest one when there are several. A unit queued since that read, up to 1 s, hides the building, and the list stays unknown.
+- **Unknown again.** A player's order to the unit (`GE_SquadCommandIssued`) makes the list unknown, since the order may or may not have been shifted. The event of a group order names only one of its units. So the list also becomes unknown when the unit does something that is not in the list, not its last order and not what it goes on to by itself (`_Strange`, with `_OWN` listing the last, such as `drop_off` after `gather`). The first 8 ticks after an order (`_GRACE`) aren't judged.
 
 The list can be wrong in these cases:
 
 - An order the game refuses stays listed until the unit is idle or reaches a later one.
 - A script's order that isn't reported is missing.
 - Two spots within 5 units of each other count as one.
+- A player's group order of the same type as the unit's current one, such as gathering another tree, isn't noticed on the units its event doesn't name.
 - A player's building placement doesn't make the list unknown, because its event names no units.
 
 ### Unit orders
 
 `unit_orders` holds the orders a command script set with `AoE4AI_SetUnitOrders` ([commands.md](commands.md#reporting-orders)) for every unit the building produces. They are apart from the building's `rally` and `queue`, and go with the building.
 
-**They are only recorded: nothing sends them to a new unit.** `GE_BuildItemComplete` doesn't name the building, so which building a unit came from [has to be settled in a game first](../../../research/unknown_gameplay.md). In the game, queued orders come after a new unit's walk to the rally point. Only an unqueued order, given after the unit is produced and before it arrives, replaces that walk.
+**They are only recorded: nothing sends them to a new unit.** Sending them belongs to the [core commands](../../../plans/specs/core-commands.md#queued-orders). In the game, queued orders come after a new unit's walk to the rally point. Only an unqueued order, given after the unit is produced and before it arrives, replaces that walk.
 
 ### Rally points
 

@@ -1,6 +1,19 @@
 # Check game run sheet
 
-One short English game that checks what the recorder of this branch writes against what you see, and looks for [which building made a unit](../../unknown_gameplay.md). It follows [live session 7](../data/run_report.md#live-session-7-2026-12-28-english-no-opponent), whose findings the recorder is built on. Allow 20 to 25 minutes without [part 12](#12-optional-an-opponent) (a guess).
+Played on 2026-12-29 as `game_0092`; the results are in [live session 8](../data/run_report.md#live-session-8-2026-12-29-english-against-an-idle-ai). The parts below say what to expect now, for playing it again.
+
+| Question | Answer |
+|---|---|
+| Part 3: what a unit walking to garrison shows | a move to the building's exact middle, now recorded as `order` type `garrison` |
+| Part 5: whether a group order names every squad | no, one only |
+| Part 8: which building made a unit | the one whose queue got shorter, and the nearest when two finish on one tick |
+| Part 9: a scout's carcass slot after a move | empty, though the scout still carries it |
+| Part 11: cancelling a queued upgrade | works, with the whole cost back |
+| Part 12: what an opponent sees of a garrison | the count and the units, for a town center in sight |
+
+Still to check in a game: the fixes that came out of it (`garrison` orders, and `pending_orders` inside a building, on new units and after a group order), the first ticks' write times, which need ring size 0, and an opponent's rams and ships.
+
+One short English game that checks what the recorder of this branch writes against what you see, and looks for [which building made a unit](#8-which-building-made-the-unit). It follows [live session 7](../data/run_report.md#live-session-7-2026-12-28-english-no-opponent), whose findings the recorder is built on. Allow 20 to 25 minutes without [part 12](#12-optional-an-opponent) (a guess).
 
 ## How to read
 
@@ -80,7 +93,7 @@ Units take a while to come out, so give the next part's first order while one is
 | let it mine | `carried_resources` `{gold: n}`, rising to 10 |
 | watch it drop off | `order` type `drop_off` with the building as `target`, then `carried_resources` `null` |
 | have it build a house beside the town center | `order` type `build` with the foundation as `target` |
-| send it into the town center | `garrison` the town center and `order` `null` once it is inside. What `order` shows on the way is open: note its type and target |
+| send it into the town center | `garrison` the town center and `order` `null` once it is inside. On the way `order` is type `garrison` with the town center as `target` |
 
 Then **you** let it out again.
 
@@ -106,7 +119,7 @@ Then **you** let it out again.
     **Expect:** `pending_orders` on each of the five: three entries, then fewer as each point's turn comes, then `[]`.
 3. **Claude:** send the same again. **You:** while they walk, with all 5 selected, right-click once elsewhere.
     **Expect:** `pending_orders` `null` for every one of the five.
-    **Claude:** count the `GE_SquadCommandIssued` events of that click and the squads they name. Whether a group order names every squad is [open](../../unknown_gameplay.md); a unit it doesn't name keeps an old list.
+    **Claude:** count the `GE_SquadCommandIssued` events of that click and the squads they name. A group order names one squad only; the others' lists turn `null` once their own `order` changes, up to about a second later.
 
 ## 6. Rallies
 
@@ -160,7 +173,7 @@ Now **Claude** copies `errors_*.json` and the run folder once, as in [part 13](#
     **Expect:** `contents` on the scout with the carcass's ID.
 2. **You:** before it reaches a drop-off, move it somewhere else, away from the mill and the town center.
     **Expect:** `contents` keeps the same ID, since a move doesn't make it drop the carcass (the user's statement).
-    **Claude:** while it walks, `send ReadSquad(S, 'held')`. Does the slot `COMMITTED_ABILITY` still name the carcass, name something else, or hold nothing? This is [open](../../unknown_gameplay.md).
+    **Claude:** while it walks, `send ReadSquad(S, 'held')`. The slot `COMMITTED_ABILITY` is empty after the move.
 3. **You:** have it drop the carcass at the mill or the town center.
     **Expect:** the entry in `contents` `null`.
 
@@ -174,8 +187,6 @@ Now **Claude** copies `errors_*.json` and the run folder once, as in [part 13](#
     **Expect:** on the site, `capture` with your player ID, rising from 0 to 1 over 30 s. Then `capture` `null` and `owner` you.
 
 ## 11. A queued upgrade
-
-Cancelling an upgrade by its place in the queue is [untested](journeys.md#cancel-a-queued-unit-or-research).
 
 1. **You:** at the town center, queue a villager and an upgrade behind it, and say which upgrade.
     **Expect:** the town center's `queue` lists the villager, then the upgrade, within about a second.
