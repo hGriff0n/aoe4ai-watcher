@@ -39,10 +39,12 @@ Split every file into these banner-delimited sections, in this order. A section 
 ```
 
 - **Imports:** each file imports everything it uses. Don't rely on another file having imported it first.
-- **Data:** `local _UPPER_SNAKE` constants. These are private to the file.
+- **Data:** the file's constants, `local _UPPER_SNAKE`, and its mutable state. Both are private to the file, except a [global variable](#naming) something outside it needs.
 - **Private Implementation:** `local function` only. These are private to the file.
 - **Public Interface:** the global functions other files call.
 - **Public Implementation:** functions that must be global for host reasons, such as callbacks, but that aren't part of the public interface.
+
+**Keep a file's mutable state in one module table**, `local _M = {}`, one per file, because Lua allows at most 200 locals in a file. Set and explain each entry where it belongs, such as `_M.queues = {}` beside the code that polls queues, rather than all at the top. Constants and local functions stay plain locals. A file with only a few state variables needs no table.
 
 When a project has several modules with the same shape, keep a template file with this layout and copy it for each new module.
 
@@ -54,8 +56,10 @@ When a project has several modules with the same shape, keep a template file wit
 | Local helper | `_PascalCase` local |
 | Constants | `local _UPPER_SNAKE` |
 | Variable | `local snake_case` |
+| Module state | `_M.snake_case`, in the file's `local _M = {}` |
+| Global variable | `AOE4AI_<UPPER_SNAKE>`, for example `AOE4AI_ORDERS` |
 
-Lua has no namespaces, so the prefix is the namespace. Don't use bare globals such as `STATE` or `CACHE`, and don't make every helper a global.
+Lua has no namespaces, so the prefix is the namespace. A global needs two things: something outside the file uses it, and its prefix makes the name sure to be unique, `AOE4AI_` for data and `AoE4AI_` or the module's own, such as `AoE4AIOrders_`, for functions. Don't use bare globals such as `STATE` or `CACHE`, and don't make every helper a global.
 
 ## Plugin-style modules
 

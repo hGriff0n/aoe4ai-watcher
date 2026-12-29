@@ -16,12 +16,12 @@ So each player runs at most one script per tick, and a run script counts as exec
 
 ## Reporting orders
 
-The recorder can't read a script's queued orders or its rallies' targets, and no event tells of any script order, so a script reports them through these global functions of `recorder.scar`. What becomes of a report is in [recorder.md](recorder.md#pending-orders).
+The recorder can't read a script's queued orders or its rallies' targets, and no event tells of any script order, so a script reports them through these global functions of `orders.scar`. Without a report the unit's `pending_orders` and the rally's `target` miss the order. What becomes of one is in [orders.md](orders.md#pending-orders).
 
 | Function | Meaning |
 |---|---|
 | `AoE4AI_NoteOrder(holders, type, target, queued)` | Call it right after sending an order. `holders` is the sgroup that got it, or the egroup of buildings for a `"rally"`, which is never queued. `type` is `"rally"` or one of `$defs/pendingOrder` in `schemas/tick.schema.json`. `queued` is what the order was sent with. A target that is gone reports nothing |
-| `AoE4AI_SetUnitOrders(buildings, orders)` | Sets the orders for every unit the egroup's buildings produce, each `{type, target}`, in turn. It replaces the list set before; `{}` clears it. A target that is gone raises. The orders are [only recorded](recorder.md#unit-orders) |
+| `AoE4AI_SetUnitOrders(buildings, orders)` | Sets the orders for every unit the egroup's buildings produce, each `{type, target}`, in turn. It replaces the list set before; `{}` clears it. A target that is gone raises. The orders are [only recorded](orders.md#unit-orders) |
 
 A `target` is a position, a squad, an entity, or a group, which stands for its first member.
 

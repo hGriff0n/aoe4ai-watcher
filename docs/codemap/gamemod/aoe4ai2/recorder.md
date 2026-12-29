@@ -1,6 +1,6 @@
 # Recorder
 
-`gamemod/aoe4ai2/assets/scar/recorder.scar` records a game: `lobby.json` during loading, then one tick file (`tick_NNN.json`) per 0.125 s of game time holding what changed in the game state since the previous tick. Errors go to their own files ([Errors](#errors)), and the map's terrain is written once ([terrain.md](terrain.md)). Building and reloading are in [building.md](../../../building.md#mod).
+`gamemod/aoe4ai2/assets/scar/recorder.scar` records a game: `lobby.json` during loading, then one tick file (`tick_NNN.json`) per 0.125 s of game time holding what changed in the game state since the previous tick. Errors go to their own files ([Errors](#errors)), and the map's terrain is written once ([terrain.md](terrain.md)). What units are told to do is tracked in a file of its own ([orders.md](orders.md)). Building and reloading are in [building.md](../../../building.md#mod).
 
 The tick files hold the full game state, through fog: folded together they give the whole game, with each item's `visible` saying which players see it ([Visibility](#visibility)). Narrowing it to one player's view is the reader's job. `selected`, `on_screen` and `view` are the local player's only.
 
@@ -68,12 +68,12 @@ A tick's errors are a string array (`$defs/errors`) in `errors_NNNNNN.json`, nam
 
 ### Diff rules
 
-The recorder keeps the state it has sent (`sent`), builds the current state in the same layout each tick, and writes the patch between them (`_Changed`). Once the write lands it applies the patch to `sent` (`_Commit`). An item's current-state tables are reused and emptied at its next read (`parts`), and every item not read this tick shares one table (`unchanged`), so `_Commit` copies values into `sent` and nothing may keep a reference to them across ticks.
+The recorder keeps the state it has sent (`_M.sent`), builds the current state in the same layout each tick, and writes the patch between them (`_Changed`). Once the write lands it applies the patch to `_M.sent` (`_Commit`). An item's current-state tables are reused and emptied at its next read (`_M.scratch`), and every item not read this tick shares one table (`unchanged`), so `_Commit` copies values into `_M.sent` and nothing may keep a reference to them across ticks.
 
 - **A key missing from the current state** was not read, such as a wild animal's fields between its reads or a read that raised. Nothing is sent and the reader keeps its value.
 - **`_NULL`** means none, such as `garrison` when the squad isn't garrisoned. It is sent as `null` once, when the reader holds a value, so the reader deletes the key. A table the reader doesn't hold yet is sent without its `_NULL` keys: a squad first seen ungarrisoned has no `garrison` key.
 - **`_Complete(t)`** marks a table that lists every key it has, so a key the reader holds that `t` lacks is sent as `null`. `members`, `rally`, `contents`, `carried_resources`, `order` and `capture` use it: a dead member is removed, and a rally that loses its `target` removes it.
-- **`_List(t)`** marks an array, sent whole when it differs, since a merge patch can't change part of one; `queue`, `pending_orders` and `unit_orders` use it. `sent` holds it as text (`_ListText`), so the values must be strings without a comma, or orders `{type, target, position}`.
+- **`_List(t)`** marks an array, sent whole when it differs, since a merge patch can't change part of one; `queue`, `pending_orders` and `unit_orders` use it. `_M.sent` holds it as text (`_ListText`), so the values must be strings without a comma, or orders `{type, target, position}`.
 - **`_STEP`**: a number under the key `x`, `y` or `z` (anywhere: positions, `camera_center`, `rally.position`) is sent once it is `_POS_STEP` (0.5) or more from the last sent value; `zoom`, `orbit` and `view_angle` at `_VIEW_STEP` (0.1). The value is rounded to 0.1 (`_PRECISION`), not to the step, so slow drift adds up and the reader sees where the item is to 0.1. Any other value is sent when it differs at all, so a number sent often is rounded first (resources and `hp` to 1).
 
 `_Json()` writes an empty Lua table as `{}`, and an empty `_List` as `[]`.
@@ -117,13 +117,13 @@ Each tick reads every field of every player.
 | `queue` | building | string array | Blueprint names of the units and upgrades in the production queue, the one in production first. Sent whole when it changes; absent when empty. Up to 1 s late. See [Production queues](#production-queues) |
 | `held_item` | squad | integer | Slot items carried (`Squad_GetSlotItemCount`). A relic or a carcass isn't one: it is in `contents` |
 | `carried_resources` | squad | `{<resource>: integer}` | What a gatherer carries, such as `{"wood": 5}`, rounded to 1; absent when it carries none. See [Orders and loads](#orders-and-loads) |
-| `order` | squad | `{type, target, position}` | What the unit does now, whoever ordered it. `type` is `idle`, `move`, `attack_move`, `attack`, `gather`, `drop_off`, `build`, `garrison` (walking to a building to go in) or `ability`; `target` is the ID of what it works on or walks to, and `position` where it walks when that is no item. `null` when not known, or inside something. See [Orders and loads](#orders-and-loads) |
-| `pending_orders` | squad | array of `{type, target or position}` | The orders command scripts gave the unit that it hasn't got to, in turn, sent whole when they change. `[]` is none; `null` or absent is not known, such as after a player's order. See [Pending orders](#pending-orders) |
+| `order` | squad | `{type, target, position}` | What the unit does now, whoever ordered it. `type` is `idle`, `move`, `attack_move`, `attack`, `gather`, `drop_off`, `build`, `garrison` (walking to a building to go in) or `ability`; `target` is the ID of what it works on or walks to, and `position` where it walks when that is no item. `null` when not known, or inside something. See [Current order](orders.md#current-order) |
+| `pending_orders` | squad | array of `{type, target or position}` | The orders command scripts gave the unit that it hasn't got to, in turn, sent whole when they change. `[]` is none; `null` or absent is not known, such as after a player's order. See [Pending orders](orders.md#pending-orders) |
 | `gather_target` | squad | string | ID of the node, tree or carcass the squad's first member is gathering (`Entity_GetStateTreeTargeting_EntityTarget`, slot `COMMITTED_RESOURCE_DEPOSIT`). Absent when the slot is empty. It follows a villager onto the next tree with no new order, and is absent while the villager walks to a drop-off |
 | `state_model` | squad, building, node | `{<key>: number or string}` | The [item keys](#item-keys) of the item's blueprint. A key that can't be read is absent |
 | `members` | squad | `{<entity>: true}` | Member entity IDs; a dead member is sent as `null`. Only the first member (`Squad_GetFirstEntity`) is listed, plus a packed building's own entity; most squads have one member. See [Open questions](#open-questions) |
-| `rally` | building | `{position, target}` | Where the building's units go: a position `{x, z}`, and the target's ID while the order's squad or entity exists. The first point only, when more are shifted behind it. Absent when there is none. See [Rally points](#rally-points) |
-| `unit_orders` | building | as `pending_orders` | The orders a command script set for each unit the building produces. Only recorded: no unit gets them. Absent when there are none. See [Unit orders](#unit-orders) |
+| `rally` | building | `{position, target}` | Where the building's units go: a position `{x, z}`, and the target's ID while the order's squad or entity exists. The first point only, when more are shifted behind it. Absent when there is none. See [Rally points](orders.md#rally-points) |
+| `unit_orders` | building | as `pending_orders` | The orders a command script set for each unit the building produces. Absent when there are none. See [Unit orders](orders.md#unit-orders) |
 | `capture` | holy site | `{<player>: number}` | How far each player's capture is, such as `{"1006": 0.5}`. Absent when nobody is capturing. See [Holy sites](#holy-sites) |
 
 `garrison`, `gather_target`, the targets of `rally`, `order`, `pending_orders` and `unit_orders`, and the [target keys](#civ-state) of a state model give an entity that belongs to a player's squad, such as a herded sheep's carcass or a packed building, by its squad ID: the key it has under `entities` (`item_id`). A world-owned animal or carcass (deer, boar, wild sheep) is a node, given by its entity ID. Which one applies goes by the squad's owner (`World_OwnsSquad`), not the entity's: a herded sheep's carcass entity is world-owned while its squad is the player's (game_0035).
@@ -143,7 +143,7 @@ Polled every tick. These are local-only reads, so they must not feed anything sy
 
 Squads and buildings of every player, and the polled resource nodes, are read in full each tick, in sight or not, except a building's [`queue`](#production-queues); wild animals every 2 s and carcasses as in [Resource nodes](#resource-nodes). Trees have their own pass ([Trees](#trees)).
 
-At start the recorder groups the players by `Player_GetTeam` into `teams`, each with one player (`rep`) whose sight stands for the team, since allies share sight. Each read fills `visible` for every team: `true` for the owner's team, otherwise `Player_CanSeeSquad`/`Player_CanSeeEntity` on the team's `rep`, written under every teammate's key (`_FillVisible`). A node has no owner, so every team is checked. The grouping isn't written out; a reader rebuilds it from `players[p].team`.
+At start the recorder groups the players by `Player_GetTeam` into `_M.teams`, each with one player (`rep`) whose sight stands for the team, since allies share sight. Each read fills `visible` for every team: `true` for the owner's team, otherwise `Player_CanSeeSquad`/`Player_CanSeeEntity` on the team's `rep`, written under every teammate's key (`_FillVisible`). A node has no owner, so every team is checked. The grouping isn't written out; a reader rebuilds it from `players[p].team`.
 
 An item first polled sends all its fields. An item gone from the game, in sight or not, is `null` under its ID from that tick, e.g. `"1000005164": null`, and the reader deletes its held state for that ID. `null` only means the item left the polled list; it does not give a cause.
 
@@ -213,14 +213,14 @@ The `AoE4AI_Pulses` rule runs every tick after that tick's poll and acts on the 
 
 Any world entity at game start with the `tree` [trait](#blueprint-traits) counts as a tree.
 
-There are too many trees to check every tick, so the trees some team hasn't seen yet are checked in 8 slices (`_TREE_SLICES`), one pass per second, with `Player_CanSeeEntity` on each team's `rep` for only the teams that haven't seen that tree (`_SightTree`, which keeps the teams that have in `tree_vis`). A tree leaves the pass once every team has seen it, or once it is felled or gone.
+There are too many trees to check every tick, so the trees some team hasn't seen yet are checked in 8 slices (`_TREE_SLICES`), one pass per second, with `Player_CanSeeEntity` on each team's `rep` for only the teams that haven't seen that tree (`_SightTree`, which keeps the teams that have in `_M.tree_vis`). A tree leaves the pass once every team has seen it, or once it is felled or gone.
 
 - **First sighting by any team, or first gather by any squad, whichever comes first:** sent in full with `blueprint`, `position`, `resource` and `visible` for every player: `true` for the teams that see it then, `false` for the rest.
 - **A later team's first sighting:** `{"visible": {"<its players>": true}}`.
 
 A reported tree is re-read only on the [wheel](#deferred-reads): within a second of a squad gathering it, or when a plugin's hook asks; any change in `resource.current` is sent. A tree that is no longer valid or spawned, or whose `resource` is 0, is sent as `null`, whoever chopped it: a chopped-out tree can stay spawned. A felled tree isn't reported again even if a squad keeps targeting it. A tree not yet reported isn't read by the wheel.
 
-Trees are never polled and never enter `sent`, so the diff rules don't apply to them.
+Trees are never polled and never enter `_M.sent`, so the diff rules don't apply to them.
 
 ### Blueprint re-reads
 
@@ -233,7 +233,7 @@ A squad or entity can change blueprint in place, keeping its ID (veterancy, wall
 
 A `gaia_` item (a wild or herded animal, or its carcass) reads its blueprint whenever it is read, since an animal turns into a corpse with no event. A killed wild animal is read each tick until its blueprint is a corpse's ([Resource nodes](#resource-nodes)).
 
-The triggers come from the event listeners, before the spam rules, so these three events must stay in `_EVENTS`, as must `GE_EntityCommandIssued` for `rally` and `GE_SquadCommandIssued` for `pending_orders`. A change with none of these triggers is not sent. A building's `position` and a non-`gaia_` squad's `resource` are read on the same triggers.
+The triggers come from the event listeners, before the spam rules, so these three events must stay in `_EVENTS`, as must the ones [orders.md](orders.md) listens to. A change with none of these triggers is not sent. A building's `position` and a non-`gaia_` squad's `resource` are read on the same triggers.
 
 ### Civ state
 
@@ -323,51 +323,6 @@ What a unit does (`order`) and carries (its item in `contents`, and `carried_res
 
 - **Carried item.** The state-model key `is_carrying_entity` says that the unit carries something, and `_CARRY`, a list of functions tried in turn, finds what: a monk's relic in the key `held_ability_target`, a scout's carcass in the state-tree slot `COMMITTED_ABILITY`. Another kind of load is one more function there. The last ID found is kept while the unit still reads as carrying, since a move empties a scout's slot while it still carries the carcass. A carried item is re-read as a gather target is ([Deferred reads](#deferred-reads)), so its `position` follows.
 - **Load.** `Entity_GetResource` on the squad's first member; `Squad_GetResource` stays 0. Read only for a unit that has had a `gather_target`.
-- **Order.** The first filled state-tree slot in `_ORDERS` gives the type and target. The list's order matters: a builder fills the ability slot too, and a unit on its way fills the move slot, which is read last. `CACHED_ATTACK_TARGET` isn't used, because it outlives the attack. A garrison order fills no slot of its own: the unit shows a move to the building's exact middle, where a click can't send it. So a move to a position in `centres` is written as `garrison` with the building as `target`. A script's plain `Move` to a building's exact middle reads the same.
-
-### Pending orders
-
-No getter shows a shifted order and no event marks one. Don't work it out from whether the unit's current order changes after the event: that is a race, as the order can finish or lag between the event and the read. Instead, command scripts report the orders they give through `AoE4AI_NoteOrder` ([commands.md](commands.md#reporting-orders)), and the recorder keeps them by item ID in the global table `AOE4AI_ORDERS`, which outlives a script.
-
-- **Joining.** An order that isn't queued replaces the unit's list, and stays in it until the unit gets to it. A queued one joins the list when it is known, and starts one when the unit is idle; otherwise the list stays unknown.
-- **Leaving.** An entry goes, with those before it, when the unit's current `order` is that one or a later one: the same target, or the same type within `_SPREAD` (5 units) of the spot. A `garrison` goes once the unit is on its way in or inside. The list empties when the unit is idle at two reads in a row; one isn't enough, since an order takes a moment to start. It goes with the unit.
-- **A new unit.** Its list starts empty, so orders a script queues behind its walk to the rally point join it. After a rally by hand it stays unknown, since the player may have shifted points onto the rally that no getter gives; a rally no order explains counts as by hand. With no rally, a script's or a cleared one, it is known. `_UnitBuilt` does this at `GE_BuildItemComplete`, which must stay in `_EVENTS`.
-- **Its building.** The event doesn't name it, so `_Maker` takes the owner's building whose queue is shorter than at its last read, and the nearest one when there are several. A unit queued since that read, up to 1 s, hides the building, and the list stays unknown.
-- **Unknown again.** A player's order to the unit (`GE_SquadCommandIssued`) makes the list unknown, since the order may or may not have been shifted. The event of a group order names only one of its units. So the list also becomes unknown when the unit does something that is not in the list, not its last order and not what it goes on to by itself (`_Strange`, with `_OWN` listing the last, such as `drop_off` after `gather`). The first 8 ticks after an order (`_GRACE`) aren't judged.
-
-The list can be wrong in these cases:
-
-- An order the game refuses stays listed until the unit is idle or reaches a later one.
-- A script's order that isn't reported is missing.
-- Two spots within 5 units of each other count as one.
-- A player's group order of the same type as the unit's current one, such as gathering another tree, isn't noticed on the units its event doesn't name.
-- A player's building placement doesn't make the list unknown, because its event names no units.
-
-### Unit orders
-
-`unit_orders` holds the orders a command script set with `AoE4AI_SetUnitOrders` ([commands.md](commands.md#reporting-orders)) for every unit the building produces. They are apart from the building's `rally` and `queue`, and go with the building.
-
-**They are only recorded: nothing sends them to a new unit.** Sending them belongs to the [core commands](../../../plans/specs/core-commands.md#queued-orders). In the game, queued orders come after a new unit's walk to the rally point. Only an unqueued order, given after the unit is produced and before it arrives, replaces that walk.
-
-### Rally points
-
-No getter returns a rally target's ID, so `rally` comes from the orders, and the building's own first rally point (`Entity_GetRallyPointPositions(e).position1`) says which of them holds (`_SettleRally`). The orders are:
-
-- **A player's:** a `GE_EntityCommandIssued` with `command` `CMD_RallyPoint` (`EntityCommandType(12)`), the building as `entity`, and a `target` that is a position `{x, y, z}`, a resource node `{entity, bp}` or a squad such as a sheep `{squad, bp}`. A group order gives one event per building. It is read before the spam rules.
-- **A script's:** it fires no event, so the script reports it with `AoE4AI_NoteOrder(..., "rally", ...)` ([commands.md](commands.md#reporting-orders)).
-
-An order waits until the building's own point confirms it, by being within reach of where the order put the rally or of where its target is now. Reach is `_RALLY_SNAP` (0.75 units), as the game moves a click to the middle of a 1 m cell, or `_RALLY_SLACK` (5) for a rally with a target, whose point may be at a building's edge. The newest confirmed order wins. One not confirmed within `_RALLY_SETTLE` (8 ticks) is dropped: the getter gives only the first point, so a shifted click never shows. A rally onto the building itself clears it (`null`).
-
-A point that no order explains is an AI player's rally or a script's unreported one, and is sent as a `position` with no `target`. One within 5 units of an earlier order's target keeps that target, and a shifted click on a target within 5 units of the first point replaces it. That 5 units covers every target is [unchecked in a game](../../../research/unknown_gameplay.md).
-
-When the getter gives no point, the last order that waited out `_RALLY_SETTLE` is taken. It gives none in two cases:
-
-- **The rally's target is gone** (game_0038), where the rally must stay.
-- **The building is a town center,** always, though its rally works. So the last order wins there after about a second, a shifted click can't be told from a new rally, and a script's rally that isn't reported is missed.
-
-`position` is always set: the order's position, or the target's, followed while the state holds the target. `target` is the ID the state reports it by (a deer's squad becomes its entity). It is removed once the target is gone, from the state (a felled tree, a used-up node) or from the game (`Entity_IsValid` and `Squad_IsValid` both false), and `position` stays where the target was last. Villagers produced after that walk to the spot and gather from a node of the same resource nearby, or idle if there is none.
-
-A script sets a rally with `LocalCommand_EntityPos(player, egroup, CMD_RallyPoint, pos)`, `LocalCommand_EntityEntity(player, egroup, CMD_RallyPoint, target_egroup)` or `EGroup_SetRallyPoint(egroup, pos)`, a wrapper that takes a position only.
 
 ### Events
 
@@ -397,7 +352,7 @@ Two kinds of spam are dropped:
 
 ### Lost writes
 
-`sent` and the buffered `events`, `executed_script` and tree changes only advance when `Misc_WriteFile` reports bytes written, so a failed write's changes go out in the next tick instead of being lost. A write that reports success but never lands is not detected.
+`_M.sent` and the buffered `events`, `executed_script` and tree changes only advance when `Misc_WriteFile` reports bytes written, so a failed write's changes go out in the next tick instead of being lost. A write that reports success but never lands is not detected.
 
 ### Open questions
 

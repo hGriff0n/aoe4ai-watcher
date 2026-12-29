@@ -59,7 +59,7 @@ assert cmd.refused is None and events[-1].name == "GE_BuildItemComplete"
 4. Every event emitted on this tick goes to every subscriber, so a subscriber sees the tick's whole state.
 5. Every `after_tick` hook runs. In a `Runner` that is where the mod's due rules fire, so a rule on tick N sees the squads and events of tick N, as the recorder's tick files show an event in the tick of the spawn.
 
-With no mechanic enabled, a tick only advances time (and runs the subscribers and hooks). A command issued between steps lands at the start of the next tick, before any mechanic ticks, and a mod's command call made during a tick's rules (step 5) lands at the start of the following tick. The exception is `Entity_CancelProductionQueueItem`, which goes through `apply_now`. Durations are `costs.time` in game seconds, counted down `TICK` (0.125 s) per tick, so an item of `t` seconds issued after tick `N` completes on tick `N + 8t`. A squad spawned on tick `N` with a rally point takes its first step on `N + 1`.
+With no mechanic enabled, a tick only advances time (and runs the subscribers and hooks). A command issued between steps lands at the start of the next tick, before any mechanic ticks, and a mod's command call made during a tick's rules (step 5) lands at the start of the following tick. The exception is `Entity_CancelProductionQueueItem` ([`production`](#production)), which goes through `apply_now`. Durations are `costs.time` in game seconds, counted down `TICK` (0.125 s) per tick, so an item of `t` seconds issued after tick `N` completes on tick `N + 8t`. A squad spawned on tick `N` with a rally point takes its first step on `N + 1`.
 
 ### Input stream entries
 

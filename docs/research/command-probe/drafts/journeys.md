@@ -346,7 +346,7 @@ Next: a monastery rallied onto a relic, then back to the monastery. `EntityEntit
 
 Not tried: `EntitySquad` onto a scout that then moves.
 
-Confirm: `rally`, and where the next unit goes. Onto the building itself, which is how a player clears a rally, `rally` goes away. At a town center `rally` shows the last order after about a second, since the game [gives no point to check it by](../../../codemap/gamemod/aoe4ai2/recorder.md#rally-points).
+Confirm: `rally`, and where the next unit goes. Onto the building itself, which is how a player clears a rally, `rally` goes away. At a town center `rally` shows the last order after about a second, since the game [gives no point to check it by](../../../codemap/gamemod/aoe4ai2/orders.md#rally-points).
 
 ### Keep buildings producing without a break
 

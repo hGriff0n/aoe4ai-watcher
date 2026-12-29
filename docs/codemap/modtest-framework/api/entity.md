@@ -34,7 +34,7 @@
 | `Entity_GetProductionQueueSize(entity)` | integer | The number of items in `Entity.queue`, the one in production included |
 | `Entity_GetProductionQueueItem(entity, index: integer)` | blueprint | The squad or upgrade blueprint of the item at `index`, 0 being the one in production. Out of range raises `<fn>: entity <id> has no queue item <index>` |
 | `Entity_GetProductionQueueItemType(entity, index: integer)` | enum | `PITEM_Spawn` for a squad, `PITEM_Upgrade` for an upgrade; indexes and errors as `Entity_GetProductionQueueItem` |
-| `Entity_CancelProductionQueueItem(entity, index: integer)` | nil | Records the command `Entity_CancelProductionQueueItem` with `(('entity', id), index)` through `Capture.record` and changes nothing itself. With `production` or `research` on, the Simulator applies it on the call as a `cancel` by the entity's owner, which refunds the item, fires its event and refuses an index out of range ([sim.md](../sim.md#production)) |
+| `Entity_CancelProductionQueueItem(entity, index: integer)` | nil | Records the command `Entity_CancelProductionQueueItem` with `(('entity', id), index)` through `Capture.record` and changes nothing itself. The Simulator turns it into a `cancel` ([sim.md](../sim.md#production)) |
 
 ## State-tree slots
 

@@ -40,3 +40,8 @@ Game interactions we don't know the answer to yet, including guesses shipped cod
   - Why: an event the filter passes on that names the landmark would tell an agent more than a human knows.
   - What to try: record a game where an opponent ages up out of sight, with a seated agent, and search its `gamestate.jsonl` for the landmark.
   - If one does: narrow that event in `visibility.py` too.
+
+- **Which finished research does a building show to a player who has it in sight?** The user says civs that age up by research generally get a UI element on the researching building, so whoever sees the building knows which upgrade was picked, and that a few other places give the same kind of hint. No game has been checked for it. [`game_0092`](command-probe/data/run_report.md#live-session-8-2026-12-29-english-against-an-idle-ai) showed only that a player can't see what a building is researching now.
+  - Why: the visibility filter drops an opponent's `GE_UpgradeComplete` for such an upgrade, also with the building in sight, and no recorded field holds the choice. So the agent never learns what a human could see.
+  - What to try: with each civ that ages up by research, look at the opponent's building after the age-up, and list the other places that show a finished choice.
+  - If it holds: record the choice on the building, so that it follows sight as the building's other fields do. Take it up together with civ-specific hooks, since what is shown differs by civ.

@@ -24,7 +24,7 @@ The probe notes were copied from aoe4-ai's unmerged `claude/command-probe` branc
 | [`drafts/localcommand.md`](drafts/localcommand.md) | every `LocalCommand_*` function: arguments, what was sent and observed, whether the function itself works, and the journeys it serves |
 | [`drafts/ai.md`](drafts/ai.md) | the engine's AI functions: what might serve a journey, and what to establish first |
 | [`drafts/other-channels.md`](drafts/other-channels.md) | every other way to send a command: script wrappers, state functions, network events, UI, OS input, RPC |
-| [`drafts/probe-game.md`](drafts/probe-game.md) | the run sheet of live session 8, played as `game_0092`: a short game that checks the recorder's newest fields, and which building made a unit. It says what it answered and what is left |
+| [`drafts/probe-game.md`](drafts/probe-game.md) | the run sheet for what `game_0092` (live session 8) left to check in a game: the fixes made after it, the first ticks' write times, and what an opponent sees of a ram or ship |
 | [`drafts/command-probe.md`](drafts/command-probe.md) | the probe module: console functions, keys, commands and what its checks read |
 
 ## Live session
@@ -63,7 +63,7 @@ Options such as `--data-dir` go after the subcommand.
 2. Otherwise the current selection, whenever it can do the action. The target can come from it too, as in "research here".
 3. Otherwise pick them yourself, and say so in the reply.
 
-`status` and `find` show a villager without a `gather_target` as "not gathering", but it may be building or walking. The recording's [`order`](../../codemap/gamemod/aoe4ai2/recorder.md#orders-and-loads) tells: its type is `idle` for an idle unit.
+`status` and `find` show a villager without a `gather_target` as "not gathering", but it may be building or walking. The recording's [`order`](../../codemap/gamemod/aoe4ai2/orders.md#current-order) tells: its type is `idle` for an idle unit.
 
 ### The reply
 

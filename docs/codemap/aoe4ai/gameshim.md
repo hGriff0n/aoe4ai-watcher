@@ -39,7 +39,7 @@ For every seat but `NULL_SEAT` (0), `FileBasedGameShim` passes `visibility.py`'s
 
 What the seat sees is part of the contract, in [interface.md](../../interface.md#visibility-filter). Across ticks the filter keeps the seat's player from the lobby, which the reader delivers before every tick, each player's last reported `team`, every item's full state (every tick's item patches folded in as a merge patch, whether the seat sees the item or not; a `null` deletes it), the IDs of the items the seat sees, every item's last owner, also once the item is gone (which is how it tells whose an event is) and, for each item that left sight, what the Agent holds of it: a copy of its state, narrowed as the Agent's is, from just before the patch that took it out of sight. The copy outlives the item's removal, since the Agent isn't told of it and the ID may be reused; it is dropped when the item comes back. An item coming into sight is sent whole from its full state, with a `null` for each field only the copy has, so an item that flickers in and out of sight costs its whole state each time it reappears, and every seated Agent folds the whole game's items itself.
 
-`TEAM_EVENTS` and `SIGHT_EVENTS` map each event the filter narrows to the payload key that names whose it is. An event the recorder starts to record reaches every seat whole until it is added to one of them. An item counts as in sight for a tick's events when the seat saw it before or after that tick, so its first and last events come.
+`TEAM_EVENTS` and `SIGHT_EVENTS` map each event the filter narrows to the payload key that names whose it is. An event the recorder starts to record reaches every seat whole until it is added to one of them. `TEAM_EVENTS` drops an opponent's finished research by choice, though the game may show some of it on a building in sight ([open question](../../research/unknown_gameplay.md)). An item counts as in sight for a tick's events when the seat saw it before or after that tick, so its first and last events come.
 
 Planned improvements to the folding and the resending are in [optimizations.md](../../plans/optimizations.md).
 
@@ -70,7 +70,7 @@ Given a `TraceWriter` (`commands.jsonl` in the Agent's `--trace-dir`), each clos
 
 The file itself holds the whole map and bypasses the `TickFileReader`, so it isn't filtered, logged to `gamestate.jsonl` or checked against `--started-at`.
 
-For `NULL_SEAT` the shim also copies the file into the trace folder once, through `ObservabilityManager.save_copy`, so a saved run holds its map. It tries after each delivered tick until the file loads whole and the copy succeeds; a failed copy logs `[Gameshim] Terrain not saved`. Waiting for a tick keeps a reused folder's last map out. A seated Agent must not save it: the whole map in its folder would show it unexplored ground.
+For `NULL_SEAT` the shim also copies the file into the trace folder once, through `ObservabilityManager.save_copy`, so a saved run holds its map. It tries after each delivered tick until the file loads whole and the copy succeeds; a failed copy logs `[Gameshim] Terrain not saved` and can leave a partial file, which the next try replaces. Waiting for a tick keeps a reused folder's last map out. A seated Agent must not save it: the whole map in its folder would show it unexplored ground.
 
 The API is in [interface.md](../../interface.md#terrain-aoe4aigameshimterrain).
 

@@ -49,7 +49,7 @@ These fakes follow something seen in the game; the rest of the API is assumed.
 | `Entity_GetResource(entity, RT)` | On a gatherer's member entity, the load it carries | `game_0091` |
 | `Entity_GetRallyPointPositions(entity)` | Only the first point of a rally, as `position1`; an empty table with no rally, and always for a town center, whose rally works all the same. The game also gives nothing once a rally's target is gone (`game_0038`), while the fake keeps returning `Entity.rally` until the test clears it | `game_0091` |
 | `Entity_GetProductionQueueItem(entity, index)` | Index 0 is the item in production; an upgrade gives a named blueprint as a unit does | `game_0091` |
-| `Entity_CancelProductionQueueItem(entity, index)` | Cancels the unit at `index`, waiting or in production, or a waiting upgrade, and refunds its whole cost. Both happen on the call itself, as in the Simulator with `production` or `research` on | `game_0091`; an upgrade, `game_0092` |
+| `Entity_CancelProductionQueueItem(entity, index)` | Cancels the unit at `index`, waiting or in production, or a waiting upgrade, and refunds its whole cost, at the time [sim.md](sim.md#production) gives | `game_0091`; an upgrade, `game_0092` |
 | `Player_GetStrategicPointCaptureProgress(player, entity)` | Rises from 0 to 1 during a capture and stays 1 for the owner | `game_0091` |
 | `World_GetTerrainCellType(x, z)`, `World_GetSpawnablePosition(pos, entity)` | 1 is land and 2 water. A point where a unit can stand moves by at most 0.71, to the middle of its 1 m cell, and by more than 1 where it can't | `game_0091` |
 | `scartype`, `scartype_tostring` | Return the `ST_*` enum and name per the handle table; `ST_PLAYER` exists although the `.api` file omits it | `enums.json` in the dump |

@@ -23,7 +23,7 @@ The component name alone is a trace file's identity ([ADR 0001](../../adr/0001-c
 
 `TraceWriter` writes from a daemon thread per file, so the caller pays only for a queue put and disk speed never delays the Agent. The failures [interface.md](../../interface.md#observabilitymanager-aoe4aiobservabilitymanager) describes are logged as `<label> disabled` for the file and `<label> write failed` for a line. `stop` waits up to 1 s, so lines still queued behind a slow disk are lost, and the last line can be cut short. The file is opened for append, so a second process on the same trace folder adds its header and lines after the first's.
 
-`save_copy` is for a finished file rather than lines. It copies on the caller's thread, to `<name>.tmp` and then renamed into place, and raises where `TraceWriter` logs, so the caller decides whether to retry.
+`save_copy` is for a finished file rather than lines. It copies on the caller's thread, straight to the destination, and raises where `TraceWriter` logs, so the caller decides whether to retry and has to expect a partial file after a failure.
 
 ## Component versions
 

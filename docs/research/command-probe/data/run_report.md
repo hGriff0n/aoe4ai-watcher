@@ -449,9 +449,9 @@ Not tried: a rally whose target is gone. What an opponent sees of a garrison, an
 
 ## Live session 8: 2026-12-29, English, against an idle AI
 
-Game `game_0092`, the [check game](../drafts/probe-game.md), on Mongolian Heights with the map concealed, seat 1 (player 1003) against an AI switched off on seat 2 (player 1006). The mod was built from e6cce24, the Watcher ran 243a696, with ring size 256 instead of the sheet's 0. The recording is in the aoe4-ai repo's `data/probe-game-0092/`, which isn't committed: `run/agent_null/gamestate.jsonl` is the whole game. "Seen", "recording" and "user" are as in the sessions above.
+Game `game_0092`, a check game for the recorder's newest fields, on Mongolian Heights with the map concealed, seat 1 (player 1003) against an AI switched off on seat 2 (player 1006). The mod was built from e6cce24, the Watcher ran 243a696, with ring size 256 instead of the planned 0. The recording is in the aoe4-ai repo's `data/probe-game-0092/`, which isn't committed: `run/agent_null/gamestate.jsonl` is the whole game. "Seen", "recording" and "user" are as in the sessions above.
 
-**What matched the sheet**
+**What was recorded as expected**
 
 | What | Tick | Result | Evidence |
 |---|---|---|---|
@@ -485,6 +485,8 @@ Spearmen 50092 and 50093 were sent two `Move(queued=True)` at 5241, while they w
 | the enemy town center, with villagers inside | 8490 to 8506, 8570 to 8576 | how many units, and which | seen |
 | the enemy mill `1000006269`, researching wheelbarrow | 12382 on | no research | seen |
 | the enemy town center, training three villagers | 12636 on | no production, only each new villager outside | seen |
+
+These show that a player can't see what a building is researching or training now. What it has finished researching wasn't checked: the user says civs that age up by research generally show the upgrade they picked on the building ([open question](../../unknown_gameplay.md)).
 
 The user says rams and ships show what they hold as buildings do, which wasn't tested here. The user also says an age-up is announced to every player, while what was chosen, usually a landmark, takes sight of it.
 
