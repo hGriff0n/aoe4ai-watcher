@@ -178,8 +178,6 @@ def _team_events(player: str, building: str, squad: str) -> dict:
     unit, upgrade = {'bp': "unit_villager_1_eng"}, {'bp': "upgrade_econ_villager_hunting_gear_1"}
     move = {'scartype': "ENUM", 'str': "SquadCommandType(62)"}
     return {
-        'GE_BuildItemStart': [{'pbg': unit, 'player': {'player': player}}],
-        'GE_BuildItemCancelled': [{'pbg': unit, 'player': {'player': player}}],
         'GE_BuildItemComplete': [{'pbg': unit, 'player': {'player': player}, 'spawnedSquad': unit | {'squad': squad}}],
         'GE_UpgradeStart': [{'executer': {'bp': "building_econ_food_control_eng", 'entity': building}, 'upgrade': upgrade}],
         'GE_UpgradeCancelled': [{'executer': {'player': player}, 'upgrade': upgrade}],

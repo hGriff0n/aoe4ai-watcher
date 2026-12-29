@@ -239,7 +239,6 @@ def test_the_null_agent_saves_the_games_terrain_once_the_mod_has_written_it(tmp_
     _play(shim, traces, tmp_path, ticks, Sink(), 4)
     assert seen == [False, False, True]
     assert saved.read_bytes() == source.read_bytes()
-    assert not saved.with_name("terrain.json.tmp").exists()
     # the saved run alone gives what a player had explored
     explored = {}
     for line in _game_log(tmp_path / "agent_1"):
@@ -265,10 +264,11 @@ def test_a_terrain_copy_that_fails_is_tried_again(tmp_path: Path, traces: Observ
     def flaky(path: Path) -> None:
         calls.append(path)
         if len(calls) == 1:
+            (tmp_path / "agent_1" / path.name).write_text("{", encoding="utf-8")  # part of it
             raise OSError("locked")
         copy(path)
 
     monkeypatch.setattr(traces, 'save_copy', flaky)
     _play(FileBasedGameShim(tmp_path, NULL_SEAT, traces), traces, tmp_path, [tick(1), tick(2), tick(3)], Sink(), 4)
-    assert len(calls) == 2 and (tmp_path / "agent_1" / "terrain.json").exists()
+    assert len(calls) == 2 and load_terrain(tmp_path / "agent_1" / "terrain.json") is not None
     assert "Terrain not saved error=locked" in capsys.readouterr().out

@@ -18,7 +18,7 @@ _SIGHT_FIELDS = {'visible', 'owner'}
 # Events only an item's or player's own team gets, as they tell what TEAM_ITEM_FIELDS and a player's
 # resources hide -> the payload key that names whose they are
 TEAM_EVENTS = {
-    'GE_BuildItemStart': 'player', 'GE_BuildItemCancelled': 'player', 'GE_BuildItemComplete': 'player',
+    'GE_BuildItemComplete': 'player',
     'GE_UpgradeStart': 'executer', 'GE_UpgradeCancelled': 'executer', 'GE_UpgradeComplete': 'executer',
     'GE_UpgradeRemoved': 'executer',
     'GE_SquadCommandIssued': 'squad', 'GE_EntityCommandIssued': 'entity', 'GE_PlayerCommandIssued': 'executer',
@@ -31,6 +31,8 @@ SIGHT_EVENTS = {
 }
 # A GE_UpgradeComplete of one is news to every player, but what the player aged up with, its executer,
 # takes sight of that building
+# TODO: a civ that ages up by research shows its pick on the researching building, for whoever sees it (the
+# user's statement). TEAM_EVENTS drops that upgrade's event even in sight, and no field tells it either.
 AGE_UPS = {"feudal_age", "castle_age", "imperial_age"}
 
 

@@ -1102,10 +1102,6 @@ def _rally(c: Rally) -> Lua:
                + _note(egroup('building', [c.building]), "rally", position(c.x, c.z)), entities=[c.building])
 
 
-# These three always fail: the calls take exactly 4 arguments and raise with a fifth, "invalid number of arguments.
-# expected: 4 received: 5" (game_0091). A player can shift-queue both orders, but no call found does it from a script.
-# They are kept as a record of what was tried (data/failed_translations.md)
-
 @dataclass
 class RallyToEntity(Aoe4Command):
     """The building's new units go to the entity: a resource, a relic or a building."""

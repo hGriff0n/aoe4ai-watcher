@@ -10,7 +10,12 @@
 -- Data
 -----------------------------------------------------------------------
 
-AOE4AI_TERRAIN_FILE = "terrain.json"
+-- The file's state:
+--   file: the terrain file's name in the game folder.
+--   cells: cell index from 0, by row -> {water, blocked, height}; count of them are measured so far, and done
+--     is set once the file is written.
+--   spots: explored row -> its cells' positions, by column from 1.
+local _M = {file = "terrain.json", cells = {}, count = 0, done = false, spots = {}}
 
 local _CELL = 4  -- side of a cell, world units
 -- ponytail: a fixed share per tick, about 4 engine calls a cell; a 416 m map takes 11 ticks. Lower it
@@ -28,11 +33,6 @@ local _EXPLORED_CELL = 8
 -- Ticks to look once at every cell not explored yet, 4 s. A scout goes 6.5 units a second and sees 30 or
 -- more, so what passes out of its sight between two looks is a strip under 4 wide at the edge
 local _EXPLORED_PASS = 32
-local spots = {}  -- explored row -> its cells' positions, by column from 1
-
-local cells = {}  -- cell index from 0, by row -> {water, blocked, height}
-local count = 0  -- cells measured so far
-local done = false
 
 -----------------------------------------------------------------------
 -- Private Implementation
@@ -58,11 +58,11 @@ end
 
 -- Whether the ground rises or falls like a cliff's between a cell and one next to it
 local function _IsSteep(col, row, cols, rows)
-	local height = cells[row * cols + col].height
+	local height = _M.cells[row * cols + col].height
 	for r = math.max(row - 1, 0), math.min(row + 1, rows - 1) do
 		for c = math.max(col - 1, 0), math.min(col + 1, cols - 1) do
 			local distance = _CELL * math.sqrt((r - row) ^ 2 + (c - col) ^ 2)
-			if math.abs(cells[r * cols + c].height - height) >= _CLIFF * distance and distance > 0 then return true end
+			if math.abs(_M.cells[r * cols + c].height - height) >= _CLIFF * distance and distance > 0 then return true end
 		end
 	end
 	return false
@@ -70,7 +70,7 @@ end
 
 -- A cell's letter, as the schema's ground gives them
 local function _Ground(col, row, cols, rows)
-	local cell = cells[row * cols + col]
+	local cell = _M.cells[row * cols + col]
 	if cell.water then return cell.blocked and "=" or "~" end
 	local edge = col == 0 or row == 0 or col == cols - 1 or row == rows - 1
 	return cell.blocked and (edge or _IsSteep(col, row, cols, rows)) and "#" or "."
@@ -82,7 +82,7 @@ local function _Json(cols, rows)
 		local letters, line = {}, {}
 		for col = 0, cols - 1 do
 			letters[#letters + 1] = _Ground(col, row, cols, rows)
-			line[#line + 1] = string.format("%d", math.floor(cells[row * cols + col].height + 0.5))
+			line[#line + 1] = string.format("%d", math.floor(_M.cells[row * cols + col].height + 0.5))
 		end
 		ground[#ground + 1] = '"' .. table.concat(letters) .. '"'
 		heights[#heights + 1] = "[" .. table.concat(line, ",") .. "]"
@@ -92,36 +92,41 @@ end
 
 -- The middles of a row's cells, measured once
 local function _Spots(row, cols, rows)
-	if not spots[row] then
-		spots[row] = {}
+	if not _M.spots[row] then
+		_M.spots[row] = {}
 		local z = (row + 0.5 - rows / 2) * _EXPLORED_CELL
 		for col = 1, cols do
 			local x = (col - 0.5 - cols / 2) * _EXPLORED_CELL
-			spots[row][col] = World_Pos(x, World_GetHeightAt(x, z), z)
+			_M.spots[row][col] = World_Pos(x, World_GetHeightAt(x, z), z)
 		end
 	end
-	return spots[row]
+	return _M.spots[row]
 end
 
 -----------------------------------------------------------------------
 -- Public Interface
 -----------------------------------------------------------------------
 
+-- Empties the file in game_dir: a reused folder's map isn't this game's
+function AoE4AITerrain_Clear(game_dir)
+	Misc_WriteFile(game_dir .. _M.file, "{}")
+end
+
 -- Measures the next cells, once a tick, and writes the file into game_dir after the last
 function AoE4AITerrain_Step(game_dir)
-	if done then return end
+	if _M.done then return end
 	local walker = _Walker()
 	if not walker then return end
 	local cols, rows = math.ceil(World_GetWidth() / _CELL), math.ceil(World_GetLength() / _CELL)
-	for _ = 1, math.min(_CELLS_PER_TICK, cols * rows - count) do
-		local x = (count % cols + 0.5 - cols / 2) * _CELL
-		local z = (count // cols + 0.5 - rows / 2) * _CELL
-		cells[count] = _Measure(x, z, walker)
-		count = count + 1
+	for _ = 1, math.min(_CELLS_PER_TICK, cols * rows - _M.count) do
+		local x = (_M.count % cols + 0.5 - cols / 2) * _CELL
+		local z = (_M.count // cols + 0.5 - rows / 2) * _CELL
+		_M.cells[_M.count] = _Measure(x, z, walker)
+		_M.count = _M.count + 1
 	end
-	if count < cols * rows then return end
-	done = Misc_WriteFile(game_dir .. AOE4AI_TERRAIN_FILE, _Json(cols, rows)) > 0
-	if done then cells = {} end
+	if _M.count < cols * rows then return end
+	_M.done = Misc_WriteFile(game_dir .. _M.file, _Json(cols, rows)) > 0
+	if _M.done then _M.cells = {} end
 end
 
 -- Adds what player sees of this tick's share of the rows to its team's explored ground, kept in state,
