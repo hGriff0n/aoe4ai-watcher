@@ -13,8 +13,8 @@ The probe notes were copied from aoe4-ai's unmerged `claude/command-probe` branc
 | `gamemod/aoe4ai2/assets/scar/cmdprobe.scar` | the console module |
 | `modtest-framework/tests/test_cmdprobe.py` | resolver, dispatch, fallback and `bad_arg` tests |
 | `code/probe_log.py` | `checklist <log>` builds the run checklist from `CmdProbe_List()` output; `parse <log>` writes the `[CMDPROBE]` lines to a CSV, `data/results.csv` unless `--out` names another |
-| [`code/commands.py`](code/commands.py) | the commands a live session can send, each with the one SCAR translation we currently think works and whether it is confirmed |
-| [`code/inject.py`](code/inject.py) | sends those commands into the running game, and shows the selection and ids to aim them at |
+| [`code/commands.py`](code/commands.py) | what a live session can send besides the library's [commands](../../interface.md#commandsender-aoe4aigameshimcommands): reads, listeners, and the few orders the library doesn't cover |
+| [`code/inject.py`](code/inject.py) | sends the library's commands and those of `commands.py` into the running game, and shows the selection and ids to aim them at |
 | `code/test_inject.py` | `inject.py` against a fake mod ([how to run](../../testing.md#research-tests)) |
 | [`code/test_scripts.py`](code/test_scripts.py) | the scripts of `commands.py` in the Mod test runner ([how to run](../../testing.md#research-tests)) |
 | [`data/run_report.md`](data/run_report.md) | what each probe run sent and what was observed |
@@ -25,6 +25,7 @@ The probe notes were copied from aoe4-ai's unmerged `claude/command-probe` branc
 | [`drafts/ai.md`](drafts/ai.md) | the engine's AI functions: what might serve a journey, and what to establish first |
 | [`drafts/other-channels.md`](drafts/other-channels.md) | every other way to send a command: script wrappers, state functions, network events, UI, OS input, RPC |
 | [`drafts/probe-game.md`](drafts/probe-game.md) | the run sheet for what live sessions 8 to 10 left to check in a game: the first ticks' write times, `pending_orders` after a rally by hand, the untested cases of a building's `unit_orders`, and what an opponent sees of a ram or ship |
+| [`drafts/command-game.md`](drafts/command-game.md) | the run sheet for a game that tries what the library's commands do that no game has shown, and which call makes another seat surrender. Not played yet |
 | [`drafts/command-probe.md`](drafts/command-probe.md) | the probe module: console functions, keys, commands and what its checks read |
 
 ## Live session
@@ -34,8 +35,8 @@ Test commands in a game the user is playing. They ask in English, usually from a
 ```bash
 uv run python docs/research/command-probe/code/inject.py status                          # game, seat, tick, selection
 uv run python docs/research/command-probe/code/inject.py find "town center"              # matching ids, nearest to the selection first
-uv run python docs/research/command-probe/code/inject.py send "ForceDropOff([1])" --dry-run   # shows the SCAR; needs no game
-uv run python docs/research/command-probe/code/inject.py send "ForceDropOff([50012, 50013])"  # sends; several commands go in one call, each quoted
+uv run python docs/research/command-probe/code/inject.py send "DropOff([1])" --dry-run   # shows the SCAR; needs no game
+uv run python docs/research/command-probe/code/inject.py send "DropOff([50012, 50013])"  # sends; several commands go in one call, each quoted
 ```
 
 Options such as `--data-dir` go after the subcommand.
@@ -50,11 +51,11 @@ Options such as `--data-dir` go after the subcommand.
 ### The loop
 
 1. The user asks for something.
-2. Pick the command in [`code/commands.py`](code/commands.py), or [add it](#adding-a-command).
+2. Pick the command from the library's [table](../../interface.md#commandsender-aoe4aigameshimcommands) or from [`code/commands.py`](code/commands.py), or [add it](#adding-a-command). Units, upgrades and buildings go by their exact blueprint name, as in the ticks: `unit_villager_1_eng`, not `villager`.
 3. [Choose the units](#choosing-units) and find the target's id with `find`. Read the ids again for each request, since the game moves on.
 4. Send it and [reply](#the-reply).
 5. Wait for the user's verdict. Only their report decides whether it worked or failed: "Ran" means the mod executed the script, not that the units obeyed.
-    - **Worked:** set `confirmed=True` on its translation, unless it was free where a player would pay ([`CONFIRMED`](code/commands.py)).
+    - **Worked:** note it for [the write-up](#after-the-game).
     - **Failed:** [find out why](#when-a-translation-fails), then send the next attempt.
 
 ### Choosing units
@@ -67,7 +68,7 @@ Options such as `--data-dir` go after the subcommand.
 
 ### The reply
 
-Give the tick, then one bullet for each command you took from the request, as a rough call. Only when its translation isn't confirmed, add an indented bullet with the rough SCAR: the function and where the main arguments go, the rest as `...`. The user needs to see which command became which call, not ids or exact arguments. That indented line is what marks a command as unconfirmed, so don't label it. Add any errors.
+Give the tick, then one bullet for each command you took from the request, as a rough call. Add an indented bullet with the rough SCAR (the function and where the main arguments go, the rest as `...`) only for a command `send` marks `[probe]`, or a use of a `[library]` one listed as [not tried in a game](../unknown_gameplay.md#uses-of-the-librarys-commands-not-tried-in-a-game). The user needs to see which command became which call, not ids or exact arguments. That indented line is what marks a command as untried, so don't label it. Add any errors.
 
 > **User:** send these to gold
 >
@@ -77,7 +78,7 @@ Give the tick, then one bullet for each command you took from the request, as a 
 > **User:** worked. now wall the gap next to them
 >
 > **You:** Ran on tick 4310.
-> - `Wall(3 villagers, palisade, across the gap)`
+> - `Build(3 villagers, palisade, from one side of the gap, to=the other)`
 >   - `LocalCommand_PlayerSquadConstructFence(P, villagers, palisade, start, end, ...)`
 >
 > **User:** nothing happened
@@ -93,7 +94,7 @@ Either the arguments were wrong or the command was. Check the arguments first, s
 
 | Reason | Signs | Next attempt |
 |---|---|---|
-| Wrong arguments | A bad id, blueprint, position or flag, or a mistake in our own SCAR. An error such as "no ability blueprint for …" or "skipped …: no squad …" points here | The same call, corrected |
+| Wrong arguments | A bad id, blueprint, position or flag, or a mistake in our own SCAR. An error such as "no ability is named …", "… no squad or entity …" or "… not the player's …" points here | The same call, corrected |
 | Wrong command | The arguments check out and it still does nothing, or the call has no place for something the order needs, such as a target or a flag | Another call |
 | Unclear | You can't tell which | The same call with arguments you can be sure of. It isn't ruled out |
 
@@ -102,17 +103,17 @@ Two causes are easy to miss, because neither raises an error:
 - **An ability fires (`GE_AbilityExecuted`) but does nothing.** It probably needs an explicit target, even when that is the unit itself. Try `SquadSquadAbility` with the squads as their own target in place of `SquadAbility`.
 - **A command type does nothing through `Squad` or `Entity`.** It may need a number. Try `SquadExt` or `EntityExt`, whose `cmdparam` can be an on flag or an item's number.
 
-Add a note to [`data/failed_translations.md`](data/failed_translations.md), then change the translation in `commands.py`, or only the ids you send if those were the mistake.
+Add a note to [`data/failed_translations.md`](data/failed_translations.md), then send the right ids if those were the mistake, or change the translation if it is in `commands.py`. A library command that fails is a finding: note it, and try another call as a [probe command](#adding-a-command).
 
 ### Adding a command
 
-Look first in [journeys.md](drafts/journeys.md) for the calls to try, in [localcommand.md](drafts/localcommand.md) for their arguments, and in [failed_translations.md](data/failed_translations.md) for calls ruled out as the wrong command and argument mistakes not to repeat. Then add to `commands.py` one dataclass and one `@translates(<Command>, confirmed=False)` function, copying `DropOff`:
+Only for something the library doesn't cover. Look first in [journeys.md](drafts/journeys.md) for the calls to try, in [localcommand.md](drafts/localcommand.md) for their arguments, and in [failed_translations.md](data/failed_translations.md) for calls ruled out as the wrong command and argument mistakes not to repeat. Then add to `commands.py` one dataclass and one `@translates(<Command>)` function, copying `CancelProduction`:
 
+- Say in the docstring why it isn't in the library.
 - Write one translation only, the one you think works.
-- Give each group in a call its own name, as in `group('squads', …)` and `group('target', …)`. Two groups with one name are the same group, so the second replaces the first.
-- List every id the call uses in `squads=` or `entities=`. A player-level command has neither.
-- `ability()`, `unit()`, `building()` and `upgrade()` find the civ's blueprint. `unit()` can give one the current age [can't train](data/failed_translations.md#train); then pass the exact name.
-- Check the SCAR with `send --dry-run` before sending.
+- Return `Lua(call, ids)`, with every id the call uses in the one list `ids`. They can be anyone's, and one that is gone skips the command. A player-level command has none.
+- `call` can use the library's [helpers](../../codemap/aoe4ai/gameshim.md#commandscriptwriter), such as `units`, `building`, `target` and `blueprint`.
+- Check it with `send --dry-run` before sending. It shows the call with the library's helpers and `ids`, not the raw `LocalCommand_*` they end in.
 
 `ReadSquad`, `ReadEntity`, `ReadLine`, `ReadMap` and `Watched` report values instead of giving an order. They always answer through a script error, so a read that worked shows as an `ERROR` line and `inject.py` exits 1. `READS` lists the named reads for the first two. Send `Watch` once per game before `Watched`. `WatchBuilds` adds to `Watched` a line for each unit made, with its distance to the buildings you name and what is known of them at that moment.
 

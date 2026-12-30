@@ -2,8 +2,6 @@
 
 Bugs and gaps in this repo's shipped code that research turned up and nobody has fixed. Each entry links its evidence; delete an entry in the change that fixes it.
 
-Bugs in the command probe's own `code/` are in [journeys.md](../research/command-probe/drafts/journeys.md#known-charge-and-refund-bugs).
-
 ## Recorder
 
 - **A state-model target that is cleared keeps its old ID.** The getter reads nil for a target key with no target, which the recorder takes as "not read", so it sends nothing and the reader keeps the last target.

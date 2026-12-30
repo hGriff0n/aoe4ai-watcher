@@ -10,9 +10,6 @@ See [optimizations.md](./optimizations.md) for todos/plans focused on performanc
     - Currently, the agent's can reject `session_state` messages in certain conditions (ie. changing `agent_mode` when it isn't `unspecified`)
     - If there are other `session_state` changes in the same request, those are also dropped with no way for the watcher to know they weren't applied
     - Not an issue currently - the watcher doesn't send `session_state` messages as all information is known by agent launch
-- Move the live session onto the `aoe4ai` library's commands, in place of its own copies in [`commands.py`](../research/command-probe/code/commands.py)
-    - The [core command set](./specs/core-commands.md) says which library command replaces which
-    - Its copies of `Build`, `CancelFoundation` and `DeleteBuilding` have [charge and refund bugs](../research/command-probe/drafts/journeys.md#known-charge-and-refund-bugs) that the library's don't
 - Add "meta-knowledge" API
     - What should the API look like?
         - Currently leaning towards GraphQL

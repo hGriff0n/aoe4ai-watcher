@@ -103,7 +103,7 @@ A journey's status is in the index only and covers the whole journey, so one wit
 | [Use a unit or building ability](#use-a-unit-or-building-ability) | Works | With no target, from a unit or a building, and from a unit onto a point, unit, building or object. Those the player owns are [part of the per-civ checks](#main-gaps) |
 | [Use civ-specific buttons and abilities](#use-civ-specific-buttons-and-abilities) | Partly | Two Guild Hall buttons and an Ottoman vizier point were sent. The rest wait on [per-civ checks](#main-gaps) |
 | [Delete my own unit or building](#delete-my-own-unit-or-building) | Works | Both |
-| [Surrender](#surrender) | Works | Confirmed by the user, in a game with no opponent. Whether the last call is enough alone wasn't tried |
+| [Surrender](#surrender) | Works | Confirmed by the user, in a game with no opponent. For another seat, [five calls](#surrender-for-another-player) are ready to try |
 
 ### Main gaps
 
@@ -155,7 +155,7 @@ A second order after the first, as with shift-click, needs `queued` set to `true
 
 A building's rally and its attacks can be queued by a player, not by a script. A player's shift-clicks queued three rally points at a town center, and an outpost's attacks on four deer ([live 7][l7]). The script calls take exactly 4 arguments, with none for `queued`, and [raise with a fifth](../data/failed_translations.md#queuerally). What the Agent does instead:
 
-- **Rally:** queued orders for each unit the building makes, once it is made. They come after its walk to the rally point. Works when sent by hand: two new spearmen walked to the rally point, then followed two queued `Move`s ([live 8][l8]). The mod can send them by itself: `SetUnitOrders` in [`commands.py`](../code/commands.py) sets a building's list once, [after its rally](../../../codemap/gamemod/aoe4ai2/orders.md#unit-orders), and `[]` clears it. Units of two barracks each followed their own building's list, with moves and a garrison ([live 10][l10]). Untested: a gather in the list, and clearing it.
+- **Rally:** queued orders for each unit the building makes, once it is made. They come after its walk to the rally point. Works when sent by hand: two new spearmen walked to the rally point, then followed two queued `Move`s ([live 8][l8]). The mod can send them by itself: the library's [`SetUnitOrders`](../../../interface.md#orders-for-new-units) sets a building's list once, [after its rally](../../../codemap/gamemod/aoe4ai2/orders.md#unit-orders), and `[]` clears it. Units of two barracks each followed their own building's list, with moves and a garrison ([live 10][l10]). Untested: a gather in the list, and clearing it.
 - **Attack:** the next attack, sent once the target is dead. Untested.
 
 ### Confirm the result
@@ -450,14 +450,6 @@ Not tried: a site in fog.
 
 Confirm: `GE_ConstructionStart`, and the resources fall on the same tick.
 
-#### Known charge and refund bugs
-
-These are in the live session's [`commands.py`](../code/commands.py). The library's [`Build`, `Cancel` and `Delete`](../../../interface.md#building) don't have them; the live session keeps its own copies until it uses the library's. All three come from reading the code; none was seen in a game.
-
-- `CancelFoundation(..., refund=True)` doesn't check that the building is still unfinished, so one that has just finished or been destroyed would still pay the cost back. `Entity_IsUnderConstruction` could check it.
-- `Build` doesn't check `Player_CanConstruct`, or that a foundation appeared, so a refusal for another reason, such as the wrong age, would still cost the player.
-- `DeleteBuilding` has no refund. The game refunds a player's own delete of an unfinished building, but probably not one placed by `Build`, which it never charged for (inferred, not tested).
-
 ### Build a house, then a mining camp with one villager
 
 1. [Place](#place-a-building) the house.
@@ -512,7 +504,7 @@ Confirm: the foundation's `hp` rises faster. The new builders' `position` is at 
 |---|---|
 | `Entity(P, eg, CMD_CancelConstruction)`, with the foundation as `eg` | [Works](localcommand.md#command-types) |
 
-The game refunds only what it charged itself: a player's own placement, or a `Planned` one after its late charge, comes back in full ([live 4][l4], [live 5][l5]). For a foundation `Build` placed, the script gives the cost back, with `CancelFoundation(..., refund=True)`. Don't set `refund` on one the game charged, which would pay it twice. See also the [known bugs](#known-charge-and-refund-bugs).
+The game refunds only what it charged itself: a player's own placement, or a `Planned` one after its late charge, comes back in full ([live 4][l4], [live 5][l5]). For a foundation `Build` placed, the library's [`Cancel`](../../../interface.md#building) gives the cost back. On one the game charged, that would pay it twice.
 
 Confirm: `GE_ConstructionCancelled` and the refund.
 
@@ -915,7 +907,7 @@ Confirm: `GE_AbilityExecuted`, then the effect. For a vizier point, `GE_UpgradeC
 
 Not tried: `EntityAbility(P, eg, core_building_scuttle, false, false)` and `SquadAbility(P, sg, core_unit_death, false, false)`, to see whether both ways behave alike.
 
-An unfinished building placed by `Build` probably isn't refunded ([known bugs](#known-charge-and-refund-bugs)).
+The game refunds a player's own delete of an unfinished building, but probably not one placed by `Build`, which it never charged for (inferred, not tested). So the library's [`Delete`](../../../interface.md#building) cancels it and gives the cost back.
 
 Confirm: the item goes to `null`.
 
@@ -929,9 +921,25 @@ It ends the game, so it has to be the last step of a session.
 | `PlayerExt(P, P, PCMD_Surrender, 1, false)` | [Inconclusive](localcommand.md#command-types): it marked the player as surrendered, but the game went on |
 | `Player(P, P, PCMD_Surrender)` | [Inconclusive](localcommand.md#command-types): the surrender showed in the chat, but the game went on |
 
-Not tried: `Surrender_OnSurrenderMatchRequested()` alone, to see whether it is enough; the same with an opponent.
+Not tried: `Surrender_OnSurrenderMatchRequested()` alone, which the [game's scripts](other-channels.md#how-a-surrender-runs) say is enough; the same with an opponent.
 
 Confirm: the game ends with a loss. `Player_IsSurrendered` only shows that the player is marked as surrendered.
+
+#### Surrender for another player
+
+`Surrender_OnSurrenderMatchRequested()` works only for the local player, and so does the library's `Surrender`. None of these has been tried. They are ranked by what the [game's scripts](other-channels.md#how-a-surrender-runs) say, and `SurrenderBy(way)` in [`commands.py`](../code/commands.py) sends them:
+
+| # | `way` | Call | Expected |
+|---|---|---|---|
+| 1 | `notify` | `Surrender_Notify(P)` | The game's whole path from the network event on, and all the log lines the Watcher reads |
+| 2 | `defeated` | `Core_SetPlayerDefeated(P, Surrender_LoserPresentation, WR_SURRENDER)` | The same, without the "surrendered" message |
+| 3 | `broadcast` | `Command_PlayerBroadcastMessage(P, P, network_events["Surrender_Notify"], "")` | The same as 1, and the only one that would reach every machine in multiplayer, if the game accepts a message for another player |
+| 4 | `lose` | `World_SetPlayerLose(P)` | The `.api` says it sets the lose state and kills the player. No `Core_` lines, so the player is missing from the Watcher's `losers`, and the scripts still count it as active, so nobody wins |
+| 5 | `kill` | `World_KillPlayer(P, KPR_Lost)` | Only the `killed` line, with the same gaps as 4 |
+
+In multiplayer, 1, 2, 4 and 5 run on one machine only, which would probably desync the game. `PCMD_Surrender` isn't a candidate: it only marks the player.
+
+Next: [part 8 of the command game](command-game.md#8-surrender).
 
 [r1]: ../data/run_report.md#run-1-2026-11-23-hre-age-ii-no-opponent
 [r2]: ../data/run_report.md#run-2-2026-11-24-japanese-monitor-only

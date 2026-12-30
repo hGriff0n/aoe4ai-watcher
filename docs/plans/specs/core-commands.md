@@ -1,10 +1,10 @@
 # Core command set
 
-The commands the `aoe4ai` library offers agents, as the live session's [`commands.py`](../../research/command-probe/code/commands.py) moves into it. The 46 commands it started from (45 in `commands.py` and the library's `Move`) become 22, one per purpose, and the library picks the SCAR call from the arguments.
+The commands the `aoe4ai` library offers agents. The 46 commands it started from (45 in the live session's `commands.py` and the library's `Move`) became 22, one per purpose, and the library picks the SCAR call from the arguments.
 
 The commands are for a seat only the agent plays: no human gives orders or places buildings there.
 
-Status: implemented. [interface.md](../../interface.md#commandsender-aoe4aigameshimcommands) describes the commands, and [below](#where-the-library-differs) is where they differ from this proposal. What is left is to try [what no game has shown yet](../../research/unknown_gameplay.md#uses-of-the-librarys-commands-not-tried-in-a-game), and to move the live session onto the library's commands. What works in the game is in [journeys.md](../../research/command-probe/drafts/journeys.md).
+Status: implemented. [interface.md](../../interface.md#commandsender-aoe4aigameshimcommands) describes the commands, and [below](#where-the-library-differs) is where they differ from this proposal. What is left is to try [what no game has shown yet](../../research/unknown_gameplay.md#uses-of-the-librarys-commands-not-tried-in-a-game). What works in the game is in [journeys.md](../../research/command-probe/drafts/journeys.md).
 
 ## Commands
 
@@ -12,21 +12,21 @@ Almost every command also takes `queued=False`, left out of the signatures below
 
 | Command | Replaces | Notes |
 |---|---|---|
-| `Move(units, target)` | `Move`, `MoveToSquad` | Added alongside the [published](../../interface.md#commandsender-aoe4aigameshimcommands) `Move(squads, x, z, y=0.0)`, which keeps working |
+| `Move(units, target)` | `Move`, `MoveToSquad` | Replaces the earlier `Move` and is compatible with it: `Move(squads, x, z, y=0.0)`, positional or by keyword, still works |
 | `Attack(attackers, target)` | `AttackSquad`, `AttackBuilding`, `AttackAnimal`, `AttackGround`, `TargetFire` | An attacker can be a building |
 | `AttackMove` | unchanged | |
 | `Patrol` | unchanged | |
 | `Stop` | unchanged | |
 | `HoldPosition` | unchanged | |
 | `Gather(units, target)` | `Gather`, `GatherSquad`, `PickUpRelic` | |
-| `DropOff(units, target=None, resume=False)` | `DropOff`, `ForceDropOff`, `DropOffHerd`, `DepositRelic`, `DropRelic` | Whatever the units carry or lead: resources, a relic, sheep. `resume` sends villagers back to their previous target |
+| `DropOff(units, target=None)` | `DropOff`, `ForceDropOff`, `DropOffHerd`, `DepositRelic`, `DropRelic` | Whatever the units carry or lead: resources, a relic, sheep. Without a target, villagers go to the nearest drop-off, then back to work |
 | `Build(builders, ...)`, `builders` may be empty | `Build`, `BuildTogether`, `JoinBuild`, `Wall`, `PlaceWall` | Any building: a new one, helping with a foundation, walls and gates, and siege that military units build in the field. See [Build](#build) |
 | `Repair(villagers, target)` | `RepairBuilding`, `RepairSquad` | |
 | `Garrison(units, target=None)` | `Garrison`, `GarrisonSquad`, `SeekShelter` | `None` is the nearest building |
 | `Ungarrison(source, ...)` | `Ungarrison`, `UngarrisonSquad`, `ReturnToWork` | `source` is a building or carrier, or villagers to send back to work |
 | `Train` | unchanged | |
 | `Research` | unchanged | Leaves age-ups to `AgeUp` |
-| `AgeUp(option, ...)` | new | Forwards to `Build` for a landmark or `Research` for an upgrade. Separate because its purpose is distinct. See [AgeUp](#ageup) |
+| `AgeUp(option, ...)` | new | Forwards to `Build` for a landmark or `Research` for an upgrade. Separate because its purpose is distinct |
 | `Rally(building, target)` | `Rally`, `RallyToEntity`, `RallyToSquad` | |
 | `SetUnitOrders(building, orders)` | unchanged | See [Queued orders](#queued-orders) |
 | `Cancel(...)` | `CancelProduction`, `CancelFoundation` | Always refunds, with no `refund` argument. See [Cancel](#cancel) |
@@ -37,8 +37,8 @@ Almost every command also takes `queued=False`, left out of the signatures below
 
 ## Where the library differs
 
-- `Move` takes a target only by keyword, `Move(squads, target=...)`, since `x` and `z` keep their published places.
-- `DropOff` refuses `resume` with a chosen building, and needs `resume=True` when it has no target. `resume` is known to work only [at the nearest drop-off, with one miner](../../research/command-probe/drafts/journeys.md#force-villagers-to-drop-off).
+- `Move` takes a target by keyword, `Move(squads, target=...)`: `x` and `z` keep their places, so that calls to the earlier `Move` still work.
+- `DropOff` has no way to send villagers back to work after a chosen building. Going back is known to work only [at the nearest drop-off, with one miner](../../research/command-probe/drafts/journeys.md#force-villagers-to-drop-off).
 - `Garrison` without a target takes villagers only, since [Seek Shelter](../../research/command-probe/drafts/journeys.md#garrison-villagers-in-the-nearest-building) is a villager ability. Open: what it does for other units.
 - `Ungarrison(sources, x, z)` takes several buildings and carriers, and a position. Without a position it takes villagers only. Going back to work is known only [after Seek Shelter](../../research/command-probe/drafts/journeys.md#ungarrison-and-return-to-previous-work).
 - `Train`, `Research`, `UseAbility` and `PlayerAbility` take exact blueprint names only, no short types.
@@ -46,6 +46,11 @@ Almost every command also takes `queued=False`, left out of the signatures below
 - `SetUnitOrders` was added to the proposal, for orders behind a rally.
 - `AgeUp` doesn't cover the abilities the Golden Tent may need instead of an upgrade, `age_up_feudal_mon_ha_gol` and its siblings.
 - `Delete` of an unfinished building is a `Cancel`.
+
+## Decided
+
+- `Train` and `Research` without the resources are sent and reported, not refused.
+- Until a game shows more, `Cancel` and `Delete` refuse an unfinished gate, and `Delete` gives nothing back for siege built in the field.
 
 ## Design points and open items
 

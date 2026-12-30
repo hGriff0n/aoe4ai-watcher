@@ -71,15 +71,36 @@ The reading half of these families is what [confirms results](journeys.md#confir
 
 ## Network events and game scripts
 
-The game's own Lua UI sends some orders as network events: a script calls `Network_CallEvent` and a handler registered with `Network_RegisterEvent` runs on every machine (inferred from the names and the `Ntw` suffix).
+The game's own Lua UI sends some orders as network events: a script calls `Network_CallEvent` and a handler registered with `Network_RegisterEvent` runs on every machine. `Network_CallEvent` sends `Command_PlayerBroadcastMessage` as the local player.
 
 | Function | Journey | Note |
 |---|---|---|
 | `Diplomacy_SendTribute`, `Diplomacy_SendTributeNtw` | none: tribute is only for team games | `Diplomacy_AddTribute`, `Diplomacy_IncreaseTribute` and `Diplomacy_ClearTribute` look like the window's buttons that set the amount first. `Diplomacy_GetTaxRate` reads the tax. The win condition has to load the diplomacy script: `Diplomacy_TributeEnabled` may tell |
-| `Surrender_OnSurrenderMatchRequested()` | [surrender](journeys.md#surrender) | Called with no arguments, it ended the game as a loss 2 ticks later ([live 2](../data/run_report.md#live-session-2-2026-12-24-french-age-i-to-iii-no-opponent)). `PlayerExt/PCMD_Surrender` had already marked the player as surrendered, so whether it is enough alone is unknown. The game had no opponent |
-| `Surrender_Notify` | [surrender](journeys.md#surrender) | Looks like the network handler. Not tried |
+| `Surrender_OnSurrenderMatchRequested()` | [surrender](journeys.md#surrender) | Called with no arguments, it ended the game as a loss 2 ticks later ([live 2](../data/run_report.md#live-session-2-2026-12-24-french-age-i-to-iii-no-opponent)). `PlayerExt/PCMD_Surrender` had already marked the player as surrendered; the scripts don't need that, but it wasn't tried alone. The game had no opponent. Bound to the local player |
+| `Surrender_Notify` | [surrender](journeys.md#surrender) | The network event's handler, `Surrender_Notify(playerID)`: [how it runs](#how-a-surrender-runs). Takes any player. Not called directly yet |
 
 None is in the `.api`. Read the game's `diplomacy` script for the arguments before calling one of its functions. Whether a mod can call a handler for another player is part of the [multiplayer question](../../unknown_gameplay.md).
+
+### How a surrender runs
+
+Read from the game's scripts, `winconditions/surrender.scar`, `core.scar` and `network.scar`, as snippets in the aoe4-mcp index. Not seen in a game for a player other than the local one.
+
+1. `Surrender_OnSurrenderMatchRequested()` calls `Network_CallEvent("Surrender_Notify")`, which sends `Command_PlayerBroadcastMessage(Game_GetLocalPlayer(), Game_GetLocalPlayer(), network_events["Surrender_Notify"], "")`. Only this step is bound to the local player.
+2. Every machine runs `Surrender_Notify(playerID)`. It shows "<name> surrendered" and calls `Core_SetPlayerDefeated(player.id, Surrender_LoserPresentation, WR_SURRENDER)`.
+3. `Core_SetPlayerDefeated` calls `World_SetPlayerLose`, stops the player's units and disables its villagers, logs `Core_SetPlayerDefeated() - Player <n> defeated. Reason = 12`, and tells the modules.
+4. `Surrender_OnPlayerDefeated`, for the reason `WR_SURRENDER` only, kills the player's landmarks, calls `World_KillPlayer(id, KPR_Lost)`, then `Surrender_CheckVictory`:
+    - A surviving player has no active enemy left: that player and its allies get `Core_SetPlayerVictorious`, and the game ends.
+    - Otherwise, with no human left: `Core_WinnerlessGameOver`.
+    - Otherwise the game goes on. One member's surrender doesn't defeat its team.
+
+What becomes of the player's other units and buildings isn't in the scripts.
+
+The logs fit this:
+
+- `game_0086`, a surrender with no opponent: `defeated. Reason = 12`, `Player [..] killed ... due to [loss]`, `Core_WinnerlessGameOver`, `GAME OVER`.
+- AI opponents beaten in ordinary games, such as `LogFiles/AoE4_12_22_09h-48m-45s`: `defeated. Reason = 1`, then `Core_SetPlayerVictorious`, `GAME OVER`.
+
+So for a surrender the Watcher [would report](../../../codemap/aoe4ai/watcher.md) `player_killed` with the reason `loss`, and at the end `game_over` `match_end`, with its losers from the `defeated` lines and its winners from the `Victorious` lines.
 
 ## Selection and UI
 

@@ -52,8 +52,9 @@ Game interactions we don't know the answer to yet, including guesses shipped cod
 
 ## Uses of the library's commands not tried in a game
 
-The `aoe4ai` library [sends these](../codemap/aoe4ai/gameshim.md#commandscriptwriter) because a similar order works. What the command probe left untried is under "What's missing" in [journeys.md](command-probe/drafts/journeys.md#index) and isn't repeated here. Where one doesn't work, have the script refuse it or send another call.
+The `aoe4ai` library [sends these](../codemap/aoe4ai/gameshim.md#commandscriptwriter) because a similar order works. What the command probe left untried is under "What's missing" in [journeys.md](command-probe/drafts/journeys.md#index) and isn't repeated here. Where one doesn't work, have the script refuse it or send another call. The [command game run sheet](command-probe/drafts/command-game.md) tries most of them in one game.
 
+- **Orders to a mixed group.** When some of the units or buildings are gone or not the player's, do the rest carry out the order?
 - **`Move` to a building or object.** The script sends the units to its position, which for a building is inside it. Do they walk up to it?
 - **Queued orders other than `Move`, `Garrison` and `Gather`.** Do `Attack`, `AttackMove`, `Patrol`, `Stop`, `HoldPosition`, `Repair`, `DropOff`, `UseAbility` (from a building too) and the abilities behind `Garrison` and `Ungarrison` without a target wait their turn? A [queued relic deposit](command-probe/drafts/journeys.md#queued-orders) visibly didn't happen.
 - **A building's `Attack` on a building.** It is sent as `LocalCommand_EntityEntity` with `CMD_AttackForced`; only the form onto a unit has been seen to work.
@@ -65,7 +66,7 @@ The `aoe4ai` library [sends these](../codemap/aoe4ai/gameshim.md#commandscriptwr
 - **A `Gather` in `SetUnitOrders`.** Do new units gather once they reach the rally point?
 - **A `Rally` onto a unit that dies.** Do new units still walk to where it was, as they do for a [resource that is gone](../codemap/gamemod/aoe4ai2/orders.md#rally-points)?
 - **`Entity_HasProductionQueue` for an unfinished building.** Is it true? If so, the script sends a `Train` there, which the game ignores without an error.
-- **`Train` and `Research` without the resources.** Do `Player_GetSquadBPCost` and `Player_GetUpgradeBPCost` give what the building charges, and does the game really ignore the item? If both hold, refuse it instead of sending it.
+- **`Train` and `Research` without the resources.** Do `Player_GetSquadBPCost` and `Player_GetUpgradeBPCost` give what the building charges, and does the game really ignore the item?
 - **Resources after a `Cancel` in the same script.** Does `Player_GetResource` include the refund at once? If not, a `Train` that the refund pays for is reported as lacking resources.
 - **A full queue.** Does a building's queue have a limit, and what is it?
 - **A wall with `Build`.** Does `Entity_GetFenceEntityCount` count the bastions? The script checks the resources against it times a segment's cost, so a wrong count refuses a wall the player can pay for, or places one that takes the resources below 0. Does `LocalCommand_PlayerSquadConstructFence` place a stone wall?

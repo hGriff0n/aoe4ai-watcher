@@ -1,6 +1,6 @@
 # Failed translations
 
-Translations of a command to SCAR that didn't work in a [live session](../readme.md#live-session), so that the next attempt builds on them. The translation in use is in [`commands.py`](../code/commands.py), which has none for `QueueRally`, `QueueRallyToEntity` and `QueueTargetFire`: no call for them was found. Calls that failed in the console probe runs are in [localcommand.md](../drafts/localcommand.md).
+Translations of a command to SCAR that didn't work in a [live session](../readme.md#live-session), so that the next attempt builds on them. The translation in use is in the library's [`command_scripts.py`](../../../../src/aoe4ai/gameshim/command_scripts.py) or, for what the library doesn't cover, in [`commands.py`](../code/commands.py). Entries keep the command names of their session. There is none for `QueueRally`, `QueueRallyToEntity` and `QueueTargetFire`: no call for them was found. Calls that failed in the console probe runs are in [localcommand.md](../drafts/localcommand.md).
 
 Each command is an L2 heading, and each attempt an L4 heading under it, in the order tried. Add a new attempt at the end of its command's section. The same call retried with other arguments is an attempt of its own, and its heading shows what differed.
 
@@ -51,14 +51,14 @@ The likely reason is one of the [three reasons](../readme.md#when-a-translation-
 - **Sent:** `LocalCommand_Player(P, P, PCMD_Surrender)`, game_0085, tick 22353, a game with no other player
 - **Seen:** the surrender message appeared in the game's chat, but the game didn't end; ticks kept advancing
 - **Errors:** none
-- **Likely reason:** unclear. The command reached the game, so the call isn't wrong, but it may be only part of what a surrender needs. A game with only one player may also have no one to surrender to
+- **Likely reason:** wrong command. It probably only marks the player as surrendered, as the `PlayerExt` form below did: what ends the game is a [network event](../drafts/other-channels.md#how-a-surrender-runs) the game's own script sends
 
 #### `LocalCommand_PlayerExt(P, P, PCMD_Surrender, 1, false)`
 
 - **Sent:** `LocalCommand_PlayerExt(P, P, PCMD_Surrender, 1, false)`, game_0086 (French), tick 17526, a game with no other player
 - **Seen:** `Player_IsSurrendered` went from false (tick 17447) to true (tick 17576), but the game went on
 - **Errors:** none
-- **Likely reason:** unclear: it may be only part of a surrender. `Surrender_OnSurrenderMatchRequested()` on tick 17686 ended the game about 2 ticks later; whether it needs the player to be marked as surrendered first wasn't tested
+- **Likely reason:** wrong command: it only marks the player. `Surrender_OnSurrenderMatchRequested()` on tick 17686 ended the game about 2 ticks later, and the [game's scripts](../drafts/other-channels.md#how-a-surrender-runs) don't need the mark
 
 ## Ungarrison
 
