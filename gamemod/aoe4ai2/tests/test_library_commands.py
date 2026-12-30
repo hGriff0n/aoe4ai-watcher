@@ -8,10 +8,11 @@ import pytest
 
 from aoe4ai.gameshim.command_scripts import CommandScriptWriter
 from aoe4ai.gameshim.commands import (
-    Aoe4Command, Attack, AttackMove, Delete, DropOff, Garrison, Gather, HoldPosition, Move, Patrol, Repair, Stop,
-    Surrender, Ungarrison,
+    Aoe4Command, Attack, AttackMove, Cancel, Delete, DropOff, Garrison, Gather, HoldPosition, Move, Patrol,
+    PlayerAbility, Rally, Repair, Research, SetUnitOrders, Stop, Surrender, Train, Ungarrison, UseAbility,
 )
 from modtest import Runner, World
+from modtest.world import QueueItem
 
 MOD_ROOT = Path(__file__).resolve().parents[1] / "assets" / "scar"
 GAME = "aoe4ai/game_0001/"
@@ -37,6 +38,7 @@ def world() -> World:
         (ENEMY_HOUSE, 2, "building_house_fre"),
     ]:
         world.add_entity(id=id, owner=owner, bp=bp, pos=(30, 0, 40), health=100)
+    world.players[1].resources.update(food=1000, wood=1000, gold=1000, stone=0)
     return world
 
 
@@ -76,6 +78,7 @@ def sent(runner: Runner) -> List[tuple]:
 
 
 V, POS = [VILLAGER], (40.0, 0.0, 50.0)
+SPEARMAN, UPGRADE = "unit_spearman_2_eng", "upgrade_unit_spearman_2"  # 60 food, 20 wood; 15 food, 35 gold
 
 
 @pytest.mark.parametrize('command, call', [
@@ -111,6 +114,28 @@ V, POS = [VILLAGER], (40.0, 0.0, 50.0)
     (Ungarrison(V), ("SquadSquadAbility", V, V, "villager_return_to_work", False, False)),
     (Delete(V), ("Squad", V, "SCMD_Destroy", False)),
     (Delete([TOWN_CENTER]), ("Entity", [TOWN_CENTER], "CMD_Destroy")),
+    (Train(TOWN_CENTER, SPEARMAN), ("EntityBuildSquad", [TOWN_CENTER], SPEARMAN)),
+    (Research(TOWN_CENTER, UPGRADE), ("EntityUpgrade", [TOWN_CENTER], UPGRADE, False, False)),
+    (Rally(TOWN_CENTER, (40, 50)), ("EntityPos", [TOWN_CENTER], "CMD_RallyPoint", POS)),
+    (Rally(TOWN_CENTER, TREE), ("EntityEntity", [TOWN_CENTER], "CMD_RallyPoint", [TREE])),
+    (Rally(TOWN_CENTER, SHEEP), ("EntitySquad", [TOWN_CENTER], "CMD_RallyPoint", [SHEEP])),
+    (UseAbility(V, "core_formation_line", queued=True), ("SquadAbility", V, "core_formation_line", False, True)),
+    (UseAbility([TOWN_CENTER], "core_market_buy_wood"),
+     ("EntityAbility", [TOWN_CENTER], "core_market_buy_wood", False, False)),
+    (UseAbility([MONK], "monk_conversion"),
+     ("SquadSquadAbility", [MONK], [MONK], "monk_conversion", False, False)),
+    (UseAbility([MONK], "monk_capture_holy_site", HOLY_SITE),
+     ("SquadEntityAbility", [MONK], [HOLY_SITE], "monk_capture_holy_site", False, False)),
+    (UseAbility(V, "villager_repair", RAM), ("SquadSquadAbility", V, [RAM], "villager_repair", False, False)),
+    (UseAbility([MONK], "monk_statetree_drop_relic", (40, 50)),
+     ("SquadPosAbility", [MONK], POS, "monk_statetree_drop_relic", False, False)),
+    (UseAbility([TOWN_CENTER], "not_in_the_table", ENEMY),
+     ("EntityTargetSquadAbility", [TOWN_CENTER], ('squad', ENEMY), "not_in_the_table", False, False)),
+    (UseAbility([TOWN_CENTER], "not_in_the_table", TREE),
+     ("EntityTargetEntityAbility", [TOWN_CENTER], ('entity', TREE), "not_in_the_table", False, False)),
+    (UseAbility([TOWN_CENTER], "not_in_the_table", (40, 50)),
+     ("EntityPosAbility", [TOWN_CENTER], POS, "not_in_the_table", False, False)),
+    (PlayerAbility("upgrade_timariots_ott"), ("PlayerUpgrade", "upgrade_timariots_ott", False, False)),
 ], ids=str)
 def test_a_command_sends_its_call(runner: Runner, tmp_path: Path, command: Aoe4Command, call: tuple) -> None:
     assert send(runner, tmp_path, command) == []
@@ -141,6 +166,24 @@ def test_a_command_sends_its_call(runner: Runner, tmp_path: Path, command: Aoe4C
     (Ungarrison([TOWN_CENTER]), f"#1 Ungarrison: {TOWN_CENTER} is not a villager"),
     (Ungarrison([RAM, TOWN_CENTER], 40, 50, queued=True),
      f"#1 Ungarrison: building {TOWN_CENTER} can't take this order queued"),
+    (Train(GONE, SPEARMAN), f"skipped #1 Train: no squad or entity {GONE}"),
+    (Train(VILLAGER, SPEARMAN), f"#1 Train: {VILLAGER} is not a building"),
+    (Research(TREE, UPGRADE), f"#1 Research: {TREE} is not a building"),
+    (Rally(ENEMY_HOUSE, (40, 50)), f"#1 Rally: building {ENEMY_HOUSE} is another player's"),
+    (Rally(TOWN_CENTER, GONE), f"skipped #1 Rally: no squad or entity {GONE}"),
+    (Cancel(TOWN_CENTER, 0), f"#1 Cancel: building {TOWN_CENTER} has 0 in its queue, none at 0"),
+    (Cancel(ENEMY_HOUSE, 0), f"#1 Cancel: building {ENEMY_HOUSE} is another player's"),
+    (SetUnitOrders(ENEMY_HOUSE, []), f"#1 SetUnitOrders: building {ENEMY_HOUSE} is another player's"),
+    (SetUnitOrders(TOWN_CENTER, [Gather([], RELIC)]),
+     f"#1 SetUnitOrders: a new unit can't be sent to pick up relic {RELIC}"),
+    (SetUnitOrders(TOWN_CENTER, [Gather([], SHEEP)]),
+     f"#1 SetUnitOrders: a new unit can't be sent onto unit or animal {SHEEP}"),
+    (SetUnitOrders(TOWN_CENTER, [Gather([], TOWN_CENTER)]),
+     f"#1 SetUnitOrders: {TOWN_CENTER} is a building with nothing to gather"),
+    (SetUnitOrders(TOWN_CENTER, [Garrison([], TREE)]), f"#1 SetUnitOrders: {TREE} is not a building or unit"),
+    (UseAbility([TREE], "core_formation_line"), f"#1 UseAbility: {TREE} is not a unit or building"),
+    (UseAbility([MONK, TOWN_CENTER], "monk_conversion"), f"#1 UseAbility: {TOWN_CENTER} is not a unit"),
+    (UseAbility([MONK], "pickup_relic", ENEMY), "#1 UseAbility: pickup_relic can't be used on this kind of target"),
     (Delete([VILLAGER, TOWN_CENTER], queued=True), f"#1 Delete: building {TOWN_CENTER} can't take this order queued"),
 ], ids=str)
 def test_a_refused_command_sends_nothing(runner: Runner, tmp_path: Path, command: Aoe4Command, error: str) -> None:
@@ -194,6 +237,76 @@ def test_a_queued_order_is_recorded(runner: Runner, tmp_path: Path, command: Aoe
     assert send(runner, tmp_path, command) == []
     entity = json.loads(runner.scratch[f"{GAME}tick_001.json"])['entities'][str(VILLAGER)]
     assert entity['pending_orders'] == [order]
+
+
+def know_no(runner: Runner, get: str) -> None:
+    """Makes a blueprint getter raise, as the game's does for an unknown name; the fake makes one up."""
+    def unknown(name: str) -> None:
+        raise ValueError(name)
+
+    runner.env.install(get, unknown)
+
+
+@pytest.mark.parametrize('get, command, error', [
+    ("BP_GetSquadBlueprint", Train(TOWN_CENTER, "spearman"), "#1 Train: no unit is named spearman"),
+    ("BP_GetUpgradeBlueprint", Research(TOWN_CENTER, "x"), "#1 Research: no upgrade is named x"),
+    ("BP_GetAbilityBlueprint", UseAbility(V, 'a"\\'), '#1 UseAbility: no ability is named a"\\'),
+])
+def test_an_unknown_name_is_refused(runner: Runner, tmp_path: Path, get: str, command: Aoe4Command,
+                                    error: str) -> None:
+    know_no(runner, get)
+    assert send(runner, tmp_path, command) == [f"cmd_0_1: {error}"]
+    assert sent(runner) == []
+
+
+def test_a_player_ability_that_is_no_upgrade_goes_out_as_an_ability(runner: Runner, tmp_path: Path) -> None:
+    know_no(runner, "BP_GetUpgradeBlueprint")
+    assert send(runner, tmp_path, PlayerAbility("some_ability")) == []
+    assert sent(runner) == [("PlayerAbility", ('player', 1), "some_ability", False)]
+
+
+def test_a_building_without_a_queue_makes_nothing(runner: Runner, tmp_path: Path) -> None:
+    runner.env.install("Entity_HasProductionQueue", lambda e: False)
+    assert send(runner, tmp_path, Train(TOWN_CENTER, SPEARMAN)) == [
+        f"cmd_0_1: #1 Train: building {TOWN_CENTER} makes nothing"]
+    assert sent(runner) == []
+
+
+@pytest.mark.parametrize('command, lacking', [
+    (Train(TOWN_CENTER, SPEARMAN), "food, wood"), (Research(TOWN_CENTER, UPGRADE), "food, gold"),
+])
+def test_an_item_without_the_resources_is_sent_and_reported(runner: Runner, tmp_path: Path, command: Aoe4Command,
+                                                            lacking: str) -> None:
+    runner.world.players[1].resources.update(food=10, wood=10, gold=10)
+    assert send(runner, tmp_path, command) == [
+        f"cmd_0_1: #1 {type(command).__name__}: sent, but the game may ignore it: it costs more {lacking} than there is"]
+    assert len(sent(runner)) == 1
+
+
+def test_a_queued_item_is_cancelled_by_its_place(runner: Runner, tmp_path: Path) -> None:
+    for unit in (SPEARMAN, "unit_archer_2_eng"):
+        runner.world.entities[TOWN_CENTER].queue.append(QueueItem('squad', unit, remaining=99))
+    assert send(runner, tmp_path, Cancel(TOWN_CENTER, 1)) == []
+    assert [(c.name, *c.args) for c in runner.commands] == [
+        ("Entity_CancelProductionQueueItem", ('entity', TOWN_CENTER), 1)]
+
+
+UNIT_ORDERS = [Move([], 40, 50), Move([], target=(60, 70)), Gather([], TREE), Garrison([], TOWN_CENTER)]
+RECORDED = [{'type': "move", 'position': {'x': 40, 'z': 50}}, {'type': "move", 'position': {'x': 60, 'z': 70}},
+            {'type': "gather", 'target': str(TREE)}, {'type': "garrison", 'target': str(TOWN_CENTER)}]
+
+
+@pytest.mark.parametrize('commands, recorded', [
+    ([SetUnitOrders(TOWN_CENTER, UNIT_ORDERS)], RECORDED),
+    ([Rally(TOWN_CENTER, (40, 50)), SetUnitOrders(TOWN_CENTER, UNIT_ORDERS)], RECORDED),
+    ([SetUnitOrders(TOWN_CENTER, UNIT_ORDERS), Rally(TOWN_CENTER, TREE)], None),  # a rally clears them
+    ([SetUnitOrders(TOWN_CENTER, UNIT_ORDERS), SetUnitOrders(TOWN_CENTER, [])], None),
+])
+def test_a_buildings_orders_for_its_new_units(runner: Runner, tmp_path: Path, commands: List[Aoe4Command],
+                                              recorded: Any) -> None:
+    assert send(runner, tmp_path, *commands) == []
+    entity = json.loads(runner.scratch[f"{GAME}tick_001.json"])['entities'][str(TOWN_CENTER)]
+    assert entity.get('unit_orders') == recorded
 
 
 def surrenders(runner: Runner) -> List[int]:

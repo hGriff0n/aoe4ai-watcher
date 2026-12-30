@@ -55,8 +55,16 @@ Game interactions we don't know the answer to yet, including guesses shipped cod
 The `aoe4ai` library [sends these](../codemap/aoe4ai/gameshim.md#commandscriptwriter) because a similar order works. What the command probe left untried is under "What's missing" in [journeys.md](command-probe/drafts/journeys.md#index) and isn't repeated here. Where one doesn't work, have the script refuse it or send another call.
 
 - **`Move` to a building or object.** The script sends the units to its position, which for a building is inside it. Do they walk up to it?
-- **Queued orders other than `Move`, `Garrison` and `Gather`.** Do `Attack`, `AttackMove`, `Patrol`, `Stop`, `HoldPosition`, `Repair`, `DropOff` and the abilities behind `Garrison` and `Ungarrison` without a target wait their turn? A [queued relic deposit](command-probe/drafts/journeys.md#queued-orders) visibly didn't happen.
+- **Queued orders other than `Move`, `Garrison` and `Gather`.** Do `Attack`, `AttackMove`, `Patrol`, `Stop`, `HoldPosition`, `Repair`, `DropOff`, `UseAbility` (from a building too) and the abilities behind `Garrison` and `Ungarrison` without a target wait their turn? A [queued relic deposit](command-probe/drafts/journeys.md#queued-orders) visibly didn't happen.
 - **A building's `Attack` on a building.** It is sent as `LocalCommand_EntityEntity` with `CMD_AttackForced`; only the form onto a unit has been seen to work.
 - **Several buildings or carriers in one `Attack`, `Ungarrison` or `Delete`.** Does each of them act?
 - **`DropOff` of a relic at a position away from the monk.** Does it walk there first, or drop the relic where it stands?
 - **A patrolling unit's `order`.** Does it read as `move`? `Patrol` is reported as a `move`, so if the unit's `order` is anything else, `pending_orders` keeps the patrol listed or becomes unknown.
+- **`UseAbility` from a building with a target.** Do `LocalCommand_EntityTargetSquadAbility`, `LocalCommand_EntityTargetEntityAbility` and `LocalCommand_EntityPosAbility` work?
+- **`PlayerAbility` with an ability's name.** Only an upgrade's has been seen to work. `LocalCommand_PlayerAbility` was sent only with abilities the market owns.
+- **A `Gather` in `SetUnitOrders`.** Do new units gather once they reach the rally point?
+- **A `Rally` onto a unit that dies.** Do new units still walk to where it was, as they do for a [resource that is gone](../codemap/gamemod/aoe4ai2/orders.md#rally-points)?
+- **An unfinished building or wall segment.** Are `Entity_IsBuilding` and `Entity_HasProductionQueue` true for it? If the first isn't, the script refuses `UseAbility` with `core_convert_to_palisade_gate`, which goes to an unfinished segment.
+- **`Train` and `Research` without the resources.** Do `Player_GetSquadBPCost` and `Player_GetUpgradeBPCost` give what the building charges, and does the game really ignore the item? If both hold, refuse it instead of sending it.
+- **Resources after a `Cancel` in the same script.** Does `Player_GetResource` include the refund at once? If not, a `Train` that the refund pays for is reported as lacking resources.
+- **A full queue.** Does a building's queue have a limit, and what is it?

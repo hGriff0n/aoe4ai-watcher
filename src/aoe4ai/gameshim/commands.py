@@ -19,6 +19,25 @@ CommandData = Dict[str, Any]
 # position (x, z). The command script finds out what an ID names, so the agent never says.
 Target = Union[int, Tuple[float, float]]
 
+# The abilities known to need a target, with what it can be: "squads" a unit or animal, "entities" a
+# building or object, "pos" a position, and nothing for the units themselves. Sent without it, they
+# fire and do nothing. `UseAbility` sends any other ability as it was asked to.
+ABILITY_TARGETS: Dict[str, Tuple[str, ...]] = {
+    "force_dropoff": (),
+    "monk_conversion": (),
+    "villager_return_to_work": (),
+    "villager_town_bell": (),
+    "monk_capture_holy_site": ("entities",),
+    "monk_shinto_deposit_sacred_object_jpn": ("entities",),
+    "monk_statetree_deposit_relic": ("entities",),
+    "pickup_relic": ("entities",),
+    "scout_drop_off_herd_at_entity": ("entities",),
+    "monk_heal_target": ("squads",),
+    "pickup_carcass": ("squads",),
+    "villager_repair": ("squads", "entities"),
+    "monk_statetree_drop_relic": ("pos",),
+}
+
 
 @dataclass
 class Aoe4Command:
@@ -35,7 +54,8 @@ class Aoe4Command:
 
 # `units` are squad IDs. With `queued`, an order follows the ones the units have instead of replacing
 # them. What only the script can find wrong, such as a target of the wrong kind, it reports in the
-# tick's errors, and nothing of that command is sent.
+# tick's errors, and nothing of that command is sent. `Train` and `Research` without the resources are
+# reported too, but sent. Units, upgrades and abilities go by their blueprint's full name.
 
 @dataclass
 class Move(Aoe4Command):
@@ -158,6 +178,91 @@ class Delete(Aoe4Command):
     """Destroys the player's own units and buildings. A building can't take it queued."""
     targets: List[int]
     queued: bool = False
+
+
+@dataclass
+class Train(Aoe4Command):
+    """The building adds one unit, such as "unit_spearman_2_eng", to its queue. The game ignores one the
+    building can't make now, such as a later age's, and says nothing: it is then missing from `queue`."""
+    building: int
+    unit: str
+
+
+@dataclass
+class Research(Aoe4Command):
+    """The building adds the upgrade to its queue. As with `Train`, the game ignores one it can't have."""
+    building: int
+    upgrade: str
+
+
+@dataclass
+class Rally(Aoe4Command):
+    """The building's new units go to the target: they gather a resource and follow a unit. Clears the
+    building's `SetUnitOrders`."""
+    building: int
+    target: Target
+
+
+@dataclass
+class SetUnitOrders(Aoe4Command):
+    """Every unit the building makes from now on gets these orders, queued behind its walk to the rally
+    point. Replaces the ones set before; `[]` clears them, and so does a new rally: set the rally first.
+
+    Each is a `Move` to a position, or a `Gather` or `Garrison` with a target, naming no units:
+    `Move([], x, z)`. Their `queued` changes nothing."""
+    building: int
+    orders: List[Union[Move, Gather, Garrison]]
+
+    def __post_init__(self) -> None:
+        for order in self.orders:
+            if not isinstance(order, (Move, Gather, Garrison)):
+                raise ValueError(f"SetUnitOrders takes Move, Gather and Garrison, not {type(order).__name__}")
+            if order.squads if isinstance(order, Move) else order.units:
+                raise ValueError("SetUnitOrders is for units not made yet: give its orders no units")
+            if isinstance(order, Move) and isinstance(order.target, int):
+                raise ValueError("A Move in SetUnitOrders takes a position")
+            if isinstance(order, Garrison) and order.target is None:
+                raise ValueError("A Garrison in SetUnitOrders takes a target")
+
+    def to_dict(self) -> CommandData:
+        return super().to_dict() | {'orders': [order.to_dict() for order in self.orders]}
+
+
+@dataclass
+class Cancel(Aoe4Command):
+    """The building drops one unit or upgrade from its `queue`, by its place there: 0 is the one in
+    production. The whole cost comes back. The items behind it move up at once, also for a second
+    `Cancel` in the batch."""
+    building: int
+    index: int
+
+    def __post_init__(self) -> None:
+        if self.index < 0:
+            raise ValueError("Cancel counts places in the queue from 0")
+
+
+@dataclass
+class UseAbility(Aoe4Command):
+    """The units or buildings use an ability, such as "core_market_buy_wood", on the target when it takes
+    one. An ability used on the units themselves, such as "monk_conversion", takes none here.
+
+    The game may drop a repeat of the same ability in one batch."""
+    actors: List[int]
+    ability: str
+    target: Optional[Target] = None
+    queued: bool = False
+
+    def __post_init__(self) -> None:
+        kinds = ABILITY_TARGETS.get(self.ability)
+        if kinds is not None and bool(kinds) != (self.target is not None):
+            raise ValueError(f"{self.ability} {'needs a' if kinds else 'takes no'} target")
+
+
+@dataclass
+class PlayerAbility(Aoe4Command):
+    """The player uses a civ special that no unit or building offers, an upgrade or an ability, such as
+    the Ottoman vizier point "upgrade_timariots_ott"."""
+    name: str
 
 
 @dataclass

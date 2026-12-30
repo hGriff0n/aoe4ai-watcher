@@ -6,6 +6,7 @@ Each command translates to fixed SCAR through `_TRANSLATORS`, the same calls a m
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 from dataclasses import dataclass, field
@@ -13,8 +14,9 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
 from aoe4ai.gameshim.commands import (
-    Aoe4Command, Attack, AttackMove, CommandSender, Delete, DropOff, Garrison, Gather, HoldPosition, Move, Patrol,
-    Repair, Stop, Surrender, Target, Ungarrison,
+    ABILITY_TARGETS, Aoe4Command, Attack, AttackMove, Cancel, CommandSender, Delete, DropOff, Garrison, Gather,
+    HoldPosition, Move, Patrol, PlayerAbility, Rally, Repair, Research, SetUnitOrders, Stop, Surrender, Target, Train,
+    Ungarrison, UseAbility,
 )
 from aoe4ai.observability.writers.trace import TraceWriter
 
@@ -90,6 +92,48 @@ local function villagers(ids)
 	return units(ids)
 end
 
+-- One of the player's own buildings, as a group
+local function building(id)
+	local e = entities[id]
+	if not e or squad_of(id) or World_OwnsEntity(e) or not Entity_IsBuilding(e) then
+		error(id .. " is not a building", 0)
+	end
+	if Player_GetID(Entity_GetPlayerOwner(e)) ~= Player_GetID(P) then
+		error("building " .. id .. " is another player's", 0)
+	end
+	local _, eg = split("actors", {id})
+	return eg
+end
+
+local function producer(id)
+	local eg = building(id)
+	if not Entity_HasProductionQueue(entities[id]) then error("building " .. id .. " makes nothing", 0) end
+	return eg
+end
+
+-- The blueprint of that exact name, or nil: the game raises on an unknown one
+local function find(get, name)
+	local ok, bp = pcall(get, name)
+	return ok and bp or nil
+end
+
+local function blueprint(kind, get, name)
+	return find(get, name) or error("no " .. kind .. " is named " .. name, 0)
+end
+
+-- Sends an item to a building's queue. A lack of resources is only reported: some buildings make a
+-- unit for less than its cost here
+local function produce(cost, send)
+	local lacking = {}
+	for _, r in ipairs({{"food", RT_Food}, {"wood", RT_Wood}, {"gold", RT_Gold}, {"stone", RT_Stone}}) do
+		if Player_GetResource(P, r[2]) < (cost[r[1]] or 0) then lacking[#lacking + 1] = r[1] end
+	end
+	send()
+	if #lacking > 0 then
+		error("sent, but the game may ignore it: it costs more " .. table.concat(lacking, ", ") .. " than there is", 0)
+	end
+end
+
 -- What an order is aimed at, an id or a position: one of squads, entities and pos is set
 local function target(t)
 	if type(t) ~= "number" then return {pos = t} end
@@ -102,6 +146,14 @@ local function themselves(ids) return {squads = (split("target", ids))} end
 
 -- A farm or another building that villagers gather from
 local function is_field(t) return t.name:find("^building_resource_") or t.name:find("farm", 1, true) end
+
+-- t, checked not to be a building without anything to gather: the gather order onto one is a drop-off
+local function gatherable(t)
+	if t.entities and t.name:find("^building_") and not is_field(t) then
+		error(t.id .. " is a building with nothing to gather", 0)
+	end
+	return t
+end
 
 -- t, checked to be a building or a unit
 local function holder(t)
@@ -124,7 +176,7 @@ local function order(us, command, kind, t, queued)
 end
 
 local function use(us, ability, t, queued)
-	local bp = BP_GetAbilityBlueprint(ability)
+	local bp = blueprint("ability", BP_GetAbilityBlueprint, ability)
 	if t.squads then
 		LocalCommand_SquadSquadAbility(P, us, t.squads, bp, false, queued)
 	elseif t.entities then
@@ -161,6 +213,10 @@ def _bool(v: bool) -> str:
 
 def _pos(x: float, z: float, y: float = 0.0) -> str:
     return f"World_Pos({_num(x)}, {_num(y)}, {_num(z)})"
+
+
+def _str(name: str) -> str:
+    return json.dumps(name, ensure_ascii=False)
 
 
 def _aim(target: Target) -> str:
@@ -226,17 +282,13 @@ def _hold_position(cmd: HoldPosition) -> _Lua:
 
 def _gather(cmd: Gather) -> _Lua:
     queued = _bool(cmd.queued)
-    # The gather order onto any other building is a drop-off
     return _Lua(f"""local us, t = units({_ids(cmd.units)}), target({_aim(cmd.target)})
 	if t.entities and t.name:find("^relic") then
 		use(us, "pickup_relic", t, {queued})
 		note(us, "ability", t, {queued})
 		return
 	end
-	if t.entities and t.name:find("^building_") and not is_field(t) then
-		error(t.id .. " is a building with nothing to gather", 0)
-	end
-	order(us, SCMD_Gather, "gather", t, {queued})""", _with_target(cmd.units, cmd.target))
+	order(us, SCMD_Gather, "gather", gatherable(t), {queued})""", _with_target(cmd.units, cmd.target))
 
 
 def _drop_off(cmd: DropOff) -> _Lua:
@@ -314,6 +366,100 @@ def _delete(cmd: Delete) -> _Lua:
 	if buildings then LocalCommand_Entity(P, buildings, CMD_Destroy) end""", cmd.targets)
 
 
+def _train(cmd: Train) -> _Lua:
+    return _Lua(f"""local b, bp = producer({int(cmd.building)}), blueprint("unit", BP_GetSquadBlueprint, {_str(cmd.unit)})
+	produce(Player_GetSquadBPCost(P, bp), function() LocalCommand_EntityBuildSquad(P, b, bp) end)""", [cmd.building])
+
+
+def _research(cmd: Research) -> _Lua:
+    # instant, then queued
+    return _Lua(f"""local b = producer({int(cmd.building)})
+	local bp = blueprint("upgrade", BP_GetUpgradeBlueprint, {_str(cmd.upgrade)})
+	produce(Player_GetUpgradeBPCost(P, bp), function() LocalCommand_EntityUpgrade(P, b, bp, false, false) end)""",
+                [cmd.building])
+
+
+def _rally(cmd: Rally) -> _Lua:
+    return _Lua(f"""local b, t = building({int(cmd.building)}), target({_aim(cmd.target)})
+	if t.squads then
+		LocalCommand_EntitySquad(P, b, CMD_RallyPoint, t.squads)
+	elseif t.entities then
+		LocalCommand_EntityEntity(P, b, CMD_RallyPoint, t.entities)
+	else
+		LocalCommand_EntityPos(P, b, CMD_RallyPoint, t.pos)
+	end
+	note(b, "rally", t, false)""", _with_target([cmd.building], cmd.target))
+
+
+def _set_unit_orders(cmd: SetUnitOrders) -> _Lua:
+    orders, ids = [], [cmd.building]
+    for order in cmd.orders:
+        if isinstance(order, Move):
+            pos = _pos(order.x, order.z, order.y) if order.target is None else _aim(order.target)
+            orders.append(f'{{"move", {pos}}}')
+        else:
+            kind, check = ("gather", "gatherable") if isinstance(order, Gather) else ("garrison", "holder")
+            orders.append(f'{{"{kind}", made_for({check}, {int(order.target)})}}')
+            ids.append(order.target)
+    # The mod keeps each target, so it gets the handle: the target group is filled again for the next
+    return _Lua(f"""local function made_for(check, id)
+		if check(target(id)).squads then error("a new unit can't be sent onto unit or animal " .. id, 0) end
+		if check == gatherable and BP_GetName(Entity_GetBlueprint(entities[id])):find("^relic") then
+			error("a new unit can't be sent to pick up relic " .. id, 0)
+		end
+		return entities[id]
+	end
+	AoE4AI_SetUnitOrders(building({int(cmd.building)}), {{{", ".join(orders)}}})""", ids)
+
+
+def _cancel(cmd: Cancel) -> _Lua:
+    # Not a player's order but a direct change of the game's state, so it would probably desync a multiplayer game
+    return _Lua(f"""local id, index = {int(cmd.building)}, {int(cmd.index)}
+	producer(id)
+	local size = Entity_GetProductionQueueSize(entities[id])
+	if index >= size then error("building " .. id .. " has " .. size .. " in its queue, none at " .. index, 0) end
+	Entity_CancelProductionQueueItem(entities[id], index)""", [cmd.building])
+
+
+def _use_ability(cmd: UseAbility) -> _Lua:
+    queued, ids, name = _bool(cmd.queued), _ids(cmd.actors), _str(cmd.ability)
+    kinds = ABILITY_TARGETS.get(cmd.ability)
+    if kinds == ():
+        return _Lua(f"use(units({ids}), {name}, themselves({ids}), {queued})", cmd.actors)
+    if cmd.target is None:
+        return _Lua(f"""local us, buildings = actors({ids})
+	local bp = blueprint("ability", BP_GetAbilityBlueprint, {name})
+	if us then LocalCommand_SquadAbility(P, us, bp, false, {queued}) end
+	if buildings then LocalCommand_EntityAbility(P, buildings, bp, false, {queued}) end""", cmd.actors)
+    fits = " or ".join(f"t.{kind}" for kind in kinds or ("squads", "entities", "pos"))
+    # From a building, an ability takes the target itself, not a group
+    return _Lua(f"""local us, buildings = actors({ids})
+	local t = target({_aim(cmd.target)})
+	if not ({fits}) then error({name} .. " can't be used on this kind of target", 0) end
+	local bp = blueprint("ability", BP_GetAbilityBlueprint, {name})
+	if us then
+		use(us, {name}, t, {queued})
+		note(us, "ability", t, {queued})
+	end
+	if buildings and t.squads then
+		LocalCommand_EntityTargetSquadAbility(P, buildings, squad_of(t.id), bp, false, {queued})
+	elseif buildings and t.entities then
+		LocalCommand_EntityTargetEntityAbility(P, buildings, entities[t.id], bp, false, {queued})
+	elseif buildings then
+		LocalCommand_EntityPosAbility(P, buildings, t.pos, bp, false, {queued})
+	end""", _with_target(cmd.actors, cmd.target))
+
+
+def _player_ability(cmd: PlayerAbility) -> _Lua:
+    # No name is both an upgrade's and an ability's
+    return _Lua(f"""local upgrade = find(BP_GetUpgradeBlueprint, {_str(cmd.name)})
+	if upgrade then
+		LocalCommand_PlayerUpgrade(P, upgrade, false, false)
+	else
+		LocalCommand_PlayerAbility(P, P, blueprint("upgrade or ability", BP_GetAbilityBlueprint, {_str(cmd.name)}), false)
+	end""")
+
+
 def _surrender(cmd: Surrender) -> _Lua:
     # The game's own function, which names no player: it gives up for whoever plays on this machine.
     # PCMD_Surrender only marks the player as surrendered
@@ -336,6 +482,13 @@ _TRANSLATORS: Dict[type, Callable[[Any], _Lua]] = {
     Garrison: _garrison,
     Ungarrison: _ungarrison,
     Delete: _delete,
+    Train: _train,
+    Research: _research,
+    Rally: _rally,
+    SetUnitOrders: _set_unit_orders,
+    Cancel: _cancel,
+    UseAbility: _use_ability,
+    PlayerAbility: _player_ability,
     Surrender: _surrender,
 }
 

@@ -102,6 +102,12 @@ def test_squad_cost_gives_the_four_resources(world, lua, players) -> None:
     assert lua(f"{cost}.popcap", P=p1) is None
 
 
+def test_upgrade_cost_gives_the_four_resources(world, lua, players) -> None:
+    p1, _ = players
+    cost = "Player_GetUpgradeBPCost(P, BP_GetUpgradeBlueprint('upgrade_unit_spearman_2'))"
+    assert [lua(f"{cost}.{r}", P=p1) for r in ("food", "wood", "gold", "stone")] == [15, 0, 35, 0]
+
+
 def test_type_to_squad_blueprint_follows_the_race(world, lua, players) -> None:
     p1, p2 = players
     convert = "BP_GetName(Cardinal_ConvertTypeToSquadBlueprint('villager', P))"

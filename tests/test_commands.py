@@ -5,7 +5,9 @@ from pathlib import Path
 import pytest
 
 from aoe4ai.gameshim.command_scripts import CommandScriptWriter
-from aoe4ai.gameshim.commands import Aoe4Command, DropOff, Move, Ungarrison
+from aoe4ai.gameshim.commands import (
+    Aoe4Command, Cancel, DropOff, Garrison, Gather, Move, SetUnitOrders, Stop, Ungarrison, UseAbility,
+)
 from aoe4ai.observability.writers.trace import TraceWriter
 
 # The script the mod test runs (gamemod/aoe4ai2/tests/test_command_scripts.py), so both sides
@@ -29,7 +31,23 @@ def test_a_command_traces_as_its_type_and_fields() -> None:
                                              'target': None}
 
 
+def test_a_buildings_unit_orders_trace_with_their_types() -> None:
+    assert SetUnitOrders(7, [Gather([], 8)]).to_dict() == {
+        'type': "SetUnitOrders", 'building': 7,
+        'orders': [{'type': "Gather", 'units': [], 'target': 8, 'queued': False}]}
+
+
+@pytest.mark.parametrize('orders', [
+    [Stop([])], [Move([5], 1, 2)], [Move([], target=8)], [Garrison([])], [Gather([5], 8)],
+], ids=str)
+def test_orders_a_new_unit_cant_have_are_refused_at_once(orders: list) -> None:
+    with pytest.raises(ValueError):
+        SetUnitOrders(7, orders)
+
+
 @pytest.mark.parametrize('command, args', [
+    (Cancel, {'index': -1}), (UseAbility, {'ability': "pickup_relic"}),
+    (UseAbility, {'ability': "monk_conversion", 'target': 7}),
     (Move, {}), (Move, {'x': 100}), (Move, {'x': 1, 'z': 2, 'target': 7}),
     (DropOff, {}), (DropOff, {'target': 7, 'resume': True}), (Ungarrison, {'x': 1}),
 ])

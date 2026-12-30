@@ -88,6 +88,12 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
         costs = effects.costs(world, player, 'squad', ctx.blueprint("Player_GetSquadBPCost", sbp, 2).name)
         return ctx.env.lua.table_from({r: costs.get(r, 0) for r in ("food", "wood", "gold", "stone")})
 
+    def Player_GetUpgradeBPCost(p: Any, upgrade: Any) -> Dict[str, float]:
+        """The same four fields for an upgrade."""
+        player = ctx.player("Player_GetUpgradeBPCost", p)
+        costs = effects.costs(world, player, 'upgrade', ctx.blueprint("Player_GetUpgradeBPCost", upgrade, 2).name)
+        return ctx.env.lua.table_from({r: costs.get(r, 0) for r in ("food", "wood", "gold", "stone")})
+
     def Player_GetSquads(p: Any) -> Any:
         player = ctx.player("Player_GetSquads", p)
         return ctx.group_handle(_refresh(ctx, 'sgroup', f"__Player_GetSquads_{player.id}", world.player_squads(player.id)))

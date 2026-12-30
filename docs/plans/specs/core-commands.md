@@ -1,10 +1,10 @@
 # Core command set
 
-The commands the `aoe4ai` library offers agents, as the live session's [`commands.py`](../../research/command-probe/code/commands.py) moves into it. The 46 commands it started from (45 in `commands.py` and the library's `Move`) become 21, one per purpose, and the library picks the SCAR call from the arguments.
+The commands the `aoe4ai` library offers agents, as the live session's [`commands.py`](../../research/command-probe/code/commands.py) moves into it. The 46 commands it started from (45 in `commands.py` and the library's `Move`) become 22, one per purpose, and the library picks the SCAR call from the arguments.
 
 The commands are for a seat only the agent plays: no human gives orders or places buildings there.
 
-Status: the 13 unit commands are implemented: `Move`, `Attack`, `AttackMove`, `Patrol`, `Stop`, `HoldPosition`, `Gather`, `DropOff`, `Repair`, `Garrison`, `Ungarrison`, `Delete` and `Surrender`. [interface.md](../../interface.md#commandsender-aoe4aigameshimcommands) describes them, and [below](#where-the-unit-commands-differ) is where they differ from this proposal. The building and player commands aren't implemented and may still change: `Build`, `Train`, `Research`, `AgeUp`, `Rally`, `Cancel`, `UseAbility` and `PlayerAbility`. Of those, only `Build` taking in `BuildTogether`, walls and gates is [decided](../../adr/0002-charge-building-cost.md#consequences). What works in the game is in [journeys.md](../../research/command-probe/drafts/journeys.md).
+Status: implemented, except `Build`, `AgeUp` and the `Cancel` of a foundation, which may still change. [interface.md](../../interface.md#commandsender-aoe4aigameshimcommands) describes the commands in the library, and [below](#where-the-library-differs) is where they differ from this proposal. Of what is left, only `Build` taking in `BuildTogether`, walls and gates is [decided](../../adr/0002-charge-building-cost.md#consequences). What works in the game is in [journeys.md](../../research/command-probe/drafts/journeys.md).
 
 ## Commands
 
@@ -28,18 +28,22 @@ Almost every command also takes `queued=False`, left out of the signatures below
 | `Research` | unchanged | Leaves age-ups to `AgeUp` |
 | `AgeUp(option, ...)` | new | Forwards to `Build` for a landmark or `Research` for an upgrade. Separate because its purpose is distinct. See [AgeUp](#ageup) |
 | `Rally(building, target)` | `Rally`, `RallyToEntity`, `RallyToSquad` | |
-| `Cancel(...)` | `CancelProduction`, `CancelFoundation` | Always refunds, with no `refund` argument. See [Cancel](#cancel) |
-| `UseAbility(actors, ability, target=None)` | `UseAbility`, `BuildingAbility`, `Convert` | See [UseAbility](#useability) |
-| `PlayerAbility(name)` | `ChooseCivUpgrade` | Any civ special not tied to a unit or building. See [PlayerAbility](#playerability) |
+| `SetUnitOrders(building, orders)` | unchanged | See [Queued orders](#queued-orders) |
+| `Cancel(...)` | `CancelProduction`, `CancelFoundation` | `Cancel(building, index)` for production is in the library. Always refunds, with no `refund` argument. See [Cancel](#cancel) |
+| `UseAbility(actors, ability, target=None)` | `UseAbility`, `BuildingAbility`, `Convert` | |
+| `PlayerAbility(name)` | `ChooseCivUpgrade` | Any civ special not tied to a unit or building |
 | `Delete(targets)` | `DeleteSquads`, `DeleteBuilding` | |
 | `Surrender` | unchanged | |
 
-## Where the unit commands differ
+## Where the library differs
 
 - `Move` takes a target only by keyword, `Move(squads, target=...)`, since `x` and `z` keep their published places.
 - `DropOff` refuses `resume` with a chosen building, and needs `resume=True` when it has no target. `resume` is known to work only [at the nearest drop-off, with one miner](../../research/command-probe/drafts/journeys.md#force-villagers-to-drop-off).
 - `Garrison` without a target takes villagers only, since [Seek Shelter](../../research/command-probe/drafts/journeys.md#garrison-villagers-in-the-nearest-building) is a villager ability. Open: what it does for other units.
 - `Ungarrison(sources, x, z)` takes several buildings and carriers, and a position. Without a position it takes villagers only. Going back to work is known only [after Seek Shelter](../../research/command-probe/drafts/journeys.md#ungarrison-and-return-to-previous-work).
+- `Train`, `Research`, `UseAbility` and `PlayerAbility` take exact blueprint names only, no short types.
+- `Research` doesn't refuse an age-up upgrade. `AgeUp` is to be the command for it.
+- `SetUnitOrders` was added to the proposal, for orders behind a rally.
 
 ## Design points and open items
 
@@ -65,7 +69,7 @@ A player can shift-queue a rally and a building's attacks. The agent gets the sa
 
 - **Rally.** The agent sets a building's orders once, after its rally, and the mod [gives them to each unit it makes](../../codemap/gamemod/aoe4ai2/orders.md#unit-orders) as queued orders, so the unit walks to the rally point first and then follows them. Only an unqueued order, given after the unit is produced and before it arrives, replaces that walk.
     - Orders sent by hand prove it works: new units walked to the rally point, then followed two `Move(queued=True)` ([live session 8](../../research/command-probe/data/run_report.md#live-session-8-2026-12-29-english-against-an-idle-ai)).
-    - The mod's side works with `move` and `garrison` ([live session 10](../../research/command-probe/data/run_report.md#live-session-10-2026-12-30-english-against-an-idle-ai)); a `gather` in the list is untested. What is left is the library command that calls `AoE4AI_SetUnitOrders`.
+    - The mod's side works with `move` and `garrison` ([live session 10](../../research/command-probe/data/run_report.md#live-session-10-2026-12-30-english-against-an-idle-ai)); a `gather` in the list is untested. The library's command for it is `SetUnitOrders`.
 - **Attack from a building.** The agent sends the next attack once the target is dead. Untested.
 
 ### Build
@@ -87,13 +91,4 @@ The arguments [depend on the civ](../../research/command-probe/drafts/journeys.m
 
 - For a foundation, it always gives the cost back. `Build` charged every foundation on the seat, and the game [refunds only what it charged itself](../../research/command-probe/drafts/journeys.md#cancel-a-foundation), so nothing is paid twice.
 - A human sharing the seat would break that. It is [an idea for the overseer](../ideas.md#watcher--library); nothing is added for it now.
-- For production, it names the item by its place in the building's `queue`, 0 for the one in production, and sends [`Entity_CancelProductionQueueItem`](../../research/command-probe/drafts/journeys.md#cancel-a-queued-unit-or-research). The game gives the whole cost back itself, and no count is kept. It is a state function, not a player's order, so in multiplayer it [would probably desync the game](../../research/command-probe/drafts/other-channels.md#direct-state-functions).
-- An upgrade is cancelled the same way, with its [whole cost back](../../research/command-probe/data/run_report.md#live-session-8-2026-12-29-english-against-an-idle-ai).
-
-### UseAbility
-
-The library needs a table of the abilities that take a target, including those whose target is the actor itself, such as `monk_conversion`. Sent without it, they [fire and do nothing](../../research/command-probe/drafts/journeys.md#use-a-unit-or-building-ability).
-
-### PlayerAbility
-
-It sends `LocalCommand_PlayerUpgrade` or `LocalCommand_PlayerAbility`, depending on whether the name is an upgrade or an ability blueprint. Only the first is [known to work](../../research/command-probe/drafts/localcommand.md#player-functions).
+- For production, which is in the library, [`Entity_CancelProductionQueueItem`](../../research/command-probe/drafts/journeys.md#cancel-a-queued-unit-or-research) is a state function, not a player's order, so in multiplayer it [would probably desync the game](../../research/command-probe/drafts/other-channels.md#direct-state-functions).

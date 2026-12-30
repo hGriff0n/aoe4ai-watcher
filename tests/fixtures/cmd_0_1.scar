@@ -75,6 +75,48 @@ local function villagers(ids)
 	return units(ids)
 end
 
+-- One of the player's own buildings, as a group
+local function building(id)
+	local e = entities[id]
+	if not e or squad_of(id) or World_OwnsEntity(e) or not Entity_IsBuilding(e) then
+		error(id .. " is not a building", 0)
+	end
+	if Player_GetID(Entity_GetPlayerOwner(e)) ~= Player_GetID(P) then
+		error("building " .. id .. " is another player's", 0)
+	end
+	local _, eg = split("actors", {id})
+	return eg
+end
+
+local function producer(id)
+	local eg = building(id)
+	if not Entity_HasProductionQueue(entities[id]) then error("building " .. id .. " makes nothing", 0) end
+	return eg
+end
+
+-- The blueprint of that exact name, or nil: the game raises on an unknown one
+local function find(get, name)
+	local ok, bp = pcall(get, name)
+	return ok and bp or nil
+end
+
+local function blueprint(kind, get, name)
+	return find(get, name) or error("no " .. kind .. " is named " .. name, 0)
+end
+
+-- Sends an item to a building's queue. A lack of resources is only reported: some buildings make a
+-- unit for less than its cost here
+local function produce(cost, send)
+	local lacking = {}
+	for _, r in ipairs({{"food", RT_Food}, {"wood", RT_Wood}, {"gold", RT_Gold}, {"stone", RT_Stone}}) do
+		if Player_GetResource(P, r[2]) < (cost[r[1]] or 0) then lacking[#lacking + 1] = r[1] end
+	end
+	send()
+	if #lacking > 0 then
+		error("sent, but the game may ignore it: it costs more " .. table.concat(lacking, ", ") .. " than there is", 0)
+	end
+end
+
 -- What an order is aimed at, an id or a position: one of squads, entities and pos is set
 local function target(t)
 	if type(t) ~= "number" then return {pos = t} end
@@ -87,6 +129,14 @@ local function themselves(ids) return {squads = (split("target", ids))} end
 
 -- A farm or another building that villagers gather from
 local function is_field(t) return t.name:find("^building_resource_") or t.name:find("farm", 1, true) end
+
+-- t, checked not to be a building without anything to gather: the gather order onto one is a drop-off
+local function gatherable(t)
+	if t.entities and t.name:find("^building_") and not is_field(t) then
+		error(t.id .. " is a building with nothing to gather", 0)
+	end
+	return t
+end
 
 -- t, checked to be a building or a unit
 local function holder(t)
@@ -109,7 +159,7 @@ local function order(us, command, kind, t, queued)
 end
 
 local function use(us, ability, t, queued)
-	local bp = BP_GetAbilityBlueprint(ability)
+	local bp = blueprint("ability", BP_GetAbilityBlueprint, ability)
 	if t.squads then
 		LocalCommand_SquadSquadAbility(P, us, t.squads, bp, false, queued)
 	elseif t.entities then

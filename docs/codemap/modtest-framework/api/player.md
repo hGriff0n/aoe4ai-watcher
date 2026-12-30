@@ -20,6 +20,7 @@
 | `Player_GetCurrentPopulationCap(player, capType?: any)` | number | The `popcap` resource, 0 when unset; `capType` is ignored |
 | `Player_GetMaxPopulationCap(player, capType?: any)` | number | `Player.max_population`; `capType` is ignored |
 | `Player_GetSquadBPCost(player, blueprint)` | table | `{food, wood, gold, stone}` from the squad blueprint's `costs` after the player's owned upgrade effects, 0 for a resource it doesn't cost. A blueprint with no `costs` record raises `MissingAttribute` |
+| `Player_GetUpgradeBPCost(player, blueprint)` | table | As `Player_GetSquadBPCost`, for an upgrade blueprint |
 | `Player_HasUpgrade(player, blueprint)` | boolean | Whether the blueprint's name is in `Player.upgrades` |
 | `Player_GetStateModelFloat(player, key: string)` | number | `Player.state_model[key]`, 0 when unset |
 | `Player_GetStateModelInt(player, key: string)` | integer | As `Float`, truncated |
