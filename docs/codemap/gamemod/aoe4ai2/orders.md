@@ -4,7 +4,7 @@
 
 `recorder.scar` imports it and calls its `AoE4AIOrders_*` functions:
 
-- **`AoE4AIOrders_Init(state, helpers)`** comes before any other. `state` is the recorder's own `_M`, not a copy: `orders.scar` reads its `tick`, `sent`, `units`, `queues` and `trees`, sets `due` in a unit's entry to have it read sooner, and adds to its `command_errors`. Renaming one of these in `recorder.scar` breaks it here.
+- **`AoE4AIOrders_Init(state, helpers)`** comes before any other. `state` is the recorder's own `_M`, not a copy: `orders.scar` reads its `tick`, `ticks_on`, `sent`, `units`, `queues` and `trees`, sets `due` in a unit's entry to have it read sooner, and adds to its `command_errors`. Renaming one of these in `recorder.scar` breaks it here.
 - **`_ReadUnit`, `_Pending` and `_ReadBuilding`** fill the fields while the recorder reads its items. `_Pending` runs every tick and `_ReadUnit` only when the unit is due.
 - **`_Step`** gives new units their building's [unit orders](#unit-orders). `AoE4AI_Step` calls it on every step, after the command scripts, so that a script's changes count on the same step.
 - **`_Forget`** drops the orders of items gone from the game, after each poll.
