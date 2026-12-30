@@ -2,7 +2,7 @@
 
 Question: for everything a player wants to do in a game, which commands can a mod script send to do it, and with what arguments? Start with [drafts/journeys.md](drafts/journeys.md), whose index shows what works and what's missing. Naval play isn't covered for now.
 
-Status: in progress. Three probe runs and eight live sessions are in [data/run_report.md](data/run_report.md). The user judges that enough is covered for general gameplay, and the next work is the [overseer](../../glossary.md)'s design. The [main gaps](drafts/journeys.md#main-gaps) are walls and gates that charge, and civ-specific abilities. Nearly everything sent was a `LocalCommand_*` function; the [other channels](drafts/other-channels.md) are surveyed but mostly untried. The probe module is described in [drafts/command-probe.md](drafts/command-probe.md).
+Status: in progress. Three probe runs and nine live sessions are in [data/run_report.md](data/run_report.md). The user judges that enough is covered for general gameplay, and the next work is the [overseer](../../glossary.md)'s design. The [main gaps](drafts/journeys.md#main-gaps) are walls and gates that charge, and civ-specific abilities. Nearly everything sent was a `LocalCommand_*` function; the [other channels](drafts/other-channels.md) are surveyed but mostly untried. The probe module is described in [drafts/command-probe.md](drafts/command-probe.md).
 
 There are two ways to test a call. In a [live session](#live-session), a Claude session sends it from outside the game while the user plays, with no mod change. With the [console probe](#session-steps), the person at the keyboard types it in the game's dev console, and the module logs what its checks saw.
 
@@ -24,7 +24,7 @@ The probe notes were copied from aoe4-ai's unmerged `claude/command-probe` branc
 | [`drafts/localcommand.md`](drafts/localcommand.md) | every `LocalCommand_*` function: arguments, what was sent and observed, whether the function itself works, and the journeys it serves |
 | [`drafts/ai.md`](drafts/ai.md) | the engine's AI functions: what might serve a journey, and what to establish first |
 | [`drafts/other-channels.md`](drafts/other-channels.md) | every other way to send a command: script wrappers, state functions, network events, UI, OS input, RPC |
-| [`drafts/probe-game.md`](drafts/probe-game.md) | the run sheet for what `game_0092` (live session 8) left to check in a game: the fixes made after it, the first ticks' write times, and what an opponent sees of a ram or ship |
+| [`drafts/probe-game.md`](drafts/probe-game.md) | the run sheet for what `game_0092` (live session 8) and `game_0093` (live sessions 8 and 9) left to check in a game: two cases of `pending_orders`, the first ticks' write times, and what an opponent sees of a ram or ship |
 | [`drafts/command-probe.md`](drafts/command-probe.md) | the probe module: console functions, keys, commands and what its checks read |
 
 ## Live session

@@ -44,7 +44,7 @@ Split every file into these banner-delimited sections, in this order. A section 
 - **Public Interface:** the global functions other files call.
 - **Public Implementation:** functions that must be global for host reasons, such as callbacks, but that aren't part of the public interface.
 
-**Keep a file's mutable state in one module table**, `local _M = {}`, one per file, because Lua allows at most 200 locals in a file. Set and explain each entry where it belongs, such as `_M.queues = {}` beside the code that polls queues, rather than all at the top. Constants and local functions stay plain locals. A file with only a few state variables needs no table.
+**Keep a file's mutable state in one module table**, `local _M = {}`, one per file, because Lua allows at most 200 locals in a file. Set and explain each entry where it belongs, such as `_M.queues = {}` beside the code that polls queues, rather than all at the top. Constants and local functions stay plain locals, and so do function locals assigned once at startup, such as the helpers `AoE4AIOrders_Init` sets in `orders.scar`: they aren't state. A file with only a few state variables needs no table.
 
 When a project has several modules with the same shape, keep a template file with this layout and copy it for each new module.
 

@@ -1,11 +1,11 @@
 # Check game run sheet
 
-This check game was played on 2026-12-29 as `game_0092`, and its results are in [live session 8](../data/run_report.md#live-session-8-2026-12-29-english-against-an-idle-ai). This sheet holds only what that game left to check:
+This check game was played on 2026-12-29 as `game_0092`, and its results are in [live session 8](../data/run_report.md#live-session-8-2026-12-29-english-against-an-idle-ai). `game_0093` then confirmed most of the fixes made after it ([live session 9](../data/run_report.md#live-session-9-2026-12-30-english-against-an-intermediate-ai)). This sheet holds only what is still to check:
 
 | Still to check | Part |
 |---|---|
-| Whether ticks are written late in the first seconds: `game_0092` ran with a ring, which dropped those files | [2](#2-the-first-ticks) |
-| The recorder's fixes made after `game_0092`: `garrison` orders, and `pending_orders` inside a building, on new units and after a group order | [3](#3-orders) |
+| Whether ticks are written late in the first seconds: both games ran with a ring, which dropped those files | [2](#2-the-first-ticks) |
+| `pending_orders` with a `garrison` queued behind a move, and on a new unit after a rally by hand | [3](#3-orders) |
 | Whether the game shows an opponent what a ram or ship holds | [4](#4-an-opponents-ram-and-ship) |
 
 ## How to read
@@ -41,19 +41,8 @@ What each field should do is in [orders.md](../../../codemap/gamemod/aoe4ai2/ord
 
 | Who | Does | Expect |
 |---|---|---|
-| **You** | send a villager `S` into the town center from a distance | `order` type `garrison` with the town center as `target` on the way, then `garrison` the town center and `order` `null` once inside |
-| **Claude** | once `S` is out again: `send "Move([S], x, z)" "Garrison([S], TC, queued=True)"` | `pending_orders` with the `garrison` after the `move`, and `[]` once it is on its way in or inside |
-| **Claude** | `send "Rally(A, x, z)" "Train(A, 'spearman')"` | the new spearman's `pending_orders` `[]` |
-| **Claude** | while it walks to the rally point: `send "Move([<spearman>], x1, z1, queued=True)" "Move([<spearman>], x2, z2, queued=True)"` | two entries in `pending_orders`, then fewer as each point's turn comes, then `[]` |
+| **Claude** | with a villager `S` outside, away from the town center: `send "Move([S], x, z)" "Garrison([S], TC, queued=True)"` | `pending_orders` with the `garrison` after the `move`, and `[]` once it is on its way in or inside |
 | **You** | rally A by hand onto open ground, then train a spearman | its `pending_orders` missing |
-
-Then a group order:
-
-1. **You:** gather 5 soldiers or villagers on open ground, and select them.
-2. **Claude:** pick three points at least 20 m apart, and send in one call:
-    `send "Move([S1, S2, S3, S4, S5], x1, z1)" "Move([S1, S2, S3, S4, S5], x2, z2, queued=True)" "Move([S1, S2, S3, S4, S5], x3, z3, queued=True)"`
-3. **You:** a few seconds later, while they still walk to the first point, right-click once, far from all three points.
-    **Expect:** `pending_orders` `null` for every one of the five, within about a second.
 
 ## 4. An opponent's ram and ship
 

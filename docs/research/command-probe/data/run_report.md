@@ -492,7 +492,7 @@ The user says rams and ships show what they hold as buildings do, which wasn't t
 
 **Recorder and filter bugs found**
 
-All are fixed in 1651560. No game has been played with the fixes.
+All are fixed in 1651560. The garrison order, a new unit's list and the group order were checked in [live session 9](#live-session-9-2026-12-30-english-against-an-intermediate-ai).
 
 - `pending_orders` kept `garrison` after the unit was inside (50076, 6916 on).
 - A new unit's `pending_orders` stayed missing when a script queued orders onto it (50092 and 50093, 5241 on).
@@ -502,3 +502,19 @@ All are fixed in 1651560. No game has been played with the fixes.
 - `unknown landmark` was reported for `building_landmark_age1_westminster_abbey_eng` (91) and `building_landmark_age3_windsor_castle_eng` (190).
 
 Not tried: what an opponent sees of a ram or ship, and a rally whose target is gone.
+
+## Live session 9: 2026-12-30, English, against an Intermediate AI
+
+Game `game_0093`, on Mongolian Heights, seat 2 (player 1006) against "2 A.I. Intermediate", Rus, seat 1 (player 1000), playing. The mod was built from 784a0e3, the first with `orders.scar`, and loaded and recorded with ring size 256. A short check of the fixes made after [live session 8](#live-session-8-2026-12-29-english-against-an-idle-ai). The recording is in the aoe4-ai repo's `data/probe-game-0093/`, which isn't committed: `run/agent_null/gamestate.jsonl` is the whole game. Everything below is from the recording.
+
+| What | Tick | Result |
+|---|---|---|
+| A villager sent into a building by hand, 50077 | 368 to 377 | `order` type `garrison` with the building as `target`, then `garrison` |
+| `Garrison`, villager 50080 | 900 to 908 | `pending_orders` held the `garrison` at 900 and was `[]` at 901, once `order` was `garrison`. It stayed `[]` once the villager was inside, at 908 |
+| A new unit, spearman 50089, after a script's `Rally` at 888 | 1020 to 1169 | `pending_orders` `[]` when it came out. Two queued `Move`s joined it at 1036, and it went to one entry at 1081 and `[]` at 1169 |
+| A group order by hand on units with queued `Move`s | 3892 | the event named 50075, whose list became `null` on that tick. 50079, also selected, wasn't named: its list became `null` at 3895, with its new `order` |
+| The same, second click | 3916 | 50078 was named and `null` at once; 50076 wasn't, and was `null` at 3924 |
+
+`unknown landmark building_landmark_age1_golden_gate_vladimir_control_rus` was reported at 2053, for the AI's Golden Gate. It is now in the `none_needed` list of `rus.scar`.
+
+Not tried: a `Garrison` queued behind another order, and a new unit after a rally by hand.
