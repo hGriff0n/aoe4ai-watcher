@@ -1,6 +1,5 @@
 -- Command executor: runs the command scripts the harness's CommandScriptWriter writes into the
--- game folder, one per player per tick, in seq order. A script is cmd_<seq>_<seat>.scar, the seat
--- being the player's number in World_GetPlayerAt order (the agent seat, as in agent_wait.scar), seq
+-- game folder, one per player per tick, in seq order. A script is cmd_<seq>_<seat>.scar, seq
 -- counting from 0 per seat; the recorder reports the names run in its tick's executed_script.
 
 -----------------------------------------------------------------------
@@ -46,23 +45,35 @@ end
 -- Public Interface
 -----------------------------------------------------------------------
 
+-- Every player with its seat, as {seat, player}, in seat order. The seat is the player's lobby slot
+-- from 1 at the top, which World_GetPlayerAt's order isn't: that follows the random player IDs. An empty
+-- slot has no entry. Everything in the mod that goes by seat reads it here.
+function AoE4AI_Seats()
+	local seats = {}
+	for i = 1, World_GetPlayerCount() do
+		local player = World_GetPlayerAt(i)
+		seats[i] = {seat = Player_GetSlotIndex(player), player = player}
+	end
+	table.sort(seats, function(a, b) return a.seat < b.seat end)
+	return seats
+end
+
 -- Runs each player's next script in game_dir, when it's there, and deletes it. Script errors are
 -- appended to errors and each script's name to executed as it runs, so an error raised here later
 -- loses no name. Only the next seq is looked for: the harness counts seq up only after a write,
 -- so no seq is ever skipped.
 function AoE4AICommands_RunNext(game_dir, errors, executed)
-	for i = 1, World_GetPlayerCount() do
-		local player = World_GetPlayerAt(i)
-		local seq = _next_seq[i] or 0
-		local name = string.format("cmd_%d_%d", seq, i)
+	for _, s in ipairs(AoE4AI_Seats()) do
+		local seq = _next_seq[s.seat] or 0
+		local name = string.format("cmd_%d_%d", seq, s.seat)
 		local path = game_dir .. name .. ".scar"
 		-- "" when the file is missing; the harness never writes an empty script
 		local text = Misc_ReadFile(path)
 		if text ~= "" then
-			_Run(name, text, player, errors)
+			_Run(name, text, s.player, errors)
 			-- a file left behind is deleted by the harness once it reads executed_script
 			Misc_RemoveFile(path)
-			_next_seq[i] = seq + 1
+			_next_seq[s.seat] = seq + 1
 			executed[#executed + 1] = name
 		end
 	end

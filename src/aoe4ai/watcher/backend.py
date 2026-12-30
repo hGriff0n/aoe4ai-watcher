@@ -33,7 +33,7 @@ class GameBackend(ABC):
 
     @abstractmethod
     def seats(self, options: Dict[str, str]) -> List[int]:
-        """The players given an agent, by number, from the game's lobby options (DataCRC's `optionkey`/`optionvalue`)."""
+        """The lobby slots given an agent, from 1, from the game's lobby options (DataCRC's `optionkey`/`optionvalue`)."""
         pass
 
     @abstractmethod

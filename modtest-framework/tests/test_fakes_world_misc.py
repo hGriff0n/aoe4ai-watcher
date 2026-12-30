@@ -17,6 +17,14 @@ def test_world_players_in_order(lua, setup) -> None:
         lua("World_GetPlayerAt(3)")
 
 
+def test_players_go_by_id_while_the_slot_is_the_lobbys(world, lua) -> None:
+    world.add_player(id=1006)
+    world.add_player(id=1001, slot=3)
+    assert lua("Player_GetID(World_GetPlayerAt(1))") == 1001
+    assert lua("Player_GetSlotIndex(World_GetPlayerAt(1))") == 3
+    assert lua("Player_GetSlotIndex(World_GetPlayerAt(2))") == 1
+
+
 def test_local_player_is_the_flagged_one(lua, setup) -> None:
     assert lua("Player_GetID(Game_GetLocalPlayer())") == 2
 

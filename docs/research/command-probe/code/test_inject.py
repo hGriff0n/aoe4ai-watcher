@@ -17,8 +17,8 @@ from aoe4ai.watcher.watcher import started_at_from
 from tests.recorder import tick
 from tests.test_session import HEAD, LOAD, LOSS
 
-ME, AI = "1006", "1001"  # seats 2 and 1 in the log's player lines
-LOBBY = {'local_player': ME, 'seats': {"1": AI, "2": ME}}
+ME, AI = "1006", "1001"
+LOBBY = {'local_player': ME, 'seats': {"1": AI, "2": ME}, 'seat_numbering': "lobby_slot"}
 TICK_SECONDS = 0.01
 
 
@@ -164,8 +164,8 @@ def test_status_warns_of_another_seat_an_agent_and_missing_ticks(mod: FakeMod, c
     assert "10 ticks missing" in out
 
 
-def test_no_seat_warning_when_the_log_names_no_local_player(mod: FakeMod, capsys) -> None:
-    mod.log.write_text(LOAD, encoding="utf-8")  # HEAD has the Steam name
+def test_no_seat_warning_when_the_lobby_names_no_local_player(mod: FakeMod, capsys) -> None:
+    mod.write({'local_player': None})
     assert run(mod, "status") == 1
     assert "pass --seat" in capsys.readouterr().out
     assert run(mod, "status", "--seat", "2") == 0

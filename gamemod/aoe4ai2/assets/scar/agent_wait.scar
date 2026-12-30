@@ -1,5 +1,5 @@
 -- Holds the game at its start until the harness has an Agent running for every agent seat: each
--- player the lobby's Agent Seats section turns on, numbered in World_GetPlayerAt order. Each Agent
+-- player the lobby's Agent Seats section turns on, numbered by lobby slot (AoE4AI_Seats). Each Agent
 -- writes agent_<n>.json into the recorder's game folder, n being its seat. Until all are there,
 -- the game pauses behind a message whose Continue button resumes it once they are; a pause stops
 -- every rule, so the button does the check.
@@ -73,15 +73,15 @@ local function _Log(s)
 	print(_TAG .. s)
 end
 
--- The players the lobby gives an Agent, by number; a seat past the game's player count has no player
+-- The players the lobby gives an Agent, as AoE4AI_Seats entries; an option for an empty slot has none
 local function _Seats()
 	local options = {}
 	Setup_GetWinConditionOptions(options)
 	local section = options[_SECTION] or {}
 	local seats = {}
-	for i = 1, World_GetPlayerCount() do
-		if section[_OPTION .. i] == true then
-			seats[#seats + 1] = i
+	for _, s in ipairs(AoE4AI_Seats()) do
+		if section[_OPTION .. s.seat] == true then
+			seats[#seats + 1] = s
 		end
 	end
 	return seats
@@ -89,11 +89,10 @@ end
 
 -- Humans are skipped: AI_Enable is documented for AI players only
 local function _DisableAI(seats)
-	for _, seat in ipairs(seats) do
-		local player = World_GetPlayerAt(seat)
-		if AI_IsAIPlayer(player) then
-			AI_Enable(player, false)
-			_Log("AI disabled for player=" .. seat)
+	for _, s in ipairs(seats) do
+		if AI_IsAIPlayer(s.player) then
+			AI_Enable(s.player, false)
+			_Log("AI disabled for player=" .. s.seat)
 		end
 	end
 end
@@ -130,8 +129,11 @@ Core_RegisterModule("AoE4AIWait")
 -- back on. It needs no recorder, so it comes before the folder check.
 -- The recorder's game folder exists from its OnInit; with no folder, or no agent seat, there is no Agent to wait for
 function AoE4AIWait_Start()
-	_M.seats = _Seats()
-	_DisableAI(_M.seats)
+	local seats = _Seats()
+	_DisableAI(seats)
+	for i, s in ipairs(seats) do
+		_M.seats[i] = s.seat
+	end
 	if not AoE4AI_GetGameDir() then
 		return
 	end

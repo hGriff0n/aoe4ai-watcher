@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import copy
+import re
 from typing import Any, Dict, List, Optional, Set
 
 # What a player sees of a player not on their team
@@ -35,6 +36,10 @@ SIGHT_EVENTS = {
 # user's statement). TEAM_EVENTS drops that upgrade's event even in sight, and no field tells it either.
 AGE_UPS = {"feudal_age", "castle_age", "imperial_age"}
 
+# Errors of one player's -> the player ID, and of one seat's command script -> the seat
+_UNIT_ORDERS_ERROR = re.compile(r"unit_orders of player (\w+): ")
+_SCRIPT_ERROR = re.compile(r"cmd_\d+_(\d+): ")
+
 
 class VisibilityFilter:
     """Keeps, from each tick delta: the seat's team's player changes in full and the others'
@@ -44,7 +49,8 @@ class VisibilityFilter:
     events by `TEAM_EVENTS` and `SIGHT_EVENTS`. The lobby passes through.
 
     The seat's player is the one the lobby's `seats` gives, by the ID that keys the tick's `players`.
-    With none there the seat has no team and sees no item and no view.
+    With none there, or seats that aren't lobby slots (an older mod build), the seat has no team and
+    sees no item and no view.
 
     Across ticks the filter keeps each player's last reported team, every item's full state,
     folded from every tick's patches, the state in which each item last left the seat's sight, and
@@ -67,6 +73,10 @@ class VisibilityFilter:
     def filter(self, data: Dict[str, Any]) -> Dict[str, Any]:
         if 'tick' not in data:
             self._local_player = data.get('local_player')
+            if data.get('seats') and data.get('seat_numbering') != "lobby_slot":
+                print("[VisibilityFilter] The lobby's seats aren't lobby slots: the game runs an older mod build. "
+                      f"Rebuild the mod; dropping every item for seat={self._seat}")
+                return data
             self._player = data.get('seats', {}).get(str(self._seat))
             if self._player is None:
                 print(f"[VisibilityFilter] No player ID in the lobby for seat={self._seat}; dropping every item")
@@ -93,14 +103,20 @@ class VisibilityFilter:
             out['view'] = data['view']
         if events := self._events(data.get('events', {}), seen | self._visible):
             out['events'] = events
-        # an unknown landmark or upgrade may be another team's, and is for the mod's developers
-        # and an error about a building's orders for its new units is its player's
-        if errors := [e for e in map(str, data.get('errors', [])) if not e.startswith("unknown ")
-                      and (not e.startswith("unit_orders of player ") or e.startswith(f"unit_orders of player {self._player}: "))]:
+        if errors := [e for e in map(str, data.get('errors', [])) if self._gets_error(e)]:
             out['errors'] = errors
         if scripts := [s for s in data.get('executed_script', []) if s.endswith(f"_{self._seat}")]:
             out['executed_script'] = scripts
         return out
+
+    def _gets_error(self, error: str) -> bool:
+        if error.startswith("unknown "):  # a landmark or upgrade that may be another team's; for the mod's developers
+            return False
+        if m := _UNIT_ORDERS_ERROR.match(error):
+            return m[1] == self._player
+        if m := _SCRIPT_ERROR.match(error):
+            return m[1] == str(self._seat)
+        return True
 
     def _entity(self, item_id: str, patch: Optional[Dict[str, Any]]) -> Any:
         """Folds one item's patch and returns the seat's part of it, or `_DROPPED`: its whole state

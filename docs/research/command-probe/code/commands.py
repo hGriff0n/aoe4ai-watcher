@@ -1141,7 +1141,7 @@ class SetUnitOrders(Aoe4Command):
     orders: List[Tuple]
 
 
-@translates(SetUnitOrders, confirmed=False)
+@translates(SetUnitOrders, confirmed=True)
 def _set_unit_orders(c: SetUnitOrders) -> Lua:
     targets = [o[1] for o in c.orders if o[0] != "move"]
     orders = [f'{{"{kind}", {position(*at) if kind == "move" else egroup(f"target_{i}", list(at))}}}'

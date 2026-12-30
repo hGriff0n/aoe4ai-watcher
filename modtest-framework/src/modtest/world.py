@@ -62,6 +62,7 @@ class QueueItem:
 @dataclass
 class Player:
     id: int
+    slot: int = 0  # its lobby slot, from 1 at the top; `add_player` gives the next one when left out
     name: str = ""
     race: str = "english"
     team: int = 1
@@ -163,6 +164,7 @@ class World:
     ###
 
     def add_player(self, id: Optional[int] = None, **fields: Any) -> Player:
+        fields.setdefault('slot', len(self.players) + 1)
         player = Player(id=self._take_id('player', id), **fields)
         self.players[player.id] = player
         return player

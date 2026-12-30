@@ -212,6 +212,19 @@ def test_an_error_about_unit_orders_reaches_only_its_player() -> None:
     assert f.filter(check("tick", tick(2)) | {'errors': [mine, theirs]})['errors'] == [mine]
 
 
+def test_a_command_scripts_error_reaches_only_its_seat() -> None:
+    f = _playing()
+    errors = ["cmd_0_1: no such squad", "cmd_0_2: squad 55 is gone", "cmd_3_11: squad 56 is gone", "Step: boom"]
+    assert f.filter(check("tick", tick(2)) | {'errors': errors})['errors'] == [errors[0], errors[3]]
+
+
+def test_seats_of_an_older_mod_build_give_the_seat_no_player(capsys) -> None:
+    f = VisibilityFilter(1)
+    f.filter({k: v for k, v in LOBBY.items() if k != 'seat_numbering'})
+    assert "older mod build" in capsys.readouterr().out
+    assert f.filter(tick(1, entities={"5": {'owner': "1000"} | _seen(True, True, True)})) == {'tick': 1}
+
+
 def test_an_age_up_reaches_everyone_but_the_landmark_only_who_sees_it() -> None:
     f = _playing()
     landmark = {'bp': "building_landmark_age1_westminster_abbey_eng", 'entity': "80"}

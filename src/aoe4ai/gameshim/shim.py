@@ -143,7 +143,7 @@ class FileBasedGameShim(CombinationGameShim, Component):
     seat, always runs in `AgentMode.SHIM_ONLY` and logs the whole game. It also copies the game's
     `terrain.json` into its trace folder once, so a saved run holds its map."""
     NAME = "gameshim"
-    VERSION = "1.3.0"
+    VERSION = "2.0.0"
 
     def __init__(self, game_dir: Optional[Path], seat: int, observability: ObservabilityManager,
                  agent_id: Optional[str] = None, started_at: Optional[datetime] = None,

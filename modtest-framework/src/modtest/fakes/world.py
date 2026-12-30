@@ -18,7 +18,7 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
 
     def World_GetPlayerAt(index: Any) -> Any:
         i = ctx.integer("World_GetPlayerAt", index)
-        players = list(world.players.values())
+        players = [world.players[id] for id in sorted(world.players)]  # by ID, not lobby slot
         if not 1 <= i <= len(players):
             raise ScarError(f"World_GetPlayerAt: index {i} out of range 1..{len(players)}")
         return ctx.player_handle(players[i - 1])

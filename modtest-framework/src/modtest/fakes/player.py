@@ -14,6 +14,9 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
     def Player_GetID(p: Any) -> int:
         return ctx.player("Player_GetID", p).id
 
+    def Player_GetSlotIndex(p: Any) -> int:
+        return ctx.player("Player_GetSlotIndex", p).slot
+
     def Player_GetDisplayName(p: Any) -> Any:
         return ctx.h.locstring(ctx.player("Player_GetDisplayName", p).name)
 

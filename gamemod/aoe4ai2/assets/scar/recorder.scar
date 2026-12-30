@@ -343,8 +343,8 @@ end
 -- Seat number -> ID of its player, the one a seat's command scripts run for (commands.scar)
 local function _SeatPlayers()
 	local out = {}
-	for i = 1, World_GetPlayerCount() do
-		out[tostring(i)] = _Sid(Player_GetID(World_GetPlayerAt(i)))
+	for _, s in ipairs(AoE4AI_Seats()) do
+		out[tostring(s.seat)] = _Sid(Player_GetID(s.player))
 	end
 	return out
 end
@@ -354,6 +354,8 @@ end
 local function _LobbyState()
 	return {
 		seats = _Try("seat players", _SeatPlayers),
+		-- tells these seats from those of older builds, which numbered players in World_GetPlayerAt order
+		seat_numbering = "lobby_slot",
 		local_player = _Try("local player", function() return _Sid(Player_GetID(Game_GetLocalPlayer())) end),
 		-- no SCAR getter for the map name; the harness reads it from warnings.log ("MapGen -- Generating with layout <name>")
 		map = {width = _Try("World_GetWidth", World_GetWidth), length = _Try("World_GetLength", World_GetLength)},

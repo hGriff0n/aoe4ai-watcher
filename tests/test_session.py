@@ -43,9 +43,20 @@ moddllsetup:
     index: [ 0 ]
     human: [ true <1> ]
     team: [ 0 ]
+    slotindex: [ 0 ]
     index: [ 1 ]
     human: [ false <0> ]
     team: [ 1 ]
+    slotindex: [ 1 ]
+  }
+  playermap:
+  {
+    index: [ 0 ]
+    setupindex: [ 0 ]
+    simid: [ 1004 ]
+    index: [ 1 ]
+    setupindex: [ 1 ]
+    simid: [ 1003 ]
   }
 }
 """
@@ -98,12 +109,28 @@ class Recorder:
             self.session.feed(line)
 
 
-PLAYERS = [Player(id=1, name="2 A.I. Intermediate", civ="japanese_ha_sen", team=2),
-           Player(id=2, name="hGriff0n", civ="english", team=1)]
+# By lobby slot: the human is in the top one, though the log's Player 2
+PLAYERS = [Player(id=2, name="2 A.I. Intermediate", civ="japanese_ha_sen", team=2),
+           Player(id=1, name="hGriff0n", civ="english", team=1)]
+
+
+def with_roster(slots: List[int], simids: List[int]) -> str:
+    """DATACRC with a player in each of `slots` (from 0), whose ID is the one at the same place in `simids`."""
+    setup = "".join(f"    index: [ {i} ]\n    team: [ {i} ]\n    slotindex: [ {s} ]\n" for i, s in enumerate(slots))
+    players = "".join(f"    index: [ {i} ]\n    setupindex: [ {i} ]\n    simid: [ {n} ]\n" for i, n in enumerate(simids))
+    head = DATACRC[:DATACRC.index("  playersetuparray:")]
+    return f"{head}  playersetuparray:\n  {{\n{setup}  }}\n  playermap:\n  {{\n{players}  }}\n}}\n"
+
+
+def load(players: int) -> str:
+    """LOAD with AIs added up to `players`."""
+    lines = "".join(f"07:28:22.647   Player {n} (team {n}): AI {n}, english\n" for n in range(3, players + 1))
+    return (LOAD.replace("player count 2", f"player count {players}")
+            .replace("07:28:27.656   GAME", lines + "07:28:27.656   GAME"))
 
 
 def test_launches_the_agent_seats_on_starting_mission_with_its_session_state() -> None:
-    # Seat 3 is on in the lobby, but a 1v1 has no player 3
+    # Seat 3 is on in the lobby, but nobody is in slot 3
     r = Recorder()
     r.feed(HEAD + LOAD.split("GAME -- Starting mission")[0])
     assert r.launches == []
@@ -112,7 +139,7 @@ def test_launches_the_agent_seats_on_starting_mission_with_its_session_state() -
     assert at == "07:28:18.265"
     assert seats == [2]
     assert state == {'map_biome': "subtropical_eastern", 'map_layout': "dry_arabia", 'map_size': "map_size_416",
-                     'player': PLAYERS, 'local_player': 2,
+                     'player': PLAYERS, 'local_player': 1,
                      'game_speed': 2, 'fog_of_war': 0, 'win_conditions': ["conquest", "religious"]}
     assert len(r.launches) == 1
     assert r.messages == []
@@ -127,6 +154,36 @@ def test_no_agent_seat_or_no_datacrc_still_launches_for_the_null_agent() -> None
         assert r.messages != []  # the game is live: its messages reach the null agent
 
 
+def test_an_empty_slot_between_players_shifts_no_seat() -> None:
+    r = Recorder(with_roster([0, 2], [1005, 1001]))  # the human in slot 1, the AI in slot 3
+    r.feed(HEAD + LOAD)
+    state, _, seats = r.launches[0]
+    assert seats == [3]  # the options have seats 2 and 3 on
+    assert [p.id for p in state['player']] == [3, 1]
+    assert state['local_player'] == 1
+
+
+def test_six_players_get_their_slots() -> None:
+    r = Recorder(with_roster([0, 1, 2, 3, 4, 5], [1005, 1000, 1003, 1001, 1007, 1002]))
+    r.feed(HEAD + load(6))
+    state, _, seats = r.launches[0]
+    assert seats == [2, 3]
+    assert [p.id for p in state['player']] == [2, 4, 6, 3, 1, 5]
+    assert state['local_player'] == 4
+
+
+def test_unknown_slots_launch_only_the_null_agent_and_say_so(capsys) -> None:
+    cut_off = DATACRC[:DATACRC.index("  playermap:")]
+    for datacrc, why in ((None, "No DataCRC"), (cut_off, "Can't tell the players' lobby slots"),
+                         (with_roster([0], [1000]), "Can't tell the players' lobby slots")):
+        for start in (Recorder.feed, lambda r, text: r.session.prime(text)):  # also a Watcher started mid-game
+            r = Recorder(datacrc)
+            start(r, HEAD + LOAD)
+            state, _, seats = r.launches[0]
+            assert seats == []
+            assert ([p.id for p in state['player']], state['local_player']) == ([1, 2], 2)  # as in the log
+            assert capsys.readouterr().out.count(why) == 1
+
 def test_loss_relays_pause_kill_by_slot_and_match_end() -> None:
     r = Recorder()
     r.feed(HEAD + LOAD)
@@ -135,8 +192,8 @@ def test_loss_relays_pause_kill_by_slot_and_match_end() -> None:
     assert r.messages == [
         {'type': 'paused', 'at': "07:30:00.000"},
         {'type': 'resumed', 'at': "07:30:05.000"},
-        {'type': 'player_killed', 'at': "07:43:46.863", 'player': 1, 'game_tick': 7353, 'reason': "loss"},
-        {'type': 'game_over', 'at': "07:43:55.372", 'reason': 'match_end', 'winners': [2], 'losers': [1]},
+        {'type': 'player_killed', 'at': "07:43:46.863", 'player': 2, 'game_tick': 7353, 'reason': "loss"},
+        {'type': 'game_over', 'at': "07:43:55.372", 'reason': 'match_end', 'winners': [1], 'losers': [2]},
     ]
 
 
@@ -146,7 +203,7 @@ def test_quit_relays_kill_by_name_and_shutdown() -> None:
     del r.messages[:]
     r.feed(QUIT)
     assert r.messages == [
-        {'type': 'player_killed', 'at': "07:35:00.000", 'player': 2, 'game_tick': 2000, 'reason': "network abort"},
+        {'type': 'player_killed', 'at': "07:35:00.000", 'player': 1, 'game_tick': 2000, 'reason': "network abort"},
         {'type': 'game_over', 'at': "07:35:01.000", 'reason': 'shutdown'},
     ]
 
@@ -179,7 +236,7 @@ def test_prime_reads_the_steam_name_from_a_running_log() -> None:
     r = Recorder()
     r.session.prime(HEAD + "10:36:47.000   Loading step: [Render Window]\n")
     r.feed(LOAD)
-    assert r.launches[0][0]['local_player'] == 2
+    assert r.launches[0][0]['local_player'] == 1
 
 
 def test_prime_launches_the_running_game_with_its_session_state() -> None:
@@ -189,7 +246,7 @@ def test_prime_launches_the_running_game_with_its_session_state() -> None:
     state, at, seats = r.launches[0]
     assert at == "07:28:18.265"
     assert seats == [2]
-    assert state['local_player'] == 2
+    assert state['local_player'] == 1
     assert state['map_layout'] == "dry_arabia"
     assert state['game_speed'] == 2
     assert r.messages == []
@@ -230,7 +287,7 @@ def test_game_with_no_win_condition_seen_launches_no_agent() -> None:
 def test_read_datacrc() -> None:
     crc = read_datacrc(DATACRC)
     assert crc.state == {'game_speed': 2, 'fog_of_war': 0, 'win_conditions': ["conquest", "religious"]}
-    assert crc.slot_teams == [0, 1]
+    assert crc.player_slots == [2, 1]
     assert RecorderModBackend(Path(), 0).seats(crc.options) == [2, 3]
 
 

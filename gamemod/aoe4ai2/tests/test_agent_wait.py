@@ -1,6 +1,7 @@
 """gamemod/aoe4ai2's wait for the harness's Agents: pause at the start until agent_<n>.json is in the
-game folder for every agent seat n, the players the lobby's Agent Seats section turns on."""
+game folder for every agent seat n, the lobby slots the Agent Seats section turns on."""
 
+import json
 from pathlib import Path
 from typing import Iterable
 
@@ -46,7 +47,7 @@ def test_no_agent_seats_lets_the_game_run() -> None:
     assert r.capture.sim_rate == 8
 
 
-def test_a_seat_past_the_player_count_is_not_waited_for() -> None:
+def test_a_seat_without_a_player_is_not_waited_for() -> None:
     r = runner(seats=(2, 3))
     r.scratch[ready(2)] = '{"agent": "agent_1"}'
     r.start()
@@ -119,3 +120,28 @@ def test_the_ai_is_disabled_without_a_recorder() -> None:
     r.start()
     assert r.world.players[1].ai_enabled is False
     assert r.capture.ui == {}
+
+
+def test_every_seat_is_the_lobby_slot() -> None:
+    """The AI has the lowest player ID and so comes first in the game's order, but sits in slot 4 under the
+    human in slot 2; slots 1 and 3 are empty."""
+    world = World()
+    world.add_player(id=1000, slot=4, name="Bot", team=1, ai=True)
+    world.add_player(id=1006, slot=2, name="Me", team=2, local=True)
+    world.win_condition_options = {'section_agent_seats': {f"option_agent_seat_{i}": i in (1, 4) for i in range(1, 9)}}
+    r = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world)
+    game = "aoe4ai/game_0001/"
+    r.start(until="OnInit")
+    assert json.loads(r.scratch[game + "lobby.json"])['seats'] == {"2": "1006", "4": "1000"}
+    r.scratch[game + "agent_4.json"] = "{}"
+    r.scratch[game + "cmd_0_4.scar"] = "return {tostring(Player_GetID(P))}"
+    r.scratch[game + "cmd_0_1.scar"] = "return {'nobody'}"
+    r.start()
+    assert world.players[1000].ai_enabled is False
+    assert "[AOE4AI] agent seats=4" in r.prints
+    r.step(3)
+    assert r.capture.ui == {}
+    ticks = [json.loads(t) for name, t in r.scratch.items() if name.startswith(game + "tick_")]
+    assert [t['executed_script'] for t in ticks if 'executed_script' in t] == [["cmd_0_4"]]
+    errors = [json.loads(t) for name, t in r.scratch.items() if name.startswith(game + "errors_")]
+    assert ["cmd_0_4: 1000"] in errors

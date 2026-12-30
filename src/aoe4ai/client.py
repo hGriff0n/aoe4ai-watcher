@@ -38,7 +38,7 @@ def add_watcher_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--started-at", type=datetime.fromisoformat, required=True,
                         help="ISO time of the game's first MapGen line; the game's id in IPC")
     parser.add_argument("--agent-id", required=True, help="This agent's id within its game, agent_<seat>")
-    parser.add_argument("--seat", type=int, required=True, help="The player this agent plays (the log's Player N)")
+    parser.add_argument("--seat", type=int, required=True, help="The player this agent plays, by lobby slot from 1")
     parser.add_argument("--trace-dir", type=Path, help="This agent's own trace folder")
     parser.add_argument("--game-dir", type=Path,
                         help="The game's folder under the recorder's Scratch/aoe4ai, which the Watcher creates")
