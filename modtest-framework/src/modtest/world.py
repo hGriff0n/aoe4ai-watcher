@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import copy
 from dataclasses import dataclass, field
-from typing import Any, Dict, Iterable, List, Optional, Tuple
+from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 from modtest import dump
 
@@ -56,12 +56,13 @@ class QueueItem:
     bp: str
     remaining: float  # game seconds of work left; counts down while at the front of the queue
     cost: Dict[str, float] = field(default_factory=dict)  # what was paid, for the refund on cancel
-    started: bool = False  # whether the item has begun its countdown (GE_UpgradeStart fired)
+    started: bool = False  # whether the item has begun its countdown (GE_BuildItemStart fired, for a unit)
 
 
 @dataclass
 class Player:
     id: int
+    slot: int = 0  # its lobby slot, from 1 at the top; `add_player` gives the next one when left out
     name: str = ""
     race: str = "english"
     team: int = 1
@@ -94,7 +95,8 @@ class Entity:
     progress: float = 0.0  # construction done, 0 to 1 (sim.construction); meaningless once complete
     cost: Dict[str, float] = field(default_factory=dict)  # what was paid to place it, refunded on cancel
     rally: Optional[Vec3] = None  # where squads this building produces walk to (sim.production)
-    state_model: Dict[str, float] = field(default_factory=dict)  # Entity_GetStateModel* values by key, such as a civ building's counter
+    state_model: Dict[str, float] = field(default_factory=dict)  # Entity_GetStateModel* values by key, such as a civ building's counter; an EntityTarget key holds an entity ID
+    capture: Dict[int, float] = field(default_factory=dict)  # a holy site's capture progress, 0 to 1, by player ID
 
 
 @dataclass
@@ -105,13 +107,18 @@ class Squad:
     pos: Vec3 = (0.0, 0.0, 0.0)
     spawned: bool = True
     entities: List[int] = field(default_factory=list)
+    hold_entity: Optional[int] = None  # the building it is garrisoned in
+    hold_squad: Optional[int] = None  # the squad (a ram, a ship) it is loaded in
     population: int = 0  # population the squad takes, freed when it's destroyed (sim.accounting)
     destination: Optional[Vec3] = None  # where the squad is walking to (sim.movement); None when still
+    queued_moves: List[Vec3] = field(default_factory=list)  # where it goes after `destination`, in turn
     move_reason: str = ""  # the order that sent it there, for error messages (sim.movement.send)
     building: Optional[int] = None  # the construction site this squad is assigned to (sim.construction)
     gathering: Optional[int] = None  # the resource node this squad works (sim.gathering)
     carried: Dict[str, float] = field(default_factory=dict)  # what it carries, by resource key, until dropped off
     dropoff: Optional[int] = None  # the drop-off building it's walking to with a full load; None on the way out
+    targets: Dict[str, int] = field(default_factory=dict)  # entity IDs in state-tree slots no mechanic fills, such as ATTACK_COMMAND_TARGET
+    attack_moving: bool = False  # whether its walk is an attack-move
 
 
 @dataclass
@@ -128,6 +135,10 @@ class World:
     def __init__(self, width: float = 256.0, length: float = 256.0) -> None:
         self.width = width
         self.length = length
+        # (x, z) -> (World_GetTerrainCellType's 1 land or 2 water, height, whether a unit can stand there)
+        self.terrain: Callable[[float, float], Tuple[int, float, bool]] = lambda x, z: (1, 0.0, True)
+        # (player ID, x, z) -> whether the player sees that ground
+        self.sees_ground: Callable[[int, float, float], bool] = lambda player, x, z: True
         self.game_time = 0.0  # only Simulator.step advances it
         self.players: Dict[int, Player] = {}
         self.squads: Dict[int, Squad] = {}
@@ -153,6 +164,7 @@ class World:
     ###
 
     def add_player(self, id: Optional[int] = None, **fields: Any) -> Player:
+        fields.setdefault('slot', len(self.players) + 1)
         player = Player(id=self._take_id('player', id), **fields)
         self.players[player.id] = player
         return player

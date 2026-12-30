@@ -44,6 +44,10 @@ function Rus_Register()
 			"upgrade_unit_spearman_3",
 			"upgrade_unit_spearman_4",
 		},
+		-- landmarks, with the game that showed each
+		none_needed = {
+			building_landmark_age1_golden_gate_vladimir_control_rus = "The Golden Gate: it trades one resource for another; the recorder doesn't record its exchanges (game_0093)",
+		},
 	})
 end
 

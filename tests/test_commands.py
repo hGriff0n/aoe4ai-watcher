@@ -25,7 +25,7 @@ def stop(trace: TraceWriter) -> list:
 
 
 def test_a_command_traces_as_its_type_and_fields() -> None:
-    assert Move([5, 6], 1.5, 2).to_dict() == {'type': "Move", 'squads': [5, 6], 'x': 1.5, 'z': 2, 'y': 0.0}
+    assert Move([5, 6], 1.5, 2).to_dict() == {'type': "Move", 'squads': [5, 6], 'x': 1.5, 'z': 2, 'y': 0.0, 'queued': False}
 
 
 def test_a_batch_is_written_as_the_players_next_script_and_traced(tmp_path: Path, trace: TraceWriter) -> None:
@@ -41,6 +41,14 @@ def test_a_batch_is_written_as_the_players_next_script_and_traced(tmp_path: Path
         {'tick': 7, 'file': "cmd_0_1", 'send_disabled': False, 'commands': [Move([5], 40, 50).to_dict()]},
         {'tick': 7, 'file': "cmd_1_1", 'send_disabled': False, 'commands': [Move([6], 1, 2).to_dict()]},
     ]
+
+
+def test_a_queued_move_is_sent_and_reported_as_queued(tmp_path: Path) -> None:
+    with CommandScriptWriter(tmp_path, "1").new_batch() as cmds:
+        cmds.add(Move([5], 40, 50, queued=True))
+    script = (tmp_path / "cmd_0_1.scar").read_text(encoding="utf-8")
+    assert "LocalCommand_SquadMovePos(P, walkers, pos, true, false, false, 0)" in script
+    assert 'AoE4AI_NoteOrder(walkers, "move", pos, true)' in script
 
 
 def test_an_empty_or_failed_batch_writes_nothing_and_keeps_its_seq(tmp_path: Path, trace: TraceWriter) -> None:

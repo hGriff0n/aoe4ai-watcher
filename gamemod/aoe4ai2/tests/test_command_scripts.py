@@ -95,3 +95,15 @@ def test_a_script_sees_its_player_as_P_and_keeps_its_globals_to_itself(runner: R
     runner.step()
     assert errors(runner, 1) == ["cmd_0_2: 2"]
     assert runner.env.lua.globals().leaked is None
+
+
+def test_queued_moves_are_recorded_until_they_are_walked(runner: Runner) -> None:
+    """The library's own scripts, walked by the Simulator."""
+    for seq, x in enumerate((20.0, 30.0, 40.0)):
+        queued = "true" if seq else "false"
+        text = MOVE.replace("World_Pos(40.0, 0.0, 50.0)", f"World_Pos({x}, 0.0, 12.0)").replace("pos, false", f"pos, {queued}")
+        runner.scratch[f"{GAME}cmd_{seq}_1.scar"] = text
+    runner.step(120)
+    lists = [e["5"]["pending_orders"] for e in (tick(runner, n).get("entities", {}) for n in range(1, 121)) if "pending_orders" in e.get("5", {})]
+    assert [[o["position"]["x"] for o in orders] for orders in lists][-3:] == [[30, 40], [40], []]
+    assert runner.world.squads[5].pos == (40, 0, 12)

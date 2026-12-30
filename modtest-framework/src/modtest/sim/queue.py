@@ -90,7 +90,18 @@ def cancel(sim: Simulator, command: Command) -> QueueItem:
     accounting.refund(sim, player_of(sim, command), item.cost)
     if item.kind == 'upgrade':
         sim.emit("GE_UpgradeCancelled", executer=('player', command.player), upgrade=('blueprint', 'upgrade', item.bp))
+    else:
+        # Observed (game_0091): the payload names the unit and the player, not the building
+        sim.emit("GE_BuildItemCancelled", pbg=('blueprint', item.kind, item.bp), player=('player', command.player))
     return item
+
+
+def mod_cancel(sim: Simulator, player: int, args: tuple) -> Iterable[Tuple[str, dict]]:
+    """`Entity_CancelProductionQueueItem(entity, index)`, recorded by its fake as a command. A state
+    function, so it takes effect on the call (observed, game_0091) and leaves no entry to apply."""
+    if len(args) >= 2 and isinstance(args[0], tuple) and args[0][0] == 'entity':
+        sim.apply_now(player, "cancel", building=args[0][1], index=int(args[1]))
+    return []
 
 
 def shortest_queue(sim: Simulator, player: int, entity_ids: List[int]) -> Optional[int]:

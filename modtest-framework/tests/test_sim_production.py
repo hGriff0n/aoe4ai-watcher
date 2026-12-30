@@ -20,10 +20,10 @@ def world() -> World:
     return world
 
 
-def test_a_queued_villager_spawns_at_the_building_after_its_train_time(world: World) -> None:
+def test_a_queued_villager_spawns_beside_the_building_after_its_train_time(world: World) -> None:
     sim = Simulator(world, ["production"])
     command = sim.command(1, "train", building=100, squad=VILLAGER)
-    sim.step(159)
+    assert sim.step(159) == [Event(1, "GE_BuildItemStart", {'pbg': ('blueprint', 'squad', VILLAGER), 'player': ('player', 1)})]
     assert command.refused is None
     assert sim.applied == [command]
     assert world.entities[100].queue[0].bp == VILLAGER
@@ -31,7 +31,7 @@ def test_a_queued_villager_spawns_at_the_building_after_its_train_time(world: Wo
     assert world.player_squads(1) == []
     events = sim.step()
     squad = world.squads[world.player_squads(1)[0]]
-    assert squad.bp == VILLAGER and squad.pos == (10, 0, 10)
+    assert squad.bp == VILLAGER and squad.pos == (15.5, 0, 10)
     assert len(squad.entities) == 1
     assert world.entities[squad.entities[0]].health == 50
     assert events == [Event(160, "GE_BuildItemComplete", {
@@ -45,7 +45,8 @@ def test_the_queue_is_sequential_and_an_override_sets_the_time(world: World) -> 
     sim = Simulator(world, ["production"])
     sim.command(1, "train", building=100, squad=VILLAGER)
     sim.command(1, "train", building=100, squad=VILLAGER)
-    assert [e.tick for e in sim.step(4)] == [2, 4]
+    assert [(e.tick, e.name) for e in sim.step(4)] == [
+        (1, "GE_BuildItemStart"), (2, "GE_BuildItemComplete"), (3, "GE_BuildItemStart"), (4, "GE_BuildItemComplete")]
     assert len(world.player_squads(1)) == 2
 
 
@@ -95,7 +96,7 @@ def test_the_squad_waits_while_the_player_lacks_population(world: World) -> None
     assert sim.step(5) == []
     assert world.entities[100].queue[0].remaining == pytest.approx(0.25)
     sim.set_population(1, cap=11)
-    assert [e.name for e in sim.step(2)] == ["GE_BuildItemComplete"]
+    assert [e.name for e in sim.step(2)] == ["GE_BuildItemStart", "GE_BuildItemComplete"]
     assert world.players[1].population == 11
     squad = world.squads[world.player_squads(1)[0]]
     assert squad.population == 1
@@ -131,16 +132,16 @@ def test_production_alone_charges_nothing(world: World) -> None:
 def test_a_spawned_squad_walks_to_the_rally_point_when_the_building_has_one(world: World) -> None:
     world.blueprints.override('squad', VILLAGER, costs={'time': 0.125}, movement={'speed': 8})
     sim = Simulator(world, ["production", "movement"])
-    command = sim.command(1, "rally", building=100, target=(10, 0, 20))
+    command = sim.command(1, "rally", building=100, target=(15.5, 0, 20))
     sim.command(1, "train", building=100, squad=VILLAGER)
     sim.command(1, "train", building=100, squad=VILLAGER)
     sim.step(2)
-    assert command.refused is None and world.entities[100].rally == (10, 0, 20)
+    assert command.refused is None and world.entities[100].rally == (15.5, 0, 20)
     first, second = [world.squads[s] for s in world.player_squads(1)]
-    assert first.pos == (10, 0, 11) and first.destination == (10, 0, 20)  # spawned on tick 1, walked on tick 2
-    assert second.pos == (10, 0, 10) and second.destination == (10, 0, 20)
+    assert first.pos == (15.5, 0, 11) and first.destination == (15.5, 0, 20)  # spawned on tick 1, walked on tick 2
+    assert second.pos == (15.5, 0, 10) and second.destination == (15.5, 0, 20)
     sim.step(10)
-    assert first.pos == (10, 0, 20) and first.destination is None
+    assert first.pos == (15.5, 0, 20) and first.destination is None
     foreign = sim.command(1, "rally", building=999, target=(0, 0, 0))
     sim.step()
     assert "no building 999" in foreign.refused
@@ -156,3 +157,10 @@ def test_a_mod_rally_order_sets_the_rally_point_of_own_buildings(world: World) -
     assert sim.mod_command("LocalCommand_EntityPos", (('player', 1), ('egroup', group.id), "CMD_Move", (1, 0, 2))) == []
     sim.step()
     assert world.entities[100].rally == (1, 0, 2) and world.entities[300].rally is None
+
+
+def test_cancelling_a_squad_names_it_and_its_player(world: World) -> None:
+    sim = Simulator(world, ["production"])
+    sim.command(1, "train", building=100, squad=VILLAGER)
+    sim.command(1, "cancel", building=100)
+    assert sim.step() == [Event(1, "GE_BuildItemCancelled", {'pbg': ('blueprint', 'squad', VILLAGER), 'player': ('player', 1)})]

@@ -1,6 +1,6 @@
 # Other ways to send commands
 
-Everything that isn't [`LocalCommand_*`](localcommand.md) or the [AI functions](ai.md). Three have been tried: [`Surrender_OnSurrenderMatchRequested`](#network-events-and-game-scripts), [`Cmd_Construct`](#cmd_) and [`Player_GiftResource`](#direct-state-functions). Where a behavior is stated without a link, it is inferred from a name or from the `.api`.
+Everything that isn't [`LocalCommand_*`](localcommand.md) or the [AI functions](ai.md). Five have been tried: [`Surrender_OnSurrenderMatchRequested`](#network-events-and-game-scripts), [`Cmd_Construct`](#cmd_), and among the [direct state functions](#direct-state-functions) `Player_GiftResource`, `Entity_CancelProductionQueueItem` and `EGroup_SetRallyPoint`. Where a behavior is stated without a link, it is inferred from a name or from the `.api`.
 
 Two questions sort them:
 
@@ -11,7 +11,7 @@ Two questions sort them:
 |---|---|---|---|
 | [`SynchronizedCommand_*`](#synchronizedcommand_) | probably | no | player-owned abilities only |
 | [`Cmd_*`](#cmd_) | unclear | no | none so far: `Cmd_Construct` is only a wrapper for a `LocalCommand_*` |
-| [Direct state functions](#direct-state-functions) | no | no | charging for a building; test setup, and a last resort for cancelling |
+| [Direct state functions](#direct-state-functions) | no | no | charging for a building, cancelling production by place in the queue; test setup |
 | [Network events and game scripts](#network-events-and-game-scripts) | some | no | surrender |
 | [Selection and UI](#selection-and-ui) | no | yes | showing the human what the Agent does |
 | [OS input](#os-input) | yes | yes | anything the UI can do |
@@ -56,10 +56,10 @@ The `Entity_*`, `Squad_*`, `EGroup_*`, `SGroup_*` and `Player_*` families change
 
 | Function | Journey it touches | Note |
 |---|---|---|
-| `Entity_CancelProductionQueueItem(entity, index)` | [cancel production](journeys.md#cancel-a-queued-unit-or-research) | Index 0 is the item in production. No run reports it. Check that it refunds |
+| `Entity_CancelProductionQueueItem(entity, index)` | [cancel production](journeys.md#cancel-a-queued-unit-or-research) | Works: `index` is the place in the queue, 0 for the item in production, and the whole cost comes back on the same tick, for a waiting unit and for the one in production ([live 7](../data/run_report.md#live-session-7-2026-12-28-english-no-opponent)), and for a waiting upgrade ([live 8](../data/run_report.md#live-session-8-2026-12-29-english-against-an-idle-ai)) |
 | `Entity_QueueProductionItemByPBG(entity, itemType, pbg)` | [queue units](journeys.md#queue-military-units-and-rally-them-to-a-point), [research](journeys.md#research-a-technology) | `itemType` is a `PITEM_*` enum. Whether it charges the cost is unknown |
 | `Entity_UnloadAllFromHold(entity)` | [ungarrison](journeys.md#ungarrison-and-return-to-previous-work), [rams](journeys.md#ungarrison-units-from-a-ram) | |
-| `EGroup_SetRallyPoint(egroup, pos)` | [rally](journeys.md#change-a-rally-or-rally-onto-a-friendly-unit) | Takes a position only ([recorder.md](../../../codemap/gamemod/aoe4ai2/recorder.md#rally-points)) |
+| `EGroup_SetRallyPoint(egroup, pos)` | [rally](journeys.md#change-a-rally-or-rally-onto-a-friendly-unit) | Works: it moves the building's one rally point. It takes a position only ([orders.md](../../../codemap/gamemod/aoe4ai2/orders.md#rally-points)), and a third argument, `true`, doesn't queue ([live 7](../data/run_report.md#live-session-7-2026-12-28-english-no-opponent)) |
 | `Squad_StopAbility(squad, ability, early)`, `Entity_StopAbility`, `Player_StopAbility` | [switch an ability off](journeys.md#use-a-unit-or-building-ability) | |
 | `Squad_SetIdleFormationOverride`, `Squad_SetMovingFormationOverride` | [formation](journeys.md#change-formation) | Not in the `.api` |
 | `Player_GiftResource(player, type, amount)` | [place a building](journeys.md#place-a-building), [cancel a foundation](journeys.md#cancel-a-foundation) | Works: a negative amount takes a building's cost, a positive one gives it back, both on the same tick ([live 5](../data/run_report.md#live-session-5-2026-12-26-english-age-i-no-opponent)). It moves nothing between players |

@@ -10,6 +10,7 @@ import argparse
 import copy
 import importlib.metadata
 import json
+import shutil
 import threading
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -87,6 +88,11 @@ class ObservabilityManager:
             owner.traces.append(trace)
             self._record_header(owner, trace)
             return writer
+
+    def save_copy(self, path: Path) -> None:
+        """Copies a file into the trace folder under its own name. Raises `OSError`, which can leave part of it."""
+        self._trace_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, self._trace_dir / path.name)
 
     def record_config(self, name: str, config: ComponentConfig, tick: Optional[int] = None) -> None:
         """Appends `{"$config", "component", "tick"}` to every trace file of component `name`, when

@@ -27,3 +27,25 @@ Game interactions we don't know the answer to yet, including guesses shipped cod
 - **How do the harness and mod work in multiplayer, or with several Agents in one game?** Each machine in a multiplayer game may run the mod's SCAR, but a command script exists only in the game folder of the machine whose harness wrote it, and the Watcher launches an Agent for every agent seat in the lobby, so each machine running the harness would launch one for every seat.
   - Why: Agent-vs-Agent games, on one machine or several, and online games against humans need it.
   - What to find out: whether a script read on one machine can desync the others, which machine's `LocalCommand_*` calls take effect, and which machine's Watcher should run each seat's Agent. The answers decide whether commands stay mod-issued in multiplayer or move to human-style input.
+
+- **Is a rally point always within 5 units of its target?** For a rally onto a building, resource or unit, the recorder expects `Entity_GetRallyPointPositions` to give a point within 5 units of the target's position, at the order or now. Check a large building, and a unit that walks off.
+  - Why: a rally whose point is farther away is never confirmed, so its `target` is dropped and it is recorded as a bare position.
+  - If not: raise `_RALLY_SLACK`, or measure from the building's edge in `_Confirms`.
+
+- **Does the game show an opponent what a ram or ship holds?** It shows a [town center's count and units](command-probe/data/run_report.md#live-session-8-2026-12-29-english-against-an-idle-ai) to an opponent who has it in sight. The user says rams and ships do the same; no game has shown it.
+  - Why: the visibility filter gives an agent the `contents` of any holder in sight, and the squads inside.
+  - If they don't: have the filter hide `contents` and the passengers for rams or ships.
+
+- **Does an opponent's choice of landmark show in any other event?** An age-up is announced to every player, but what they aged up with takes sight of the building. The visibility filter strips it from `GE_UpgradeComplete` and drops the construction events out of sight.
+  - Why: an event the filter passes on that names the landmark would tell an agent more than a human knows.
+  - What to try: record a game where an opponent ages up out of sight, with a seated agent, and search its `gamestate.jsonl` for the landmark.
+  - If one does: narrow that event in `visibility.py` too.
+
+- **Which finished research does a building show to a player who has it in sight?** The user says civs that age up by research generally get a UI element on the researching building, so whoever sees the building knows which upgrade was picked, and that a few other places give the same kind of hint. No game has been checked for it. [`game_0092`](command-probe/data/run_report.md#live-session-8-2026-12-29-english-against-an-idle-ai) showed only that a player can't see what a building is researching now.
+  - Why: the visibility filter drops an opponent's `GE_UpgradeComplete` for such an upgrade, also with the building in sight, and no recorded field holds the choice. So the agent never learns what a human could see.
+  - What to try: with each civ that ages up by research, look at the opponent's building after the age-up, and list the other places that show a finished choice.
+  - If it holds: record the choice on the building, so that it follows sight as the building's other fields do. Take it up together with civ-specific hooks, since what is shown differs by civ.
+
+- **Does a new unit's walk to the rally point replace orders queued before it?** The walk [shows one tick after the unit appears](command-probe/data/run_report.md#live-session-8-2026-12-29-english-against-an-idle-ai). Orders queued later, during the walk, follow it. With the mod's wait of 2 ticks, new units [walk to the rally point first](command-probe/data/run_report.md#live-session-10-2026-12-30-english-against-an-idle-ai).
+  - Why: the mod waits those 2 ticks before it gives a new unit its building's `unit_orders`, as a guess that it does.
+  - If it doesn't: drop the wait, `_WALK` in `orders.scar`.

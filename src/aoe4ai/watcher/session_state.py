@@ -16,7 +16,8 @@ from aoe4ai.gameshim.shim import AgentMode
 
 @dataclass
 class Player:
-    """One `Player N (team T): <name>, <civ>` line. `id` is the log's player number N."""
+    """One `Player N (team T): <name>, <civ>` line. `id` is the player's lobby slot, from 1 at the
+    top, which N isn't: the log goes by the random player IDs. N when the Watcher can't tell the slots."""
     id: int
     name: str
     civ: str

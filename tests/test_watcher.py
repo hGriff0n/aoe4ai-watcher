@@ -115,3 +115,22 @@ def test_stopping_sends_shutdown_then_kills_agents_that_stay(tmp_path: Path, mon
     watcher._stop_agents()
     assert agent.queue == [{'type': 'game_over', 'at': None, 'reason': 'shutdown'}]
     assert process.wait(timeout=10) is not None
+
+
+def test_a_watcher_started_mid_game_seats_the_agent_by_lobby_slot(tmp_path: Path) -> None:
+    folder = tmp_path / "LogFiles" / "AoE4_a"
+    folder.mkdir(parents=True)
+    at = datetime.now() - timedelta(minutes=1)
+    log = [f"{at:%H:%M:%S}.000   {line[15:]}" for line in GAME_START]
+    log[-1:-1] = [f"{at:%H:%M:%S}.000   Player 1 (team 1): 2 A.I. Easy, rus", f"{at:%H:%M:%S}.000   Player 2 (team 2): Me, english"]
+    (folder / "warnings.txt").write_text("\n".join([f"{at:%H:%M:%S}.000   GAME -- Current Steam name is [Me]"] + log) + "\n",
+                                         encoding="utf-8")
+    roster = ["slotindex: [ 0 ]", "slotindex: [ 1 ]", "setupindex: [ 1 ]", "simid: [ 1000 ]", "setupindex: [ 0 ]", "simid: [ 1006 ]"]
+    (folder / "DataCRC000.txt").write_text(SEAT_1 + "\n".join(roster) + "\n", encoding="utf-8")
+    watcher = Watcher(tmp_path, tmp_path / "runs")
+    launches = []
+    watcher.session._launch = lambda state, at, seats: launches.append((state, seats))
+    watcher._read_lines()
+    [(state, seats)] = launches
+    assert seats == [1]
+    assert (state['local_player'], [(p.id, p.name) for p in state['player']]) == (1, [(2, "2 A.I. Easy"), (1, "Me")])

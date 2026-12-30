@@ -4,16 +4,36 @@
 
 ## Scripts
 
-A command script is `<game dir>/cmd_<seq>_<seat>.scar`, the game folder being the recorder's ([recorder.md](recorder.md#output-location)). The seat is the player's number in `World_GetPlayerAt` order, from 1: the agent seat that also names the Agent's ready file ([agent_wait.md](agent_wait.md)). `seq` counts from 0 per seat.
+A command script is `<game dir>/cmd_<seq>_<seat>.scar`, the game folder being the recorder's ([recorder.md](recorder.md#output-location)). The [seat](#seats) also names the Agent's ready file ([agent_wait.md](agent_wait.md)). `seq` counts from 0 per seat.
 
-Each run, the executor looks for each player's next script, in `World_GetPlayerAt` order. It looks only for the next `seq`, so a script whose `seq` skips one is never run. A missing file reads as `""`, so an empty script is never run either. A found script is:
+Each run, the executor looks for each player's next script, in seat order. It looks only for the next `seq`, so a script whose `seq` skips one is never run. A missing file reads as `""`, so an empty script is never run either. A found script is:
 
-1. **Run** as a Lua chunk named after the file, `cmd_<seq>_<seat>`, with an environment of its own: `P` is the seat's player, other globals read through to `_G`, and the globals it sets stay in that environment, so a script can't leave state behind for the next.
+1. **Run** as a Lua chunk named after the file, `cmd_<seq>_<seat>`, with an environment of its own: `P` is the seat's player, other globals read through to `_G`, and the globals it sets stay in that environment, so a script can't leave state behind for the next. What must outlive a script goes through a global function, as in [Reporting orders](#reporting-orders).
 2. **Deleted** with `Misc_RemoveFile`.
 3. **Reported** in the tick's [`executed_script`](recorder.md#tick_nnnjson) by name, and the player's `seq` goes up by one. With `enable_tick_export` off nothing is reported, so the `CommandScriptWriter` never learns which scripts ran.
 
 So each player runs at most one script per tick, and a run script counts as executed even when it failed. `seq` lives in Lua state only and starts at 0 in every game.
 
+## Seats
+
+`AoE4AI_Seats()` gives every player with its seat, as a list of `{seat, player}` in seat order. A seat is the player's lobby slot, from 1 at the top (`Player_GetSlotIndex`); an empty slot has no entry. `World_GetPlayerAt`'s order is no substitute: it goes by the player IDs, which are random each match. The command scripts, the [agent wait](agent_wait.md#agent-seats) and [`lobby.json`](recorder.md#lobbyjson) all use this one lookup, or an Agent would see one player's view and command another.
+
+## Reporting orders
+
+The recorder can't read a script's queued orders or its rallies' targets, and no event tells of any script order, so a script reports them through these global functions of `orders.scar`. Without a report the unit's `pending_orders` and the rally's `target` miss the order. What becomes of one is in [orders.md](orders.md#pending-orders).
+
+| Function | Meaning |
+|---|---|
+| `AoE4AI_NoteOrder(holders, type, target, queued)` | Call it right after sending an order. `holders` is the sgroup that got it, or the egroup of buildings for a `"rally"`, which is never queued. `type` is `"rally"` or one of `$defs/pendingOrder` in `schemas/tick.schema.json`. `queued` is what the order was sent with. A target that is gone reports nothing |
+| `AoE4AI_SetUnitOrders(buildings, orders)` | Call it once: from then on the mod gives these orders, each `{type, target}`, in turn, to every unit the egroup's buildings produce ([Unit orders](orders.md#unit-orders)). It replaces the list set before; `{}` clears it, and so does a new rally, so send and report the rally first. `type` is `move` to a position, or `gather` at or `garrison` in an entity that is no unit or animal. Any other type or target, or one that is gone, raises, and nothing changes. So does any call with `enable_tick_export` off |
+
+A `target` is a position, a squad, an entity, or a group, which stands for its first member.
+
+```lua
+LocalCommand_SquadMovePos(P, walkers, pos, true, false, false, 0)
+AoE4AI_NoteOrder(walkers, "move", pos, true)
+```
+
 ## Errors
 
-A script returns a list of strings, the commands that failed or were skipped. Each goes to the tick's [errors file](recorder.md#errors) as `cmd_<seq>_<seat>: <message>`. A script that fails to load or raises gives one such line for the whole script. An error in the executor itself goes to the same file without a prefix, and that run starts no further scripts. The lines wait for the next tick, so they go to the errors file of the tick that reports the script. With `enable_tick_export` off there is no errors file: each line goes to the scarlog as `[AOE4AI] command error <line>`.
+A script returns a list of strings, the commands that failed or were skipped. Each goes to the tick's [errors file](recorder.md#errors) as `cmd_<seq>_<seat>: <message>`. The [visibility filter](../../../interface.md#visibility-filter) goes by that start, so change both together. A script that fails to load or raises gives one such line for the whole script. An error in the executor itself goes to the same file without a prefix, and that run starts no further scripts. The lines wait for the next tick, so they go to the errors file of the tick that reports the script. With `enable_tick_export` off there is no errors file: each line goes to the scarlog as `[AOE4AI] command error <line>`.

@@ -38,6 +38,23 @@ def test_squad_members_are_entities(lua, setup) -> None:
     assert lua("Squad_GetID(Entity_GetSquad(Squad_GetFirstEntity(Squad_FromID(7))))") == 7
 
 
+def test_a_squad_names_the_building_or_squad_it_is_held_in(lua, world, setup) -> None:
+    squad, _ = setup
+    world.add_entity(id=100, owner=2, bp="building_house_control_eng")
+    world.add_squad(id=8, owner=2, bp="unit_ram_3_eng")
+
+    def held() -> tuple:
+        return lua("Squad_IsInHoldEntity(Squad_FromID(7))"), lua("Squad_IsInHoldSquad(Squad_FromID(7))")
+
+    assert held() == (False, False)
+    squad.hold_entity = 100
+    assert held() == (True, False)
+    assert lua("Entity_GetID(Squad_GetHoldEntity(Squad_FromID(7)))") == 100
+    squad.hold_entity, squad.hold_squad = None, 8
+    assert held() == (False, True)
+    assert lua("Squad_GetID(Squad_GetHoldSquad(Squad_FromID(7)))") == 8
+
+
 def test_entity_round_trips_and_world_ownership(lua, setup) -> None:
     assert lua("Entity_GetID(Entity_FromID(300))") == 300
     assert lua("Entity_FromID(300) == Entity_FromID(300)") is True
@@ -117,3 +134,60 @@ def test_committed_deposit_is_the_node_the_squad_gathers(lua, setup) -> None:
     assert lua(f"Entity_GetID({physical})", E=squad.entities[0]) == 300
     combat = 'Entity_GetStateTreeTargeting_EntityTarget(Entity_FromID(E), "statetree_entity_target_type", "COMBAT_TARGET")'
     assert lua(combat, E=squad.entities[0]) is None
+
+
+def test_a_squads_slots_hold_what_its_order_works_on(lua, world, setup) -> None:
+    """The slots game_0091 read for a move, a build and a walk to a drop-off."""
+    squad, _ = setup
+    world.add_entity(id=100, owner=2, bp="building_house_control_eng", pos=(8, 0, 8))
+    member = f'Entity_FromID({squad.entities[0]}), "statetree_commited_target_type"'
+
+    def slots() -> dict:
+        names = ("ABILITY", "CONSTRUCT", "RESOURCE_DEPOSIT", "RESOURCE_DROPOFF", "ENTITY_MOVE_TARGET")
+        read = {name: f'Entity_GetStateTreeTargeting_EntityTarget({member}, "COMMITTED_{name}")' for name in names}
+        return {name: lua(f"{call} and Entity_GetID({call})") for name, call in read.items() if lua(f"{call} ~= nil")}
+
+    def moving_to() -> tuple:
+        p = lua(f'Entity_GetStateTreeTargeting_Vector3f({member}, "COMMITTED_ENTITY_MOVE_TARGET")')
+        return p.x, p.z
+
+    assert slots() == {} and moving_to() == (0, 0)
+    assert lua("Squad_IsIdle(Squad_FromID(7))") is True
+    squad.destination, squad.attack_moving = (3, 0, 4), True
+    assert slots() == {} and moving_to() == (3, 4)
+    assert (lua("Squad_IsIdle(Squad_FromID(7))"), lua("Squad_IsAttackMoving(Squad_FromID(7))")) == (False, True)
+    squad.building = 100
+    assert slots() == {'ABILITY': 100, 'CONSTRUCT': 100}
+    squad.building, squad.gathering, squad.dropoff = None, 300, 100
+    assert slots() == {'RESOURCE_DROPOFF': 100, 'ENTITY_MOVE_TARGET': 100}
+    assert moving_to() == (8, 8)
+
+
+def test_a_gatherers_member_holds_its_load(lua, setup) -> None:
+    squad, _ = setup
+    squad.carried = {'wood': 5}
+    member = f"Entity_FromID({squad.entities[0]})"
+    assert (lua(f"Entity_GetResource({member}, RT_Wood)"), lua(f"Entity_GetResource({member}, RT_Food)")) == (5, 0)
+
+
+def test_a_state_model_key_can_hold_an_entity(lua, world, setup) -> None:
+    member = setup[0].entities[0]
+    read = f'Entity_GetStateModelEntityTarget(Entity_FromID({member}), "held_ability_target")'
+    assert lua(read) is None
+    world.entities[member].state_model['held_ability_target'] = 300
+    assert lua(f"Entity_GetID({read})") == 300
+
+
+def test_a_rally_reads_as_an_empty_table_without_one_and_at_a_town_center(lua, world, setup) -> None:
+    world.add_entity(id=100, owner=2, bp="building_house_control_eng").rally = (3, 0, 4)
+    world.add_entity(id=101, owner=2, bp="building_house_control_eng")
+    world.add_entity(id=102, owner=2, bp="building_town_center_capital_eng").rally = (3, 0, 4)
+    assert lua("Entity_GetRallyPointPositions(Entity_FromID(100)).position1.x") == 3
+    assert lua("next(Entity_GetRallyPointPositions(Entity_FromID(101)))") is None
+    assert lua("next(Entity_GetRallyPointPositions(Entity_FromID(102)))") is None
+
+
+def test_a_holy_sites_capture_progress_is_per_player(lua, world, setup) -> None:
+    world.add_entity(id=304, owner=None, bp="holy_site").capture[2] = 0.5
+    read = "Player_GetStrategicPointCaptureProgress(World_GetPlayerAt({}), Entity_FromID(304))"
+    assert (lua(read.format(1)), lua(read.format(2))) == (0, 0.5)

@@ -44,6 +44,16 @@ These fakes follow something seen in the game; the rest of the API is assumed.
 | `Misc_SetSimRate(rate)` | 0 pauses the game: no tick is written and no rule runs until a UI command restores the rate. The game's log has no `SimulationController::Pause` line for it | the agent wait in game ([agent_wait.md](../gamemod/aoe4ai2/agent_wait.md)) |
 | `Setup_GetWinConditionOptions(options)` | Fills `options` with a subtable per lobby section, keyed by section and option key; a boolean option is a Lua boolean | the agent wait's seats in game ([agent_wait.md](../gamemod/aoe4ai2/agent_wait.md)) |
 | `AI_Enable(player, false)` | Called at `Start`, it switches the AI player's AI off for the rest of the game, and commands sent as that player still work | [live session 4](../../research/command-probe/data/run_report.md#live-session-4-2026-12-25-ottoman-age-i-to-ii-against-an-easy-ai) |
+| `Entity_GetStateTreeTargeting_EntityTarget`, `_Vector3f` | A unit's order fills the slots in [State-tree slots](api/entity.md#state-tree-slots), an attack `ATTACK_COMMAND_TARGET` and a move the position of `COMMITTED_ENTITY_MOVE_TARGET`; an empty position slot reads as the origin | `game_0091` |
+| `Squad_IsAttackMoving(squad)` | Tells an attack-move from a move, which fill the same slot | `game_0091` |
+| `Entity_GetResource(entity, RT)` | On a gatherer's member entity, the load it carries | `game_0091` |
+| `Entity_GetRallyPointPositions(entity)` | Only the first point of a rally, as `position1`; an empty table with no rally, and always for a town center, whose rally works all the same. The game also gives nothing once a rally's target is gone (`game_0038`), while the fake keeps returning `Entity.rally` until the test clears it | `game_0091` |
+| `Player_GetSlotIndex(player)` | The lobby slot, from 1 at the top | [`game_0094`](../../research/command-probe/data/run_report.md#live-session-10-2026-12-30-english-against-an-idle-ai) |
+| `World_GetPlayerAt(index)` | Goes by ascending player ID, whatever the lobby slots | the `Player N` lines of the game logs, beside `playermap` ([game-files.md](../../game-files.md#session-logs)) |
+| `Entity_GetProductionQueueItem(entity, index)` | Index 0 is the item in production; an upgrade gives a named blueprint as a unit does | `game_0091` |
+| `Entity_CancelProductionQueueItem(entity, index)` | Cancels the unit at `index`, waiting or in production, or a waiting upgrade, and refunds its whole cost, at the time [sim.md](sim.md#production) gives | `game_0091`; an upgrade, `game_0092` |
+| `Player_GetStrategicPointCaptureProgress(player, entity)` | Rises from 0 to 1 during a capture and stays 1 for the owner | `game_0091` |
+| `World_GetTerrainCellType(x, z)`, `World_GetSpawnablePosition(pos, entity)` | 1 is land and 2 water. A point where a unit can stand moves by at most 0.71, to the middle of its 1 m cell, and by more than 1 where it can't | `game_0091` |
 | `scartype`, `scartype_tostring` | Return the `ST_*` enum and name per the handle table; `ST_PLAYER` exists although the `.api` file omits it | `enums.json` in the dump |
 
 ## Adding a fake

@@ -162,6 +162,16 @@ class Simulator:
         self.pending.append(command)
         return command
 
+    def apply_now(self, player: int, name: str, **args: Any) -> Command:
+        """Applies one command at once, between ticks, and delivers its events. It counts as the next
+        tick's, whose start is when a replay of `applied` applies it."""
+        command = Command(self.tick + 1, player, name, args)
+        first = len(self.events)
+        self._apply(command)
+        for event in self.events[first:]:
+            self._deliver(event)
+        return command
+
     def replay(self, commands: Iterable[Command]) -> List[Command]:
         """Queues copies of recorded Input stream entries at their own ticks (a TAS, or another
         run's `applied`), for a test that replays a game. Entries for ticks already run are

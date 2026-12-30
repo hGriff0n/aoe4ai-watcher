@@ -33,6 +33,8 @@ Run tests for the aoe4 mod framework with `cd modtest-framework && uv run pytest
 
 `uv run pytest docs/research/command-probe/code` at the repo root tests the live-session tool ([command-probe](research/command-probe/readme.md#live-session)) against a fake mod. The root `uv run pytest` leaves it out. It imports the package tests' `tests/recorder.py` and `tests/test_session.py`, so a change there can break it.
 
+`test_scripts.py` there runs the scripts of `commands.py` in the Mod test runner, and is skipped unless `modtest` is installed: `uv run --with-editable ./modtest-framework pytest docs/research/command-probe/code`.
+
 #### Human Playtesting
 
 Mod tests cover the mod's own logic against the fakes. Engine behavior (what a command does, event payloads, the behaviors in the assumed-behaviors table) can only be verified by asking the human to launch the game and then looking at the post-match logs.

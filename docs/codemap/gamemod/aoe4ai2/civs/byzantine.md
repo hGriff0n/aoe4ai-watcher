@@ -248,7 +248,7 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
   - Carried by: `unit_longbowman_2_merc_byz`, `unit_longbowman_3_merc_byz`, `unit_longbowman_4_merc_byz`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data says it changes only stats (meleeAttack), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:_AbilityExecuted](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-22/11-52-40
+  - Last covered in game: 2026-12-28/10-02-35
 - `deploy_pavise_fre`: Deploy Pavise
   - Description: Activate to increase weapon range by +1 tile and gain +5 ranged armor. Remains active for 30 seconds or until the Arbalétrier moves away.
   - Carried by: `unit_crossbowman_3_byz`, `unit_crossbowman_3_merc_byz`, `unit_crossbowman_4_byz`, `unit_crossbowman_4_merc_byz`

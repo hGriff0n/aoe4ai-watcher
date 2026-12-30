@@ -45,7 +45,7 @@ Almost every command also takes `queued=False`, left out of the signatures below
 
 `queued` is an argument on almost every command. `False`, the default, replaces the current order, so the units switch to the new one; `True` follows it. [Some queued orders visibly didn't work](../../research/command-probe/drafts/journeys.md#queued-orders).
 
-These can't take it, because their calls [have no `queued` parameter](../../research/command-probe/drafts/localcommand.md#functions):
+These can't take it, because their calls [have no `queued` parameter](../../research/command-probe/drafts/localcommand.md#functions). The first three take exactly 4 arguments and raise with a fifth:
 
 | Command | Call |
 |---|---|
@@ -54,6 +54,13 @@ These can't take it, because their calls [have no `queued` parameter](../../rese
 | `Train` | `LocalCommand_EntityBuildSquad`, which always adds to the building's queue |
 | `PlayerAbility` with an ability blueprint | `LocalCommand_PlayerAbility` |
 | `Surrender` | the game's own function, not a `LocalCommand_*` |
+
+A player can shift-queue a rally and a building's attacks. The agent gets the same result another way:
+
+- **Rally.** The agent sets a building's orders once, after its rally, and the mod [gives them to each unit it makes](../../codemap/gamemod/aoe4ai2/orders.md#unit-orders) as queued orders, so the unit walks to the rally point first and then follows them. Only an unqueued order, given after the unit is produced and before it arrives, replaces that walk.
+    - Orders sent by hand prove it works: new units walked to the rally point, then followed two `Move(queued=True)` ([live session 8](../../research/command-probe/data/run_report.md#live-session-8-2026-12-29-english-against-an-idle-ai)).
+    - The mod's side works with `move` and `garrison` ([live session 10](../../research/command-probe/data/run_report.md#live-session-10-2026-12-30-english-against-an-idle-ai)); a `gather` in the list is untested. What is left is the library command that calls `AoE4AI_SetUnitOrders`.
+- **Attack from a building.** The agent sends the next attack once the target is dead. Untested.
 
 ### Build
 
@@ -74,7 +81,8 @@ The arguments [depend on the civ](../../research/command-probe/drafts/journeys.m
 
 - For a foundation, it always gives the cost back. `Build` charged every foundation on the seat, and the game [refunds only what it charged itself](../../research/command-probe/drafts/journeys.md#cancel-a-foundation), so nothing is paid twice.
 - A human sharing the seat would break that. It is [an idea for the overseer](../ideas.md#watcher--library); nothing is added for it now.
-- For production, the game gives the refund itself. It wants the item's [running number at that building](../../research/command-probe/drafts/journeys.md#cancel-a-queued-unit-or-research). The library should keep that count for the agent.
+- For production, it names the item by its place in the building's `queue`, 0 for the one in production, and sends [`Entity_CancelProductionQueueItem`](../../research/command-probe/drafts/journeys.md#cancel-a-queued-unit-or-research). The game gives the whole cost back itself, and no count is kept. It is a state function, not a player's order, so in multiplayer it [would probably desync the game](../../research/command-probe/drafts/other-channels.md#direct-state-functions).
+- An upgrade is cancelled the same way, with its [whole cost back](../../research/command-probe/data/run_report.md#live-session-8-2026-12-29-english-against-an-idle-ai).
 
 ### DropOff
 

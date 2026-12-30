@@ -101,6 +101,13 @@ def test_refusals_wrong_building_age_owned_and_duplicate(world: World) -> None:
     assert "already owns" in owned.refused
 
 
+def test_an_upgrade_starts_when_queued_behind_another_item(world: World) -> None:
+    sim = Simulator(world, ["production", "research"])
+    sim.command(1, "train", building=100, squad=VILLAGER)
+    sim.command(1, "research", building=100, upgrade=TEXTILES)
+    assert [e.name for e in sim.step(2)] == ["GE_UpgradeStart", "GE_BuildItemStart"]
+
+
 def test_an_upgrade_in_the_queue_blocks_the_squad_behind_it(world: World) -> None:
     world.blueprints.override('upgrade', TEXTILES, costs={'time': 0.25})
     world.blueprints.override('squad', VILLAGER, costs={'time': 0.125})
@@ -108,4 +115,5 @@ def test_an_upgrade_in_the_queue_blocks_the_squad_behind_it(world: World) -> Non
     sim.command(1, "research", building=100, upgrade=TEXTILES)
     sim.command(1, "train", building=100, squad=VILLAGER)
     names = [(e.tick, e.name) for e in sim.step(3)]
-    assert names == [(1, "GE_UpgradeStart"), (2, "GE_UpgradeComplete"), (2, "GE_UpgradeCancelled"), (3, "GE_BuildItemComplete")]
+    assert names == [(1, "GE_UpgradeStart"), (2, "GE_UpgradeComplete"), (2, "GE_UpgradeCancelled"),
+                     (3, "GE_BuildItemStart"), (3, "GE_BuildItemComplete")]

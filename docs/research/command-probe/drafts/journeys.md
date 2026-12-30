@@ -34,7 +34,7 @@ A journey's status is in the index only and covers the whole journey, so one wit
 |---|---|---|
 | [Reassign villagers to a resource](#reassign-villagers-to-a-resource) | Works | Idle and busy villagers, farms included. Every node type takes the same order |
 | [Force villagers to drop off](#force-villagers-to-drop-off) | Works | `force_dropoff`, on one miner, who then went back to work. Several at once weren't tried |
-| [Hunt deer, or eat sheep and carcasses](#hunt-deer-or-eat-sheep-and-carcasses) | Works | Sheep, a sheep's carcass and a boar. No deer was sent |
+| [Hunt deer, or eat sheep and carcasses](#hunt-deer-or-eat-sheep-and-carcasses) | Works | Sheep, a sheep's carcass and a boar. No villager was sent to a deer. A scout picked up a deer's carcass |
 | [Move or stop sheep by hand](#move-or-stop-sheep-by-hand) | Works | A sheep that is following a scout wasn't tried |
 | [Drop off the scout's sheep at a town center](#drop-off-the-scouts-sheep-at-a-town-center) | Works | With 4 and 5 sheep. A mill or another scout as the target wasn't tried |
 | [Buy or sell at the market](#buy-or-sell-at-the-market) | Works | A sale and a purchase in one script both went through. The `_bulk` abilities weren't tried |
@@ -48,7 +48,7 @@ A journey's status is in the index only and covers the whole journey, so one wit
 | [Queue military units and rally them to a point](#queue-military-units-and-rally-them-to-a-point) | Works | A rally into the fog or onto an enemy building wasn't tried |
 | [Change a rally, or rally onto a friendly unit](#change-a-rally-or-rally-onto-a-friendly-unit) | Works | A point, a unit, a resource, a holy site and a trade post. A relic, then the monastery again, [may need a test](#main-gaps) |
 | [Keep buildings producing without a break](#keep-buildings-producing-without-a-break) | Works | One town center without a gap. Several buildings at once weren't tried |
-| [Cancel a queued unit or research](#cancel-a-queued-unit-or-research) | Works | Units and an upgrade. It needs the item's number in everything ordered at that building, and that count [may need a test](#main-gaps) |
+| [Cancel a queued unit or research](#cancel-a-queued-unit-or-research) | Works | Units by place in the queue or by order number, and an upgrade by order number |
 | [Research a technology](#research-a-technology) | Works | At a barracks and a blacksmith |
 | [Switch what a building produces](#switch-what-a-building-produces) | Works | The Guild Hall's resource. Other buildings are the same action with other toggle names (the user's statement) |
 
@@ -84,7 +84,7 @@ A journey's status is in the index only and covers the whole journey, so one wit
 | [Attack a chosen unit or building](#attack-a-chosen-unit-or-building) | Works | A scout onto a ram and onto a house, and an outpost onto a villager |
 | [Attack-move](#attack-move) | Works | One unit, which fought an enemy on the way. A large group wasn't tried |
 | [Attack the ground](#attack-the-ground) | Works | A mangonel. Damage to a target wasn't checked |
-| [Garrison units inside a ram](#garrison-units-inside-a-ram) | Works | Spearmen in a French ram built in the field |
+| [Garrison units inside a ram](#garrison-units-inside-a-ram) | Works | Spearmen in a French ram built in the field, and a man-at-arms in an English one |
 | [Ungarrison units from a ram](#ungarrison-units-from-a-ram) | Works | Toward a point |
 
 **Garrison and religion**
@@ -94,7 +94,7 @@ A journey's status is in the index only and covers the whole journey, so one wit
 | [Garrison villagers in the nearest building](#garrison-villagers-in-the-nearest-building) | Works | One building, or Seek Shelter, which picks the buildings. A full building wasn't tried |
 | [Ungarrison and return to previous work](#ungarrison-and-return-to-previous-work) | Works | Unloading and gathering again, or `villager_return_to_work` after Seek Shelter. [May need another test](#main-gaps) |
 | [Pick up and deposit a relic](#pick-up-and-deposit-a-relic) | Works | Dropping it on the ground too |
-| [Capture a holy site, convert or heal](#capture-a-holy-site-convert-or-heal) | Works | A monk rallied onto a holy site captured it, a monk carrying a relic converted an enemy villager, and a monk heals nearby units without an order |
+| [Capture a holy site, convert or heal](#capture-a-holy-site-convert-or-heal) | Works | A monk moved or rallied onto a holy site captured it, a monk carrying a relic converted an enemy villager, and a monk heals nearby units without an order |
 
 **Abilities and other**
 
@@ -112,9 +112,8 @@ The user judges that enough is covered for general gameplay, and the next work i
 1. **Walls and gates that charge.** `Wall` and `BuildTogether` are to be merged into `Build`, with its cost check, site check and charge. A wall costs per segment, so it needs the segment count ([wall](#build-a-wall-with-a-gate)).
 2. **Civ-specific buttons and the abilities a player owns.** These are one topic, to be checked civ by civ, with an issue for each ([civ-specific](#use-civ-specific-buttons-and-abilities)). `PlayerAbility` was sent only with market abilities, which the market owns, and `PlayerPosAbility` never.
 
-Four things that work may still need more testing:
+Three things that work may still need more testing:
 
-- [cancelling production](#cancel-a-queued-unit-or-research): what the item count includes
 - [rallying](#change-a-rally-or-rally-onto-a-friendly-unit) a monastery onto a relic, then back onto the monastery
 - [turning a formation off](#change-formation)
 - [ungarrisoning](#ungarrison-and-return-to-previous-work)
@@ -127,7 +126,7 @@ An order that needs an enemy or damage can be tested against an AI opponent, by 
 
 Calls leave out the `LocalCommand_` prefix. `P` is the player, `sg` and `sg2` are SGroups, `eg` and `eg2` are EGroups, `pos` is a position and `bp` a blueprint. Booleans and other arguments are written as sent; [Arguments](localcommand.md#arguments) says what they mean. Each label links to the section of localcommand.md with the facts behind it. "Next" is what still needs a test or a change. "Not tried" lists variants that [don't need one](#main-gaps); none has been sent in a way that shows a result.
 
-Runs are [run 1][r1], [run 2][r2] and [run 3][r3], and the live sessions [live 1][l1], [live 2][l2], [live 3][l3], [live 4][l4], [live 5][l5] and [live 6][l6]. Recorded games go by the names in [localcommand.md](localcommand.md#evidence).
+Runs are [run 1][r1], [run 2][r2] and [run 3][r3], and the live sessions [live 1][l1], [live 2][l2], [live 3][l3], [live 4][l4], [live 5][l5], [live 6][l6] and [live 7][l7]. Recorded games go by the names in [localcommand.md](localcommand.md#evidence).
 
 ## Shared steps
 
@@ -152,7 +151,12 @@ Choose the building by what it can produce, and check it is finished. Don't use 
 
 ### Queued orders
 
-A second order after the first, as with shift-click, needs `queued` set to `true`. The recordings don't mark shift-queued orders. In [live 1][l1], a garrison queued after a relic deposit worked. In [live 2][l2], a building and a gather queued after a building both worked. A deposit queued after a pickup, and a gather queued after `force_dropoff`, didn't visibly happen. The other way is to wait for the first order to finish and then send the next.
+A second order after the first, as with shift-click, needs `queued` set to `true`. The recordings don't mark shift-queued orders. In [live 1][l1], a garrison queued after a relic deposit worked. In [live 2][l2], a building and a gather queued after a building both worked, in [live 7][l7] so did two queued moves, and in [live 10][l10] a garrison queued after a move. A deposit queued after a pickup, and a gather queued after `force_dropoff`, didn't visibly happen. The other way is to wait for the first order to finish and then send the next.
+
+A building's rally and its attacks can be queued by a player, not by a script. A player's shift-clicks queued three rally points at a town center, and an outpost's attacks on four deer ([live 7][l7]). The script calls take exactly 4 arguments, with none for `queued`, and [raise with a fifth](../data/failed_translations.md#queuerally). What the Agent does instead:
+
+- **Rally:** queued orders for each unit the building makes, once it is made. They come after its walk to the rally point. Works when sent by hand: two new spearmen walked to the rally point, then followed two queued `Move`s ([live 8][l8]). The mod can send them by itself: `SetUnitOrders` in [`commands.py`](../code/commands.py) sets a building's list once, [after its rally](../../../codemap/gamemod/aoe4ai2/orders.md#unit-orders), and `[]` clears it. Units of two barracks each followed their own building's list, with moves and a garrison ([live 10][l10]). Untested: a gather in the list, and clearing it.
+- **Attack:** the next attack, sent once the target is dead. Untested.
 
 ### Confirm the result
 
@@ -160,19 +164,25 @@ A second order after the first, as with shift-click, needs `queued` set to `true
 |---|---|
 | `gather_target` | what a villager is gathering |
 | `position` | movement, and garrisoning: a garrisoned squad sits at the building's centre |
-| `garrison` | which building a squad is inside. Nothing shows for a squad inside a ram ([live 2][l2]) |
-| `rally` | a building's rally. A rally set by script shows only as a position, if at all ([live 1][l1]) |
-| the relic's `position` | that it is carried: it moves with the monk. `held_item` [stays 0](../../../plans/known_bugs.md#recorder) |
+| `garrison` | which building or ram a squad is inside ([live 8][l8] and [live 7][l7]) |
+| `order` | what a unit is doing, and its target. The type is `idle` for an idle unit, and `garrison` for one walking into a building |
+| `pending_orders` | the queued orders a unit still has to get to, when the script that sent them reported them |
+| `carried_resources` | what a villager carries |
+| `rally` | a building's rally: its first point, and the target when the order named one |
+| `unit_orders` | the orders the mod gives each new unit of a building |
+| `queue` | what a building has in production and waiting, up to 1 s late |
+| `contents` | what is inside a building or ram, and the relic a monk or the carcass a scout [carries](../../../codemap/gamemod/aoe4ai2/recorder.md#orders-and-loads). `held_item` stays 0 for both |
+| `owner` and `capture` of a holy site | who holds it, and how far a capture is |
 | `hp` | repair and damage |
 | player resources | cost, refund, market |
 | `GE_ConstructionStart`, `GE_ConstructionComplete`, `GE_ConstructionCancelled` | buildings. The last one fires for a foundation that is destroyed too, with `GE_EntityKilled`, so it must not trigger a refund ([live 6][l6]) |
-| `GE_UpgradeStart`, `GE_UpgradeComplete` | research and age-ups. `GE_UpgradeCancelled` counts only without a `GE_UpgradeComplete` on the same tick |
+| `GE_UpgradeStart`, `GE_UpgradeComplete` | research and age-ups. The first comes when the upgrade is queued, not when its research begins ([live 8][l8]). `GE_UpgradeCancelled` counts only without a `GE_UpgradeComplete` on the same tick |
 | `GE_BuildItemComplete` | a unit came out, but [not who ordered it](../../replay-files/recorder-issues.md#misleading-events) |
 | `GE_AbilityExecuted` | the ability fired, not that it had an effect. One sent without the target it needs fires too |
-| `GE_*CommandIssued` | the player's own orders only: script orders fire none ([live 1][l1]) |
+| `GE_*CommandIssued` | the player's own orders only: script orders fire none ([live 1][l1]). A group order's `GE_SquadCommandIssued` names one squad ([live 8][l8]) |
 | `GE_TradeRouteCompleted` | a trader finished a trip |
 
-Fields are described in [recorder.md](../../../codemap/gamemod/aoe4ai2/recorder.md#entity-fields). Nothing recorded shows an unfinished production queue, what a villager is carrying, a unit's current order or attack target, its shift-queued orders, or its formation. From script, `Squad_IsIdle`, `Squad_HasActiveCommand`, `Squad_IsHoldingPosition`, `Squad_IsAttacking`, `Squad_IsAttackMoving` and `Entity_GetProductionQueueSize` can fill some of those gaps.
+Fields are described in [recorder.md](../../../codemap/gamemod/aoe4ai2/recorder.md#entity-fields). Nothing recorded shows a player's own shift-queued orders, a unit's formation or whether it holds position; from script, `Squad_IsHoldingPosition` gives the last. What a script can read about a unit's order, target and load, and which getters stay empty, is in [live 7][l7].
 
 ## Economy
 
@@ -205,7 +215,7 @@ Confirm: `gather_target` names a node of the new resource.
 
 Not tried: `force_dropoff` on several villagers in one call; a queued gather after the `SquadEntity` drop-off, to send them back to work.
 
-Confirm: the player's resources rise by less than a full load as the villager reaches the building. The carried amount can't be read.
+Confirm: `carried_resources` goes away before it reached a full load, and the player's resources rise by that much.
 
 ### Hunt deer, or eat sheep and carcasses
 
@@ -218,8 +228,11 @@ Confirm: the player's resources rise by less than a full load as the villager re
 | Carcass of a sheep | same | [Works](localcommand.md#command-types) (recording) |
 | Boar | `SquadSquad(P, sg, SCMD_Attack, sg2, false)`, onto its squad | [Works](localcommand.md#command-types): 5 villagers killed it and lost one. The user steered two of them during the fight. The rest then gathered the carcass, with no gather order noted from script |
 | Deer | not tried | [Player only](localcommand.md#command-types) |
+| Carcass of a deer, by a scout | `SquadSquadAbility(P, sg, sg2, pickup_carcass, false, false)`, onto the carcass's squad | [Works](localcommand.md#abilities), once Professional Scouts is researched |
 
-Not tried: the gather call on a deer and on a wild animal's carcass. A scout has its own `pickup_carcass`, `drop_attached_entity` and `scout_set_dropoff_target` abilities.
+A scout that has picked up a carcass takes it to a drop-off by itself. Only the drop command, a mill or the town center makes it let go, not a move (the user's statement).
+
+Not tried: the gather call on a deer and on a wild animal's carcass; a scout's `drop_attached_entity` and `scout_set_dropoff_target` abilities.
 
 Confirm: `gather_target` names the animal or its carcass.
 
@@ -334,7 +347,7 @@ Next: a monastery rallied onto a relic, then back to the monastery. `EntityEntit
 
 Not tried: `EntitySquad` onto a scout that then moves.
 
-Confirm: where the next unit goes. `rally` shows a script's rally only as a position, if at all.
+Confirm: `rally`, and where the next unit goes. Onto the building itself, which is how a player clears a rally, `rally` goes away. At a town center `rally` shows the last order after about a second, since the game [gives no point to check it by](../../../codemap/gamemod/aoe4ai2/orders.md#rally-points).
 
 ### Keep buildings producing without a break
 
@@ -346,7 +359,7 @@ The goal is constant production: no producing building stands idle while it coul
 
 Steps 1 and 2 are the two journeys above. Queueing at several buildings in one script [works](localcommand.md#entity-functions) ([live 1][l1]). Commit `4c9c647` in the aoe4-ai repo added a loop that queues villagers at every town center. Queueing villagers at one town center as food allowed kept it producing [without a gap](localcommand.md#entity-functions) ([live 2][l2]).
 
-Step 3 needs to know when a queue runs out, which the recording doesn't show: count what was queued against `GE_BuildItemComplete`, or read `Entity_GetProductionQueueSize` from script.
+Step 3 needs to know when a queue runs out: the building's `queue` is gone, up to 1 s late, or read `Entity_GetProductionQueueSize` from script.
 
 Not tried: step 3 at several buildings at once; several buildings in one EGroup, to see whether one call queues a unit in each or in only one; what happens at the population cap and with too few resources.
 
@@ -354,21 +367,24 @@ Confirm: a steady flow of `GE_BuildItemComplete` from each building, with no gap
 
 ### Cancel a queued unit or research
 
-1. Find the building and the number of the item.
+1. Find the building and the item's place in its `queue`.
 2. Cancel it and get the refund.
 
 | Tried | Status |
 |---|---|
+| `Entity_CancelProductionQueueItem(entity, index)`, with the place in the queue, 0 for the item in production | [Works](other-channels.md#direct-state-functions), for a waiting unit, the one in production, and a waiting upgrade ([live 8][l8]) |
 | `EntityExt(P, eg, CMD_CancelProduction, n, false)`, with the item's number | [Works](localcommand.md#command-types), for units, and for an upgrade (recording) |
 | same with `0`, and in [run 3][r3] with `0` and `1` | [Inconclusive](localcommand.md#command-types): probably the wrong number |
 | `Entity(P, eg, CMD_CancelProduction)` | [Failed](localcommand.md#command-types) |
 | `Player(P, P, PCMD_CancelProduction)`, `PlayerEntity(P, P, PCMD_CancelProduction, eg)` | [Failed](localcommand.md#command-types) |
 
-`n` counts everything ever ordered at that building, from 1. It isn't the place in the queue. So the caller has to count every order at each building, the player's own too. A number that is finished or not used yet did nothing, so without a count, sending 1 up to a high number cancels the whole queue.
+The first call is the one to use, since it needs no count. It is a state function and not a player's order, so [its caveats](other-channels.md#direct-state-functions) apply.
 
-Next: whether the count starts again after a load, and whether an order that was turned down counts; units and upgrades mixed at one building.
+`n` is the item's number among the orders the building has accepted, from 1. Finished and cancelled ones count, and a refused one doesn't ([live 7][l7]). It isn't the place in the queue. So the caller has to count every accepted order at each building, the player's own too. A number that is finished or not used yet does nothing, so without a count, sending 1 up to a high number cancels the whole queue.
 
-Confirm: the resources come back. For research, a `GE_UpgradeCancelled` with no `GE_UpgradeComplete`.
+Either way the whole cost comes back. When the item in production is cancelled the next one starts from nothing, and cancelling a waiting one leaves the item in production alone.
+
+Confirm: the resources come back, and the item leaves `queue`. For research, a `GE_UpgradeCancelled` with no `GE_UpgradeComplete`.
 
 ### Research a technology
 
@@ -601,7 +617,7 @@ Confirm: `GE_UpgradeStart`, then `GE_UpgradeComplete` for `feudal_age`, `castle_
 
 Not tried: a point inside a forest or cliff in the fog; several points with `queued` `true`.
 
-Confirm: `position`, and `visible` on what the scout uncovers. The recording doesn't mark fog itself.
+Confirm: `position`, and `visible` on what the scout uncovers. The recording doesn't mark fog itself, only the ground a team has [explored](../../../codemap/gamemod/aoe4ai2/terrain.md#explored-ground).
 
 ### Reposition or retreat units
 
@@ -672,7 +688,7 @@ The outpost had a villager garrisoned in it, which made it fire ([live 6][l6]).
 
 Not tried: a target in the fog; a group of attackers.
 
-Confirm: the target's `hp` falls. The attacker's target isn't recorded, so other units nearby can blur this.
+Confirm: the unit's `order` is `attack` with the target's ID, and the target's `hp` falls. A building's target isn't recorded, so other attackers nearby can blur its result.
 
 ### Attack-move
 
@@ -710,7 +726,7 @@ Confirm: the player sees shots land, or something at the point loses `hp`.
 
 Not tried: a ram that is already full.
 
-Confirm: the units disappear into the ram, and their `position` is the ram's. The recording shows no `garrison` for them.
+Confirm: the units' `garrison` names the ram, and the ram's `contents` lists them.
 
 ### Ungarrison units from a ram
 
@@ -723,7 +739,7 @@ Confirm: the units disappear into the ram, and their `position` is the ram's. Th
 
 Not tried: one of several units inside.
 
-Confirm: the units' `position` is no longer the ram's.
+Confirm: the units' `garrison` goes away.
 
 ## Garrison and religion
 
@@ -773,12 +789,13 @@ Confirm: `garrison` is gone, then `gather_target` equals the remembered one.
 
 Units that carry relics without a monk may use other abilities.
 
-Confirm: the relic's `position` follows the monk's, then stays on the ground, or the relic goes to `null` when it is [deposited](../../replay-files/recorder-issues.md#a-carried-relic-moves-with-its-carrier).
+Confirm: the monk's `contents` lists the relic. Dropped, it leaves `contents` and stays on the ground; deposited, the relic goes to [`null`](../../replay-files/recorder-issues.md#a-carried-relic-moves-with-its-carrier).
 
 ### Capture a holy site, convert or heal
 
 | Goal | Call or ability | Status |
 |---|---|---|
+| Capture a holy site | `SquadMovePos(P, sg, pos, false, false, false, 0)`, a monk onto the site | [Works](localcommand.md#squad-functions) |
 | Capture a holy site | `EntityEntity(P, eg, CMD_RallyPoint, eg2)`, the monk's building onto the site | [Works](localcommand.md#command-types): the new monk walked there and captured it |
 | Capture a holy site | `monk_capture_holy_site`, onto the site | [Player only](localcommand.md#abilities) |
 | Convert | `SquadSquadAbility(P, sg, sg, monk_conversion, false, false)`, a monk carrying a relic, as its own target | [Works](localcommand.md#abilities): an enemy villager changed sides about 6 s later |
@@ -788,7 +805,12 @@ Confirm: the relic's `position` follows the monk's, then stays on the ground, or
 
 Not tried: conversion's range; `SquadSquadAbility(P, sg, sg2, monk_heal_target, false, false)` on a damaged unit; `SquadEntityAbility(P, sg, eg, monk_capture_holy_site, false, false)` from a monk already out.
 
-Confirm: the player sees the capture, since the recording showed neither a change on the site nor an event for it ([live 1][l1]); the converted unit's `owner`; the healed unit's `hp`.
+Confirm: the site's `capture` rises for 30 s, then its `owner` is the player; the converted unit's `owner`; the healed unit's `hp`.
+
+From script, a capture shows in two ways, both used by the game's own `religious.scar`:
+
+- `GE_StrategicPointChanged`, with the context fields `strategicPointEntity`, `strategicPointOwner`, `instigatorSquad` and `changeType`: 1 reverting, 2 secured, 3 uncaptured, 4 seized, 5 started capture. In [live 7][l7] it came with 5 at the start, and with 0, which that script doesn't list, and the owner when the site was captured.
+- `Player_GetStrategicPointCaptureProgress(player, site)`, which the script takes as -1 to 1. It went from 0 to 1 in live 7.
 
 ## Abilities and other
 
@@ -913,3 +935,6 @@ Confirm: the game ends with a loss. `Player_IsSurrendered` only shows that the p
 [l4]: ../data/run_report.md#live-session-4-2026-12-25-ottoman-age-i-to-ii-against-an-easy-ai
 [l5]: ../data/run_report.md#live-session-5-2026-12-26-english-age-i-no-opponent
 [l6]: ../data/run_report.md#live-session-6-2026-12-26-english-against-an-intermediate-ai
+[l7]: ../data/run_report.md#live-session-7-2026-12-28-english-no-opponent
+[l8]: ../data/run_report.md#live-session-8-2026-12-29-english-against-an-idle-ai
+[l10]: ../data/run_report.md#live-session-10-2026-12-30-english-against-an-idle-ai

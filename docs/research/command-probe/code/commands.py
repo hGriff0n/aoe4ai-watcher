@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from typing import Any, Callable, List, Set
+from typing import Any, Callable, Dict, List, Set, Tuple
 
 from aoe4ai.gameshim.command_scripts import _TRANSLATORS, _ids, _Lua as Lua, _num
 from aoe4ai.gameshim.commands import Aoe4Command, Move
@@ -73,6 +73,136 @@ HELPERS = """\
 			if c[2] > 0 then Player_GiftResource(P, c[1], -c[2]) end
 		end
 	end
+	-- What a read reports for a value: a handle as its kind, ID and blueprint, a position as (x, y, z)
+	local function show(v, depth)
+		depth = depth or 0
+		if type(v) == "number" then return string.format("%.10g", v) end
+		if type(v) ~= "table" and type(v) ~= "userdata" then return tostring(v) end
+		local function get(k)
+			local ok, x = pcall(function() return v[k] end)
+			return ok and x or nil
+		end
+		local function named(kind, id, bp)
+			local ok, name = pcall(bp)
+			return kind .. " " .. show(id) .. (ok and name and " " .. name or "")
+		end
+		if get("EntityID") then
+			return named("entity", get("EntityID"), function()
+				return BP_GetName(Entity_GetBlueprint(Entity_FromID(v.EntityID)))
+			end)
+		elseif get("SquadID") then
+			return named("squad", get("SquadID"), function()
+				return BP_GetName(Squad_GetBlueprint(Squad_FromID(v.SquadID)))
+			end)
+		elseif get("PlayerID") then
+			return "player " .. show(get("PlayerID"))
+		elseif get("PropertyBagGroupID") then
+			return named("bp", get("PropertyBagGroupID"), function() return BP_GetName(v) end)
+		elseif get("x") and get("z") then
+			return string.format("(%.2f, %.2f, %.2f)", v.x, get("y") or 0, v.z)
+		elseif type(v) == "userdata" or depth > 3 then
+			return tostring(v)
+		end
+		local parts = {}
+		for k, x in pairs(v) do parts[#parts + 1] = tostring(k) .. "=" .. show(x, depth + 1) end
+		table.sort(parts)
+		return "{" .. table.concat(parts, ", ") .. "}"
+	end
+	-- f's value, or why it has none: a missing function or a failed call must not lose the other reads
+	local function try(f, ...)
+		local ok, v = pcall(f, ...)
+		return ok and show(v) or "failed: " .. tostring(v)
+	end
+	-- The members of the group that fill(group) fills
+	local function squads_of(fill)
+		local g = SGroup_CreateIfNotFound("aoe4ai_cmd_read")
+		SGroup_Clear(g)
+		fill(g)
+		local out = {}
+		for i = 1, SGroup_CountSpawned(g) do out[i] = SGroup_GetSpawnedSquadAt(g, i) end
+		return out
+	end
+	local _SLOTS = "IDLE_AGGRO_COMBAT_TARGET CACHED_ATTACK_TARGET HERDER_TARGET CHARGE_BLOCK_TARGET COMBAT_TARGET "
+		.. "COVER_TARGET FORMATION_SPOT RETALIATE_TARGET ATTACK_COMMAND_TARGET RESOURCE_DROPOFF "
+		.. "COMMANDED_COMBAT_TARGET RESOURCE_DEPOSIT FLEE_FROM_TARGET LEASH_TARGET ENTITY_CONSTRUCT_TARGET "
+		.. "CHARGE_TARGET VEHICLE_TARGET FORCED_ENGAGED_TARGET RESOURCE_DROPOFF_SEARCH_RESULT ENTITY_MOVE_TARGET "
+		.. "COMBAT_CONSTRAINT_LOCATION ATTACK_MOVE_TARGET ENTITY_COMMAND_TARGET"
+	local _COMMITTED = "COMMITTED_PICK_UP_TARGET COMMITTED_CHARGE_TARGET COMMITTED_ENTITY_COMBAT_TARGET "
+		.. "COMMITTED_IDLE_AGGRO_TARGET COMMITTED_ABILITY COMMITTED_CREATOR COMMITTED_RETALIATE_TARGET "
+		.. "COMMITTED_FORCED_ENGAGEMENT COMMITTED_RESOURCE_DEPOSIT COMMITTED_ENTITY_MOVE_TARGET "
+		.. "COMMITTED_RESOURCE_DROPOFF COMMITTED_VEHICLE_TARGET COMMITTED_UNLOAD_DESTINATION COMMITTED_HOLD "
+		.. "COMMITTED_UNLOAD_SQUAD COMMITTED_HERDER_TARGET COMMITTED_CONSTRUCT COMMITTED_ATTACK_MOVE_TARGET "
+		.. "COMMITTED_COMMANDED_COMBAT_TARGET COMMITTED_ENTITY_FACE_TARGET"
+	-- The state-tree slots of e that hold something. The names are the two enums in Attrib.sga
+	local function slots(e)
+		local out, failed = {}, 0
+		for type_name, names in pairs({statetree_entity_target_type = _SLOTS,
+			statetree_commited_target_type = _COMMITTED}) do
+			for name in names:gmatch("%S+") do
+				for _, kind in ipairs({"EntityTarget", "SquadTarget", "Vector3f"}) do
+					local ok, v = pcall(function() return _G["Entity_GetStateTreeTargeting_" .. kind](e, type_name, name) end)
+					if not ok then
+						failed = failed + 1
+						out.first_failure = out.first_failure or tostring(v)
+					elseif v ~= nil and not (kind == "Vector3f" and v.x == 0 and v.z == 0) then
+						out[name .. "/" .. kind] = v
+					end
+				end
+			end
+		end
+		out.failed = failed
+		return out
+	end
+	-- h's state-model keys that aren't 0, false or empty. scope is "Entity" or "Squad", keys is kind -> names
+	local function model(scope, h, keys)
+		local out, failed = {}, {}
+		for kind, names in pairs(keys) do
+			for name in names:gmatch("%S+") do
+				local ok, v = pcall(function() return _G[scope .. "_GetStateModel" .. kind](h, name) end)
+				if not ok then
+					failed[#failed + 1] = name
+				elseif v and v ~= 0 then
+					out[name .. "/" .. kind] = v
+				end
+			end
+		end
+		out.failed = table.concat(failed, " ")
+		return out
+	end
+	-- What lies within radius of e that could be carried, with the keys that may say it is
+	local function near(e, radius)
+		local g = EGroup_CreateIfNotFound("aoe4ai_cmd_read")
+		EGroup_Clear(g)
+		World_GetNeutralEntitiesNearPoint(g, Entity_GetPosition(e), radius)
+		local out = {}
+		for i = 1, EGroup_Count(g) do
+			local x = EGroup_GetEntityAt(g, i)
+			local bp = BP_GetName(Entity_GetBlueprint(x))
+			if bp:match("relic") or bp:match("gaia") or bp:match("corpse") or bp:match("carcass") then
+				out[#out + 1] = {what = x, at = Entity_GetPosition(x),
+					model = model("Entity", x, {Bool = "is_carried is_being_carried"})}
+			end
+		end
+		return out
+	end
+	local function by_resource(f, h)
+		return {food = try(f, h, RT_Food), wood = try(f, h, RT_Wood), gold = try(f, h, RT_Gold), stone = try(f, h, RT_Stone)}
+	end
+	local function by_player(f)
+		local out = {}
+		for i = 1, World_GetPlayerCount() do
+			local p = World_GetPlayerAt(i)
+			out[show(p)] = try(f, p)
+		end
+		return out
+	end
+	local function queue(e)
+		local out = {}
+		for i = 0, Entity_GetProductionQueueSize(e) - 1 do
+			out[i] = try(Entity_GetProductionQueueItem, e, i) .. " " .. try(Entity_GetProductionQueueItemType, e, i)
+		end
+		return out
+	end
 """
 
 
@@ -116,7 +246,7 @@ def ability(name: str) -> str:
 
 
 def unit(name: str) -> str:
-    """A unit by type ("villager", for the civ and age) or blueprint name."""
+    """A unit by type ("villager", for the civ; not limited to the current age) or blueprint name."""
     return f"unit({json.dumps(name)})"
 
 
@@ -132,6 +262,262 @@ def upgrade(name: str) -> str:
 
 def position(x: float, z: float) -> str:
     return f"World_Pos({_num(x)}, 0.0, {_num(z)})"
+
+
+def _note(holders: str, kind: str, target: str, queued: bool = False) -> str:
+    """The line after an order's call that reports it to the recorder, which can't read a script's
+    queued orders or rallies. Orders without it leave the recorder's list for the unit as it was."""
+    return f'\n\tAoE4AI_NoteOrder({holders}, "{kind}", {target}, {str(queued).lower()})'
+
+
+###
+# Reads
+###
+
+# What ReadSquad and ReadEntity can report, each a list of Lua expressions. `s` is the squad, `e` the entity;
+# a squad's `e` is its first member, and a building has no `s`. The names come from the API list and Attrib.sga, and
+# most were read in game_0091: which ones answer, and what they give, is in data/run_report.md, live session 7. A name
+# that report doesn't list is still unsettled. The recorder reads the useful ones itself.
+READS: Dict[str, List[str]] = {
+    'held': [
+        'Entity_GetStateModelInt(e, "pickup_attachments_count")',
+        'model("Entity", e, {Bool = "is_carrying_entity dropping_relic is_carried is_being_carried", '
+        'Int = "pickup_attachments_max_count relic_count held_relic_last_issued_tick", '
+        'Float = "carrying_relics Relic_Count", '
+        'EntityTarget = "claimed_relic held_ability_target carcass_dropoff_target entity_target temp_target '
+        'temp_target_two", SquadTarget = "held_ability_target temp_target temp_target_two"})',
+        'model("Squad", s, {Bool = "is_carrying_entity", Int = "pickup_attachments_count", '
+        'EntityTarget = "claimed_relic held_ability_target temp_target"})',
+        'slots(e)',
+        'Entity_GetNumInteractors(e, "pickup_item")',
+        'Entity_GetNumInteractors(e, "food_generation")',
+        'near(e, 6)',
+    ],
+    'carried': [
+        'by_resource(Entity_GetResource, e)',
+        'by_resource(Squad_GetResource, s)',
+        'by_resource(Squad_IsGatheringResourceType, s)',
+        'Entity_GetRemainingResourceDepositAmount(e)',
+        'model("Entity", e, {Float = "additional_carry_food_amount additional_carry_wood_amount '
+        'additional_carry_gold_amount additional_carry_stone_amount gathered_food gathered_wood '
+        'total_resources_deposited", EntityTarget = "last_resource_dropoff_target"})',
+        'slots(e)',
+    ],
+    'orders': [
+        'Squad_IsIdle(s)', 'Squad_HasActiveCommand(s)', 'Squad_HasAcceptedCommands(s)', 'Squad_IsMoving(s)',
+        'Squad_IsAttackMoving(s)', 'Squad_IsAttacking(s, 1)', 'Squad_IsConstructing(s)', 'Squad_IsHoldingPosition(s)',
+        # GetDestination may only be called when HasDestination is true
+        'Squad_HasDestination(s) and Squad_GetDestination(s)',
+        'Entity_GetActiveCommand(e)', 'Entity_GetAttackTargetSquad(e)', 'Entity_GetAttackTargetEntity(e)',
+        'squads_of(function(g) Squad_GetAttackTargets(s, g) end)',
+        'model("Entity", e, {EntityTarget = "last_construction_target last_resource_dropoff_target '
+        'held_ability_target", SquadTarget = "held_ability_target", Vector3f = "return_to_work_location"})',
+        'slots(e)',
+    ],
+    # Of a building
+    'queue': ['Entity_HasProductionQueue(e)', 'queue(e)', 'by_resource(Player_GetResource, P)'],
+    'rally': ['Entity_GetRallyPointPositions(e)', 'Entity_GetActiveCommand(e)'],
+    'aim': [
+        'Entity_GetActiveCommand(e)', 'Entity_GetAttackTargetSquad(e)', 'Entity_GetAttackTargetEntity(e)',
+        'Entity_IsAttacking(e, 1)', 'slots(e)',
+    ],
+    'site': [
+        'World_OwnsEntity(e)', 'not World_OwnsEntity(e) and Entity_GetPlayerOwner(e)', 'Entity_IsStrategicPoint(e)',
+        'by_player(function(p) return Entity_IsStrategicPointCapturedBy(e, p) end)',
+        'by_player(function(p) return Player_GetStrategicPointCaptureProgress(p, e) end)',
+        'Entity_GetStrategicPointSecureCount(e)', 'by_player(Player_GetNumStrategicPoints)',
+    ],
+    # Of a passenger, then of what holds it
+    'inside': [
+        'Squad_IsInHoldEntity(s)', 'Squad_IsInHoldEntity(s) and Squad_GetHoldEntity(s)',
+        'Squad_IsInHoldSquad(s)', 'Squad_IsInHoldSquad(s) and Squad_GetHoldSquad(s)', 'Squad_GetPosition(s)',
+    ],
+    'holds': [
+        's and Squad_IsHoldingAny(s)', 's and squads_of(function(g) Squad_GetSquadsHeld(s, g) end)',
+        'Entity_IsHoldingAny(e)', 'squads_of(function(g) Entity_GetSquadsHeld(e, g) end)',
+    ],
+}
+
+# Events the recorder doesn't record, that Watch listens to. In game_0091 GE_StrategicPointChanged came with changeType,
+# strategicPointEntity, instigatorSquad and, once captured, strategicPointOwner, and GE_BuildItemStart and
+# GE_BuildItemCancelled with only pbg and player. The other payloads aren't known
+WATCHED = [
+    "GE_StrategicPointChanged", "GE_EntityOwnerChange", "GE_SquadItemPickup", "GE_SquadItemDeposit",
+    "GE_BuildItemStart", "GE_BuildItemCancelled", "GE_Garrison", "GE_GarrisonSquad", "GE_SquadUnloaded",
+    "GE_CommandStatusUpdate", "GE_CommandReceiverStatusUpdate", "GE_ResourceGathererAtCapacity",
+]
+
+
+def report(lines: str) -> str:
+    """Lua that reports the table `out` filled by `lines`. The error is the only way back to the sender, so a read
+    that worked shows as an ERROR line."""
+    return f'local out = {{}}\n\t{lines}\n\terror(table.concat(out, "; "), 0)'
+
+
+def _read(what: str) -> str:
+    return "\n\t".join(f"out[#out + 1] = {json.dumps(x[:60])} .. \" = \" .. try(function() return {x} end)"
+                       for x in READS.get(what, [what]))
+
+
+@dataclass
+class ReadSquad(Aoe4Command):
+    """Reports a squad: a name in `READS`, or any Lua expression of `s`, `e` and `P`."""
+    squad: int
+    what: str
+
+
+@translates(ReadSquad, confirmed=False)
+def _read_squad(c: ReadSquad) -> Lua:
+    return Lua(f"local s = squads[{int(c.squad)}]\n\tlocal e = Squad_GetFirstEntity(s)\n\t{report(_read(c.what))}",
+               squads=[c.squad])
+
+
+@dataclass
+class ReadEntity(Aoe4Command):
+    """As `ReadSquad`, for an entity: a building, a holy site, a relic."""
+    entity: int
+    what: str
+
+
+@translates(ReadEntity, confirmed=False)
+def _read_entity(c: ReadEntity) -> Lua:
+    return Lua(f"local e = entities[{int(c.entity)}]\n\tlocal _, s = pcall(Entity_GetSquad, e)\n\t{report(_read(c.what))}",
+               entities=[c.entity])
+
+
+@dataclass
+class Watch(Aoe4Command):
+    """Starts keeping the last 30 of each event in `WATCHED`, for `Watched`. Once per game."""
+
+
+@translates(Watch, confirmed=False)
+def _watch(c: Watch) -> Lua:
+    # _G outlives the script, and a listener has to be a named global
+    return Lua(f"""_G.aoe4ai_probe_events = _G.aoe4ai_probe_events or {{}}
+	for _, kind in ipairs({{{', '.join(map(json.dumps, WATCHED))}}}) do
+		local name = "AoE4AIProbe_On" .. kind
+		if not _G[name] then
+			_G[name] = function(ctx)
+				pcall(function()
+					local all = _G.aoe4ai_probe_events
+					all[kind] = all[kind] or {{}}
+					table.insert(all[kind], string.format("%.3f s ", World_GetGameTime()) .. show(ctx))
+					if #all[kind] > 30 then table.remove(all[kind], 1) end
+				end)
+			end
+			pcall(Rule_AddGlobalEvent, _G[name], _G[kind])
+		end
+	end""")
+
+
+@dataclass
+class Watched(Aoe4Command):
+    """Reports the events kept since `Watch` or the last `Watched`, and forgets them."""
+
+
+@translates(Watched, confirmed=False)
+def _watched(c: Watched) -> Lua:
+    return Lua(report("""for kind, list in pairs(_G.aoe4ai_probe_events or {not_started = {}}) do
+		out[#out + 1] = kind .. ": " .. table.concat(list, " | ")
+	end
+	_G.aoe4ai_probe_events = {}"""))
+
+
+@dataclass
+class WatchBuilds(Aoe4Command):
+    """From now on each unit made adds a `built` line for `Watched`: where the unit stands and, for each of these
+    buildings, how far away it is, its queue and its entry in the recorder's `AOE4AI_ORDERS`, all read as
+    `GE_BuildItemComplete` arrives. Sent again, it reads the new buildings instead."""
+    buildings: List[int]
+
+
+@translates(WatchBuilds, confirmed=False)
+def _watch_builds(c: WatchBuilds) -> Lua:
+    return Lua(f"""_G.aoe4ai_probe_events = _G.aoe4ai_probe_events or {{}}
+	_G.aoe4ai_probe_builders = {{{', '.join(f'entities[{int(b)}]' for b in c.buildings)}}}
+	if not _G.AoE4AIProbe_OnBuilt then
+		_G.AoE4AIProbe_OnBuilt = function(ctx)
+			local all = _G.aoe4ai_probe_events
+			all.built = all.built or {{}}
+			local line = {{string.format("%.3f s ", World_GetGameTime()) .. show(ctx) .. " at "
+				.. try(Squad_GetPosition, ctx.spawnedSquad)}}
+			for _, b in ipairs(_G.aoe4ai_probe_builders) do
+				line[#line + 1] = show(b) .. " away " .. try(function()
+					local at, from = Squad_GetPosition(ctx.spawnedSquad), Entity_GetPosition(b)
+					return math.sqrt((at.x - from.x) ^ 2 + (at.z - from.z) ^ 2)
+				end) .. " queue " .. try(queue, b) .. " orders " .. try(function()
+					return AOE4AI_ORDERS[tostring(Entity_GetID(b))]
+				end)
+			end
+			table.insert(all.built, table.concat(line, ", "))
+			if #all.built > 30 then table.remove(all.built, 1) end
+		end
+		Rule_AddGlobalEvent(_G.AoE4AIProbe_OnBuilt, GE_BuildItemComplete)
+	end""", entities=c.buildings)
+
+
+@dataclass
+class ReadLine(Aoe4Command):
+    """Reports the ground every `step` metres from one point to another: its cell type (0 sky, 1 land, 2 water), its
+    height, and how far the game moves `walker`'s spawn point to find room there. Up to 0.71 m is only the snap to the
+    middle of a 1 m cell; more than 1 m is ground that can't be walked: a cliff, deep water, a tree, a building or the
+    map's edge."""
+    walker: int
+    x1: float
+    z1: float
+    x2: float
+    z2: float
+    step: float = 1.0
+
+
+@translates(ReadLine, confirmed=False)
+def _read_line(c: ReadLine) -> Lua:
+    return Lua(f"""local e = Squad_GetFirstEntity(squads[{int(c.walker)}])
+	local x1, z1, dx, dz = {_num(c.x1)}, {_num(c.z1)}, {_num(c.x2 - c.x1)}, {_num(c.z2 - c.z1)}
+	local n = math.max(1, math.ceil(math.sqrt(dx * dx + dz * dz) / {_num(c.step)}))
+	""" + report("""for i = 0, n do
+		local x, z = x1 + dx * i / n, z1 + dz * i / n
+		local moved = try(function()
+			local from = World_Pos(x, World_GetHeightAt(x, z), z)
+			local to = World_GetSpawnablePosition(from, e)
+			return math.sqrt((to.x - x) ^ 2 + (to.z - z) ^ 2)
+		end)
+		out[#out + 1] = string.format("(%.1f, %.1f) type ", x, z) .. try(World_GetTerrainCellType, x, z)
+			.. " height " .. try(World_GetHeightAt, x, z) .. " moved " .. moved
+	end"""), squads=[c.walker])
+
+
+@dataclass
+class ReadMap(Aoe4Command):
+    """Reports `rows` rows of the map from `row`, 0 at the lowest z, one character every `step` metres: ` ` sky,
+    `.` land, `~` water, `?` a failed read, `#` land that rises or falls `rise` metres or more from the sample to its left."""
+    row: int
+    rows: int
+    step: float = 4.0
+    rise: float = 2.0
+
+
+@translates(ReadMap, confirmed=False)
+def _read_map(c: ReadMap) -> Lua:
+    # The origin is the middle of the map
+    return Lua(f"""local step, first, rows, rise = {_num(c.step)}, {int(c.row)}, {int(c.rows)}, {_num(c.rise)}
+	local width, length = World_GetWidth(), World_GetLength()
+	local started = try(Game_CurrentSystemTimeSeconds)
+	""" + report("""for row = first, math.min(first + rows, math.floor(length / step)) - 1 do
+		local z, line, last = -length / 2 + (row + 0.5) * step, {}, nil
+		for col = 0, math.floor(width / step) - 1 do
+			local x = -width / 2 + (col + 0.5) * step
+			local typed, kind = pcall(World_GetTerrainCellType, x, z)
+			local measured, height = pcall(World_GetHeightAt, x, z)
+			height = measured and height or nil
+			local mark = not typed and "?" or kind == 2 and "~" or kind == 1 and "." or " "
+			if mark == "." and last and height and math.abs(height - last) >= rise then mark = "#" end
+			line[#line + 1], last = mark, height
+		end
+		out[#out + 1] = row .. ":" .. table.concat(line)
+	end
+	out[#out + 1] = "map " .. show(width) .. " x " .. show(length) .. ", clock " .. started .. " to "
+		.. try(Game_CurrentSystemTimeSeconds)"""))
 
 
 ###
@@ -321,7 +707,9 @@ class Garrison(Aoe4Command):
 @translates(Garrison, confirmed=True)
 def _garrison(c: Garrison) -> Lua:
     return Lua(f"LocalCommand_SquadEntity(P, {group('squads', c.squads)}, SCMD_Load, "
-               f"{egroup('building', [c.building])}, {str(c.queued).lower()})", squads=c.squads, entities=[c.building])
+               f"{egroup('building', [c.building])}, {str(c.queued).lower()})" + _note(
+                   group('squads', c.squads), "garrison", egroup('building', [c.building]), c.queued),
+               squads=c.squads, entities=[c.building])
 
 
 @dataclass
@@ -362,7 +750,8 @@ class DepositRelic(Aoe4Command):
 @translates(DepositRelic, confirmed=True)
 def _deposit_relic(c: DepositRelic) -> Lua:
     return Lua(f"LocalCommand_SquadEntityAbility(P, {group('monk', [c.monk])}, {egroup('building', [c.building])}, "
-               f"{ability('monk_statetree_deposit_relic')}, false, {str(c.queued).lower()})",
+               f"{ability('monk_statetree_deposit_relic')}, false, {str(c.queued).lower()})" + _note(
+                   group('monk', [c.monk]), "ability", egroup('building', [c.building]), c.queued),
                squads=[c.monk], entities=[c.building])
 
 
@@ -409,7 +798,9 @@ class Gather(Aoe4Command):
 @translates(Gather, confirmed=True)
 def _gather(c: Gather) -> Lua:
     return Lua(f"LocalCommand_SquadEntity(P, {group('villagers', c.villagers)}, SCMD_Gather, "
-               f"{egroup('node', [c.node])}, {str(c.queued).lower()})", squads=c.villagers, entities=[c.node])
+               f"{egroup('node', [c.node])}, {str(c.queued).lower()})" + _note(
+                   group('villagers', c.villagers), "gather", egroup('node', [c.node]), c.queued),
+               squads=c.villagers, entities=[c.node])
 
 
 @dataclass
@@ -496,7 +887,8 @@ def _build(c: Build) -> Lua:
     return Lua(f"""local from = Squad_GetPosition(squads[{int(c.villager)}])
 	local site = World_Pos({x}, from.y, {z})
 	local facing = World_Pos(2 * {x} - from.x, from.y, 2 * {z} - from.z)
-	build({group('builders', [c.villager])}, {building(c.building)}, site, facing, {str(c.queued).lower()})""",
+	build({group('builders', [c.villager])}, {building(c.building)}, site, facing, {str(c.queued).lower()})"""
+               + _note(group('builders', [c.villager]), "build", "site", c.queued),
                squads=[c.villager])
 
 
@@ -706,8 +1098,8 @@ class Rally(Aoe4Command):
 
 @translates(Rally, confirmed=True)
 def _rally(c: Rally) -> Lua:
-    return Lua(f"LocalCommand_EntityPos(P, {egroup('building', [c.building])}, CMD_RallyPoint, {position(c.x, c.z)})",
-               entities=[c.building])
+    return Lua(f"LocalCommand_EntityPos(P, {egroup('building', [c.building])}, CMD_RallyPoint, {position(c.x, c.z)})"
+               + _note(egroup('building', [c.building]), "rally", position(c.x, c.z)), entities=[c.building])
 
 
 @dataclass
@@ -720,7 +1112,9 @@ class RallyToEntity(Aoe4Command):
 @translates(RallyToEntity, confirmed=True)
 def _rally_to_entity(c: RallyToEntity) -> Lua:
     return Lua(f"LocalCommand_EntityEntity(P, {egroup('building', [c.building])}, CMD_RallyPoint, "
-               f"{egroup('target', [c.target])})", entities=[c.building, c.target])
+               f"{egroup('target', [c.target])})" + _note(
+                   egroup('building', [c.building]), "rally", egroup('target', [c.target])),
+               entities=[c.building, c.target])
 
 
 @dataclass
@@ -733,13 +1127,34 @@ class RallyToSquad(Aoe4Command):
 @translates(RallyToSquad, confirmed=True)
 def _rally_to_squad(c: RallyToSquad) -> Lua:
     return Lua(f"LocalCommand_EntitySquad(P, {egroup('building', [c.building])}, CMD_RallyPoint, "
-               f"{group('target', [c.target])})", entities=[c.building], squads=[c.target])
+               f"{group('target', [c.target])})" + _note(
+                   egroup('building', [c.building]), "rally", group('target', [c.target])),
+               entities=[c.building], squads=[c.target])
+
+
+@dataclass
+class SetUnitOrders(Aoe4Command):
+    """Every unit the building makes from now on gets these orders after its walk to the rally point, until they are
+    replaced, `[]` clears them or the building gets a new rally. Each is `("move", x, z)`, `("gather", node)` or
+    `("garrison", building)`."""
+    building: int
+    orders: List[Tuple]
+
+
+@translates(SetUnitOrders, confirmed=True)
+def _set_unit_orders(c: SetUnitOrders) -> Lua:
+    targets = [o[1] for o in c.orders if o[0] != "move"]
+    orders = [f'{{"{kind}", {position(*at) if kind == "move" else egroup(f"target_{i}", list(at))}}}'
+              for i, (kind, *at) in enumerate(c.orders)]
+    return Lua(f"AoE4AI_SetUnitOrders({egroup('building', [c.building])}, {{{', '.join(orders)}}})",
+               entities=[c.building, *targets])
 
 
 @dataclass
 class CancelProduction(Aoe4Command):
-    """The building cancels one queued unit or upgrade, for a refund. `item` is its number in everything ever
-    ordered at that building, from 1: not its place in the queue."""
+    """The building cancels one queued unit or upgrade, for a refund. `item` is its number among the orders the
+    building has accepted, from 1, finished and cancelled ones included: not its place in the queue. An order the game
+    refused doesn't count. `CancelQueueItem` needs no count."""
     building: int
     item: int
 
@@ -748,6 +1163,20 @@ class CancelProduction(Aoe4Command):
 def _cancel_production(c: CancelProduction) -> Lua:
     return Lua(f"LocalCommand_EntityExt(P, {egroup('building', [c.building])}, CMD_CancelProduction, "
                f"{int(c.item)}, false)", entities=[c.building])
+
+
+@dataclass
+class CancelQueueItem(Aoe4Command):
+    """As `CancelProduction`, by place in the queue: 0 is the item in production. The whole cost comes back at once.
+    Seen with units; an upgrade is refunded in full too (game_0092)."""
+    building: int
+    index: int
+
+
+@translates(CancelQueueItem, confirmed=True)
+def _cancel_queue_item(c: CancelQueueItem) -> Lua:
+    # A state function, not a player command, so in multiplayer it would probably desync the game
+    return Lua(f"Entity_CancelProductionQueueItem(entities[{int(c.building)}], {int(c.index)})", entities=[c.building])
 
 
 @dataclass

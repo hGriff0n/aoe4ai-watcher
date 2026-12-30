@@ -1,5 +1,5 @@
 -- Holds the game at its start until the harness has an Agent running for every agent seat: each
--- player the lobby's Agent Seats section turns on, numbered in World_GetPlayerAt order. Each Agent
+-- player the lobby's Agent Seats section turns on, numbered by lobby slot (AoE4AI_Seats). Each Agent
 -- writes agent_<n>.json into the recorder's game folder, n being its seat. Until all are there,
 -- the game pauses behind a message whose Continue button resumes it once they are; a pause stops
 -- every rule, so the button does the check.
@@ -8,6 +8,7 @@
 -----------------------------------------------------------------------
 -- Imports
 -----------------------------------------------------------------------
+import("commands.scar")
 import("recorder.scar")
 
 -----------------------------------------------------------------------
@@ -64,7 +65,7 @@ local _XAML = [[
 ]]
 
 -- seats: the agent seats, set at Start; sim_rate: the rate to restore on Continue, set while paused
-local _wait = {seats = {}, shown = false, sim_rate = nil}
+local _M = {seats = {}, shown = false, sim_rate = nil}
 
 -----------------------------------------------------------------------
 -- Private Implementation
@@ -73,15 +74,15 @@ local function _Log(s)
 	print(_TAG .. s)
 end
 
--- The players the lobby gives an Agent, by number; a seat past the game's player count has no player
+-- The players the lobby gives an Agent, as AoE4AI_Seats entries; an option for an empty slot has none
 local function _Seats()
 	local options = {}
 	Setup_GetWinConditionOptions(options)
 	local section = options[_SECTION] or {}
 	local seats = {}
-	for i = 1, World_GetPlayerCount() do
-		if section[_OPTION .. i] == true then
-			seats[#seats + 1] = i
+	for _, s in ipairs(AoE4AI_Seats()) do
+		if section[_OPTION .. s.seat] == true then
+			seats[#seats + 1] = s
 		end
 	end
 	return seats
@@ -89,11 +90,10 @@ end
 
 -- Humans are skipped: AI_Enable is documented for AI players only
 local function _DisableAI(seats)
-	for _, seat in ipairs(seats) do
-		local player = World_GetPlayerAt(seat)
-		if AI_IsAIPlayer(player) then
-			AI_Enable(player, false)
-			_Log("AI disabled for player=" .. seat)
+	for _, s in ipairs(seats) do
+		if AI_IsAIPlayer(s.player) then
+			AI_Enable(s.player, false)
+			_Log("AI disabled for player=" .. s.seat)
 		end
 	end
 end
@@ -106,7 +106,7 @@ end
 -- The seats whose Agent hasn't written its ready file, as a comma-separated list ("" when none)
 local function _Missing()
 	local missing = {}
-	for _, seat in ipairs(_wait.seats) do
+	for _, seat in ipairs(_M.seats) do
 		if not _FileThere(AoE4AI_GetGameDir() .. "agent_" .. seat .. ".json") then
 			missing[#missing + 1] = tostring(seat)
 		end
@@ -115,9 +115,9 @@ local function _Missing()
 end
 
 local function _Hide()
-	if _wait.shown then
+	if _M.shown then
 		UI_Remove(_UI_NAME)
-		_wait.shown = false
+		_M.shown = false
 	end
 end
 
@@ -130,16 +130,19 @@ Core_RegisterModule("AoE4AIWait")
 -- back on. It needs no recorder, so it comes before the folder check.
 -- The recorder's game folder exists from its OnInit; with no folder, or no agent seat, there is no Agent to wait for
 function AoE4AIWait_Start()
-	_wait.seats = _Seats()
-	_DisableAI(_wait.seats)
+	local seats = _Seats()
+	_DisableAI(seats)
+	for i, s in ipairs(seats) do
+		_M.seats[i] = s.seat
+	end
 	if not AoE4AI_GetGameDir() then
 		return
 	end
-	if #_wait.seats == 0 then
+	if #_M.seats == 0 then
 		_Log("no agent seats")
 		return
 	end
-	_Log("agent seats=" .. table.concat(_wait.seats, ","))
+	_Log("agent seats=" .. table.concat(_M.seats, ","))
 	Rule_Add(AoE4AIWait_Check)
 end
 
@@ -161,7 +164,7 @@ function AoE4AIWait_Check()
 		Xaml = (_XAML:gsub("{missing}", missing)),
 		DataContext = UI_CreateDataContext({continue = UI_CreateCommand("AoE4AIWait_Continue")}),
 	})
-	_wait.shown = true
+	_M.shown = true
 	Rule_Add(AoE4AIWait_Pause)
 end
 
@@ -173,7 +176,7 @@ function AoE4AIWait_Pause()
 		_Hide()
 		return
 	end
-	_wait.sim_rate = Misc_GetSimRate()
+	_M.sim_rate = Misc_GetSimRate()
 	Misc_SetSimRate(0)
 end
 
@@ -187,8 +190,8 @@ function AoE4AIWait_Continue()
 	_Log("continued")
 	Rule_Remove(AoE4AIWait_Pause)  -- pressed before the pause landed
 	_Hide()
-	if _wait.sim_rate then
-		Misc_SetSimRate(_wait.sim_rate)
-		_wait.sim_rate = nil
+	if _M.sim_rate then
+		Misc_SetSimRate(_M.sim_rate)
+		_M.sim_rate = nil
 	end
 end

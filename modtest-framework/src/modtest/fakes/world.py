@@ -18,7 +18,7 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
 
     def World_GetPlayerAt(index: Any) -> Any:
         i = ctx.integer("World_GetPlayerAt", index)
-        players = list(world.players.values())
+        players = [world.players[id] for id in sorted(world.players)]  # by ID, not lobby slot
         if not 1 <= i <= len(players):
             raise ScarError(f"World_GetPlayerAt: index {i} out of range 1..{len(players)}")
         return ctx.player_handle(players[i - 1])
@@ -62,6 +62,20 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
 
     def World_Pos(x: Any, y: Any, z: Any) -> Any:
         return ctx.h.position(*(ctx.number("World_Pos", v, i) for i, v in enumerate((x, y, z), 1)))
+
+    def World_GetTerrainCellType(x: Any, z: Any) -> int:
+        return world.terrain(x, z)[0]
+
+    def World_GetHeightAt(x: Any, z: Any) -> float:
+        return world.terrain(x, z)[1]
+
+    def World_GetSpawnablePosition(pos: Any, e: Any) -> Any:
+        """Observed (game_0091): a point moves by 0.71 where a unit can stand, to the middle of its
+        1 m cell, and further where it can't; 4 units is an example."""
+        x, y, z = ctx.position("World_GetSpawnablePosition", pos)
+        ctx.entity("World_GetSpawnablePosition", e, 2)
+        moved = 0.5 if world.terrain(x, z)[2] else 4
+        return ctx.h.position(x + moved, y, z + moved)
 
     def World_GetRand(low: Any, high: Any) -> int:
         # deterministic: tests should not depend on randomness

@@ -8,6 +8,7 @@
 | `tick_file_reader.py` | `TickFileReader`, the `TickProvider` over the recorder's files |
 | `commands.py` | `Aoe4Command`, the commands, `CommandBatch` and the `CommandSender` interface |
 | `command_scripts.py` | `CommandScriptWriter`, the `CommandSender` over the mod's command scripts |
+| `terrain.py` | `Terrain`, the map's ground and heights, and `add_explored`, which folds the ticks' explored rows ([Terrain](#terrain)) |
 | `shim.py` | `Gameshim`, `CombinationGameShim` and `FileBasedGameShim` |
 | `visibility.py` | `VisibilityFilter`, which narrows each tick delta to one seat's view ([Visibility filter](#visibility-filter)) |
 
@@ -36,7 +37,11 @@ The writer ([Traces](observability.md#traces)) encodes with `game_log_line`; its
 
 For every seat but `NULL_SEAT` (0), `FileBasedGameShim` passes `visibility.py`'s `VisibilityFilter(seat).filter` to `TickFileReader` as its `transform`. Every snapshot goes through it on the reader's thread before the [game log](#game-log) and any callback, so a seated Agent's `gamestate.jsonl` and its callbacks both get the seat's view ([recorder.md](../gamemod/aoe4ai2/recorder.md#visibility)). The reader serializes the filtered snapshot for the log there, so a callback that changes it can't race the writer. A snapshot the filter raises on is logged (`[TickFileReader] Dropped snapshot the transform failed on`) and dropped rather than delivered unfiltered. Seat 0 is reserved for the null agent, which runs without the filter, so its `gamestate.jsonl` is the whole game ([Agent modes](#agent-modes)).
 
-What the seat sees is part of the contract, in [interface.md](../../interface.md#visibility-filter). Across ticks the filter keeps the seat's player from the lobby, which the reader delivers before every tick, each player's last reported `team`, every item's full state (every tick's item patches folded in as a merge patch, whether the seat sees the item or not; a `null` deletes it), the IDs of the items the seat sees and, for each item that left sight, what the Agent holds of it: a copy of its state, cut to the seat's keys, from just before the patch that took it out of sight. The copy outlives the item's removal, since the Agent isn't told of it and the ID may be reused; it is dropped when the item comes back. An item coming into sight is sent whole from its full state, with a `null` for each field only the copy has, so an item that flickers in and out of sight costs its whole state each time it reappears, and every seated Agent folds the whole game's items itself. Planned improvements to both are in [optimizations.md](../../plans/optimizations.md).
+What the seat sees is part of the contract, in [interface.md](../../interface.md#visibility-filter). Across ticks the filter keeps the seat's player from the lobby, which the reader delivers before every tick, each player's last reported `team`, every item's full state (every tick's item patches folded in as a merge patch, whether the seat sees the item or not; a `null` deletes it), the IDs of the items the seat sees, every item's last owner, also once the item is gone (which is how it tells whose an event is) and, for each item that left sight, what the Agent holds of it: a copy of its state, narrowed as the Agent's is, from just before the patch that took it out of sight. The copy outlives the item's removal, since the Agent isn't told of it and the ID may be reused; it is dropped when the item comes back. An item coming into sight is sent whole from its full state, with a `null` for each field only the copy has, so an item that flickers in and out of sight costs its whole state each time it reappears, and every seated Agent folds the whole game's items itself.
+
+`TEAM_EVENTS` and `SIGHT_EVENTS` map each event the filter narrows to the payload key that names whose it is. An event the recorder starts to record reaches every seat whole until it is added to one of them. `TEAM_EVENTS` drops an opponent's finished research by choice, though the game may show some of it on a building in sight ([open question](../../research/unknown_gameplay.md)). An item counts as in sight for a tick's events when the seat saw it before or after that tick, so its first and last events come.
+
+Planned improvements to the folding and the resending are in [optimizations.md](../../plans/optimizations.md).
 
 ## CommandSender
 
@@ -46,7 +51,7 @@ What the seat sees is part of the contract, in [interface.md](../../interface.md
 
 `FileBasedGameShim` opens one for its seat. Each batch becomes one script, `cmd_<seq>_<seat>.scar` in the game folder, `seq` counting from 0; the mod runs it with `P` set to the seat's player ([commands.md](../gamemod/aoe4ai2/commands.md#scripts)).
 
-- **Translation.** `_TRANSLATORS` maps each command class to a function returning its SCAR call and the squad and entity ids it needs handles for. A command with no translator is logged and left out; a batch with none that translate writes nothing. A new command is a dataclass plus one `_TRANSLATORS` entry.
+- **Translation.** `_TRANSLATORS` maps each command class to a function returning its SCAR call and the squad and entity ids it needs handles for. A command with no translator is logged and left out; a batch with none that translate writes nothing. A new command is a dataclass plus one `_TRANSLATORS` entry, whose SCAR also reports the order with `AoE4AI_NoteOrder` ([commands.md](../gamemod/aoe4ai2/commands.md#reporting-orders)), or the recorder's `pending_orders` and `rally` miss it. On a mod build without that function the order is still given, but each such command reports an error.
 - **Script layout.** The script first looks up a handle for every id its commands use, then runs each command in its own `pcall`. A command whose squad or entity is gone, most often killed since the last tick, is skipped and reported as `skipped #<i> <Type>: no squad <id>` (or `no entity`), `<i>` being its place in the batch from 1. The script returns these messages and each failed command's error, which the mod writes to the tick's errors file ([commands.md](../gamemod/aoe4ai2/commands.md#errors)). `tests/fixtures/cmd_0_1.scar` is a script the writer's test expects verbatim and the mod's test (`gamemod/aoe4ai2/tests/test_command_scripts.py`) runs, so both sides test the same text: a layout change updates the fixture.
 - **Writing.** A script is written to `.tmp` and renamed into place, so the mod never reads half a script. `seq` goes up only after a successful write, since the mod looks only for the next `seq` and would never run one past a gap. A failed write logs `[CommandScriptWriter] Write failed` and drops the batch.
 - **Confirmation.** `FileBasedGameShim` passes each tick's `executed_script` to `confirm`, which deletes this player's scripts up to the highest `seq` named. The mod deletes each script it runs; this removes one it left behind.
@@ -58,6 +63,16 @@ Given a `TraceWriter` (`commands.jsonl` in the Agent's `--trace-dir`), each clos
 ## Gameshim
 
 `CombinationGameShim` forwards the `TickProvider` calls to its provider and the `CommandSender` calls to its sender, so it never runs either base class's own state. `FileBasedGameShim` registers its confirm callback on the `TickFileReader` before passing it on, so `confirm` and the command trace's tick (the highest tick delivered) are updated before any agent callback sees the tick. Its ready file holds `{"agent": <agent id>}`; the mod only checks the file is non-empty ([agent_wait.md](../gamemod/aoe4ai2/agent_wait.md#ready-files)).
+
+### Terrain
+
+`FileBasedGameShim.terrain()` reads the recorder's `terrain.json` ([terrain.md](../gamemod/aoe4ai2/terrain.md)) through `load_terrain`, which gives `None` for a missing, partly written or `{}` file. It keeps the map once a tick has been delivered; before that it reads the file on every call, as a reused folder may still hold the last game's. For a seated Agent it returns `Terrain.only` of that map: the cells its team has explored, the rest `Ground.UNKNOWN`. The explored cells come from the `explored` rows of every filtered snapshot, folded with `add_explored` before the Agent's callbacks run. This relies on the filter dropping other teams' `explored`: the field must stay out of `PUBLIC_PLAYER_FIELDS`. `add_explored` only ever adds cells, so a late tick takes nothing back. The null agent gets the whole map.
+
+The file itself holds the whole map and bypasses the `TickFileReader`, so it isn't filtered, logged to `gamestate.jsonl` or checked against `--started-at`.
+
+For `NULL_SEAT` the shim also copies the file into the trace folder once, through `ObservabilityManager.save_copy`, so a saved run holds its map. It tries after each delivered tick until the file loads whole and the copy succeeds; a failed copy logs `[Gameshim] Terrain not saved` and can leave a partial file, which the next try replaces. Waiting for a tick keeps a reused folder's last map out. A seated Agent must not save it: the whole map in its folder would show it unexplored ground.
+
+The API is in [interface.md](../../interface.md#terrain-aoe4aigameshimterrain).
 
 ### Agent modes
 

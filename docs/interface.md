@@ -52,13 +52,14 @@ agent:                               # the agent script's own section
 
 ### Launch
 
-The Watcher (`python -m aoe4ai --agent-script <path>`) launches one process per agent seat, plus one null agent, when a game started with the `aoe4ai2` mod logs `GAME -- Starting mission`. An agent seat is a player the lobby's Agent Seats options turn on; seat `n` is the log's `Player n`. Each process runs:
+The Watcher (`python -m aoe4ai --agent-script <path>`) launches one process per agent seat, plus one null agent, when a game started with the `aoe4ai2` mod logs `GAME -- Starting mission`. An agent seat is a lobby slot that the Agent Seats options turn on and that has a player; seat 1 is the lobby's top row. It isn't the log's `Player n`, which follows the random player IDs. Each process runs:
 
 ```
 uv run --frozen --project <script's folder> <script> --started-at <iso> --ipc <host:port> --game-dir <path> <SessionState...> --seat <n> --agent-id agent_<n> --trace-dir <path> [--config-file <path>]
 ```
 
-- **Null agent.** Every `aoe4ai2` game, with agent seats or none, also gets one process of the same script with `--seat 0 --agent-id agent_null --agent-mode shim_only`. **Seat 0 is reserved for it:** it is no player, so `FileBasedGameShim` runs seat 0 in `shim_only` mode and doesn't filter its game state, whatever else it is passed. It only writes the whole game to its `gamestate.jsonl`, and the script gets the IPC messages. The mod doesn't wait for it.
+- **Null agent.** Every `aoe4ai2` game, with agent seats or none, also gets one process of the same script with `--seat 0 --agent-id agent_null --agent-mode shim_only`. **Seat 0 is reserved for it:** it is no player, so `FileBasedGameShim` runs seat 0 in `shim_only` mode and doesn't filter its game state, whatever else it is passed. It only writes the whole game to its `gamestate.jsonl` and saves the map's [`terrain.json`](#trace-files) beside it, and the script gets the IPC messages. The mod doesn't wait for it.
+- **Unknown lobby slots.** The Watcher reads the players' slots from the game's `DataCRC*.txt`. When that file is missing or doesn't tell every player's slot, it prints a `[Session]` line with `so no agent seats` and launches only the null agent, whose player numbers (`--player` `id`, `--local-player`, `player_killed`, `winners` and `losers`) are then the log's. If the lobby turned seats on, the mod still waits for their agents, so the game stays paused behind its message.
 - **Built-in AI.** The mod switches off a built-in AI player on an agent seat at game start, so the agent is meant to be the only one giving orders there. The AI may have given a few orders by then.
 - **Environment.** uv looks upward from the script's folder for a `pyproject.toml` and runs the script in that project's venv; a standalone script gets the dependencies in its inline (PEP 723) metadata. `--frozen` never updates the project's `uv.lock` but syncs the venv to it, so run `uv lock` there after changing the project's dependencies. The Watcher's own `VIRTUAL_ENV` is removed and `PYTHONUNBUFFERED=1` set.
 - **Window and output.** The process has no console window and no stdin. Its stdout and stderr both go to `<trace-dir>/agent.log`, which is the only place a crash or `print` shows.
@@ -75,11 +76,11 @@ uv run --frozen --project <script's folder> <script> --started-at <iso> --ipc <h
 | `--ipc host:port` | The Watcher's IPC address. Parsed to a `(host, port)` tuple |
 | `--started-at <iso>` | ISO time of the game's first `MapGen` log line. It is the game's id in IPC; pass it to `FileBasedGameShim` so a reused game folder's old files are skipped |
 | `--agent-id agent_<seat>` | This agent's id within its game, sent in `hello`; `agent_null` for the null agent |
-| `--seat <n>` | The player this agent plays, numbered as the log's `Player N`. `0` is reserved for the null agent: `FileBasedGameShim` filters every other seat's game state to its view and runs seat 0 unfiltered in `shim_only` mode |
+| `--seat <n>` | The player this agent plays, by lobby slot from 1 at the top. `0` is reserved for the null agent: `FileBasedGameShim` filters every other seat's game state to its view and runs seat 0 unfiltered in `shim_only` mode |
 | `--trace-dir <path>` | This agent's own trace folder, `<runs dir>/<date>/<time>/<agent id>/`. Holds `agent.log` and the [trace files](#trace-files): `ObservabilityManager.from_args` takes it, and `FileBasedGameShim` gets it through that manager |
 | `--config-file <path>` | The Watcher's config file (its `--config`), as an absolute path; absent when the Watcher has none. Its `agent` section holds the agent script's own options: `aoe4ai.client.get_agent_config(args.config_file, AgentState.assemble(args))` returns it, templates filled. Format in [Config file](#config-file) |
 | `--game-dir <path>` | The game's folder under the recorder's `Scratch/aoe4ai/`, where the mod writes ticks and reads command scripts and ready files |
-| `--player '{"id", "name", "civ", "team"}'` | SessionState, repeated once per player. `id` is the log's player number, `team` the log's team (the tick's `team` plus one). Parsed to `aoe4ai.watcher.session_state.Player`. Join to a tick's `players` by `id`, through the `seats` of `lobby.json` ([Game folder](#game-folder)) |
+| `--player '{"id", "name", "civ", "team"}'` | SessionState, repeated once per player. `id` is the player's lobby slot, the same number as `--seat` ([except when it is unknown](#launch)); `team` is the log's team (the tick's `team` plus one). Parsed to `aoe4ai.watcher.session_state.Player`. Join to a tick's `players` by `id`, through the `seats` of `lobby.json` ([Game folder](#game-folder)) |
 | `--local-player <id>` | SessionState: the `--player` id of the human at this machine. Absent when the Steam name matched no player |
 | `--map-layout`, `--map-biome`, `--map-size` | SessionState: the map generator's layout (`dry_arabia`), biome and size (`map_size_416`) |
 | `--game-speed <n>` | SessionState: the lobby's game speed (Simrate) |
@@ -112,11 +113,12 @@ While an agent is disconnected the Watcher queues its messages and sends them in
 
 | File | Writer | Contents |
 |---|---|---|
-| `lobby.json` | Mod, at load | The lobby, as [`schemas/tick.schema.json`](../schemas/tick.schema.json) describes it. `seats` gives every player's ID, the key of a tick's `players`, by seat number, agent seat or not: `{"1": "1003", "2": "1005"}` |
+| `lobby.json` | Mod, at load | The lobby, as [`schemas/tick.schema.json`](../schemas/tick.schema.json) describes it. `seats` gives every player's ID, the key of a tick's `players`, by seat number, agent seat or not, and none for an empty slot: `{"1": "1003", "2": "1005"}`. The numbers are lobby slots only when `seat_numbering` is `"lobby_slot"`. Without that field an older mod build wrote the file, and they are the log's `Player N` |
+| `terrain.json` | Mod, once, some ticks into the game | The whole map's ground and heights, explored or not, as `$defs/terrain` of [`schemas/tick.schema.json`](../schemas/tick.schema.json) describes them. `{}` until then. The library reads it with [`terrain()`](#terrain-aoe4aigameshimterrain), which gives an agent only what its team has explored; a script without the library has to narrow it itself, by the `explored` rows of its player in the ticks ([Explored ground](codemap/gamemod/aoe4ai2/terrain.md#explored-ground)) |
 | `tick_NNN.json` | Mod, every 0.125 s of game time | One tick: a JSON merge patch (RFC 7396) onto the state built from every earlier tick, applied in `tick` order. Tick `n` goes to `tick_<n % ring>.json` (zero-padded to three digits), so a file is overwritten once the ring laps it; with ring 0, `tick_<n>.json`. Identify a tick by its `tick` field, never the file name. `events` and `executed_script` are delivered once, not merged |
 | `errors_NNNNNN.json` | Mod | A string array: tick `NNNNNN`'s errors (its number padded to six digits, not its ring slot), written before its tick file and only when there are any. `TickFileReader` attaches it as that tick's `errors`. `errors_lobby.json` holds the error when building `lobby.json` failed |
 | `agent_<seat>.json` | Agent | The ready file: `{"agent": <agent id>}`. The mod only checks it is non-empty; with every agent seat's there, the game runs on |
-| `cmd_<seq>_<seat>.scar` | Agent | A command script. `seq` counts from 0 per seat, per game; the mod runs only the next `seq`, at most one per seat per tick. It runs as a Lua chunk with `P` the seat's player, then is deleted and its name, `cmd_<seq>_<seat>`, reported in the tick's `executed_script`. It returns a list of strings, the commands that failed or were skipped, which arrive in that tick's errors as `cmd_<seq>_<seat>: <message>` |
+| `cmd_<seq>_<seat>.scar` | Agent | A command script. `seq` counts from 0 per seat, per game; the mod runs only the next `seq`, at most one per seat per tick. It runs as a Lua chunk with `P` the seat's player, then is deleted and its name, `cmd_<seq>_<seat>`, reported in the tick's `executed_script`. It returns a list of strings, the commands that failed or were skipped, which arrive in that tick's errors as `cmd_<seq>_<seat>: <message>`. No event tells the mod of a script's orders, so the script reports each one through the functions in [Reporting orders](codemap/gamemod/aoe4ai2/commands.md#reporting-orders). One of them sets a building's `unit_orders` |
 
 ## Library
 
@@ -180,7 +182,7 @@ The batch is sent when the block closes. An empty block, or one that raises, sen
 | `new_batch(hold=False)` | Context manager yielding a `CommandBatch` with `add(command)`. With `hold`, the batch is traced, not sent, as `disable_command_send` would; a `Gameshim` passes it in `send_disabled` mode |
 | `disable_command_send` | Constructor argument and settable property. While set, a closed batch is traced but never reaches the game: for when the mod won't run command scripts. Separate from a `Gameshim`'s `mode` |
 
-Every command is a dataclass subclassing `Aoe4Command`, whose `to_dict()` gives its class name as `type`, then its fields. `Move(squads, x, z, y=0.0)` walks the squads to the position; it is the only command until the command set is settled.
+Every command is a dataclass subclassing `Aoe4Command`, whose `to_dict()` gives its class name as `type`, then its fields. `Move(squads, x, z, y=0.0, queued=False)` walks the squads to the position, with `queued` once they are done with the orders they have; it is the only command until the command set is settled.
 
 `CommandScriptWriter(game_dir, seat: str, trace=None, tick=..., disable_command_send=False)` (`aoe4ai.gameshim.command_scripts`) is the sender for the recorder mod: each batch becomes one SCAR script in the game folder that the mod runs on its next tick. A command whose squad or entity is gone by then is skipped and reported in that tick's `errors`. `trace` is a [`TraceWriter`](#observabilitymanager-aoe4aiobservabilitymanager) from `get_trace_writer`, which its manager opens and stops. `FileBasedGameShim` builds and confirms one; a script uses it directly only without the shim.
 
@@ -191,6 +193,7 @@ One object for an agent's seat that is both a `TickProvider` and a `CommandSende
 - `CombinationGameShim(ticks, commands, ready=None, mode=AgentMode.UNSPECIFIED)` joins any provider and sender, and calls `ready` once on the first `ready()`. `stop()` stops the provider.
 - `FileBasedGameShim(game_dir, seat, observability, agent_id=None, started_at=None, disable_command_send=False, mode=AgentMode.UNSPECIFIED)` is the recorder mod's: a `TickFileReader` and a `CommandScriptWriter` on `game_dir` for `seat`. It confirms each tick's executed scripts before the tick reaches the agent's callbacks. For every seat but `0`, each snapshot is narrowed to the seat's view before the game log and the callbacks see it ([Visibility filter](#visibility-filter)); seat `0` runs in `shim_only` mode, unfiltered. `ready()` writes `agent_<seat>.json` to the game folder, retrying on the next call when the write fails. `agent_id` defaults to `agent_<seat>`. A `game_dir` of `None` (no `--game-dir`) raises `ValueError`.
 - `observability` is the [`ObservabilityManager`](#observabilitymanager-aoe4aiobservabilitymanager) its [trace files](#trace-files) come from, as component `gameshim`. The caller builds it and stops it after `shim.stop()`; the shim never does.
+- `FileBasedGameShim.terrain()` returns the [`Terrain`](#terrain-aoe4aigameshimterrain) the seat's team has explored.
 - `FileBasedGameShim.from_args(args, observability)` builds one from arguments parsed with `add_watcher_args`, with the mode and `disable_command_send` they give.
 
 `AgentMode` says how much of the agent runs. `mode` is fixed for the game: it takes a new value only while it is `UNSPECIFIED`, and any other change is logged and ignored.
@@ -208,29 +211,54 @@ One object for an agent's seat that is both a `TickProvider` and a `CommandSende
 
 For every seat but 0, each snapshot is narrowed to the seat's view; `gamestate.jsonl` and the callbacks both get the narrowed one. A snapshot the filter fails on is logged as `[TickFileReader] Dropped snapshot the transform failed on` and dropped, never delivered unfiltered.
 
-- **Seat's player.** The one the lobby's `seats` gives for the seat. Another player is on its team when their last reported `team`s match, so only once both have been reported. With a lobby that lacks the seat (a mod build that doesn't write `seats`, or `errors_lobby.json`) it logs `[VisibilityFilter] No player ID in the lobby for seat=<n>; dropping every item` and the seat gets no items, no `view` and only the public fields of every player.
-- **Players.** The changes of the seat's player and its team in full; the others' public fields, `name`, `race`, `team`, `alive` and `age`.
-- **Sight.** The IDs of the items the seat sees, from the `visible` keys alone: an item goes in when the seat's key turns `true`, and out when it turns `false` or the item is `null`. The recorder sends nothing for an item that didn't change, so an item missing from a delta keeps its place.
-- **Items.** While the seat sees an item, its patch is kept, with or without a `visible` key, with `visible`, `selected` and `on_screen` cut to the seat's key; a removal (`null`) is kept too. When it leaves sight only `{"visible": {"<seat's player>": false}}` is sent. Nothing is sent for an item the seat doesn't see: one first reported unseen, a patch whose `visible` lacks the seat's key, or a removal out of sight.
-- **Rest.** The lobby passes through. `view` only when the seat's player is the lobby's `local_player`; `executed_script` only the seat's scripts; `events` and `errors` unfiltered.
+- **Seat's player.** The one the lobby's `seats` gives for the seat. Another player is on its team when their last reported `team`s match, so only once both have been reported. With a lobby that lacks the seat (a mod build that doesn't write `seats`, or `errors_lobby.json`) it logs `[VisibilityFilter] No player ID in the lobby for seat=<n>; dropping every item`. When the lobby's `seat_numbering` isn't `lobby_slot`, it logs `[VisibilityFilter] The lobby's seats aren't lobby slots: the game runs an older mod build.`, and the mod has to be rebuilt from the same version of this repo as the library. In both cases the seat gets no items, no `view` and only the public fields of every player.
+- **Players.** The changes of the seat's player and its team in full; the others' public fields, `name`, `race`, `team`, `alive` and `age`, so never another team's `explored`.
+- **Sight.** The seat sees an item while its `visible` is `true` under the seat's key. A squad inside a building, ram or ship is visible to whoever sees its holder, as the game's panel shows an opponent's garrison. The recorder sends nothing for an item that didn't change, so an item missing from a delta keeps its place.
+- **Items.** While the seat sees an item, its patch is kept, with or without a `visible` key, with `visible`, `selected` and `on_screen` cut to the seat's key; a removal (`null`) is kept too. Another team's item comes without `queue`, `unit_orders`, `rally`, `order`, `pending_orders` and `carried_resources`, in sight or not. Its `contents` comes whole, and the squads inside are ordinary items in sight, with their `blueprint` and `garrison`. When it leaves sight only `{"visible": {"<seat's player>": false}}` is sent. Nothing is sent for an item the seat doesn't see: one first reported unseen, a patch that leaves it unseen, or a removal out of sight.
+- **Rest.** The lobby passes through, and [`terrain()`](#terrain-aoe4aigameshimterrain) gives only what the seat's team has explored. `view` only when the seat's player is the lobby's `local_player`; `executed_script` only the seat's scripts. `errors` starting with `unknown ` are dropped, since an unknown landmark or upgrade may be an opponent's, and those starting with `unit_orders of player <player id>: ` come only to the seat whose own player that is. A command script's, starting with `cmd_<seq>_<seat>: `, come only to that seat.
+- **Events.** The seat's team's come whole. Of the others':
 
-**An item coming into sight replaces what the Agent held for it.** Whenever the seat's `visible` key turns `true`, the filtered tick holds the item's whole current state, plus a `null` for each field, nested ones too, that the Agent still holds from when the item last left sight and the item no longer has. A first sighting has no such nulls. The tick is a plain merge patch (RFC 7396): once folded, the Agent's item equals the item's current state, with `visible`, `selected` and `on_screen` cut to the seat's key. This also holds when the item was removed out of sight and its ID reused. While an item is out of sight the Agent keeps what it last saw, with only `visible` turned `false`. An item that flickers in and out of sight costs its whole state each time it reappears.
+    | Event | The seat gets it |
+    |---|---|
+    | `GE_BuildItemComplete`, `GE_UpgradeStart`, `GE_UpgradeCancelled`, `GE_UpgradeRemoved`, `GE_UpgradeComplete` except an age-up's, `GE_SquadCommandIssued`, `GE_EntityCommandIssued`, `GE_PlayerCommandIssued`, `GE_PlayerAddResource` | Never, also with the building or unit in sight. The filter drops them whatever the game's own screen shows |
+    | `GE_ConstructionStart`, `GE_ConstructionComplete`, `GE_ConstructionCancelled`, `GE_AbilityExecuted`, `GE_SquadKilled`, `GE_EntityKilled` | While the site, the unit using the ability or the victim is in sight, the tick it appears or dies included. This goes for the world's items too, such as a deer |
+    | `GE_UpgradeComplete` of `feudal_age`, `castle_age` or `imperial_age` | Always, as the player's `age` is. Unless the building the player aged up with is in sight, its `executer` is only `{"player": <id>}`. An upgrade a civ picks its age-up by, under its own name, falls under the first row, so nothing tells the agent which one was picked |
+    | Any whose player or item the filter can't tell: `GE_Ping`, `GE_BroadcastMessage`, `GE_TradeRouteCompleted`, or one naming an item the recording never held | Always |
+
+    A kept event comes whole, so its `target` or `killer` can name an item out of sight.
+
+**An item coming into sight replaces what the Agent held for it.** Whenever an item comes into sight, or changes `owner` while in sight, the filtered tick holds the item's whole current state, plus a `null` for each field, nested ones too, that the Agent still holds from when the item last left sight, or from before the new owner, and the item no longer has. A first sighting has no such nulls. The tick is a plain merge patch (RFC 7396): once folded, the Agent's item equals the item's current state, less what the filter removes. This also holds when the item was removed out of sight and its ID reused. While an item is out of sight the Agent keeps what it last saw, with only `visible` turned `false`. An item that flickers in and out of sight costs its whole state each time it reappears.
+
+#### `Terrain` (`aoe4ai.gameshim.terrain`)
+
+`FileBasedGameShim.terrain()` gives the map as far as the seat's team has explored it by the last snapshot, and the rest as `UNKNOWN`; the null agent gets the whole map. It is `None` until the mod has written the file, some ticks into the game. What it returns doesn't change, so call it again to see newly explored ground. Call it only once a snapshot has arrived: a reused game folder holds the last game's file before that.
+
+| Member | Meaning |
+|---|---|
+| `at(x, z)` | `(Ground, height)` at a position, `(Ground.UNKNOWN, None)` where it is unexplored, or `None` off the map |
+| `cell` | Side of a square cell in world units. The map is centred on 0,0 |
+| `ground`, `height` | One row per z, lowest first, holding one `Ground` letter or height per x, lowest first. An unexplored cell's height is `None` |
+| `explored_cell` | Side in world units of a cell in the ticks' `explored` rows, which are coarser than `ground`'s |
+| `only(explored)` | A copy with every cell unknown but the explored ones. `explored` is a dict that `add_explored(explored, rows)`, from the same module, fills from each tick's `players[<id>].explored`. `terrain()` does this already; it is for reading a recording |
+
+`Ground` is `LAND` (`.`), `IMPASSABLE` (`#`, a cliff or the map's edge), `SHALLOW_WATER` (`~`, units can cross it), `DEEP_WATER` (`=`) or `UNKNOWN` (`?`, not explored). Ground under a tree or building is `LAND`: what stands on it is in the ticks.
 
 #### Trace files
 
-`FileBasedGameShim` writes these files in its manager's folder, off the caller's thread. A line the disk can't take is logged and skipped; the agent never waits on it.
+`FileBasedGameShim` writes `gamestate.jsonl` and `commands.jsonl` in its manager's folder, off the caller's thread, and for the null agent saves `terrain.json` there. A line the disk can't take is logged and skipped; the agent never waits on it.
 
-**Meta lines.** Every trace file an `ObservabilityManager` writes, these two and an agent's own, holds meta lines between its data lines. A reader skips any line with a top-level key starting with `$`; data lines keep the shapes below.
+**Meta lines.** Every `.jsonl` file an `ObservabilityManager` writes, these two and an agent's own, holds meta lines between its data lines. A reader skips any line with a top-level key starting with `$`; data lines keep the shapes below.
 
 - **Header.** Each process that opens the file first appends `{"$component": <component>, "$library": <aoe4ai's package version, or null>}`, so line 1 is a header. Another one follows mid-file where a later process began, or where another implementation of the component [took over](#swapping-an-implementation); each header applies to the lines after it. `<component>` is `{"name", "implementation", "version", "fingerprint", "config", "children"}`: the component writing the file, which implementation of it (a class name, or a module name for code without a class), its semver `VERSION`, the [fingerprint](component-versions.md#fingerprint) of its code last recorded for that version (`null` when there is none), its config at the time, and its sub-components in the same shape.
 - **Config change.** `{"$config": <config>, "component": <name>, "tick": <int or null>}` is appended to every file of the component when its config changes; the lines after it were written under the new config.
 
-Both files are written by component `gameshim` (`FileBasedGameShim`), whose config is `{"seat", "mode", "disable_command_send"}`. Setting `mode` or `disable_command_send` on the shim appends a `$config` line when the value changes, with `tick` the highest tick delivered so far, `null` before the first.
+Both `.jsonl` files are written by component `gameshim` (`FileBasedGameShim`), whose config is `{"seat", "mode", "disable_command_send"}`. Setting `mode` or `disable_command_send` on the shim appends a `$config` line when the value changes, with `tick` the highest tick delivered so far, `null` before the first.
 
 | File | Contents |
 |---|---|
 | `gamestate.jsonl` | Every delivered snapshot's `data`, one per line in delivery order: the lobby, then the ticks, with each tick's `errors` attached. Exactly what the agent's callbacks got: a seated agent's is filtered to its seat's view; the null agent's is the whole game and replays it without the recorder's ring files |
 | `commands.jsonl` | One line per closed batch, as in the table below |
+| `terrain.json` | Null agent only: a copy of the game folder's [`terrain.json`](#game-folder), the whole map, saved once the mod has written it. Missing when the game ended before that. A seated agent's folder never holds it, since it shows unexplored ground |
 
 | Field | Meaning |
 |---|---|
@@ -240,6 +268,24 @@ Both files are written by component `gameshim` (`FileBasedGameShim`), whose conf
 | `commands` | Each command's `to_dict()` |
 
 A batch that failed to write its script is left out.
+
+**What a player had explored, from a saved run.** The null agent's folder is enough. Fold the player's `explored` rows from every line of `gamestate.jsonl`, then narrow the map with them:
+
+```python
+import json
+from pathlib import Path
+
+from aoe4ai.gameshim.terrain import add_explored, load_terrain
+
+run = Path("<runs dir>/<date>/<time>/agent_null")
+explored = {}
+with open(run / "gamestate.jsonl", encoding="utf-8") as lines:
+    for line in map(json.loads, lines):
+        if any(key.startswith("$") for key in line):
+            continue
+        add_explored(explored, line.get('players', {}).get("<player ID>", {}).get('explored', {}))
+terrain = load_terrain(run / "terrain.json").only(explored)
+```
 
 ### `ObservabilityManager` (`aoe4ai.observability.manager`)
 
@@ -251,6 +297,7 @@ Hands out one agent's trace writers and stamps each trace file with the componen
 | `ObservabilityManager.from_args(args)` | The manager for arguments parsed with `add_watcher_args`: on `--trace-dir`, else `<game-dir>/agent_<seat>/`. Raises `ValueError` without either |
 | `get_trace_writer(details, trace, encode=json.dumps)` | The `TraceWriter` for `<trace_dir>/<trace>.jsonl`, `details` being a `ComponentDetails`. A new writer writes the header first. A trace file belongs to one component name: asking again for the same `trace` under that name returns the same writer, so code without a place to keep it can ask on every call; another name raises `ValueError` naming both. `details` that differ from the name's last ones are recorded: only another `config` as `record_config` does, anything else as a [swap](#swapping-an-implementation). `encode` is ignored on a repeat call: the file keeps the encoder it was opened with |
 | `record_config(name, config, tick=None)` | Appends a `$config` line to every trace file of component `name` when `config` differs from its last one. A name with no trace files yet is logged and skipped |
+| `save_copy(path)` | Copies a file into `trace_dir` under its own name, replacing one already there. It gets no meta lines. Raises `OSError` when it can't, which can leave part of the file |
 | `stop()` | Flushes and stops every writer it handed out |
 
 `TraceWriter` (`aoe4ai.observability.writers.trace`) has `record_trace(item)`, which queues one line, `encode(item)`, and returns at once. A file that can't be opened turns the writer off, and a line that fails to encode or write is skipped, both logged; neither raises.

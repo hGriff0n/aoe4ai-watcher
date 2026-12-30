@@ -14,6 +14,9 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
     def Player_GetID(p: Any) -> int:
         return ctx.player("Player_GetID", p).id
 
+    def Player_GetSlotIndex(p: Any) -> int:
+        return ctx.player("Player_GetSlotIndex", p).slot
+
     def Player_GetDisplayName(p: Any) -> Any:
         return ctx.h.locstring(ctx.player("Player_GetDisplayName", p).name)
 
@@ -51,6 +54,11 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
 
     def Player_GetMaxPopulationCap(p: Any, cap_type: Any = None) -> int:
         return ctx.player("Player_GetMaxPopulationCap", p).max_population
+
+    def Player_GetStrategicPointCaptureProgress(p: Any, e: Any) -> float:
+        """0 to 1, and 1 for good once captured (game_0091)."""
+        player = ctx.player("Player_GetStrategicPointCaptureProgress", p)
+        return ctx.entity("Player_GetStrategicPointCaptureProgress", e, 2).capture.get(player.id, 0.0)
 
     def Player_GetStateModelFloat(p: Any, key: Any) -> float:
         return _state_model(ctx, "Player_GetStateModelFloat", p, key)
@@ -94,10 +102,10 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
         return entity.owner == player.id or world.is_visible('entity', entity.id, player.id)
 
     def Player_CanSeePosition(p: Any, pos: Any) -> bool:
-        """The World has fog per object, not per position, so every position is in sight."""
-        ctx.player("Player_CanSeePosition", p)
-        ctx.position("Player_CanSeePosition", pos, 2)
-        return True
+        """`World.sees_ground`, which has no tie to the fog on objects."""
+        player = ctx.player("Player_CanSeePosition", p)
+        x, _, z = ctx.position("Player_CanSeePosition", pos, 2)
+        return ctx.world.sees_ground(player.id, x, z)
 
     def Player_CanSeeSquad(p: Any, s: Any, all_units: Any = False) -> bool:
         player = ctx.player("Player_CanSeeSquad", p)

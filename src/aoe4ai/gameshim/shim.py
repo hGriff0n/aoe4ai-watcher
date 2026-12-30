@@ -19,6 +19,7 @@ from typing import Any, Callable, Dict, Iterator, List, Optional
 from aoe4ai.gameshim.command_scripts import CommandScriptWriter
 from aoe4ai.gameshim.commands import Aoe4Command, CommandBatch, CommandSender
 from aoe4ai.gameshim.provider import TickCallback, TickProvider, TickSnapshot
+from aoe4ai.gameshim.terrain import Terrain, add_explored, load_terrain
 from aoe4ai.gameshim.tick_file_reader import TickFileReader, game_log_line
 from aoe4ai.gameshim.visibility import VisibilityFilter
 from aoe4ai.observability.component import Component, ComponentDetails
@@ -139,9 +140,10 @@ class FileBasedGameShim(CombinationGameShim, Component):
 
     Every snapshot is narrowed to the seat's view by a `VisibilityFilter` before the game log and
     the agent's callbacks see it, except for `NULL_SEAT`: the Watcher's null agent, which plays no
-    seat, always runs in `AgentMode.SHIM_ONLY` and logs the whole game."""
+    seat, always runs in `AgentMode.SHIM_ONLY` and logs the whole game. It also copies the game's
+    `terrain.json` into its trace folder once, so a saved run holds its map."""
     NAME = "gameshim"
-    VERSION = "1.2.1"
+    VERSION = "2.0.0"
 
     def __init__(self, game_dir: Optional[Path], seat: int, observability: ObservabilityManager,
                  agent_id: Optional[str] = None, started_at: Optional[datetime] = None,
@@ -166,6 +168,9 @@ class FileBasedGameShim(CombinationGameShim, Component):
                                 started_at, None if seat == NULL_SEAT else VisibilityFilter(seat).filter)
         reader.on_new_tick(self._confirm)  # registered first, so it runs before the agent's callbacks
         self._ready_written = False
+        self._terrain: Optional[Terrain] = None  # the whole map's
+        self._terrain_saved = False
+        self._explored: Dict[int, int] = {}  # what the seat's team has explored, as add_explored keeps it
         super().__init__(reader, self._writer, mode=mode)
 
     @staticmethod
@@ -196,7 +201,36 @@ class FileBasedGameShim(CombinationGameShim, Component):
             return
         if self._last_tick is None or snapshot.tick > self._last_tick:
             self._last_tick = snapshot.tick
+        # the filter leaves no other team's
+        for player in snapshot.data.get('players', {}).values():
+            add_explored(self._explored, player.get('explored', {}))
         self._writer.confirm(snapshot.data.get('executed_script', []))
+        # only the null agent: a seated one's folder mustn't hold the whole map
+        if self._seat == NULL_SEAT and not self._terrain_saved:
+            self._save_terrain()
+
+    def _save_terrain(self) -> None:
+        """Copies this game's terrain file once it loads whole; one that fails is tried again next tick."""
+        if self.terrain() is None:
+            return
+        try:
+            self._observability.save_copy(self._game_dir / "terrain.json")
+        except OSError as exc:
+            print(f"[Gameshim] Terrain not saved error={exc}")
+            return
+        self._terrain_saved = True
+
+    def terrain(self) -> Optional[Terrain]:
+        """The map's terrain as far as the seat's team has explored it by the last snapshot, and the
+        rest unknown; the null agent gets all of it. None until the recorder has written it, some
+        ticks into the game; ask only once a snapshot has arrived, as a reused folder still holds
+        the last game's before."""
+        terrain = self._terrain or load_terrain(self._game_dir / "terrain.json")
+        if self._last_tick is not None:
+            self._terrain = terrain  # this game's, so it won't change
+        if terrain is None or self._seat == NULL_SEAT:
+            return terrain
+        return terrain.only(self._explored)
 
     def ready(self) -> None:
         """Writes the ready file once; a write that fails is tried again on the next call."""

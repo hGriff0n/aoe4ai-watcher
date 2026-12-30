@@ -34,11 +34,12 @@ class Aoe4Command:
 # (docs/plans/specs/core-commands.md); it is here to test the channel end to end.
 @dataclass
 class Move(Aoe4Command):
-    """The squads walk to the position."""
+    """The squads walk to the position; `queued`, once they are done with the orders they have."""
     squads: List[int]
     x: float
     z: float
     y: float = 0.0
+    queued: bool = False
 
 
 ###

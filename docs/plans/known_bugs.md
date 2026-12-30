@@ -6,18 +6,13 @@ Bugs in the command probe's own `code/` are in [journeys.md](../research/command
 
 ## Recorder
 
-- **`held_item` stays 0 on a monk carrying a relic.** It reads `Squad_GetSlotItemCount`, which doesn't count one.
-    - Meanwhile: the relic's `position` moves with the monk
-    - Evidence: [live session 6](../research/command-probe/data/run_report.md#live-session-6-2026-12-26-english-against-an-intermediate-ai), "Also found"
-- **Holy-site captures aren't recorded.** In `game_0085` a capture showed neither as a change on the site nor as an event, so an agent can't tell who holds a site.
-    - Evidence: [live session 1](../research/command-probe/data/run_report.md#live-session-1-2026-12-24-hre-age-i-to-ii-no-opponent), the `RallyToEntity` rows, and [the journey](../research/command-probe/drafts/journeys.md#capture-a-holy-site-convert-or-heal)
-- **A rally a script sets onto a resource, building or unit is recorded without its target.** It shows as a position only, and one in `game_0085` (tick 4900) not at all. Agents' own rallies are script ones.
-    - Cause of the missing one (inferred from `_Rally` in `recorder.scar`): the last command event wins and script orders fire none, so a rally the player ordered earlier by hand keeps being reported over a later script one
-    - Meanwhile: the sender remembers what it set
-    - Evidence: [live session 1](../research/command-probe/data/run_report.md#live-session-1-2026-12-24-hre-age-i-to-ii-no-opponent), "Also found"
-- **`garrison` is absent for a squad inside a ram.** Seen in `game_0086` with a field-built French ram, though [recorder.md](../codemap/gamemod/aoe4ai2/recorder.md#entity-fields) says the field covers rams.
-    - Meanwhile: the squad's `position` is the ram's
-    - Evidence: [live session 2](../research/command-probe/data/run_report.md#live-session-2-2026-12-24-french-age-i-to-iii-no-opponent), the `GarrisonSquad` row, and [the journey](../research/command-probe/drafts/journeys.md#garrison-units-inside-a-ram)
+- **A state-model target that is cleared keeps its old ID.** The getter reads nil for a target key with no target, which the recorder takes as "not read", so it sends nothing and the reader keeps the last target.
+    - Evidence: `_ReadKeys` in `recorder.scar`, and [the diff rules](../codemap/gamemod/aoe4ai2/recorder.md#diff-rules)
+
+## Gameshim
+
+- **An ability or kill event can name an item out of sight.** The [visibility filter](../interface.md#visibility-filter) goes by the unit using the ability or the victim, and passes the event on whole, so its `target` or `killer` can be an item the agent doesn't see.
+    - Evidence: `VisibilityFilter._event` in `visibility.py`
 
 ## Simulator
 
@@ -34,7 +29,7 @@ Until the charges and refunds are fixed, a mod test that places a building sees 
 - **A mod can't finish a foundation placed without builders.** `SCMD_BuildStructure`, which sends builders to a foundation in the game, makes no entry in the Simulator.
     - Meanwhile: the test sets the builder itself, as [sim.md](../codemap/modtest-framework/sim.md#construction) describes
     - Evidence: `SCMD_BuildStructure` in [command types](../research/command-probe/drafts/localcommand.md#command-types); [live session 4](../research/command-probe/data/run_report.md#live-session-4-2026-12-25-ottoman-age-i-to-ii-against-an-easy-ai), the `JoinBuild` rows
-- **`queued` is ignored, so a second build order replaces the first.** In the game one villager built a barracks and then a house.
+- **`queued` is ignored on a build order, so a second one replaces the first.** In the game one villager built a barracks and then a house.
     - Evidence: [live session 2](../research/command-probe/data/run_report.md#live-session-2-2026-12-24-french-age-i-to-iii-no-opponent), the "`Build` twice" row
 - **A site destroyed before completion emits no `GE_ConstructionCancelled`.** The game fires it with `GE_EntityKilled`.
     - Evidence: [live session 6](../research/command-probe/data/run_report.md#live-session-6-2026-12-26-english-against-an-intermediate-ai), "Building"

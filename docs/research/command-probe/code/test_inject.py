@@ -17,8 +17,8 @@ from aoe4ai.watcher.watcher import started_at_from
 from tests.recorder import tick
 from tests.test_session import HEAD, LOAD, LOSS
 
-ME, AI = "1006", "1001"  # seats 2 and 1 in the log's player lines
-LOBBY = {'local_player': ME, 'seats': {"1": AI, "2": ME}}
+ME, AI = "1006", "1001"
+LOBBY = {'local_player': ME, 'seats': {"1": AI, "2": ME}, 'seat_numbering': "lobby_slot"}
 TICK_SECONDS = 0.01
 
 
@@ -164,8 +164,8 @@ def test_status_warns_of_another_seat_an_agent_and_missing_ticks(mod: FakeMod, c
     assert "10 ticks missing" in out
 
 
-def test_no_seat_warning_when_the_log_names_no_local_player(mod: FakeMod, capsys) -> None:
-    mod.log.write_text(LOAD, encoding="utf-8")  # HEAD has the Steam name
+def test_no_seat_warning_when_the_lobby_names_no_local_player(mod: FakeMod, capsys) -> None:
+    mod.write({'local_player': None})
     assert run(mod, "status") == 1
     assert "pass --seat" in capsys.readouterr().out
     assert run(mod, "status", "--seat", "2") == 0
@@ -192,7 +192,7 @@ def test_a_send_reports_the_tick_and_the_call(mod: FakeMod, capsys, monkeypatch)
     out = capsys.readouterr().out
     assert "Ran cmd_0_2 on tick" in out
     assert "- ForceDropOff(villagers=[50001, 50002]) [UNCONFIRMED]\n    LocalCommand_SquadSquadAbility(P, " in out
-    assert "- Move(squads=[50001], x=1, z=2, y=0.0) [confirmed]" in out
+    assert "- Move(squads=[50001], x=1, z=2, y=0.0, queued=False) [confirmed]" in out
     assert run(mod, "send", "ForceDropOff([50001])") == 0
     assert "Ran cmd_1_2" in capsys.readouterr().out
     assert len(mod.ran) == 2

@@ -4,7 +4,7 @@
 
 ## Agent seats
 
-At `Start` the mod reads the lobby's Agent Seats section (`section_agent_seats`, [lobby options](../readme.md#lobby-options)) through `Setup_GetWinConditionOptions`. Seat `n` is player `n` in `World_GetPlayerAt` order from 1, the same number as the log's `Player N` and the Agent's `--seat`, and is an agent seat when `option_agent_seat_<n>` is on. Options past `World_GetPlayerCount()` are ignored, as the Watcher ignores them. With no agent seat the game runs without waiting (`[AOE4AI] no agent seats`).
+At `Start` the mod reads the lobby's Agent Seats section (`section_agent_seats`, [lobby options](../readme.md#lobby-options)) through `Setup_GetWinConditionOptions`. Seat `n` is lobby slot `n` ([Seats](commands.md#seats)), the same number as the Agent's `--seat`, and is an agent seat when `option_agent_seat_<n>` is on. The option of an empty slot is ignored, as the Watcher ignores it. With no agent seat the game runs without waiting (`[AOE4AI] no agent seats`).
 
 ## Built-in AI
 

@@ -26,21 +26,22 @@ _LINE = re.compile(r"^(?:\(\w\) )?\[?(?P<at>\d\d:\d\d:\d\d\.\d+)?\]?(?: \[\d+\]:
 
 _KV = re.compile(r"^\s*(\w+): \[ (.*?) \]")
 _WIN_CONDITION = "option_win_condition_"
+_ROSTER = ('slotindex', 'setupindex', 'simid')
 
 
 @dataclass
 class DataCrc:
     state: Dict[str, Any]
-    # Team of each lobby slot, in playersetuparray order. The log's team is this plus one.
-    slot_teams: List[int]
+    # Lobby slot, from 1, of each of the log's players, `Player 1` first; empty when the file doesn't tell
+    player_slots: List[int]
     # Every lobby option, optionkey to optionvalue
     options: Dict[str, str] = field(default_factory=dict)
 
 
 def read_datacrc(text: str) -> DataCrc:
-    """Reads the SessionState and slot teams from a DataCRCNNN.txt dump."""
+    """Reads the SessionState, player slots and lobby options from a DataCRCNNN.txt dump."""
     options: Dict[str, str] = {}
-    slot_teams = []
+    roster: Dict[str, List[int]] = {name: [] for name in _ROSTER}
     key = None
     for line in text.splitlines():
         m = _KV.match(line)
@@ -53,8 +54,8 @@ def read_datacrc(text: str) -> DataCrc:
             options[key] = value
         elif name == 'option_gamespeed':
             options[name] = value
-        elif name == 'team':
-            slot_teams.append(int(value))
+        elif name in roster and value.isdecimal():
+            roster[name].append(int(value))
     found = {}
     if 'option_gamespeed' in options:
         found['game_speed'] = int(options['option_gamespeed'])
@@ -63,13 +64,22 @@ def read_datacrc(text: str) -> DataCrc:
     wins = [k.removeprefix(_WIN_CONDITION) for k, v in options.items() if k.startswith(_WIN_CONDITION) and v == "1"]
     if wins:
         found['win_conditions'] = wins
-    return DataCrc(state=found, slot_teams=slot_teams, options=options)
+    return DataCrc(state=found, player_slots=_player_slots(**roster), options=options)
+
+
+def _player_slots(slotindex: List[int], setupindex: List[int], simid: List[int]) -> List[int]:
+    """`playermap` gives each player's ID (`simid`) and its entry in `playersetuparray`, whose
+    `slotindex` is the lobby slot from 0. The log numbers the players by ascending ID."""
+    if not setupindex or len(setupindex) != len(simid) or max(setupindex) >= len(slotindex):
+        return []
+    return [slotindex[setup] + 1 for _, setup in sorted(zip(simid, setupindex))]
 
 
 ###
 # Session
 ###
 
+_NULL_ONLY = "launching only the null agent, with the players numbered as in the log"
 _MAPGEN_KEYS = {'biome': 'map_biome', 'layout': 'map_layout', 'size': 'map_size'}
 
 
@@ -82,11 +92,11 @@ class _Game:
     launched: bool = False  # its Agents are launched
     skipped: bool = False
     started: bool = False  # GAME -- Starting mission seen
-    slot_teams: List[int] = field(default_factory=list)
-    seats: List[int] = field(default_factory=list)  # the players given an Agent
+    slots: Dict[int, int] = field(default_factory=dict)  # the log's player number to lobby slot; empty when unknown
+    seats: List[int] = field(default_factory=list)  # the lobby slots given an Agent
+    no_seats: str = ""  # why it has no agent seats
     winners: List[int] = field(default_factory=list)
     losers: List[int] = field(default_factory=list)
-    kill_slot: Optional[int] = None
     over: bool = False
 
     @property
@@ -107,7 +117,7 @@ class Session:
             agent seats, to launch an Agent per seat.
         emit: called with each IPC message for the current game's Agents.
         datacrc: given that timestamp, returns the game's DataCRCNNN.txt text, or None if it isn't there.
-        seats: given the game's lobby options, returns the players given an Agent (`GameBackend.seats`).
+        seats: given the game's lobby options, returns the lobby slots given an Agent (`GameBackend.seats`).
     """
 
     def __init__(self, launch: Callable[[Dict[str, Any], Optional[str], List[int]], None],
@@ -139,6 +149,8 @@ class Session:
         if game is None or not game.live or game.over:
             print("[Session] Search done: no active game")
             return
+        if game.no_seats:
+            print(f"[Session] {game.no_seats}")
         print(f"[Session] Search done: active game at={game.at} layout={game.state.get('map_layout')} seats={game.seats}")
         self._launch(dict(game.state), game.at, game.seats)
 
@@ -204,9 +216,10 @@ class Session:
         game.state |= found  # sent in the launch
 
     def _on_starting_mission(self, at: Optional[str], m: re.Match) -> None:
-        """Launches an Agent for each agent seat the lobby turned on, up to the game's player
-        count, and the Watcher's null agent, which every recorder game gets, seats or not. The
-        seats are lobby options, which the game writes to DataCRC by now."""
+        """Launches an Agent for each agent seat the lobby turned on that has a player, and the
+        Watcher's null agent, which every recorder game gets, seats or not. The seats are lobby
+        options and the players' slots are in `playermap`, which the game writes to DataCRC by now.
+        Without the slots no seat gets an Agent, as it could be the wrong player's."""
         game = self.game
         if game is None or not game.generated or game.started:
             return
@@ -215,29 +228,39 @@ class Session:
             return
         text = self._datacrc(game.at)
         if text is None:
-            if not self._priming:
-                print("[Session] No DataCRC for this game, so no agent seats; launching only the null agent")
+            game.no_seats = f"No DataCRC for this game, so no agent seats; {_NULL_ONLY}"
         else:
             crc = read_datacrc(text)
-            game.slot_teams = crc.slot_teams
             game.state |= crc.state
             seats = self._seats(crc.options)
-            game.seats = [n for n in seats if n <= (game.player_count or 0)]
-            if not game.seats and not self._priming:
-                print(f"[Session] No agent seats among the game's players seats={seats} players={game.player_count}; "
-                      "launching only the null agent")
+            slots = crc.player_slots
+            if len(set(slots)) != game.player_count:
+                game.no_seats = (f"Can't tell the players' lobby slots from DataCRC, so no agent seats seats={seats} "
+                                 f"slots={slots} players={game.player_count}; {_NULL_ONLY}")
+            else:
+                self._number_by_slot(game, slots)
+                game.seats = [n for n in seats if n in slots]
+                if not game.seats:
+                    game.no_seats = (f"No agent seats among the game's players seats={seats} slots={sorted(slots)}; "
+                                     "launching only the null agent")
+        if game.no_seats and not self._priming:
+            print(f"[Session] {game.no_seats}")
         game.launched = True
         if not self._priming:
             print(f"[Session] Game started at={game.at} layout={game.state['map_layout']} seats={game.seats}")
         self._launch(dict(game.state), game.at, game.seats)
 
+    def _number_by_slot(self, game: _Game, slots: List[int]) -> None:
+        """Turns the log's player numbers in the game's SessionState into lobby slots."""
+        game.slots = dict(enumerate(slots, start=1))
+        for player in game.players:
+            player.id = self._player_id(player.id)
+        if 'local_player' in game.state:
+            game.state['local_player'] = self._player_id(game.state['local_player'])
+
     def _on_pause(self, at: Optional[str], m: re.Match) -> None:
         if self._in_game():
             self._emit({'type': 'paused' if m.group(1) == "1" else 'resumed', 'at': at})
-
-    def _on_world_kill(self, at: Optional[str], m: re.Match) -> None:
-        if self._in_game():
-            self.game.kill_slot = int(m.group(1))
 
     def _on_named_kill(self, at: Optional[str], m: re.Match) -> None:
         # Kills before Starting mission are the tick-0 `unused player` slots
@@ -245,31 +268,19 @@ class Session:
             return
         game = self.game
         name, tick, reason = m.groups()
-        slot, game.kill_slot = game.kill_slot, None
-        player = self._player_in_slot(slot) if slot is not None else None
+        player = next((p.id for p in game.players if p.name == name), None)
         if player is None:
-            player = next((p.id for p in game.players if p.name == name), None)
-        if player is None:
-            print(f"[Session] Skipped kill of unknown player name={name} slot={slot}")
+            print(f"[Session] Skipped kill of unknown player name={name}")
             return
         self._emit({'type': 'player_killed', 'at': at, 'player': player, 'game_tick': int(tick), 'reason': reason})
 
-    def _player_in_slot(self, slot: int) -> Optional[int]:
-        """The player in a lobby slot, joined by team. Only unique in a 1v1; see the spec's open
-        question on slot numbering."""
-        teams = self.game.slot_teams
-        if not 0 < slot <= len(teams):
-            return None
-        matches = [p.id for p in self.game.players if p.team == teams[slot - 1] + 1]
-        return matches[0] if len(matches) == 1 else None
-
     def _on_victorious(self, at: Optional[str], m: re.Match) -> None:
         if self._in_game():
-            self.game.winners.append(int(m.group(1)))
+            self.game.winners.append(self._player_id(int(m.group(1))))
 
     def _on_defeated(self, at: Optional[str], m: re.Match) -> None:
         if self._in_game():
-            self.game.losers.append(int(m.group(1)))
+            self.game.losers.append(self._player_id(int(m.group(1))))
 
     def _on_game_over(self, at: Optional[str], m: re.Match) -> None:
         if self._in_game():
@@ -283,6 +294,10 @@ class Session:
     ###
     # Helpers
     ###
+
+    def _player_id(self, number: int) -> int:
+        """The `Player.id` of the log's `Player <number>`."""
+        return self.game.slots.get(number, number)
 
     def _in_game(self) -> bool:
         return self.game is not None and self.game.started and self.game.live
@@ -303,7 +318,6 @@ _HANDLERS = [
     (re.compile(r"Player (\d+) \(team (\d+)\): (.*), ([^,]+)$"), Session._on_player),
     (re.compile(r"GAME -- Starting mission"), Session._on_starting_mission),
     (re.compile(r"(?:GAME -- )?SimulationController::Pause ([01])"), Session._on_pause),
-    (re.compile(r"World_KillPlayer - Player \[(\d+)\] killed"), Session._on_world_kill),
     (re.compile(r"Player \[(.*)\] killed on game tick \[(\d+)\] due to \[(.*)\]"), Session._on_named_kill),
     (re.compile(r"Core_SetPlayerVictorious\(\) - Player (\d+) wins"), Session._on_victorious),
     (re.compile(r"Core_SetPlayerDefeated\(\) - Player (\d+) defeated"), Session._on_defeated),

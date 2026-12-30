@@ -138,20 +138,19 @@ def default_data_dir() -> Path:
     return Path(git(Path(superproject), "--git-common-dir")).parent / "data"
 
 
-def _live_session(documents: Path) -> Tuple[Dict[str, Any], datetime]:
-    """The running game's SessionState and start, from the newest client log."""
+def _live_game_start(documents: Path) -> datetime:
+    """The running game's start, from the newest client log."""
     log = max((documents / "LogFiles").glob("AoE4_*/warnings*.txt"), key=lambda p: p.stat().st_mtime, default=None)
     if log is None:
         raise InjectError(f"No live game: no AoE4 log in {documents / 'LogFiles'}")
     launches = []
-    session = Session(launch=lambda state, at, seats: launches.append((state, at)), emit=lambda msg: None,
+    session = Session(launch=lambda state, at, seats: launches.append(at), emit=lambda msg: None,
                       datacrc=lambda at: None, seats=lambda options: [])
     with contextlib.redirect_stdout(io.StringIO()):
         session.prime(log.read_text(encoding="utf-8", errors="replace"))
     if not launches:
         raise InjectError(f"No live game: no recorder game has started and not ended in {log}")
-    state, at = launches[0]
-    return state, started_at_from(at)
+    return started_at_from(launches[0])
 
 
 def _game_folder(documents: Path, started_at: datetime) -> Path:
@@ -181,18 +180,20 @@ def _player_id(recording: Recording, seat: int) -> str:
 
 
 def find_game(documents: Path, data_dir: Path, seat: Optional[int]) -> Game:
-    state, started_at = _live_session(documents)
+    started_at = _live_game_start(documents)
     path = data_dir / "runs" / f"{started_at:%Y-%m-%d}" / f"{started_at:%H-%M-%S}" / "agent_null" / "gamestate.jsonl"
     if not path.exists():
         raise InjectError(f"The log shows a game started at {started_at:%H:%M:%S}, but it has no recording. The Watcher "
                           f"must be running from before the game starts, writing to this data dir. Looked for {path}")
-    local_seat = state.get('local_player')
-    seat = seat or local_seat
-    if seat is None:
-        raise InjectError("The log doesn't say which player is you; pass --seat")
     recording = Recording(path)
     if not recording.tick:
         raise InjectError(f"No tick recorded yet in {path}")
+    lobby = recording.state
+    # The lobby's own numbers, so a recording of an older mod build works too
+    local_seat = next((int(s) for s, p in (lobby.get('seats') or {}).items() if p == lobby.get('local_player')), None)
+    seat = seat or local_seat
+    if seat is None and lobby.get('seats'):
+        raise InjectError("The recording's lobby doesn't say which player is you; pass --seat")
     return Game(_game_folder(documents, started_at), seat, local_seat, _player_id(recording, seat), recording)
 
 
@@ -334,7 +335,8 @@ def parse_commands(expressions: List[str]) -> List[Aoe4Command]:
         except Exception as exc:
             raise InjectError(f"Not sent: {text!r} doesn't translate: {exc}") from exc
         # An order to an empty group does nothing and raises nothing. A player-level command has no list
-        empty = [name for name, value in vars(cmd).items() if value == []]
+        # and SetUnitOrders clears a building's with an empty one
+        empty = [name for name, value in vars(cmd).items() if value == [] and name != 'orders']
         if empty:
             raise InjectError(f"Not sent: {text!r} has an empty {empty[0]}")
         parsed.append(cmd)
@@ -476,7 +478,7 @@ def _send(args: argparse.Namespace) -> int:
 
 def _parser() -> argparse.ArgumentParser:
     shared = argparse.ArgumentParser(add_help=False)
-    shared.add_argument("--seat", type=int, help="The player number to act for (default: yours, from the log)")
+    shared.add_argument("--seat", type=int, help="The lobby slot to act for (default: yours, from the recording)")
     shared.add_argument("--data-dir", type=Path, help="The Watcher's --data-dir (default: the main checkout's data/)")
     shared.add_argument("--documents-root", type=Path, default=config.DOCUMENTS_ROOT,
                         help="The game's Documents folder, holding LogFiles/ and Scratch/")

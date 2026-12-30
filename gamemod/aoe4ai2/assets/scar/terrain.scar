@@ -1,0 +1,190 @@
+-- The map's terrain, written once to terrain.json (schemas/tick.schema.json, $defs/terrain): what
+-- the ground of each cell is and its height. The measurements behind it are game_0091's.
+-- Also keeps the ground each team has explored, which the ticks hold.
+
+-----------------------------------------------------------------------
+-- Imports
+-----------------------------------------------------------------------
+
+-----------------------------------------------------------------------
+-- Data
+-----------------------------------------------------------------------
+
+local _FILE = "terrain.json"  -- in the game folder
+-- The file's state:
+--   cells: cell index from 0, by row -> {water, blocked, height}; count of them are measured so far, and done
+--     is set once the file is written.
+--   spots: explored row -> its cells' positions, by column from 1.
+local _M = {cells = {}, count = 0, done = false, spots = {}}
+
+local _CELL = 4  -- side of a cell, world units
+-- ponytail: a fixed share per tick, about 4 engine calls a cell; a 416 m map takes 11 ticks. Lower it
+-- if the start of a large map stalls (1900 cells a tick showed no stall in game_0091)
+local _CELLS_PER_TICK = 1000
+local _WATER = 2  -- World_GetTerrainCellType's; land is 1
+-- The game moves a point on ground a unit can stand on by at most 0.71, to the middle of its 1 m cell
+local _BLOCKED = 1
+-- Rise per unit of distance to a neighbour cell that makes blocked land a cliff. Blocked land that is
+-- flatter only has a tree, a node or a building on it, and those are in the ticks.
+local _CLIFF = 0.7
+
+-- Explored ground is kept in coarser cells, by whether the middle of one has been in sight
+local _EXPLORED_CELL = 8
+-- Ticks to look once at every cell not explored yet, 4 s. A scout goes 6.5 units a second and sees 30 or
+-- more, so what passes out of its sight between two looks is a strip under 4 wide at the edge
+local _EXPLORED_PASS = 32
+
+-----------------------------------------------------------------------
+-- Private Implementation
+-----------------------------------------------------------------------
+
+-- A villager's entity, for whom ground can or can't be walked; nil when there is none
+local function _Walker()
+	for i = 1, World_GetPlayerCount() do
+		local squads = Player_GetSquads(World_GetPlayerAt(i))
+		for j = 1, SGroup_CountSpawned(squads) do
+			local s = SGroup_GetSpawnedSquadAt(squads, j)
+			if BP_GetName(Squad_GetBlueprint(s)):find("^unit_villager") then
+				return Squad_GetFirstEntity(s)
+			end
+		end
+	end
+end
+
+local function _Measure(x, z, walker)
+	local height = World_GetHeightAt(x, z)
+	local spot = World_GetSpawnablePosition(World_Pos(x, height, z), walker)
+	return {water = World_GetTerrainCellType(x, z) == _WATER, height = height,
+		blocked = (spot.x - x) ^ 2 + (spot.z - z) ^ 2 > _BLOCKED ^ 2}
+end
+
+-- Whether the ground rises or falls like a cliff's between a cell and one next to it
+local function _IsSteep(col, row, cols, rows)
+	local height = _M.cells[row * cols + col].height
+	for r = math.max(row - 1, 0), math.min(row + 1, rows - 1) do
+		for c = math.max(col - 1, 0), math.min(col + 1, cols - 1) do
+			local distance = _CELL * math.sqrt((r - row) ^ 2 + (c - col) ^ 2)
+			if math.abs(_M.cells[r * cols + c].height - height) >= _CLIFF * distance and distance > 0 then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- A cell's letter, as the schema's ground gives them
+local function _Ground(col, row, cols, rows)
+	local cell = _M.cells[row * cols + col]
+	if cell.water then
+		return cell.blocked and "=" or "~"
+	end
+	local edge = col == 0 or row == 0 or col == cols - 1 or row == rows - 1
+	return cell.blocked and (edge or _IsSteep(col, row, cols, rows)) and "#" or "."
+end
+
+local function _Json(cols, rows)
+	local ground, heights = {}, {}
+	for row = 0, rows - 1 do
+		local letters, line = {}, {}
+		for col = 0, cols - 1 do
+			letters[#letters + 1] = _Ground(col, row, cols, rows)
+			line[#line + 1] = string.format("%d", math.floor(_M.cells[row * cols + col].height + 0.5))
+		end
+		ground[#ground + 1] = '"' .. table.concat(letters) .. '"'
+		heights[#heights + 1] = "[" .. table.concat(line, ",") .. "]"
+	end
+	return '{"cell":' .. _CELL .. ',"explored_cell":' .. _EXPLORED_CELL .. ',"ground":[' .. table.concat(ground, ",") .. '],"height":[' .. table.concat(heights, ",") .. "]}"
+end
+
+-- The middles of a row's cells, measured once
+local function _Spots(row, cols, rows)
+	if not _M.spots[row] then
+		_M.spots[row] = {}
+		local z = (row + 0.5 - rows / 2) * _EXPLORED_CELL
+		for col = 1, cols do
+			local x = (col - 0.5 - cols / 2) * _EXPLORED_CELL
+			_M.spots[row][col] = World_Pos(x, World_GetHeightAt(x, z), z)
+		end
+	end
+	return _M.spots[row]
+end
+
+-----------------------------------------------------------------------
+-- Public Interface
+-----------------------------------------------------------------------
+
+-- Empties the file in game_dir: a reused folder's map isn't this game's
+function AoE4AITerrain_Clear(game_dir)
+	Misc_WriteFile(game_dir .. _FILE, "{}")
+end
+
+-- Measures the next cells, once a tick, and writes the file into game_dir after the last
+function AoE4AITerrain_Step(game_dir)
+	if _M.done then
+		return
+	end
+	local walker = _Walker()
+	if not walker then
+		return
+	end
+	local cols, rows = math.ceil(World_GetWidth() / _CELL), math.ceil(World_GetLength() / _CELL)
+	for _ = 1, math.min(_CELLS_PER_TICK, cols * rows - _M.count) do
+		local x = (_M.count % cols + 0.5 - cols / 2) * _CELL
+		local z = (_M.count // cols + 0.5 - rows / 2) * _CELL
+		_M.cells[_M.count] = _Measure(x, z, walker)
+		_M.count = _M.count + 1
+	end
+	if _M.count < cols * rows then
+		return
+	end
+	_M.done = Misc_WriteFile(game_dir .. _FILE, _Json(cols, rows)) > 0
+	if _M.done then
+		_M.cells = {}
+	end
+end
+
+-- Adds what player sees of this tick's share of the rows to its team's explored ground, kept in state,
+-- a table that starts empty. Returns it as the ticks hold it (schemas/tick.schema.json, explored). A row
+-- explored to its end isn't looked at again, so the work stops with the last one.
+function AoE4AITerrain_Explore(player, state, tick)
+	state.rows, state.text = state.rows or {}, state.text or {}
+	local cols, rows = math.ceil(World_GetWidth() / _EXPLORED_CELL), math.ceil(World_GetLength() / _EXPLORED_CELL)
+	for row = tick % _EXPLORED_PASS, rows - 1, _EXPLORED_PASS do
+		local cell = state.rows[row] or {left = cols}
+		state.rows[row] = cell
+		if cell.left > 0 then
+			local before = cell.left
+			for col, spot in ipairs(_Spots(row, cols, rows)) do
+				if cell[col] ~= "1" then
+					local seen = Player_CanSeePosition(player, spot)
+					cell[col] = seen and "1" or "0"
+					if seen then
+						cell.left = cell.left - 1
+					end
+				end
+			end
+			if cell.left < before then
+				state.text[tostring(row)] = table.concat(cell)
+			end
+		end
+	end
+	return state.text
+end
+
+-- Takes rows out of held, the explored rows the reader has, so that the tick sends each again twice per
+-- lap of the ring: an agent that joins once the first ticks are overwritten still gets all of them
+function AoE4AITerrain_Resend(held, tick, ring)
+	local period = ring // 2
+	if period == 0 then
+		return
+	end
+	for row in pairs(held) do
+		if (tonumber(row) - tick) % period == 0 then
+			held[row] = nil
+		end
+	end
+end
+
+-----------------------------------------------------------------------
+-- Public Implementation
+-----------------------------------------------------------------------
