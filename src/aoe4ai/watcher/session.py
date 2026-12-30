@@ -97,7 +97,6 @@ class _Game:
     no_seats: str = ""  # why it has no agent seats
     winners: List[int] = field(default_factory=list)
     losers: List[int] = field(default_factory=list)
-    kill_slot: Optional[int] = None
     over: bool = False
 
     @property
@@ -263,20 +262,15 @@ class Session:
         if self._in_game():
             self._emit({'type': 'paused' if m.group(1) == "1" else 'resumed', 'at': at})
 
-    def _on_world_kill(self, at: Optional[str], m: re.Match) -> None:
-        if self._in_game():
-            self.game.kill_slot = int(m.group(1))
-
     def _on_named_kill(self, at: Optional[str], m: re.Match) -> None:
         # Kills before Starting mission are the tick-0 `unused player` slots
         if not self._in_game():
             return
         game = self.game
         name, tick, reason = m.groups()
-        slot, game.kill_slot = game.kill_slot, None
-        player = slot if slot in game.slots.values() else next((p.id for p in game.players if p.name == name), None)
+        player = next((p.id for p in game.players if p.name == name), None)
         if player is None:
-            print(f"[Session] Skipped kill of unknown player name={name} slot={slot}")
+            print(f"[Session] Skipped kill of unknown player name={name}")
             return
         self._emit({'type': 'player_killed', 'at': at, 'player': player, 'game_tick': int(tick), 'reason': reason})
 
@@ -324,7 +318,6 @@ _HANDLERS = [
     (re.compile(r"Player (\d+) \(team (\d+)\): (.*), ([^,]+)$"), Session._on_player),
     (re.compile(r"GAME -- Starting mission"), Session._on_starting_mission),
     (re.compile(r"(?:GAME -- )?SimulationController::Pause ([01])"), Session._on_pause),
-    (re.compile(r"World_KillPlayer - Player \[(\d+)\] killed"), Session._on_world_kill),
     (re.compile(r"Player \[(.*)\] killed on game tick \[(\d+)\] due to \[(.*)\]"), Session._on_named_kill),
     (re.compile(r"Core_SetPlayerVictorious\(\) - Player (\d+) wins"), Session._on_victorious),
     (re.compile(r"Core_SetPlayerDefeated\(\) - Player (\d+) defeated"), Session._on_defeated),

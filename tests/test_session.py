@@ -184,7 +184,7 @@ def test_unknown_slots_launch_only_the_null_agent_and_say_so(capsys) -> None:
             assert ([p.id for p in state['player']], state['local_player']) == ([1, 2], 2)  # as in the log
             assert capsys.readouterr().out.count(why) == 1
 
-def test_loss_relays_pause_kill_by_slot_and_match_end() -> None:
+def test_loss_relays_pause_kill_and_match_end() -> None:
     r = Recorder()
     r.feed(HEAD + LOAD)
     del r.messages[:]
