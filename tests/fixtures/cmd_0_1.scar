@@ -10,20 +10,39 @@ for _, id in ipairs({5}) do
 	end
 end
 
-local function run(desc, ids, f)
-	for _, id in ipairs(ids) do
+-- The squad an id stands for: orders take a unit or animal by its squad, and the ticks give a wild
+-- animal by its entity
+local function squad_of(id) return squads[id] or Entity_GetSquad(entities[id]) end
+
+-- Whether the player owns it. What nobody owns, such as a wild animal, has no owner to ask for
+local function is_own(id)
+	local s, e = squads[id], entities[id]
+	if s then return not World_OwnsSquad(s) and Player_GetID(Squad_GetPlayerOwner(s)) == Player_GetID(P) end
+	return not World_OwnsEntity(e) and Player_GetID(Entity_GetPlayerOwner(e)) == Player_GetID(P)
+end
+
+-- Runs a command as f(ids), with those of its actors that are still there and the player's. It reports
+-- the others, and skips the command when it has actors but none is left, or when a target is gone
+local function run(desc, actors, targets, f)
+	for _, id in ipairs(targets) do
 		if not squads[id] and not entities[id] then
 			errors[#errors + 1] = "skipped " .. desc .. ": no squad or entity " .. id
 			return
 		end
 	end
-	local ok, err = pcall(f)
+	local ids, gone, foreign = {}, {}, {}
+	for _, id in ipairs(actors) do
+		local list = not squads[id] and not entities[id] and gone or not is_own(id) and foreign or ids
+		list[#list + 1] = id
+	end
+	local skipped = #actors > 0 and #ids == 0
+	local start = (skipped and "skipped " or "") .. desc
+	if #gone > 0 then errors[#errors + 1] = start .. ": no squad or entity " .. table.concat(gone, ", ") end
+	if #foreign > 0 then errors[#errors + 1] = start .. ": not the player's: " .. table.concat(foreign, ", ") end
+	if skipped then return end
+	local ok, err = pcall(f, ids)
 	if not ok then errors[#errors + 1] = desc .. ": " .. tostring(err) end
 end
-
--- The squad an id stands for: orders take a unit or animal by its squad, and the ticks give a wild
--- animal by its entity
-local function squad_of(id) return squads[id] or Entity_GetSquad(entities[id]) end
 
 local function squad_name(id) return BP_GetName(Squad_GetBlueprint(squad_of(id))) end
 
@@ -81,17 +100,11 @@ local function villagers(ids)
 	return units(ids)
 end
 
-local function is_own(e) return Player_GetID(Entity_GetPlayerOwner(e)) == Player_GetID(P) end
-
 -- One of the player's own buildings, as a group
 local function building(id)
 	local e = entities[id]
-	if not e or squad_of(id) or World_OwnsEntity(e) or not is_building(e) then
-		error(id .. " is not a building", 0)
-	end
-	if not is_own(e) then
-		error("building " .. id .. " is another player's", 0)
-	end
+	if not e or squad_of(id) or not is_building(e) then error(id .. " is not a building", 0) end
+	if not is_own(id) then error("building " .. id .. " is not the player's", 0) end
 	local _, eg = split("actors", {id})
 	return eg
 end
@@ -253,8 +266,8 @@ local function use(us, ability, t, queued)
 	end
 end
 
-run("#1 Move", {5}, function()
-	local us, t = units({5}), target(World_Pos(40.0, 0.0, 50.0))
+run("#1 Move", {5}, {}, function(ids)
+	local us, t = units(ids), target(World_Pos(40.0, 0.0, 50.0))
 	if t.squads then
 		order(us, SCMD_Move, "move", t, false)
 		return

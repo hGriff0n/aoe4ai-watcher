@@ -22,24 +22,42 @@ from aoe4ai.observability.writers.trace import TraceWriter
 
 _EXECUTED = re.compile(r"cmd_(\d+)_(\d+)")
 
-# The script's start, after `squads` and `entities`, the live handle of each id it uses. An id that is
-# gone, most often a unit killed since the last tick, skips each command that uses it, reported as "skipped".
-# An error raised with level 0 carries no line number.
+# The script's start, after `squads` and `entities`, the live handle of each id it uses. An error raised
+# with level 0 carries no line number.
 _PRELUDE = """
-local function run(desc, ids, f)
-	for _, id in ipairs(ids) do
+-- The squad an id stands for: orders take a unit or animal by its squad, and the ticks give a wild
+-- animal by its entity
+local function squad_of(id) return squads[id] or Entity_GetSquad(entities[id]) end
+
+-- Whether the player owns it. What nobody owns, such as a wild animal, has no owner to ask for
+local function is_own(id)
+	local s, e = squads[id], entities[id]
+	if s then return not World_OwnsSquad(s) and Player_GetID(Squad_GetPlayerOwner(s)) == Player_GetID(P) end
+	return not World_OwnsEntity(e) and Player_GetID(Entity_GetPlayerOwner(e)) == Player_GetID(P)
+end
+
+-- Runs a command as f(ids), with those of its actors that are still there and the player's. It reports
+-- the others, and skips the command when it has actors but none is left, or when a target is gone
+local function run(desc, actors, targets, f)
+	for _, id in ipairs(targets) do
 		if not squads[id] and not entities[id] then
 			errors[#errors + 1] = "skipped " .. desc .. ": no squad or entity " .. id
 			return
 		end
 	end
-	local ok, err = pcall(f)
+	local ids, gone, foreign = {}, {}, {}
+	for _, id in ipairs(actors) do
+		local list = not squads[id] and not entities[id] and gone or not is_own(id) and foreign or ids
+		list[#list + 1] = id
+	end
+	local skipped = #actors > 0 and #ids == 0
+	local start = (skipped and "skipped " or "") .. desc
+	if #gone > 0 then errors[#errors + 1] = start .. ": no squad or entity " .. table.concat(gone, ", ") end
+	if #foreign > 0 then errors[#errors + 1] = start .. ": not the player's: " .. table.concat(foreign, ", ") end
+	if skipped then return end
+	local ok, err = pcall(f, ids)
 	if not ok then errors[#errors + 1] = desc .. ": " .. tostring(err) end
 end
-
--- The squad an id stands for: orders take a unit or animal by its squad, and the ticks give a wild
--- animal by its entity
-local function squad_of(id) return squads[id] or Entity_GetSquad(entities[id]) end
 
 local function squad_name(id) return BP_GetName(Squad_GetBlueprint(squad_of(id))) end
 
@@ -97,17 +115,11 @@ local function villagers(ids)
 	return units(ids)
 end
 
-local function is_own(e) return Player_GetID(Entity_GetPlayerOwner(e)) == Player_GetID(P) end
-
 -- One of the player's own buildings, as a group
 local function building(id)
 	local e = entities[id]
-	if not e or squad_of(id) or World_OwnsEntity(e) or not is_building(e) then
-		error(id .. " is not a building", 0)
-	end
-	if not is_own(e) then
-		error("building " .. id .. " is another player's", 0)
-	end
+	if not e or squad_of(id) or not is_building(e) then error(id .. " is not a building", 0) end
+	if not is_own(id) then error("building " .. id .. " is not the player's", 0) end
 	local _, eg = split("actors", {id})
 	return eg
 end
@@ -277,9 +289,11 @@ end
 
 @dataclass
 class _Lua:
-    """One command as SCAR: the call, and the ids it needs handles for."""
+    """One command as SCAR. The call has `ids`, the actors that can take the order: neither gone nor
+    another player's. A target, which can be anyone's, skips the command when it is gone."""
     call: str
-    ids: List[int] = field(default_factory=list)
+    actors: List[int] = field(default_factory=list)
+    targets: List[int] = field(default_factory=list)
 
 
 def _ids(ids: List[int]) -> str:
@@ -306,9 +320,8 @@ def _aim(target: Target) -> str:
     return _pos(*target) if isinstance(target, (tuple, list)) else str(int(target))
 
 
-def _with_target(ids: List[int], target: Target) -> List[int]:
-    """The ids and the target's, when it is one."""
-    return [*ids] if isinstance(target, (tuple, list)) else [*ids, target]
+def _target_ids(target: Optional[Target]) -> List[int]:
+    return [] if target is None or isinstance(target, (tuple, list)) else [target]
 
 
 ###
@@ -318,68 +331,67 @@ def _with_target(ids: List[int], target: Target) -> List[int]:
 def _move(cmd: Move) -> _Lua:
     queued = _bool(cmd.queued)
     aim = _pos(cmd.x, cmd.z, cmd.y) if cmd.target is None else _aim(cmd.target)
-    ids = cmd.squads if cmd.target is None else _with_target(cmd.squads, cmd.target)
     # An entity stays where it is, so walking to it is walking to its position, the call known to work.
     # queued, then reverseMove, split, acceptableProximity: the command probe's values
-    return _Lua(f"""local us, t = units({_ids(cmd.squads)}), target({aim})
+    return _Lua(f"""local us, t = units(ids), target({aim})
 	if t.squads then
 		order(us, SCMD_Move, "move", t, {queued})
 		return
 	end
 	local pos = t.pos or Entity_GetPosition(entities[t.id])
 	LocalCommand_SquadMovePos(P, us, pos, {queued}, false, false, 0)
-	note(us, "move", {{pos = pos}}, {queued})""", ids)
+	note(us, "move", {{pos = pos}}, {queued})""", cmd.squads, _target_ids(cmd.target))
 
 
 def _attack(cmd: Attack) -> _Lua:
     queued = _bool(cmd.queued)
-    return _Lua(f"""local us, buildings = actors({_ids(cmd.attackers)}, {queued})
+    return _Lua(f"""local us, buildings = actors(ids, {queued})
 	local t = target({_aim(cmd.target)})
 	if buildings and t.pos then error("a building can't attack the ground", 0) end
 	if us then order(us, SCMD_Attack, "attack", t, {queued}) end
 	if buildings and t.squads then LocalCommand_EntitySquad(P, buildings, CMD_AttackForced, t.squads) end
 	if buildings and t.entities then LocalCommand_EntityEntity(P, buildings, CMD_AttackForced, t.entities) end""",
-                _with_target(cmd.attackers, cmd.target))
+                cmd.attackers, _target_ids(cmd.target))
 
 
 def _attack_move(cmd: AttackMove) -> _Lua:
-    return _Lua(f'order(units({_ids(cmd.units)}), SCMD_AttackMove, "attack_move", '
+    return _Lua(f'order(units(ids), SCMD_AttackMove, "attack_move", '
                 f'target({_pos(cmd.x, cmd.z)}), {_bool(cmd.queued)})', cmd.units)
 
 
 def _patrol(cmd: Patrol) -> _Lua:
     # Reported as a move: the recorder has no order type for a patrol
-    return _Lua(f'order(units({_ids(cmd.units)}), SCMD_AddPatrolPoint, "move", '
+    return _Lua(f'order(units(ids), SCMD_AddPatrolPoint, "move", '
                 f'target({_pos(cmd.x, cmd.z)}), {_bool(cmd.queued)})', cmd.units)
 
 
 def _stop(cmd: Stop) -> _Lua:
-    return _Lua(f"LocalCommand_Squad(P, units({_ids(cmd.units)}), SCMD_Stop, {_bool(cmd.queued)})", cmd.units)
+    return _Lua(f"LocalCommand_Squad(P, units(ids), SCMD_Stop, {_bool(cmd.queued)})", cmd.units)
 
 
 def _hold_position(cmd: HoldPosition) -> _Lua:
     # 1 turns hold on
-    return _Lua(f"LocalCommand_SquadExt(P, units({_ids(cmd.units)}), SCMD_HoldPosition, 1, {_bool(cmd.queued)})",
+    return _Lua(f"LocalCommand_SquadExt(P, units(ids), SCMD_HoldPosition, 1, {_bool(cmd.queued)})",
                 cmd.units)
 
 
 def _gather(cmd: Gather) -> _Lua:
     queued = _bool(cmd.queued)
-    return _Lua(f"""local us, t = units({_ids(cmd.units)}), target({_aim(cmd.target)})
+    return _Lua(f"""local us, t = units(ids), target({_aim(cmd.target)})
 	if t.entities and t.name:find("^relic") then
 		use(us, "pickup_relic", t, {queued})
 		note(us, "ability", t, {queued})
 		return
 	end
-	order(us, SCMD_Gather, "gather", gatherable(t), {queued})""", _with_target(cmd.units, cmd.target))
+	order(us, SCMD_Gather, "gather", gatherable(t), {queued})""", cmd.units, _target_ids(cmd.target))
 
 
 def _drop_off(cmd: DropOff) -> _Lua:
     queued = _bool(cmd.queued)
     if cmd.target is None:
-        return _Lua(f'use(villagers({_ids(cmd.units)}), "force_dropoff", themselves({_ids(cmd.units)}), '
+        return _Lua(f'use(villagers(ids), "force_dropoff", themselves(ids), '
                     f'{queued})', cmd.units)
-    return _Lua(f"""local ids, t = {_ids(cmd.units)}, target({_aim(cmd.target)})
+    return _Lua(f"""local t = target({_aim(cmd.target)})
 	if t.squads or t.entities and (not t.name:find("^building_") or is_field(t)) then
 		error(t.id .. " is not a building to drop off at", 0)
 	end
@@ -410,30 +422,30 @@ def _drop_off(cmd: DropOff) -> _Lua:
 		note(us, "ability", t, {queued})
 	end
 	if #loaded > 0 then order(units(loaded), SCMD_Gather, "drop_off", t, {queued}) end""",
-                _with_target(cmd.units, cmd.target))
+                cmd.units, _target_ids(cmd.target))
 
 
 def _repair(cmd: Repair) -> _Lua:
     queued = _bool(cmd.queued)
-    return _Lua(f"""local us, t = villagers({_ids(cmd.villagers)}), holder(target({_aim(cmd.target)}))
+    return _Lua(f"""local us, t = villagers(ids), holder(target({_aim(cmd.target)}))
 	use(us, "villager_repair", t, {queued})
-	note(us, "ability", t, {queued})""", _with_target(cmd.villagers, cmd.target))
+	note(us, "ability", t, {queued})""", cmd.villagers, _target_ids(cmd.target))
 
 
 def _garrison(cmd: Garrison) -> _Lua:
     if cmd.target is None:
-        return _Lua(f'use(villagers({_ids(cmd.units)}), "villager_town_bell", themselves({_ids(cmd.units)}), '
+        return _Lua(f'use(villagers(ids), "villager_town_bell", themselves(ids), '
                     f'{_bool(cmd.queued)})', cmd.units)
-    return _Lua(f'order(units({_ids(cmd.units)}), SCMD_Load, "garrison", holder(target({_aim(cmd.target)})), '
-                f'{_bool(cmd.queued)})', _with_target(cmd.units, cmd.target))
+    return _Lua(f'order(units(ids), SCMD_Load, "garrison", holder(target({_aim(cmd.target)})), '
+                f'{_bool(cmd.queued)})', cmd.units, _target_ids(cmd.target))
 
 
 def _ungarrison(cmd: Ungarrison) -> _Lua:
     queued = _bool(cmd.queued)
     if cmd.x is None:
-        return _Lua(f'use(villagers({_ids(cmd.sources)}), "villager_return_to_work", '
-                    f'themselves({_ids(cmd.sources)}), {queued})', cmd.sources)
-    return _Lua(f"""local ids, pos = {_ids(cmd.sources)}, {_pos(cmd.x, cmd.z)}
+        return _Lua(f'use(villagers(ids), "villager_return_to_work", '
+                    f'themselves(ids), {queued})', cmd.sources)
+    return _Lua(f"""local pos = {_pos(cmd.x, cmd.z)}
 	for _, id in ipairs(ids) do
 		if is_villager(id) then error("villager " .. id .. " holds nobody: give no position to send it to work", 0) end
 	end
@@ -445,11 +457,11 @@ def _ungarrison(cmd: Ungarrison) -> _Lua:
 def _delete(cmd: Delete) -> _Lua:
     queued = _bool(cmd.queued)
     # The game refunds a player's own delete of an unfinished building, but not one a script placed
-    return _Lua(f"""local ids, rest, unfinished = {_ids(cmd.targets)}, {{}}, {{}}
+    return _Lua(f"""local rest, unfinished = {{}}, {{}}
 	actors(ids, {queued})
 	for _, id in ipairs(ids) do
 		local e = not squad_of(id) and entities[id]
-		local list = e and not World_OwnsEntity(e) and is_own(e) and is_unfinished(e) and unfinished or rest
+		local list = e and is_unfinished(e) and unfinished or rest
 		if list == unfinished then check_cancel(id) end
 		list[#list + 1] = id
 	end
@@ -467,8 +479,8 @@ def _build(cmd: Build) -> _Lua:
         return _Lua(f"""local id = {int(cmd.target)}
 	building(id)
 	if not is_unfinished(entities[id]) then error("building " .. id .. " is finished, cancelled or destroyed", 0) end
-	order(units({_ids(cmd.builders)}), SCMD_BuildStructure, "build", target(id), {queued})""", _with_target(cmd.builders, cmd.target))
-    head = f"""local us = {f"units({_ids(cmd.builders)})" if cmd.builders else "nil"}
+	order(units(ids), SCMD_BuildStructure, "build", target(id), {queued})""", cmd.builders, _target_ids(cmd.target))
+    head = f"""local us = {"units(ids)" if cmd.builders else "nil"}
 	local bp = blueprint("building", BP_GetEntityBlueprint, {_str(cmd.building)})
 	"""
     # payOnApply, the last argument of the calls that need no builders: with true the game charges later on its own
@@ -484,7 +496,7 @@ def _build(cmd: Build) -> _Lua:
         return _Lua(head + f"""local site, facing = World_Pos({x}, 0.0, {z}), World_Pos({x}, 0.0, {z} + 1)
 	place(bp, 1, function() LocalCommand_PlayerPlaceAndConstructEntitiesPlanned(P, bp, site, facing, false, false) end)""")
     # facing: as far past the site as the first builder is before it, the command probe's choice
-    return _Lua(head + f"""local from = Squad_GetPosition(squad_of({int(cmd.builders[0])}))
+    return _Lua(head + f"""local from = Squad_GetPosition(squad_of(ids[1]))
 	local site, facing = World_Pos({x}, from.y, {z}), World_Pos(2 * {x} - from.x, from.y, 2 * {z} - from.z)
 	if from.x == {x} and from.z == {z} then facing = World_Pos({x}, from.y, {z} + 1) end
 	place(bp, 1, function()
@@ -521,11 +533,11 @@ def _rally(cmd: Rally) -> _Lua:
 	else
 		LocalCommand_EntityPos(P, b, CMD_RallyPoint, t.pos)
 	end
-	note(b, "rally", t, false)""", _with_target([cmd.building], cmd.target))
+	note(b, "rally", t, false)""", [cmd.building], _target_ids(cmd.target))
 
 
 def _set_unit_orders(cmd: SetUnitOrders) -> _Lua:
-    orders, ids = [], [cmd.building]
+    orders, targets = [], []
     for order in cmd.orders:
         if isinstance(order, Move):
             pos = _pos(order.x, order.z, order.y) if order.target is None else _aim(order.target)
@@ -533,7 +545,7 @@ def _set_unit_orders(cmd: SetUnitOrders) -> _Lua:
         else:
             kind, check = ("gather", "gatherable") if isinstance(order, Gather) else ("garrison", "holder")
             orders.append(f'{{"{kind}", made_for({check}, {int(order.target)})}}')
-            ids.append(order.target)
+            targets.append(order.target)
     # The mod keeps each target, so it gets the handle: the target group is filled again for the next
     return _Lua(f"""local function made_for(check, id)
 		if check(target(id)).squads then error("a new unit can't be sent onto unit or animal " .. id, 0) end
@@ -542,7 +554,7 @@ def _set_unit_orders(cmd: SetUnitOrders) -> _Lua:
 		end
 		return entities[id]
 	end
-	AoE4AI_SetUnitOrders(building({int(cmd.building)}), {{{", ".join(orders)}}})""", ids)
+	AoE4AI_SetUnitOrders(building({int(cmd.building)}), {{{", ".join(orders)}}})""", [cmd.building], targets)
 
 
 def _cancel(cmd: Cancel) -> _Lua:
@@ -557,18 +569,18 @@ def _cancel(cmd: Cancel) -> _Lua:
 
 
 def _use_ability(cmd: UseAbility) -> _Lua:
-    queued, ids, name = _bool(cmd.queued), _ids(cmd.actors), _str(cmd.ability)
+    queued, name = _bool(cmd.queued), _str(cmd.ability)
     kinds = ABILITY_TARGETS.get(cmd.ability)
     if kinds == ():
-        return _Lua(f"use(units({ids}), {name}, themselves({ids}), {queued})", cmd.actors)
+        return _Lua(f"use(units(ids), {name}, themselves(ids), {queued})", cmd.actors)
     if cmd.target is None:
-        return _Lua(f"""local us, buildings = actors({ids})
+        return _Lua(f"""local us, buildings = actors(ids)
 	local bp = blueprint("ability", BP_GetAbilityBlueprint, {name})
 	if us then LocalCommand_SquadAbility(P, us, bp, false, {queued}) end
 	if buildings then LocalCommand_EntityAbility(P, buildings, bp, false, {queued}) end""", cmd.actors)
     fits = " or ".join(f"t.{kind}" for kind in kinds or ("squads", "entities", "pos"))
     # From a building, an ability takes the target itself, not a group
-    return _Lua(f"""local us, buildings = actors({ids})
+    return _Lua(f"""local us, buildings = actors(ids)
 	local t = target({_aim(cmd.target)})
 	if not ({fits}) then error({name} .. " can't be used on this kind of target", 0) end
 	local bp = blueprint("ability", BP_GetAbilityBlueprint, {name})
@@ -582,7 +594,7 @@ def _use_ability(cmd: UseAbility) -> _Lua:
 		LocalCommand_EntityTargetEntityAbility(P, buildings, entities[t.id], bp, false, {queued})
 	elseif buildings then
 		LocalCommand_EntityPosAbility(P, buildings, t.pos, bp, false, {queued})
-	end""", _with_target(cmd.actors, cmd.target))
+	end""", cmd.actors, _target_ids(cmd.target))
 
 
 def _player_ability(cmd: PlayerAbility) -> _Lua:
@@ -642,7 +654,7 @@ def _script(name: str, commands: List[Aoe4Command]) -> Optional[str]:
         parts.append((f"#{i} {type(cmd).__name__}", translate(cmd)))
     if not parts:
         return None
-    ids = sorted({int(i) for _, lua in parts for i in lua.ids})
+    ids = sorted({int(i) for _, lua in parts for i in [*lua.actors, *lua.targets]})
     lines = [
         f"-- {name}, written by the harness's CommandScriptWriter",
         "local errors = {}",
@@ -659,7 +671,7 @@ def _script(name: str, commands: List[Aoe4Command]) -> Optional[str]:
         _PRELUDE,
     ]
     for desc, lua in parts:
-        lines.append(f'run("{desc}", {_ids(lua.ids)}, function()')
+        lines.append(f'run("{desc}", {_ids(lua.actors)}, {_ids(lua.targets)}, function(ids)')
         lines.append(f"\t{lua.call}")
         lines.append("end)")
     lines.append("return errors")

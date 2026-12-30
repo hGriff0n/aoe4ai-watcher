@@ -58,9 +58,11 @@ class Aoe4Command:
 ###
 
 # `units` are squad IDs. With `queued`, an order follows the ones the units have instead of replacing
-# them. What only the script can find wrong, such as a target of the wrong kind, it reports in the
-# tick's errors, and nothing of that command is sent. `Train` and `Research` without the resources are
-# reported too, but sent. Units, upgrades and abilities go by their blueprint's full name.
+# them. Units and buildings given an order that are gone or not the player's are left out and reported
+# in the tick's errors; the rest still get it. Whatever else only the script can find wrong, such as a
+# target that is gone or of the wrong kind, it reports there too, and nothing of that command is sent.
+# `Train` and `Research` without the resources are reported too, but sent. Units, upgrades and abilities
+# go by their blueprint's full name.
 
 @dataclass
 class Move(Aoe4Command):
@@ -132,19 +134,11 @@ class Gather(Aoe4Command):
 class DropOff(Aoe4Command):
     """The units leave what they carry or lead at the building: villagers their resources, monks a
     relic, scouts the sheep that follow them. Monks can put a relic on the ground at a position too.
-    With `resume` and no target, villagers go to the nearest drop-off, then back to what they gathered.
-
-    Sent to a building, villagers stand idle there afterwards."""
+    Sent to a building, villagers stand idle there afterwards. With no target, they go to the nearest
+    drop-off, then back to what they gathered."""
     units: List[int]
     target: Optional[Target] = None
-    resume: bool = False
     queued: bool = False
-
-    def __post_init__(self) -> None:
-        # The game's own drop-off at the nearest building always goes back to work, and nothing
-        # known does so after a chosen one
-        if self.resume != (self.target is None):
-            raise ValueError("DropOff takes either a target, or resume=True for the nearest drop-off")
 
 
 @dataclass

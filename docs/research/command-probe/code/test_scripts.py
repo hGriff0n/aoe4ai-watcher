@@ -9,7 +9,7 @@ import pytest
 
 import commands as cmdlib
 from aoe4ai.gameshim.command_scripts import _script
-from aoe4ai.gameshim.commands import Aoe4Command
+from aoe4ai.gameshim.commands import Aoe4Command, Move, SetUnitOrders
 
 modtest = pytest.importorskip("modtest")
 
@@ -20,8 +20,8 @@ SQUAD, BUILDING = 5, 100
 READS = [cmdlib.ReadSquad(SQUAD, what) for what in ("held", "carried", "orders", "inside", "holds")]
 READS += [cmdlib.ReadEntity(BUILDING, what) for what in ("queue", "rally", "aim", "site", "holds")]
 READS += [cmdlib.ReadLine(SQUAD, 0, 0, 5, 5), cmdlib.ReadMap(0, 2), cmdlib.Watched()]
-SENDS = [cmdlib.Watch(), cmdlib.CancelQueueItem(BUILDING, 1), cmdlib.CancelProduction(BUILDING, 1),
-         cmdlib.WatchBuilds([BUILDING])]
+SENDS = [cmdlib.Watch(), cmdlib.CancelProduction(BUILDING, 1),
+         cmdlib.WatchBuilds([BUILDING]), *map(cmdlib.SurrenderBy, cmdlib.SURRENDERS)]
 
 
 @pytest.fixture
@@ -47,21 +47,6 @@ def run(runner: Any, command: Aoe4Command) -> List[str]:
 def test_every_script_loads(runner: Any, command: Aoe4Command) -> None:
     script = _script("cmd_0_1", [command])
     runner.env.compile(script, "cmd_0_1")
-
-
-@pytest.mark.parametrize('command, field, expected', [
-    (cmdlib.Rally(BUILDING, 1, 2), 'rally', {'position': {'x': 1, 'z': 2}}),
-    (cmdlib.RallyToEntity(BUILDING, 101), 'rally', {'position': {'x': 20, 'z': 10}, 'target': "101"}),
-    (cmdlib.RallyToSquad(BUILDING, SQUAD), 'rally', {'position': {'x': 12, 'z': 12}, 'target': "5"}),
-    (cmdlib.Garrison([SQUAD], BUILDING, queued=True), 'pending_orders', [{'type': "garrison", 'target': "100"}]),
-    (cmdlib.Gather([SQUAD], 101, queued=True), 'pending_orders', [{'type': "gather", 'target': "101"}]),
-], ids=str)
-def test_an_order_reaches_the_recording(runner: Any, command: Aoe4Command, field: str, expected: Any) -> None:
-    assert run(runner, command) == []
-    runner.step(10)  # a town center's rally shows after a second
-    sent = [json.loads(runner.scratch[f"{GAME}tick_{n:03d}.json"]).get('entities', {}) for n in range(1, 12)]
-    owner = str(BUILDING if field == 'rally' else SQUAD)
-    assert expected in [tick.get(owner, {}).get(field) for tick in sent]
 
 
 @pytest.mark.parametrize('command', READS, ids=str)
@@ -111,19 +96,8 @@ def test_watched_reports_an_event_once(runner: Any) -> None:
     assert "changeType" not in second
 
 
-def test_a_buildings_unit_orders_are_set_and_cleared(runner: Any) -> None:
-    orders = [("move", 1, 2), ("garrison", BUILDING)]
-    assert run(runner, cmdlib.SetUnitOrders(BUILDING, orders)) == []
-    of = f"AOE4AI_ORDERS['{BUILDING}'].unit_orders"
-    assert runner.env.lua.eval(f"{of}[1].position.z") == 2 and runner.env.lua.eval(f"{of}[2].target") == str(BUILDING)
-    runner.scratch[f"{GAME}cmd_1_1.scar"] = _script("cmd_1_1", [cmdlib.SetUnitOrders(BUILDING, [])])
-    runner.step()
-    assert runner.env.lua.eval(of) is None
-
-
 def test_a_built_unit_is_reported_with_each_building_watched(runner: Any) -> None:
-    orders = "AoE4AI_SetUnitOrders(egroup([[b]], {100}), {{[[move]], World_Pos(1, 0, 2)}})"
-    for seq, command in enumerate([cmdlib.ReadEntity(BUILDING, orders), cmdlib.WatchBuilds([BUILDING])]):
+    for seq, command in enumerate([SetUnitOrders(BUILDING, [Move([], 1, 2)]), cmdlib.WatchBuilds([BUILDING])]):
         runner.scratch[f"{GAME}cmd_{seq}_1.scar"] = _script(f"cmd_{seq}_1", [command])
         runner.step()
     runner.fire_event("GE_BuildItemComplete", {'spawnedSquad': ('squad', SQUAD)})

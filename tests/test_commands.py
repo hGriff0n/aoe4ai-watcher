@@ -6,7 +6,7 @@ import pytest
 
 from aoe4ai.gameshim.command_scripts import CommandScriptWriter
 from aoe4ai.gameshim.commands import (
-    AgeUp, Aoe4Command, Build, Cancel, DropOff, Garrison, Gather, Move, SetUnitOrders, Stop, Ungarrison, UseAbility,
+    AgeUp, Aoe4Command, Build, Cancel, Garrison, Gather, Move, SetUnitOrders, Stop, Ungarrison, UseAbility,
 )
 from aoe4ai.observability.writers.trace import TraceWriter
 
@@ -29,6 +29,14 @@ def stop(trace: TraceWriter) -> list:
 def test_a_command_traces_as_its_type_and_fields() -> None:
     assert Move([5, 6], 1.5, 2).to_dict() == {'type': "Move", 'squads': [5, 6], 'x': 1.5, 'z': 2, 'y': 0.0, 'queued': False,
                                              'target': None}
+
+
+def test_move_takes_every_call_of_the_move_it_replaces() -> None:
+    move = Move([5], 1, 2, 3.0)
+    assert (move.squads, move.x, move.z, move.y, move.queued) == ([5], 1, 2, 3.0, False)
+    assert move == Move([5], 1, 2, y=3.0) == Move([5], x=1, z=2, y=3.0) == Move(squads=[5], x=1, z=2, y=3.0)
+    assert Move([5], 1, 2) == Move([5], z=2, x=1) == Move([5], 1, 2, 0.0, False)
+    assert Move([5], 1, 2, queued=True) == Move([5], 1, 2, 0.0, True)
 
 
 def test_a_buildings_unit_orders_trace_with_their_types() -> None:
@@ -63,7 +71,7 @@ def test_orders_a_new_unit_cant_have_are_refused_at_once(orders: list) -> None:
     (Cancel, {'index': -1}), (UseAbility, {'ability': "pickup_relic"}),
     (UseAbility, {'ability': "monk_conversion", 'target': 7}),
     (Move, {}), (Move, {'x': 100}), (Move, {'x': 1, 'z': 2, 'target': 7}),
-    (DropOff, {}), (DropOff, {'target': 7, 'resume': True}), (Ungarrison, {'x': 1}),
+    (Ungarrison, {'x': 1}),
 ])
 def test_arguments_that_say_nothing_clear_are_refused_at_once(command: type, args: dict) -> None:
     with pytest.raises(ValueError):

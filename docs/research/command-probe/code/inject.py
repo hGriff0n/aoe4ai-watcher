@@ -1,4 +1,4 @@
-"""Sends commands from commands.py into the running game, and shows what to aim them at.
+"""Sends the library's commands and those of commands.py into the running game, and shows what to aim them at.
 
 usage: inject.py status                             the game, its newest tick and the selection
        inject.py find gold                          matching items, nearest to the selection first
@@ -26,7 +26,8 @@ from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 import commands as cmdlib
 from aoe4ai import config
-from aoe4ai.gameshim.command_scripts import _EXECUTED, _TRANSLATORS, CommandScriptWriter
+from aoe4ai.gameshim import commands as library
+from aoe4ai.gameshim.command_scripts import _EXECUTED, _TRANSLATORS, CommandScriptWriter, _script
 from aoe4ai.gameshim.commands import Aoe4Command
 from aoe4ai.gameshim.visibility import merge_patch
 from aoe4ai.watcher.session import Session
@@ -317,8 +318,8 @@ def show_found(game: Game, text: str) -> None:
 ###
 
 def parse_commands(expressions: List[str]) -> List[Aoe4Command]:
-    """Evaluates each expression with only commands.py's commands, and checks that it translates."""
-    names = {k: v for k, v in vars(cmdlib).items()
+    """Evaluates each expression with only the library's and commands.py's commands, and checks that it translates."""
+    names = {k: v for k, v in (vars(library) | vars(cmdlib)).items()
              if isinstance(v, type) and issubclass(v, Aoe4Command) and v is not Aoe4Command}
     parsed = []
     for text in expressions:
@@ -329,14 +330,14 @@ def parse_commands(expressions: List[str]) -> List[Aoe4Command]:
         if not isinstance(cmd, Aoe4Command):
             raise InjectError(f"Not sent: {text!r} is not a command. Commands: {', '.join(sorted(names))}")
         if type(cmd) not in _TRANSLATORS:
-            raise InjectError(f"Not sent: {type(cmd).__name__} has no translation in commands.py")
+            raise InjectError(f"Not sent: {type(cmd).__name__} has no translation")
         try:
-            _TRANSLATORS[type(cmd)](cmd)
+            _script("check", [cmd])
         except Exception as exc:
             raise InjectError(f"Not sent: {text!r} doesn't translate: {exc}") from exc
-        # An order to an empty group does nothing and raises nothing. A player-level command has no list
-        # and SetUnitOrders clears a building's with an empty one
-        empty = [name for name, value in vars(cmd).items() if value == [] and name != 'orders']
+        # An order to nobody is a mistake, but a building can be placed without builders, and SetUnitOrders
+        # clears a building's orders with an empty list
+        empty = [name for name, value in vars(cmd).items() if value == [] and name not in ('orders', 'builders')]
         if empty:
             raise InjectError(f"Not sent: {text!r} has an empty {empty[0]}")
         parsed.append(cmd)
@@ -346,7 +347,7 @@ def parse_commands(expressions: List[str]) -> List[Aoe4Command]:
 def show_commands(commands: List[Aoe4Command], errors: List[str]) -> None:
     """Each command with its SCAR call and the errors the mod reported for it (`#<n> <name>: ...`)."""
     for n, cmd in enumerate(commands, 1):
-        print(f"- {cmd} [{'confirmed' if type(cmd) in cmdlib.CONFIRMED else 'UNCONFIRMED'}]")
+        print(f"- {cmd} [{'library' if type(cmd).__module__ == library.__name__ else 'probe'}]")
         for line in cmdlib.scar_call(cmd).splitlines():
             print(f"    {line.strip()}")
         mine = [e for e in errors if re.match(rf"(skipped )?#{n} ", e)]

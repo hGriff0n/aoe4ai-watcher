@@ -102,7 +102,7 @@ SPEARMAN, UPGRADE = "unit_spearman_2_eng", "upgrade_unit_spearman_2"  # 60 food,
     (Gather(V, SHEEP), ("SquadSquad", V, "SCMD_Gather", [SHEEP], False)),
     (Gather([MONK], RELIC), ("SquadEntityAbility", [MONK], [RELIC], "pickup_relic", False, False)),
     (DropOff(V, TOWN_CENTER), ("SquadEntity", V, "SCMD_Gather", [TOWN_CENTER], False)),
-    (DropOff(V, resume=True, queued=True), ("SquadSquadAbility", V, V, "force_dropoff", False, True)),
+    (DropOff(V, queued=True), ("SquadSquadAbility", V, V, "force_dropoff", False, True)),
     (DropOff([SCOUT], TOWN_CENTER),
      ("SquadEntityAbility", [SCOUT], [TOWN_CENTER], "scout_drop_off_herd_at_entity", False, False)),
     (Repair(V, TOWN_CENTER), ("SquadEntityAbility", V, [TOWN_CENTER], "villager_repair", False, False)),
@@ -144,20 +144,22 @@ def test_a_command_sends_its_call(runner: Runner, tmp_path: Path, command: Aoe4C
 
 
 @pytest.mark.parametrize('command, error', [
-    (Move([VILLAGER, GONE], 40, 50), f"skipped #1 Move: no squad or entity {GONE}"),
+    (Move([GONE, 50098], 40, 50), f"skipped #1 Move: no squad or entity {GONE}, 50098"),
+    (Move([ENEMY], 40, 50), f"skipped #1 Move: not the player's: {ENEMY}"),
+    (Attack([TREE], ENEMY), f"skipped #1 Attack: not the player's: {TREE}"),
+    (Attack([ENEMY_HOUSE], ENEMY), f"skipped #1 Attack: not the player's: {ENEMY_HOUSE}"),
     (Attack(V, GONE), f"skipped #1 Attack: no squad or entity {GONE}"),
     (Stop([]), "#1 Stop: no ids given"),
     (Move([VILLAGER, TOWN_CENTER], 40, 50), f"#1 Move: {TOWN_CENTER} is not a unit"),
     (Attack([TOWN_CENTER, VILLAGER], (40, 50)), "#1 Attack: a building can't attack the ground"),
     (Attack([VILLAGER, TOWN_CENTER], ENEMY, queued=True),
      f"#1 Attack: building {TOWN_CENTER} can't take this order queued"),
-    (Attack([TREE], ENEMY), f"#1 Attack: {TREE} is not a unit or building"),
     (Gather(V, TOWN_CENTER), f"#1 Gather: {TOWN_CENTER} is a building with nothing to gather"),
     (DropOff(V, FARM), f"#1 DropOff: {FARM} is not a building to drop off at"),
     (DropOff(V, RAM), f"#1 DropOff: {RAM} is not a building to drop off at"),
     (DropOff(V, (40, 50)), f"#1 DropOff: {VILLAGER} carries no relic to put on the ground"),
     (DropOff([VILLAGER, MONK], TOWN_CENTER), f"#1 DropOff: {MONK} has nothing to drop off"),
-    (DropOff([VILLAGER, SCOUT], resume=True), f"#1 DropOff: {SCOUT} is not a villager"),
+    (DropOff([VILLAGER, SCOUT]), f"#1 DropOff: {SCOUT} is not a villager"),
     (Repair([VILLAGER, SCOUT], RAM), f"#1 Repair: {SCOUT} is not a villager"),
     (Repair(V, TREE), f"#1 Repair: {TREE} is not a building or unit"),
     (Garrison([VILLAGER, SCOUT]), f"#1 Garrison: {SCOUT} is not a villager"),
@@ -169,12 +171,12 @@ def test_a_command_sends_its_call(runner: Runner, tmp_path: Path, command: Aoe4C
      f"#1 Ungarrison: building {TOWN_CENTER} can't take this order queued"),
     (Train(GONE, SPEARMAN), f"skipped #1 Train: no squad or entity {GONE}"),
     (Train(VILLAGER, SPEARMAN), f"#1 Train: {VILLAGER} is not a building"),
-    (Research(TREE, UPGRADE), f"#1 Research: {TREE} is not a building"),
-    (Rally(ENEMY_HOUSE, (40, 50)), f"#1 Rally: building {ENEMY_HOUSE} is another player's"),
+    (Research(TREE, UPGRADE), f"skipped #1 Research: not the player's: {TREE}"),
+    (Rally(ENEMY_HOUSE, (40, 50)), f"skipped #1 Rally: not the player's: {ENEMY_HOUSE}"),
     (Rally(TOWN_CENTER, GONE), f"skipped #1 Rally: no squad or entity {GONE}"),
     (Cancel(TOWN_CENTER, 0), f"#1 Cancel: building {TOWN_CENTER} has 0 in its queue, none at 0"),
-    (Cancel(ENEMY_HOUSE, 0), f"#1 Cancel: building {ENEMY_HOUSE} is another player's"),
-    (SetUnitOrders(ENEMY_HOUSE, []), f"#1 SetUnitOrders: building {ENEMY_HOUSE} is another player's"),
+    (Cancel(ENEMY_HOUSE, 0), f"skipped #1 Cancel: not the player's: {ENEMY_HOUSE}"),
+    (SetUnitOrders(ENEMY_HOUSE, []), f"skipped #1 SetUnitOrders: not the player's: {ENEMY_HOUSE}"),
     (SetUnitOrders(TOWN_CENTER, [Gather([], RELIC)]),
      f"#1 SetUnitOrders: a new unit can't be sent to pick up relic {RELIC}"),
     (SetUnitOrders(TOWN_CENTER, [Gather([], SHEEP)]),
@@ -182,7 +184,7 @@ def test_a_command_sends_its_call(runner: Runner, tmp_path: Path, command: Aoe4C
     (SetUnitOrders(TOWN_CENTER, [Gather([], TOWN_CENTER)]),
      f"#1 SetUnitOrders: {TOWN_CENTER} is a building with nothing to gather"),
     (SetUnitOrders(TOWN_CENTER, [Garrison([], TREE)]), f"#1 SetUnitOrders: {TREE} is not a building or unit"),
-    (UseAbility([TREE], "core_formation_line"), f"#1 UseAbility: {TREE} is not a unit or building"),
+    (UseAbility([TREE], "core_formation_line"), f"skipped #1 UseAbility: not the player's: {TREE}"),
     (UseAbility([MONK, TOWN_CENTER], "monk_conversion"), f"#1 UseAbility: {TOWN_CENTER} is not a unit"),
     (UseAbility([MONK], "pickup_relic", ENEMY), "#1 UseAbility: pickup_relic can't be used on this kind of target"),
     (Delete([VILLAGER, TOWN_CENTER], queued=True), f"#1 Delete: building {TOWN_CENTER} can't take this order queued"),
@@ -190,6 +192,35 @@ def test_a_command_sends_its_call(runner: Runner, tmp_path: Path, command: Aoe4C
 def test_a_refused_command_sends_nothing(runner: Runner, tmp_path: Path, command: Aoe4Command, error: str) -> None:
     assert send(runner, tmp_path, command, Stop([RAM])) == [f"cmd_0_1: {error}"]
     assert sent(runner) == [("Squad", [RAM], "SCMD_Stop", False)]  # the batch's next command still goes out
+
+
+LEFT = [f"no squad or entity {GONE}", f"not the player's: {ENEMY}, {ENEMY_HOUSE}, {TREE}"]
+
+
+@pytest.mark.parametrize('command, call', [
+    (lambda ids: Move(ids, 40, 50), ("SquadMovePos", V, POS, False, False, False, 0)),
+    (lambda ids: Attack(ids, ENEMY), ("SquadSquad", V, "SCMD_Attack", [ENEMY], False)),
+    (lambda ids: AttackMove(ids, 40, 50), ("SquadPos", V, "SCMD_AttackMove", POS, False)),
+    (lambda ids: Patrol(ids, 40, 50), ("SquadPos", V, "SCMD_AddPatrolPoint", POS, False)),
+    (lambda ids: Stop(ids), ("Squad", V, "SCMD_Stop", False)),
+    (lambda ids: HoldPosition(ids), ("SquadExt", V, "SCMD_HoldPosition", 1, False)),
+    (lambda ids: Gather(ids, TREE), ("SquadEntity", V, "SCMD_Gather", [TREE], False)),
+    (lambda ids: DropOff(ids), ("SquadSquadAbility", V, V, "force_dropoff", False, False)),
+    (lambda ids: DropOff(ids, TOWN_CENTER), ("SquadEntity", V, "SCMD_Gather", [TOWN_CENTER], False)),
+    (lambda ids: Repair(ids, RAM), ("SquadSquadAbility", V, [RAM], "villager_repair", False, False)),
+    (lambda ids: Garrison(ids, RAM), ("SquadSquad", V, "SCMD_Load", [RAM], False)),
+    (lambda ids: Garrison(ids), ("SquadSquadAbility", V, V, "villager_town_bell", False, False)),
+    (lambda ids: Ungarrison(ids), ("SquadSquadAbility", V, V, "villager_return_to_work", False, False)),
+    (lambda ids: Delete(ids), ("Squad", V, "SCMD_Destroy", False)),
+    (lambda ids: UseAbility(ids, "core_formation_line"), ("SquadAbility", V, "core_formation_line", False, False)),
+    (lambda ids: UseAbility(ids, "villager_repair", RAM),
+     ("SquadSquadAbility", V, [RAM], "villager_repair", False, False)),
+])
+def test_the_gone_and_the_foreign_are_left_out_of_a_group(runner: Runner, tmp_path: Path, command: Any,
+                                                          call: tuple) -> None:
+    order = command([GONE, ENEMY, VILLAGER, ENEMY_HOUSE, TREE])
+    assert send(runner, tmp_path, order) == [f"cmd_0_1: #1 {type(order).__name__}: {why}" for why in LEFT]
+    assert sent(runner) == [call]
 
 
 def test_a_mixed_list_goes_out_as_one_order_for_units_and_one_for_buildings(runner: Runner, tmp_path: Path) -> None:
@@ -347,6 +378,19 @@ def test_two_buildings_in_a_batch_need_the_resources_for_both(builds: Runner, tm
     assert wealth(builds) == (1000, 10, 1000, 0)
 
 
+def test_the_builders_left_place_the_building(builds: Runner, tmp_path: Path) -> None:
+    assert send(builds, tmp_path, Build([GONE, VILLAGER], HOUSE, 40, 50)) == [
+        f"cmd_0_1: #1 Build: no squad or entity {GONE}"]
+    assert [call[:2] for call in sent(builds)] == [("PlayerSquadConstructBuilding", V)]
+
+
+def test_nothing_is_placed_when_every_builder_is_gone(builds: Runner, tmp_path: Path) -> None:
+    before = wealth(builds)
+    assert send(builds, tmp_path, Build([GONE], HOUSE, 40, 50)) == [
+        f"cmd_0_1: skipped #1 Build: no squad or entity {GONE}"]
+    assert sent(builds) == [] and wealth(builds) == before
+
+
 def test_a_blocked_site_costs_nothing(builds: Runner, tmp_path: Path) -> None:
     assert send(builds, tmp_path, Build(V, HOUSE, 30, 40), Build([], HOUSE, 30, 40)) == [
         "cmd_0_1: #1 Build: the site is blocked",
@@ -415,7 +459,7 @@ def test_a_foundation_is_refunded_once(builds: Runner, runner: Runner, tmp_path:
 
 
 @pytest.mark.parametrize('fields, error', [
-    ({'complete': True}, "is finished, cancelled or destroyed"), ({'owner': 2}, "is another player's"),
+    ({'complete': True}, "is finished, cancelled or destroyed"),
     ({'bp': "building_defense_palisade_gate_eng"}, "cost isn't known, so it can't be refunded"),
 ])
 def test_what_cant_be_refunded_isnt_cancelled(runner: Runner, tmp_path: Path, fields: dict, error: str) -> None:
