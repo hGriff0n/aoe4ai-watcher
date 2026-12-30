@@ -49,3 +49,14 @@ Game interactions we don't know the answer to yet, including guesses shipped cod
 - **Does a new unit's walk to the rally point replace orders queued before it?** The walk [shows one tick after the unit appears](command-probe/data/run_report.md#live-session-8-2026-12-29-english-against-an-idle-ai). Orders queued later, during the walk, follow it. With the mod's wait of 2 ticks, new units [walk to the rally point first](command-probe/data/run_report.md#live-session-10-2026-12-30-english-against-an-idle-ai).
   - Why: the mod waits those 2 ticks before it gives a new unit its building's `unit_orders`, as a guess that it does.
   - If it doesn't: drop the wait, `_WALK` in `orders.scar`.
+
+## Uses of the library's commands not tried in a game
+
+The `aoe4ai` library [sends these](../codemap/aoe4ai/gameshim.md#commandscriptwriter) because a similar order works. What the command probe left untried is under "What's missing" in [journeys.md](command-probe/drafts/journeys.md#index) and isn't repeated here. Where one doesn't work, have the script refuse it or send another call.
+
+- **`Move` to a building or object.** The script sends the units to its position, which for a building is inside it. Do they walk up to it?
+- **Queued orders other than `Move`, `Garrison` and `Gather`.** Do `Attack`, `AttackMove`, `Patrol`, `Stop`, `HoldPosition`, `Repair`, `DropOff` and the abilities behind `Garrison` and `Ungarrison` without a target wait their turn? A [queued relic deposit](command-probe/drafts/journeys.md#queued-orders) visibly didn't happen.
+- **A building's `Attack` on a building.** It is sent as `LocalCommand_EntityEntity` with `CMD_AttackForced`; only the form onto a unit has been seen to work.
+- **Several buildings or carriers in one `Attack`, `Ungarrison` or `Delete`.** Does each of them act?
+- **`DropOff` of a relic at a position away from the monk.** Does it walk there first, or drop the relic where it stands?
+- **A patrolling unit's `order`.** Does it read as `move`? `Patrol` is reported as a `move`, so if the unit's `order` is anything else, `pending_orders` keeps the patrol listed or becomes unknown.

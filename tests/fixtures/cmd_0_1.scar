@@ -2,29 +2,17 @@
 local errors = {}
 local squads, entities = {}, {}
 for _, id in ipairs({5}) do
-	if Squad_IsValid(id) then squads[id] = Squad_FromID(id) end
-end
-for _, id in ipairs({}) do
-	if Entity_IsValid(id) then entities[id] = Entity_FromID(id) end
-end
-
-local function sgroup(ids)
-	local sg = SGroup_CreateIfNotFound("aoe4ai_cmd")
-	SGroup_Clear(sg)
-	for _, id in ipairs(ids) do SGroup_Add(sg, squads[id]) end
-	return sg
-end
-
-local function run(desc, squad_ids, entity_ids, f)
-	for _, id in ipairs(squad_ids) do
-		if not squads[id] then
-			errors[#errors + 1] = "skipped " .. desc .. ": no squad " .. id
-			return
-		end
+	if Squad_IsValid(id) then
+		squads[id] = Squad_FromID(id)
+	elseif Entity_IsValid(id) then
+		entities[id] = Entity_FromID(id)
 	end
-	for _, id in ipairs(entity_ids) do
-		if not entities[id] then
-			errors[#errors + 1] = "skipped " .. desc .. ": no entity " .. id
+end
+
+local function run(desc, ids, f)
+	for _, id in ipairs(ids) do
+		if not squads[id] and not entities[id] then
+			errors[#errors + 1] = "skipped " .. desc .. ": no squad or entity " .. id
 			return
 		end
 	end
@@ -32,9 +20,113 @@ local function run(desc, squad_ids, entity_ids, f)
 	if not ok then errors[#errors + 1] = desc .. ": " .. tostring(err) end
 end
 
-run("#1 Move", {5}, {}, function()
-	local walkers, pos = sgroup({5}), World_Pos(40.0, 0.0, 50.0)
-	LocalCommand_SquadMovePos(P, walkers, pos, false, false, false, 0)
-	AoE4AI_NoteOrder(walkers, "move", pos, false)
+-- The squad an id stands for: orders take a unit or animal by its squad, and the ticks give a wild
+-- animal by its entity
+local function squad_of(id) return squads[id] or Entity_GetSquad(entities[id]) end
+
+local function squad_name(id) return BP_GetName(Squad_GetBlueprint(squad_of(id))) end
+
+-- The ids as a group of squads and one of entities, each nil when it would be empty. Every argument of
+-- one call needs its own name, or the second fill replaces the first.
+local function split(name, ids)
+	if #ids == 0 then error("no ids given", 0) end
+	local sg = SGroup_CreateIfNotFound("aoe4ai_" .. name .. "_squads")
+	local eg = EGroup_CreateIfNotFound("aoe4ai_" .. name .. "_entities")
+	SGroup_Clear(sg)
+	EGroup_Clear(eg)
+	local has_squad, has_entity
+	for _, id in ipairs(ids) do
+		local s = squad_of(id)
+		if s then
+			SGroup_Add(sg, s)
+			has_squad = true
+		else
+			EGroup_Add(eg, entities[id])
+			has_entity = true
+		end
+	end
+	return has_squad and sg or nil, has_entity and eg or nil
+end
+
+-- Those an order is given to, as a group of units and one of buildings
+local function actors(ids, queued)
+	for _, id in ipairs(ids) do
+		if not squad_of(id) then
+			if not Entity_IsBuilding(entities[id]) then error(id .. " is not a unit or building", 0) end
+			if queued then error("building " .. id .. " can't take this order queued", 0) end
+		end
+	end
+	return split("actors", ids)
+end
+
+local function units(ids)
+	for _, id in ipairs(ids) do
+		if not squad_of(id) then error(id .. " is not a unit", 0) end
+	end
+	return (split("actors", ids))
+end
+
+local function is_villager(id) return squad_of(id) and squad_name(id):find("villager", 1, true) end
+
+local function villagers(ids)
+	for _, id in ipairs(ids) do
+		if not is_villager(id) then error(id .. " is not a villager", 0) end
+	end
+	return units(ids)
+end
+
+-- What an order is aimed at, an id or a position: one of squads, entities and pos is set
+local function target(t)
+	if type(t) ~= "number" then return {pos = t} end
+	local sg, eg = split("target", {t})
+	return {id = t, squads = sg, entities = eg, name = eg and BP_GetName(Entity_GetBlueprint(entities[t]))}
+end
+
+-- The units as their own target, which some abilities need: without one they fire and do nothing
+local function themselves(ids) return {squads = (split("target", ids))} end
+
+-- A farm or another building that villagers gather from
+local function is_field(t) return t.name:find("^building_resource_") or t.name:find("farm", 1, true) end
+
+-- t, checked to be a building or a unit
+local function holder(t)
+	if t.entities and not t.name:find("^building_") then error(t.id .. " is not a building or unit", 0) end
+	return t
+end
+
+-- Tells the recorder of an order just sent, which it can't read when a script gives it
+local function note(us, kind, t, queued) AoE4AI_NoteOrder(us, kind, t.squads or t.entities or t.pos, queued) end
+
+local function order(us, command, kind, t, queued)
+	if t.squads then
+		LocalCommand_SquadSquad(P, us, command, t.squads, queued)
+	elseif t.entities then
+		LocalCommand_SquadEntity(P, us, command, t.entities, queued)
+	else
+		LocalCommand_SquadPos(P, us, command, t.pos, queued)
+	end
+	note(us, kind, t, queued)
+end
+
+local function use(us, ability, t, queued)
+	local bp = BP_GetAbilityBlueprint(ability)
+	if t.squads then
+		LocalCommand_SquadSquadAbility(P, us, t.squads, bp, false, queued)
+	elseif t.entities then
+		LocalCommand_SquadEntityAbility(P, us, t.entities, bp, false, queued)
+	else
+		LocalCommand_SquadPosAbility(P, us, t.pos, bp, false, queued)
+	end
+end
+
+run("#1 Move", {5}, function()
+	local us, t = units({5}), target(World_Pos(40.0, 0.0, 50.0))
+	if t.squads then
+		order(us, SCMD_Move, "move", t, false)
+		return
+	end
+	local pos = t.pos or Entity_GetPosition(entities[t.id])
+	LocalCommand_SquadMovePos(P, us, pos, false, false, false, 0)
+	note(us, "move", {pos = pos}, false)
 end)
 return errors

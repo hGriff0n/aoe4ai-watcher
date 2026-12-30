@@ -192,7 +192,7 @@ def test_a_send_reports_the_tick_and_the_call(mod: FakeMod, capsys, monkeypatch)
     out = capsys.readouterr().out
     assert "Ran cmd_0_2 on tick" in out
     assert "- ForceDropOff(villagers=[50001, 50002]) [UNCONFIRMED]\n    LocalCommand_SquadSquadAbility(P, " in out
-    assert "- Move(squads=[50001], x=1, z=2, y=0.0, queued=False) [confirmed]" in out
+    assert "- Move(squads=[50001], x=1, z=2, y=0.0, queued=False, target=None) [confirmed]" in out
     assert run(mod, "send", "ForceDropOff([50001])") == 0
     assert "Ran cmd_1_2" in capsys.readouterr().out
     assert len(mod.ran) == 2

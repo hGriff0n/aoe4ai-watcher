@@ -7,6 +7,7 @@ dependencies = []
 
 [dependency-groups]
 dev = [
+    "aoe4ai",
     "jsonschema>=4.26.0",
     "modtest",
     "pytest>=9.2.0",
@@ -16,6 +17,7 @@ dev = [
 package = false
 
 [tool.uv.sources]
+aoe4ai = { path = "../..", editable = true }
 modtest = { path = "../../modtest-framework", editable = true }
 
 [tool.pytest.ini_options]

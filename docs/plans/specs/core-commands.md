@@ -1,10 +1,10 @@
 # Core command set
 
-A proposal for the commands the `aoe4ai` library offers agents, once the live session's [`commands.py`](../../research/command-probe/code/commands.py) moves into it. The 46 commands there are today (45 in `commands.py` and the library's `Move`) become 21, one per purpose, and the library picks the SCAR call from the arguments.
+The commands the `aoe4ai` library offers agents, as the live session's [`commands.py`](../../research/command-probe/code/commands.py) moves into it. The 46 commands it started from (45 in `commands.py` and the library's `Move`) become 21, one per purpose, and the library picks the SCAR call from the arguments.
 
 The commands are for a seat only the agent plays: no human gives orders or places buildings there.
 
-Status: proposed, not implemented, and may still change. Only `Build` taking in `BuildTogether`, walls and gates is [decided](../../adr/0002-charge-building-cost.md#consequences). What works in the game is in [journeys.md](../../research/command-probe/drafts/journeys.md).
+Status: the 13 unit commands are implemented: `Move`, `Attack`, `AttackMove`, `Patrol`, `Stop`, `HoldPosition`, `Gather`, `DropOff`, `Repair`, `Garrison`, `Ungarrison`, `Delete` and `Surrender`. [interface.md](../../interface.md#commandsender-aoe4aigameshimcommands) describes them, and [below](#where-the-unit-commands-differ) is where they differ from this proposal. The building and player commands aren't implemented and may still change: `Build`, `Train`, `Research`, `AgeUp`, `Rally`, `Cancel`, `UseAbility` and `PlayerAbility`. Of those, only `Build` taking in `BuildTogether`, walls and gates is [decided](../../adr/0002-charge-building-cost.md#consequences). What works in the game is in [journeys.md](../../research/command-probe/drafts/journeys.md).
 
 ## Commands
 
@@ -19,11 +19,11 @@ Almost every command also takes `queued=False`, left out of the signatures below
 | `Stop` | unchanged | |
 | `HoldPosition` | unchanged | |
 | `Gather(units, target)` | `Gather`, `GatherSquad`, `PickUpRelic` | |
-| `DropOff(units, target=None, resume=False)` | `DropOff`, `ForceDropOff`, `DropOffHerd`, `DepositRelic`, `DropRelic` | Whatever the units carry or lead: resources, a relic, sheep. `resume` sends villagers back to their previous target. See [DropOff](#dropoff) |
+| `DropOff(units, target=None, resume=False)` | `DropOff`, `ForceDropOff`, `DropOffHerd`, `DepositRelic`, `DropRelic` | Whatever the units carry or lead: resources, a relic, sheep. `resume` sends villagers back to their previous target |
 | `Build(builders, ...)`, `builders` may be empty | `Build`, `BuildTogether`, `JoinBuild`, `Wall`, `PlaceWall` | Any building: a new one, helping with a foundation, walls and gates, and siege that military units build in the field. See [Build](#build) |
 | `Repair(villagers, target)` | `RepairBuilding`, `RepairSquad` | |
-| `Garrison(units, target=None)` | `Garrison`, `GarrisonSquad`, `SeekShelter` | `None` is the nearest building. See [Garrison and Ungarrison](#garrison-and-ungarrison) |
-| `Ungarrison(source, ...)` | `Ungarrison`, `UngarrisonSquad`, `ReturnToWork` | `source` is a building or carrier, or villagers to send back to work. See [Garrison and Ungarrison](#garrison-and-ungarrison) |
+| `Garrison(units, target=None)` | `Garrison`, `GarrisonSquad`, `SeekShelter` | `None` is the nearest building |
+| `Ungarrison(source, ...)` | `Ungarrison`, `UngarrisonSquad`, `ReturnToWork` | `source` is a building or carrier, or villagers to send back to work |
 | `Train` | unchanged | |
 | `Research` | unchanged | Leaves age-ups to `AgeUp` |
 | `AgeUp(option, ...)` | new | Forwards to `Build` for a landmark or `Research` for an upgrade. Separate because its purpose is distinct. See [AgeUp](#ageup) |
@@ -34,12 +34,18 @@ Almost every command also takes `queued=False`, left out of the signatures below
 | `Delete(targets)` | `DeleteSquads`, `DeleteBuilding` | |
 | `Surrender` | unchanged | |
 
+## Where the unit commands differ
+
+- `Move` takes a target only by keyword, `Move(squads, target=...)`, since `x` and `z` keep their published places.
+- `DropOff` refuses `resume` with a chosen building, and needs `resume=True` when it has no target. `resume` is known to work only [at the nearest drop-off, with one miner](../../research/command-probe/drafts/journeys.md#force-villagers-to-drop-off).
+- `Garrison` without a target takes villagers only, since [Seek Shelter](../../research/command-probe/drafts/journeys.md#garrison-villagers-in-the-nearest-building) is a villager ability. Open: what it does for other units.
+- `Ungarrison(sources, x, z)` takes several buildings and carriers, and a position. Without a position it takes villagers only. Going back to work is known only [after Seek Shelter](../../research/command-probe/drafts/journeys.md#ungarrison-and-return-to-previous-work).
+
 ## Design points and open items
 
 ### Targets
 
-- The SCAR call depends on whether an ID is a squad, a building or other entity, or a wild animal. The library looks that up in the game state; the agent doesn't say.
-- Open: can a squad and an entity have the same ID? If so, an ID alone doesn't name the target.
+The SCAR call depends on whether an ID is a squad, a building or other entity, or a wild animal. The agent doesn't say: the command script [looks it up when it runs](../../codemap/aoe4ai/gameshim.md#commandscriptwriter). An ID never names both a squad and an entity.
 
 ### Queued orders
 
@@ -83,16 +89,6 @@ The arguments [depend on the civ](../../research/command-probe/drafts/journeys.m
 - A human sharing the seat would break that. It is [an idea for the overseer](../ideas.md#watcher--library); nothing is added for it now.
 - For production, it names the item by its place in the building's `queue`, 0 for the one in production, and sends [`Entity_CancelProductionQueueItem`](../../research/command-probe/drafts/journeys.md#cancel-a-queued-unit-or-research). The game gives the whole cost back itself, and no count is kept. It is a state function, not a player's order, so in multiplayer it [would probably desync the game](../../research/command-probe/drafts/other-channels.md#direct-state-functions).
 - An upgrade is cancelled the same way, with its [whole cost back](../../research/command-probe/data/run_report.md#live-session-8-2026-12-29-english-against-an-idle-ai).
-
-### DropOff
-
-`resume` is known to work only [at the nearest drop-off, with one miner](../../research/command-probe/drafts/journeys.md#force-villagers-to-drop-off). Villagers sent to a chosen building stand idle afterward, and queueing a gather after it is untried.
-
-### Garrison and Ungarrison
-
-- With no target, `Garrison` uses [Seek Shelter](../../research/command-probe/drafts/journeys.md#garrison-villagers-in-the-nearest-building), a villager ability that can split the group over several buildings. Open: what it does for other units.
-- Given a building or a carrier such as a ram, `Ungarrison` lets everyone out. Given villagers, it sends them back to work.
-- Going back to work is known only [after Seek Shelter](../../research/command-probe/drafts/journeys.md#ungarrison-and-return-to-previous-work). What it does after an ordinary garrison is untested.
 
 ### UseAbility
 

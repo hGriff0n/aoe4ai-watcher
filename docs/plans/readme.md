@@ -10,12 +10,12 @@ See [optimizations.md](./optimizations.md) for todos/plans focused on performanc
     - Currently, the agent's can reject `session_state` messages in certain conditions (ie. changing `agent_mode` when it isn't `unspecified`)
     - If there are other `session_state` changes in the same request, those are also dropped with no way for the watcher to know they weren't applied
     - Not an issue currently - the watcher doesn't send `session_state` messages as all information is known by agent launch
-- Move the confirmed commands from the live session's [`commands.py`](../research/command-probe/code/commands.py) into the `aoe4ai` library, now that general gameplay is covered
-    - The [core command set](./specs/core-commands.md) proposes which commands to merge, and lists what is still open. Settle it first
+- Move the rest of the confirmed commands, those for buildings and the player, from the live session's [`commands.py`](../research/command-probe/code/commands.py) into the `aoe4ai` library, now that general gameplay is covered
+    - The [core command set](./specs/core-commands.md) says which are in the library already, proposes which of the rest to merge, and lists what is still open. Settle it first
     - Merge `BuildTogether`, `Wall` and gates into `Build`, with its cost check, site check and charge
     - Fix the [known charge and refund bugs](../research/command-probe/drafts/journeys.md#known-charge-and-refund-bugs)
-    - Clean up on the way: the site and facing Lua repeated in `Build` and `BuildTogether`, `AttackAnimal`'s own group code, the copies of the charging steps and the wall-merge plan across the docs, and tests that run the generated Lua (charge and refund especially) and use the real `Surrender`
-    - Generalize what was confirmed instead of hardcoding the tested cases: any resource node or farm for villagers, with separate cases only where the call differs, such as a squad or an entity as the target
+    - Clean up on the way: the site and facing Lua repeated in `Build` and `BuildTogether`, the copies of the charging steps and the wall-merge plan across the docs, and tests that run the generated Lua, charge and refund especially
+    - Generalize what was confirmed instead of hardcoding the tested cases, with separate cases only where the call differs, such as a squad or an entity as the target
 - Add "meta-knowledge" API
     - What should the API look like?
         - Currently leaning towards GraphQL

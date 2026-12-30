@@ -8,10 +8,18 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from typing import Any, Callable, Dict, List, Set, Tuple
+from typing import Any, Callable, Dict, Iterable, List, Set, Tuple
 
-from aoe4ai.gameshim.command_scripts import _TRANSLATORS, _ids, _Lua as Lua, _num
+from aoe4ai.gameshim.command_scripts import _TRANSLATORS, _ids, _Lua, _num
 from aoe4ai.gameshim.commands import Aoe4Command, Move
+
+
+class Lua(_Lua):
+    """The library's `_Lua`, with the ids given by kind."""
+
+    def __init__(self, call: str, squads: Iterable[int] = (), entities: Iterable[int] = ()):
+        super().__init__(call, [*squads, *entities])
+
 
 # Commands whose translation is confirmed: seen to do its job in a game, and not free where a player would pay
 CONFIRMED: Set[type] = {Move}
@@ -216,7 +224,7 @@ def translates(command: type, confirmed: bool) -> Callable:
     def register(translate: Callable[[Any], Lua]) -> Callable[[Any], Lua]:
         def with_helpers(cmd: Any) -> Lua:
             lua = translate(cmd)
-            return Lua(HELPERS + "\t" + lua.call, lua.squads, lua.entities)
+            return Lua(HELPERS + "\t" + lua.call, lua.ids)
 
         _TRANSLATORS[command] = with_helpers
         CONFIRMED.discard(command)

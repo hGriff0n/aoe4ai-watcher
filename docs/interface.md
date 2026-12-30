@@ -182,9 +182,37 @@ The batch is sent when the block closes. An empty block, or one that raises, sen
 | `new_batch(hold=False)` | Context manager yielding a `CommandBatch` with `add(command)`. With `hold`, the batch is traced, not sent, as `disable_command_send` would; a `Gameshim` passes it in `send_disabled` mode |
 | `disable_command_send` | Constructor argument and settable property. While set, a closed batch is traced but never reaches the game: for when the mod won't run command scripts. Separate from a `Gameshim`'s `mode` |
 
-Every command is a dataclass subclassing `Aoe4Command`, whose `to_dict()` gives its class name as `type`, then its fields. `Move(squads, x, z, y=0.0, queued=False)` walks the squads to the position, with `queued` once they are done with the orders they have; it is the only command until the command set is settled.
+Every command is a dataclass subclassing `Aoe4Command`, whose `to_dict()` gives its class name as `type`, then its fields, those left at their default too: a `Move` to `x` and `z` has `"target": null`. All but `Surrender` also take `queued=False`, left out below.
 
-`CommandScriptWriter(game_dir, seat: str, trace=None, tick=..., disable_command_send=False)` (`aoe4ai.gameshim.command_scripts`) is the sender for the recorder mod: each batch becomes one SCAR script in the game folder that the mod runs on its next tick. A command whose squad or entity is gone by then is skipped and reported in that tick's `errors`. `trace` is a [`TraceWriter`](#observabilitymanager-aoe4aiobservabilitymanager) from `get_trace_writer`, which its manager opens and stops. `FileBasedGameShim` builds and confirms one; a script uses it directly only without the shim.
+| Command | Meaning |
+|---|---|
+| `Move(squads, x, z, y=0.0)` or `Move(squads, target=...)` | Walk to the position, or to `target`: follow a unit, or go to where a building or object stands |
+| `Attack(attackers, target)` | Units and buildings attack a unit, animal or building. Units can fire at the ground at a position too |
+| `AttackMove(units, x, z)` | Walk to the position, fighting what they meet |
+| `Patrol(units, x, z)` | Patrol between where they are and the position |
+| `Stop(units)` | Drop their orders and stand still |
+| `HoldPosition(units)` | Stay in place and fight only what they can reach |
+| `Gather(units, target)` | Villagers gather a tree, mine, bush, farm, animal or carcass; monks pick up a relic |
+| `DropOff(units, target)` | Leave what they carry or lead at a building: villagers their resources, monks a relic, scouts the sheep that follow them. Villagers stand idle there afterwards. A `target` position is only for monks, who put the relic on the ground |
+| `DropOff(units, resume=True)` | Villagers go to the nearest drop-off, then back to what they gathered |
+| `Repair(villagers, target)` | Repair a building or a siege engine, which should stand still |
+| `Garrison(units, target)` | Go inside a building or a carrier, such as a ram |
+| `Garrison(units)` | Villagers go into the nearest buildings that can hold them |
+| `Ungarrison(sources, x, z)` | The buildings and carriers let everyone out toward the position |
+| `Ungarrison(sources)` | `sources` are villagers, who come out and go back to work |
+| `Delete(targets)` | Destroy the player's own units and buildings |
+| `Surrender()` | Give up, which ends the player's game. Only the player of the machine the game runs on can; for any other seat it is refused |
+
+- **Targets.** A `target` is an ID from the ticks or a position `(x, z)`; `Gather`, `Repair` and `Garrison` take only an ID. The agent never says what kind of thing an ID is. The other lists hold IDs too, as integers.
+- **Queued.** With `queued=True` an order follows the ones the units have instead of replacing them. A building can't take it: a queued `Attack`, `Ungarrison` or `Delete` with a building among those ordered is refused.
+- **Wrong arguments.** These raise `ValueError` when the command is made: `Move` without exactly one of `x` and `z` or `target`, `DropOff` without exactly one of `target` or `resume=True`, and `Ungarrison` with only one of `x` and `z`.
+- **Refused in the game.** Anything else wrong comes back in the `errors` of the tick that reports the script, after its `cmd_<seq>_<seat>: ` prefix. Nothing of that command is sent, and the batch's other commands still are. `<i>` is the command's place in the batch, from 1:
+    - `skipped #<i> <Type>: no squad or entity <id>`: something the command names is gone. One gone ID skips the whole command.
+    - `#<i> <Type>: <why>`: the command doesn't fit what it names, such as a scout sent to repair, or a building told to attack the ground. A monk not yet carrying a relic can't be given a `DropOff`, so it can't be queued behind the pickup.
+- **In `pending_orders`.** `Patrol` shows as a `move`. `Stop`, `HoldPosition`, `DropOff` with `resume`, `Garrison` without a target and `Ungarrison` don't show, so a queued one is missing from the list.
+- **Unproven uses.** Some uses have never been tried in a game, among them most queued orders: [the list](research/unknown_gameplay.md#uses-of-the-librarys-commands-not-tried-in-a-game).
+
+`CommandScriptWriter(game_dir, seat: str, trace=None, tick=..., disable_command_send=False)` (`aoe4ai.gameshim.command_scripts`) is the sender for the recorder mod: each batch becomes one SCAR script in the game folder that the mod runs on its next tick. `trace` is a [`TraceWriter`](#observabilitymanager-aoe4aiobservabilitymanager) from `get_trace_writer`, which its manager opens and stops. `FileBasedGameShim` builds and confirms one; a script uses it directly only without the shim.
 
 ### `Gameshim` (`aoe4ai.gameshim.shim`)
 

@@ -10,11 +10,14 @@ import dataclasses
 from abc import ABC, abstractmethod
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, Iterator, List, Optional
+from typing import Any, Callable, Dict, Iterator, List, Optional, Tuple, Union
 
 from aoe4ai.observability.writers.trace import TraceWriter
 
 CommandData = Dict[str, Any]
+# What an order is aimed at: an ID from the ticks, of a unit, building, resource or animal, or a
+# position (x, z). The command script finds out what an ID names, so the agent never says.
+Target = Union[int, Tuple[float, float]]
 
 
 @dataclass
@@ -30,16 +33,136 @@ class Aoe4Command:
 # Commands
 ###
 
-# TODO: Move is the only command until the core command set is settled
-# (docs/plans/specs/core-commands.md); it is here to test the channel end to end.
+# `units` are squad IDs. With `queued`, an order follows the ones the units have instead of replacing
+# them. What only the script can find wrong, such as a target of the wrong kind, it reports in the
+# tick's errors, and nothing of that command is sent.
+
 @dataclass
 class Move(Aoe4Command):
-    """The squads walk to the position; `queued`, once they are done with the orders they have."""
+    """The squads walk to the position, or to `target` when that is given instead: they follow a unit,
+    and go to where a building or object stands."""
     squads: List[int]
-    x: float
-    z: float
+    x: Optional[float] = None
+    z: Optional[float] = None
     y: float = 0.0
     queued: bool = False
+    target: Optional[Target] = None
+
+    def __post_init__(self) -> None:
+        coordinates = [v for v in (self.x, self.z) if v is not None]
+        if len(coordinates) != (2 if self.target is None else 0):
+            raise ValueError("Move takes either x and z, or target=")
+
+
+@dataclass
+class Attack(Aoe4Command):
+    """The attackers, units or buildings, attack the unit, animal or building, or fire at the ground at
+    a position. A building can't be aimed at the ground, nor take a queued attack."""
+    attackers: List[int]
+    target: Target
+    queued: bool = False
+
+
+@dataclass
+class AttackMove(Aoe4Command):
+    """The units walk to the position, fighting what they meet."""
+    units: List[int]
+    x: float
+    z: float
+    queued: bool = False
+
+
+@dataclass
+class Patrol(Aoe4Command):
+    """The units patrol between where they are and the position."""
+    units: List[int]
+    x: float
+    z: float
+    queued: bool = False
+
+
+@dataclass
+class Stop(Aoe4Command):
+    """The units drop their orders and stand still."""
+    units: List[int]
+    queued: bool = False
+
+
+@dataclass
+class HoldPosition(Aoe4Command):
+    """The units stay where they are and fight only what they can reach."""
+    units: List[int]
+    queued: bool = False
+
+
+@dataclass
+class Gather(Aoe4Command):
+    """Villagers gather a tree, mine, bush, farm, animal or carcass; monks pick up a relic."""
+    units: List[int]
+    target: int
+    queued: bool = False
+
+
+@dataclass
+class DropOff(Aoe4Command):
+    """The units leave what they carry or lead at the building: villagers their resources, monks a
+    relic, scouts the sheep that follow them. Monks can put a relic on the ground at a position too.
+    With `resume` and no target, villagers go to the nearest drop-off, then back to what they gathered.
+
+    Sent to a building, villagers stand idle there afterwards."""
+    units: List[int]
+    target: Optional[Target] = None
+    resume: bool = False
+    queued: bool = False
+
+    def __post_init__(self) -> None:
+        # The game's own drop-off at the nearest building always goes back to work, and nothing
+        # known does so after a chosen one
+        if self.resume != (self.target is None):
+            raise ValueError("DropOff takes either a target, or resume=True for the nearest drop-off")
+
+
+@dataclass
+class Repair(Aoe4Command):
+    """The villagers repair a building or a siege engine, which should stand still."""
+    villagers: List[int]
+    target: int
+    queued: bool = False
+
+
+@dataclass
+class Garrison(Aoe4Command):
+    """The units go inside the building or carrier, such as a ram. With no target, villagers go into
+    the nearest buildings that can hold them."""
+    units: List[int]
+    target: Optional[int] = None
+    queued: bool = False
+
+
+@dataclass
+class Ungarrison(Aoe4Command):
+    """The buildings and carriers, such as rams, let everyone out toward the position; a building
+    can't take it queued. With no position, `sources` are villagers, who come out and go back to work."""
+    sources: List[int]
+    x: Optional[float] = None
+    z: Optional[float] = None
+    queued: bool = False
+
+    def __post_init__(self) -> None:
+        if (self.x is None) != (self.z is None):
+            raise ValueError("Ungarrison takes both x and z, or neither")
+
+
+@dataclass
+class Delete(Aoe4Command):
+    """Destroys the player's own units and buildings. A building can't take it queued."""
+    targets: List[int]
+    queued: bool = False
+
+
+@dataclass
+class Surrender(Aoe4Command):
+    """The player gives up, which ends their game. Only for the player of the machine the game runs on."""
 
 
 ###

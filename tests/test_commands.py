@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from aoe4ai.gameshim.command_scripts import CommandScriptWriter
-from aoe4ai.gameshim.commands import Aoe4Command, Move
+from aoe4ai.gameshim.commands import Aoe4Command, DropOff, Move, Ungarrison
 from aoe4ai.observability.writers.trace import TraceWriter
 
 # The script the mod test runs (gamemod/aoe4ai2/tests/test_command_scripts.py), so both sides
@@ -25,7 +25,17 @@ def stop(trace: TraceWriter) -> list:
 
 
 def test_a_command_traces_as_its_type_and_fields() -> None:
-    assert Move([5, 6], 1.5, 2).to_dict() == {'type': "Move", 'squads': [5, 6], 'x': 1.5, 'z': 2, 'y': 0.0, 'queued': False}
+    assert Move([5, 6], 1.5, 2).to_dict() == {'type': "Move", 'squads': [5, 6], 'x': 1.5, 'z': 2, 'y': 0.0, 'queued': False,
+                                             'target': None}
+
+
+@pytest.mark.parametrize('command, args', [
+    (Move, {}), (Move, {'x': 100}), (Move, {'x': 1, 'z': 2, 'target': 7}),
+    (DropOff, {}), (DropOff, {'target': 7, 'resume': True}), (Ungarrison, {'x': 1}),
+])
+def test_arguments_that_say_nothing_clear_are_refused_at_once(command: type, args: dict) -> None:
+    with pytest.raises(ValueError):
+        command([5], **args)
 
 
 def test_a_batch_is_written_as_the_players_next_script_and_traced(tmp_path: Path, trace: TraceWriter) -> None:
@@ -47,8 +57,8 @@ def test_a_queued_move_is_sent_and_reported_as_queued(tmp_path: Path) -> None:
     with CommandScriptWriter(tmp_path, "1").new_batch() as cmds:
         cmds.add(Move([5], 40, 50, queued=True))
     script = (tmp_path / "cmd_0_1.scar").read_text(encoding="utf-8")
-    assert "LocalCommand_SquadMovePos(P, walkers, pos, true, false, false, 0)" in script
-    assert 'AoE4AI_NoteOrder(walkers, "move", pos, true)' in script
+    assert "LocalCommand_SquadMovePos(P, us, pos, true, false, false, 0)" in script
+    assert 'note(us, "move", {pos = pos}, true)' in script
 
 
 def test_an_empty_or_failed_batch_writes_nothing_and_keeps_its_seq(tmp_path: Path, trace: TraceWriter) -> None:

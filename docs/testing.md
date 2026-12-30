@@ -25,6 +25,8 @@ Read [writing_tests.md](codemap/modtest-framework/writing_tests.md) if you need 
 
 Run tests for an individual gamemod with `cd gamemod/<mod> && uv run pytest`.
 
+`aoe4ai2`'s tests install the `aoe4ai` package from this checkout (editable) and run the command scripts the library writes, so a change to `src/aoe4ai/gameshim/command_scripts.py` can break them: run them for it too.
+
 #### Mod Framework tests
 
 Run tests for the aoe4 mod framework with `cd modtest-framework && uv run pytest`. This only validates the fake and the framework itself, it does not validate or test specific mods.

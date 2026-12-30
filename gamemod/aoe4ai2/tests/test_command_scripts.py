@@ -8,6 +8,8 @@ from pathlib import Path
 import pytest
 from jsonschema import Draft202012Validator
 
+from aoe4ai.gameshim.command_scripts import _script
+from aoe4ai.gameshim.commands import Move
 from modtest import Runner, World
 from modtest.sim import Simulator
 
@@ -74,7 +76,7 @@ def test_a_command_on_a_squad_that_is_gone_is_skipped(runner: Runner) -> None:
     runner.scratch[f"{GAME}cmd_0_1.scar"] = MOVE
     runner.step()
     assert tick(runner, 1)["executed_script"] == ["cmd_0_1"]
-    assert errors(runner, 1) == ["cmd_0_1: skipped #1 Move: no squad 5"]
+    assert errors(runner, 1) == ["cmd_0_1: skipped #1 Move: no squad or entity 5"]
     assert runner.commands == []
 
 
@@ -100,9 +102,7 @@ def test_a_script_sees_its_player_as_P_and_keeps_its_globals_to_itself(runner: R
 def test_queued_moves_are_recorded_until_they_are_walked(runner: Runner) -> None:
     """The library's own scripts, walked by the Simulator."""
     for seq, x in enumerate((20.0, 30.0, 40.0)):
-        queued = "true" if seq else "false"
-        text = MOVE.replace("World_Pos(40.0, 0.0, 50.0)", f"World_Pos({x}, 0.0, 12.0)").replace("pos, false", f"pos, {queued}")
-        runner.scratch[f"{GAME}cmd_{seq}_1.scar"] = text
+        runner.scratch[f"{GAME}cmd_{seq}_1.scar"] = _script(f"cmd_{seq}_1", [Move([5], x, 12, queued=seq > 0)])
     runner.step(120)
     lists = [e["5"]["pending_orders"] for e in (tick(runner, n).get("entities", {}) for n in range(1, 121)) if "pending_orders" in e.get("5", {})]
     assert [[o["position"]["x"] for o in orders] for orders in lists][-3:] == [[30, 40], [40], []]
