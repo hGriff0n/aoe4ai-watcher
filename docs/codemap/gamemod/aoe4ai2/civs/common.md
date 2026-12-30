@@ -230,7 +230,7 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
   - Carried by: `unit_dummy_champion_scout_byz_ha_mac`, `unit_scout_1_abb`, `unit_scout_1_abb_ha_01`, `unit_scout_1_byz`, `unit_scout_1_byz_ha_mac`, `unit_scout_1_chi`, `unit_scout_1_eng`, `unit_scout_1_fre`, `unit_scout_1_fre_ha_01`, `unit_scout_1_hre`, `unit_scout_1_hre_ha_01`, `unit_scout_1_jin_grassland` and 17 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:_AbilityExecuted](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-29/10-50-19
+  - Last covered in game: 2026-12-30/09-35-27
 - `scout_set_dropoff_target`: Set Automatic Dropoff Target
   - Description: Choose a building where carried carcasses should be dropped when using the Scout to hunt.
   - Carried by: `unit_dummy_champion_scout_byz_ha_mac`, `unit_scout_1_abb`, `unit_scout_1_abb_ha_01`, `unit_scout_1_byz`, `unit_scout_1_byz_ha_mac`, `unit_scout_1_chi`, `unit_scout_1_eng`, `unit_scout_1_fre`, `unit_scout_1_fre_ha_01`, `unit_scout_1_hre`, `unit_scout_1_hre_ha_01`, `unit_scout_1_jin_grassland` and 17 more
@@ -254,7 +254,7 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
   - Carried by: `unit_heavy_spearman_3_tem`, `unit_heavy_spearman_4_tem`, `unit_merc_spearman_rogue`, `unit_militia_2_kremlin_levy_all_codex_dummy_rus`, `unit_militia_2_kremlin_levy_codex_dummy_rus`, `unit_spearman_1_abb`, `unit_spearman_1_abb_ha_01`, `unit_spearman_1_ayy`, `unit_spearman_1_byz`, `unit_spearman_1_byz_ha_mac`, `unit_spearman_1_chi`, `unit_spearman_1_chi_ha_01` and 99 more
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data gives it no effects, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:_AbilityExecuted](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-29/10-50-19
+  - Last covered in game: 2026-12-30/09-35-27
 - `villager_repair`: Repair
   - Description: Repair damaged buildings, walls, naval units, or siege engines.
   - Carried by: `unit_jeanne_d_arc_1_fre_ha_01`, `unit_mounted_villager_1_jin`, `unit_villager_1_abb`, `unit_villager_1_abb_ha_01`, `unit_villager_1_byz`, `unit_villager_1_byz_ha_mac`, `unit_villager_1_chi`, `unit_villager_1_chi_ha_01`, `unit_villager_1_fre`, `unit_villager_1_fre_ha_01`, `unit_villager_1_hre`, `unit_villager_1_hre_ha_01` and 16 more
@@ -511,7 +511,7 @@ Base data names every effect, and each is a stat: hp (`hitpoints`) and resources
   - Description: Increase Villagers' health by +50%.
   - Coverage: Base data says it changes only stats (hitpoints); hp are read every tick.
   - Source: [recorder.scar:_CommonFields](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-23/10-10-02
+  - Last covered in game: 2026-12-30/09-35-27
 
 ## Nothing to record
 

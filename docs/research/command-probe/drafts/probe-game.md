@@ -4,7 +4,6 @@ This check game was played on 2026-12-29 as `game_0092`, and its results are in 
 
 | Still to check | Part |
 |---|---|
-| Seats when the player IDs run against the lobby order | [1](#1-setup) |
 | Whether ticks are written late in the first seconds: these games ran with a ring, which dropped those files | [2](#2-the-first-ticks) |
 | `pending_orders` on a new unit after a rally by hand | [3](#3-orders) |
 | A building's `unit_orders`: a `gather`, a target that goes away, and what clears the list | [4](#4-orders-for-a-buildings-units) |
@@ -23,7 +22,7 @@ Below, `send X` is `uv run python docs/research/command-probe/code/inject.py sen
 
 1. **You:** build and install the mod, then start the Watcher with `--observer-mode --ring-size 0`. With ring size 0 every tick keeps its file.
 2. **You:** lobby: English against one Easy AI, starting age Castle (III), the highest starting resources. Take the lobby's top row. Turn the Agent Seats option **on for the AI's row** ("Agent plays Player 2" for the second) and off for yours: that switches the AI off, and its units take our orders.
-3. **Claude:** `status`: seat 1, advancing, no "ticks missing" warning. If the log lists the AI as `Player 1`, this game also checks the seats. **Expect:** the recording's `seats` has your player ID under `1`, the run has an `agent_2` folder, and the AI does nothing.
+3. **Claude:** `status`: seat 1, advancing, no "ticks missing" warning.
 4. **You:** build two barracks next to each other (A and B).
 5. **Claude:** if resources run short: `send ReadEntity(TC, 'Player_GiftResource(P, RT_Food, 20000)')`, and the same with `RT_Wood`, `RT_Gold`, `RT_Stone`.
 

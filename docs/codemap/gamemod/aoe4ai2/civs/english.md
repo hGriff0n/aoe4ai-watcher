@@ -161,7 +161,7 @@ Every ability event re-reads its executer's blueprint. Abilities with an effect 
   - Carried by: `building_defense_keep_eng`, `building_defense_outpost_eng`, `building_defense_tower_eng`, `building_landmark_age2_westminster_palace_eng`, `building_landmark_age2_white_tower_eng`, `building_landmark_age3_windsor_castle_eng`, `building_town_center_capital_eng`, `building_town_center_eng`
   - Coverage: Its executer's blueprint is re-read for 4 ticks after it fires (`_AbilityExecuted`); base data says it changes only stats (attackSpeed), none of which is recorded, so it changes nothing else the recorder reads.
   - Source: [recorder.scar:_AbilityExecuted](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-29/10-50-19
+  - Last covered in game: 2026-12-30/09-35-27
 
 ## Core: buildings
 
@@ -236,7 +236,7 @@ Every player's buildings are read in full every tick, and a finished constructio
   - Description: Houses technology to improve infantry and cavalry.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
   - Source: [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-28/10-02-35
+  - Last covered in game: 2026-12-30/09-35-27
 - `building_tech_university_control_eng`: University
   - Description: Houses advanced technology that benefit the civilization.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
@@ -246,7 +246,7 @@ Every player's buildings are read in full every tick, and a finished constructio
   - Description: All Resources can be dropped off here. Produces Villagers, Scouts, and increases your maximum Population. Adds additional attacks while garrisoned. Network of Castles: Nearby enemies trigger an alarm that increases defenders' attack speed. Capital Town Centers can detect units stealth or disguises.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
   - Source: [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-29/10-50-19
+  - Last covered in game: 2026-12-30/10-04-32
 - `building_town_center_eng`: Town Center
   - Description: All Resources can be dropped off here. Produces Villagers, Scouts, and increases your Population. Adds additional attacks while garrisoned. Network of Castles: Nearby enemies trigger an alarm that increases defenders' attack speed. Non-Capital Town Centers can't detect stealth or disguises.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
@@ -261,7 +261,7 @@ Every player's buildings are read in full every tick, and a finished constructio
   - Description: Produces melee infantry units.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
   - Source: [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-29/10-50-19
+  - Last covered in game: 2026-12-30/10-04-32
 - `building_unit_naval_eng`: Dock
   - Description: Produces naval units. Automatically repairs nearby damaged naval units. Capable of holding up to three Fishing Ships.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
@@ -276,7 +276,7 @@ Every player's buildings are read in full every tick, and a finished constructio
   - Description: Produces religious units and houses religious technologies. Starting in the Castle Age (III), religious units can pick up Relics and place them in this building to generate Gold.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
   - Source: [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-29/10-50-19
+  - Last covered in game: 2026-12-30/09-35-27
 - `building_unit_siege_control_eng`: Siege Workshop
   - Description: Produces siege engines and powerful gunpowder units.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
@@ -401,7 +401,7 @@ Every player's squads are read in full every tick. Code: [recorder.scar:_PollAll
   - Description: Tough infantry with good damage. + High armor - Slow movement - Countered by Knights, Lancers, and Crossbowmen
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
   - Source: [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-28/10-02-35
+  - Last covered in game: 2026-12-30/10-04-32
 - `unit_manatarms_2_eng`: Early Man-at-Arms
   - Description: Tough infantry with good damage. + High armor - Slow movement - Countered by Knights, Lancers, and Crossbowmen
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
@@ -491,7 +491,7 @@ Every player's squads are read in full every tick. Code: [recorder.scar:_PollAll
   - Description: Lightly armed cavalry effective at exploring the world, hunting wildlife, and herding Sheep. + Able to see into Stealth Forests + Health regeneration + High movement speed - Very weak in combat
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
   - Source: [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-29/10-50-19
+  - Last covered in game: 2026-12-30/10-04-32
 - `unit_shield_villager_cmp_eng`: Militia
   - Description: Infantry with low damage and survivability.
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
@@ -506,7 +506,7 @@ Every player's squads are read in full every tick. Code: [recorder.scar:_PollAll
   - Description: Infantry best used against mounted units. + Anti-cavalry specialist + Additional damage against Elephants - Weak against heavy infantry - Countered by Archers
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
   - Source: [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-29/10-50-19
+  - Last covered in game: 2026-12-30/09-35-27
 - `unit_spearman_3_eng`: Veteran Spearman
   - Description: Infantry best used against mounted units. + Anti-cavalry specialist + Additional damage against Elephants - Weak against heavy infantry - Countered by Archers
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
@@ -586,7 +586,7 @@ Base data names every effect, and each is a stat: hp (`hitpoints`) and resources
   - Description: Increases the health, attack and armor of the King when reaching Castle Age.
   - Coverage: Base data says it changes only stats (hitpoints, meleeArmor, meleeAttack, rangedArmor); hp are read every tick.
   - Source: [recorder.scar:_CommonFields](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-29/10-50-19
+  - Last covered in game: 2026-12-30/09-35-27
 - `upgrade_abbey_king_imp_2`: Imperial Age King
   - Description: Increases the health, attack and armor of the King when reaching Imperial Age.
   - Coverage: Base data says it changes only stats (hitpoints, meleeArmor, meleeAttack, rangedArmor); hp are read every tick.
@@ -704,13 +704,13 @@ Listed in `none_needed`, each with why; the recorder doesn't report them as unkn
   - Evidence: no influences; no effects; no HUD key shares a word
   - Coverage: Needs nothing from the recorder: Council Hall: an Archery Range; its faster work and cheaper longbowmen are stats the recorder doesn't record, and its units are polled like any others (game_0083).
   - Source: [english.scar:36](../../../../../gamemod/aoe4ai2/assets/scar/civs/english.scar#L36), [recorder.scar:_CheckKnown](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-28/10-02-35
+  - Last covered in game: 2026-12-30/09-35-27
 - `building_landmark_age2_westminster_palace_eng`: King's Palace
   - Description: Acts as a Town Center. Produces Villagers +10% faster.
   - Evidence: no influences; no effects; no HUD key shares a word
   - Coverage: Needs nothing from the recorder: King's Palace: a Town Center, recorded like any building (game_0090).
   - Source: [english.scar:38](../../../../../gamemod/aoe4ai2/assets/scar/civs/english.scar#L38), [recorder.scar:_CheckKnown](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-29/10-50-19
+  - Last covered in game: 2026-12-30/09-35-27
 - `building_landmark_age3_windsor_castle_eng`: Berkshire Palace
   - Description: Acts as a Keep with increased health and powerful incendiary arrows. All weapons have 14.5 tiles of range.
   - Evidence: no influences; no effects; no HUD key shares a word

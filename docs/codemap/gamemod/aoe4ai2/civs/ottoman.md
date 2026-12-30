@@ -183,7 +183,7 @@ Every player's buildings are read in full every tick, and a finished constructio
   - Description: All Resources can be dropped off here. Produces Villagers, Scouts, and increases your maximum Population. Adds additional attacks while garrisoned. Capital Town Centers can detect units stealth or disguises.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
   - Source: [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar), [recorder.scar:_ConstructionComplete](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-12/08-28-16
+  - Last covered in game: 2026-12-30/10-04-32
 - `building_town_center_ott`: Town Center
   - Description: All Resources can be dropped off here. Produces Villagers, Scouts, and increases your maximum Population. Adds additional attacks while garrisoned. Non-Capital Town Centers can't detect stealth or disguises.
   - Coverage: Polled every tick as its owner's building (`_PollAll`): position, hp and rally; its construction re-reads its owner's blueprints (`_ConstructionComplete`).
@@ -570,7 +570,7 @@ Every player's squads are read in full every tick. Code: [recorder.scar:_PollAll
   - Description: Lightly armed cavalry effective at exploring the world, hunting wildlife, and herding Sheep. + Able to see into Stealth Forests + Health regeneration + High movement speed - Very weak in combat
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
   - Source: [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-12/08-28-16
+  - Last covered in game: 2026-12-30/10-04-32
 - `unit_siege_tower_3_ott`: Siege Tower
   - Description: Tall infantry transport with no combat capability. Allows garrisoned infantry to be unloaded directly onto Stone Walls. + High ranged armor - Cannot attack - Slow movement speed
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
@@ -620,7 +620,7 @@ Every player's squads are read in full every tick. Code: [recorder.scar:_PollAll
   - Description: Gathers Wood, Food, Stone, and Gold. Builds and repairs buildings and can repair siege engines and naval units. - Weak in combat
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
   - Source: [recorder.scar:_PollAll](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-12/08-28-16
+  - Last covered in game: 2026-12-30/10-04-32
 - `unit_workshop_ram_3_ott`: Battering Ram
   - Description: Durable infantry transport effective against buildings and walls. + High ranged armor + High health - Takes bonus damage from melee attacks - Can only attack buildings - Slow movement speed
   - Coverage: Polled every tick as its owner's squad (`_PollAll`): position, hp, orders, and its blueprint on re-read.
@@ -726,7 +726,7 @@ Every `veterancy` entry becomes an `on_upgrade` hook (`_LoadPlugins`) that re-re
   - Carried by: `building_unit_infantry_ott`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`_RereadOwnerHook`).
   - Source: [ottoman.scar:50](../../../../../gamemod/aoe4ai2/assets/scar/civs/ottoman.scar#L50), [recorder.scar:_RereadOwnerHook](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-23/10-10-02
+  - Last covered in game: 2026-12-30/09-35-27
 - `upgrade_unit_spearman_3`: Upgrade to Veteran
   - Description: Upgrade Hardened Spearmen to Veteran Spearmen.
   - Carried by: `building_unit_infantry_ott`

@@ -52,6 +52,6 @@ Game interactions we don't know the answer to yet, including guesses shipped cod
 
 - **Do seats hold in every lobby?** Two cases haven't been played with a mod build that numbers seats by lobby slot:
   - An empty slot between players, which a 1v1 map doesn't allow. The mod (`Player_GetSlotIndex`) and the Watcher (`slotindex` in `DataCRC*.txt`) are assumed to keep the gap, so that slot 3 stays seat 3.
-  - Players whose IDs run against the lobby order, so that the log's `Player 1` is in slot 2. The [run sheet](command-probe/drafts/probe-game.md#1-setup) has the check.
+  - Players whose IDs run against the lobby order, so that the log's `Player 1` is in slot 2.
   - Why: if the two sides number a slot differently, an Agent plays the wrong player, or the game waits for an Agent that never starts.
   - If they differ: change `AoE4AI_Seats` in `commands.scar` or `_player_slots` in `session.py`.

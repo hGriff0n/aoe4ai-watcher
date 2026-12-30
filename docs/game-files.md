@@ -24,7 +24,7 @@ A game with a generated map logs, from loading to its end, in this order:
 | `GAME -- Starting mission:` | Loading is done, and the game's `DataCRCNNN.txt` is written |
 | `GAME -- SimulationController::Pause 1` / `Pause 0` | The game paused / resumed. The `aoe4ai2` mod's start-of-game wait logs neither |
 | `Core_SetPlayerDefeated() - Player <n> defeated. Reason = <r>`, `Core_SetPlayerVictorious() - Player <n> wins. Reason = <r>` | Player number `<n>` lost or won the match, before `GAME OVER` |
-| `World_KillPlayer - Player [<slot>] killed on game tick [<tick>] due to [<code>]` | A player is out of the game, logged just before its `Player [<name>] killed` line. `<slot>` is the lobby slot, from 1 at the top |
+| `World_KillPlayer - Player [<c>] killed on game tick [<tick>] due to [<code>]` | A player is out of the game, logged just before its `Player [<name>] killed` line. `<c>` is only the first character of the player's name (`2` for `2 A.I. Intermediate`), not a number of the player |
 | `Player [<name>] killed on game tick [<tick>] due to [<reason>]` | A player is out of the game at game tick `<tick>`, named by its `Player <n>` line's name. `<reason>` is `loss` for a defeat and `network abort` for a quit, which logs only this line. While loading, each empty lobby slot logs one at tick 0 with an empty name and reason `unused player` |
 | `GAME OVER` | The match has a result |
 | `GameObj::ShutdownGameObj` | The game closed, whether it reached a result or the player quit. In the logs on hand it follows every game but one, whose log ends without it |

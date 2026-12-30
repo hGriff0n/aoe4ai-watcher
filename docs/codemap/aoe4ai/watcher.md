@@ -81,8 +81,7 @@ After `GAME -- Starting mission`, the Watcher sends the current game's Agents (t
 | Line | Message |
 |---|---|
 | `SimulationController::Pause 1` / `Pause 0` | `paused` / `resumed` |
-| `World_KillPlayer - Player [<slot>] killed ...` followed by `Player [<name>] killed on game tick [<n>] due to [<reason>]` | `player_killed`, with the player found by slot |
-| `Player [<name>] killed on game tick [<n>] due to [<reason>]` alone | `player_killed`, with the player found by name, as for a quit |
+| `Player [<name>] killed on game tick [<n>] due to [<reason>]` | `player_killed`, with the player found by name |
 | `GAME OVER` | `game_over` `match_end`, with `winners` and `losers` from the preceding `Core_SetPlayerVictorious() - Player <n> wins` and `Core_SetPlayerDefeated() - Player <n> defeated` lines |
 | `GameObj::ShutdownGameObj` | `game_over` `shutdown`, unless this game already got a `game_over` |
 
@@ -90,11 +89,10 @@ Kills before `Starting mission` are the tick-0 `unused player` slots and send no
 
 ### Player numbers
 
-Every player number the Watcher gives out is a lobby slot, from 1 at the top. The log names a player three ways:
+Every player number the Watcher gives out is a lobby slot, from 1 at the top. The log names a player two ways:
 
 - **Player number**, in `Player N (team T)` and `Core_SetPlayer*` lines. It goes by ascending player ID, so `_player_slots` finds its slot in `DataCRC*.txt`: `playermap` entry `N`, sorted by `simid` (the player ID), has in `setupindex` the player's entry in `playersetuparray`, whose `slotindex` plus one is the slot. When that doesn't give each player a slot of its own, the numbers stay the log's.
-- **Slot**, in `World_KillPlayer` lines. It is used as it is; when the slots are unknown or it isn't a player's, the kill falls back to the name.
-- **Name**, in `Player [<name>] killed` lines.
+- **Name**, in `Player [<name>] killed` lines. The `World_KillPlayer` line before it is ignored: the digit it can show [isn't a slot](../../game-files.md#session-logs).
 
 ### Agent processes
 

@@ -646,7 +646,7 @@ Every `veterancy` entry becomes an `on_upgrade` hook (`_LoadPlugins`) that re-re
   - Carried by: `building_unit_infantry_control_abb`
   - Coverage: Its GE_UpgradeComplete re-reads every blueprint of the upgrading player for 4 ticks (`_RereadOwnerHook`).
   - Source: [abbasid.scar:38](../../../../../gamemod/aoe4ai2/assets/scar/civs/abbasid.scar#L38), [recorder.scar:_RereadOwnerHook](../../../../../gamemod/aoe4ai2/assets/scar/recorder.scar)
-  - Last covered in game: 2026-12-23/10-10-02
+  - Last covered in game: 2026-12-30/09-35-27
 - `upgrade_unit_spearman_3`: Upgrade to Veteran
   - Description: Upgrade Hardened Spearmen to Veteran Spearmen.
   - Carried by: `building_unit_infantry_control_abb`

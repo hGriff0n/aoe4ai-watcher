@@ -40,14 +40,14 @@ The list can be wrong in these cases:
 
 `unit_orders` holds the orders a command script set with `AoE4AI_SetUnitOrders` ([commands.md](commands.md#reporting-orders)) for every unit the building produces. The mod gives them to each one, all queued, so the unit first walks to the rally point; with no rally they just follow each other.
 
-- **How long they last.** Until a script replaces or clears them, the building is gone, or it gets a new rally: one a script reports, or any the player sets by hand. A player's shift-click clears them too, since no event tells it from a plain click. An AI player's rally or a script's unreported one doesn't.
-- **Which types.** Only the ones in `_SEND`, whose queued call has been seen to work: `move` to a position, and `gather` at or `garrison` in an entity that is no unit or animal. To allow another, add its call there; one with another kind of target also needs the target check in `AoE4AI_SetUnitOrders` and the lookup in `_Give` changed.
+- **Which rallies clear them.** One a script reports, and any the player sets by hand. A player's shift-click clears them too, since no event tells it from a plain click. An AI player's rally or a script's unreported one doesn't.
+- **Which types.** Only the ones in `_SEND`, whose queued call has been seen to work. To allow another, add its call there; one with another kind of target also needs the target check in `AoE4AI_SetUnitOrders` and the lookup in `_Give` changed.
 - **When.** `_WALK` (2 ticks) after the unit appears, because its walk to the rally point shows one tick after that, and orders queued before the walk [might be replaced by it](../../../research/unknown_gameplay.md). Until then a player's order to the unit, or a script's unqueued one, drops them.
 - **In `pending_orders`.** The unit's list has them from its first tick. When that list is unknown, such as after a rally by hand, the unit still gets the orders but the list stays unknown.
 - **A target that is gone** when a unit comes out is skipped, and the rest are sent. The errors say so once: `skipped <type>, its target <id> is gone`.
 - **A building that can't be told** ([Its building](#pending-orders)): the unit gets none. When its owner has a building with `unit_orders`, the errors say `can't tell which building made <id>, so it gets none`.
 - **Errors.** They go to the tick's errors file, each starting with `unit_orders of player <player id>: `. The [visibility filter](../../../interface.md#visibility-filter) goes by that start, so change both together. Besides the two above, `unit <id>: <Lua error>` means that sending raised.
-- **Needs the tick export.** The building is found from the recorder's reads, so with `enable_tick_export` off ([Settings](recorder.md#settings)) no unit gets any, and nothing says so.
+- **Needs the tick export.** The building is found from the recorder's reads, so with `enable_tick_export` off ([Settings](recorder.md#settings)) no unit would get any. `AoE4AI_SetUnitOrders` then raises `no unit would get these orders: enable_tick_export is off`, also for `{}`.
 
 ## Rally points
 
