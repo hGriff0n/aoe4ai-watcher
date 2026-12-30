@@ -567,8 +567,11 @@ end
 -- buildings in the egroup produce from now on, instead of the ones set before; {} for none. The mod gives them
 -- to each unit as queued orders, after its walk to the rally point. The type is one of _SEND's: a move to a
 -- position, or a gather at or a garrison in an entity that is no unit or animal. Set the rally first: a new
--- rally clears them.
+-- rally clears them. An error with the tick export off, as the units are found from the recorder's reads.
 function AoE4AI_SetUnitOrders(buildings, orders)
+	if not _M.rec.ticks_on then
+		error("no unit would get these orders: enable_tick_export is off", 0)
+	end
 	local list = _List({})
 	for i, order in ipairs(orders) do
 		local aim, pos = _OrderTarget(order[2])

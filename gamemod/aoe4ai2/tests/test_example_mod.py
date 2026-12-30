@@ -1736,6 +1736,15 @@ def test_unit_orders_the_mod_cant_send_are_refused_when_set(runner: Runner, orde
     assert runner.env.lua.eval('next(AOE4AI_ORDERS)') is None
 
 
+def test_unit_orders_are_refused_with_the_tick_export_off(runner: Runner) -> None:
+    runner.datastores["aoe4ai_recorder"] = {"enable_tick_export": False}
+    runner.start()
+    runner.scratch[f"{GAME}cmd_0_1.scar"] = GROUPS + UNIT_ORDERS
+    runner.step()
+    assert "[AOE4AI] command error cmd_0_1: no unit would get these orders: enable_tick_export is off" in runner.prints
+    assert runner.env.lua.eval('next(AOE4AI_ORDERS)') is None
+
+
 def explored(runner: Runner, start: int, end: int, player: str = "1") -> dict:
     """The rows a reader of these ticks holds."""
     rows = {}
