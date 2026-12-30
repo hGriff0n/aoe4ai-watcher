@@ -1829,6 +1829,7 @@ function AoE4AI_Step()
 	if _M.commands_on then
 		_RunCommands()
 	end
+	_Try("orders step", AoE4AIOrders_Step)
 	if _M.ticks_on then
 		_Try("terrain", AoE4AITerrain_Step, _M.game_dir)
 		_RecordTick()

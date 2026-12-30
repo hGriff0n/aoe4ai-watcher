@@ -206,6 +206,12 @@ def test_another_teams_production_research_orders_and_income_events_are_dropped(
     assert _events(f, 6, unknown) == unknown
 
 
+def test_an_error_about_unit_orders_reaches_only_its_player() -> None:
+    mine, theirs = (f"unit_orders of player {p}: skipped gather, its target 300 is gone" for p in ("1000", "1002"))
+    f = _playing()
+    assert f.filter(check("tick", tick(2)) | {'errors': [mine, theirs]})['errors'] == [mine]
+
+
 def test_an_age_up_reaches_everyone_but_the_landmark_only_who_sees_it() -> None:
     f = _playing()
     landmark = {'bp': "building_landmark_age1_westminster_abbey_eng", 'entity': "80"}

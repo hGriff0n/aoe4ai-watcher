@@ -334,7 +334,8 @@ def parse_commands(expressions: List[str]) -> List[Aoe4Command]:
         except Exception as exc:
             raise InjectError(f"Not sent: {text!r} doesn't translate: {exc}") from exc
         # An order to an empty group does nothing and raises nothing. A player-level command has no list
-        empty = [name for name, value in vars(cmd).items() if value == []]
+        # and SetUnitOrders clears a building's with an empty one
+        empty = [name for name, value in vars(cmd).items() if value == [] and name != 'orders']
         if empty:
             raise InjectError(f"Not sent: {text!r} has an empty {empty[0]}")
         parsed.append(cmd)

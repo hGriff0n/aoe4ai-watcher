@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from typing import Any, Callable, Dict, List, Set
+from typing import Any, Callable, Dict, List, Set, Tuple
 
 from aoe4ai.gameshim.command_scripts import _TRANSLATORS, _ids, _Lua as Lua, _num
 from aoe4ai.gameshim.commands import Aoe4Command, Move
@@ -1130,6 +1130,24 @@ def _rally_to_squad(c: RallyToSquad) -> Lua:
                f"{group('target', [c.target])})" + _note(
                    egroup('building', [c.building]), "rally", group('target', [c.target])),
                entities=[c.building], squads=[c.target])
+
+
+@dataclass
+class SetUnitOrders(Aoe4Command):
+    """Every unit the building makes from now on gets these orders after its walk to the rally point, until they are
+    replaced, `[]` clears them or the building gets a new rally. Each is `("move", x, z)`, `("gather", node)` or
+    `("garrison", building)`."""
+    building: int
+    orders: List[Tuple]
+
+
+@translates(SetUnitOrders, confirmed=False)
+def _set_unit_orders(c: SetUnitOrders) -> Lua:
+    targets = [o[1] for o in c.orders if o[0] != "move"]
+    orders = [f'{{"{kind}", {position(*at) if kind == "move" else egroup(f"target_{i}", list(at))}}}'
+              for i, (kind, *at) in enumerate(c.orders)]
+    return Lua(f"AoE4AI_SetUnitOrders({egroup('building', [c.building])}, {{{', '.join(orders)}}})",
+               entities=[c.building, *targets])
 
 
 @dataclass

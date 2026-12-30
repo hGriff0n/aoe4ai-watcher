@@ -21,7 +21,7 @@ The recorder can't read a script's queued orders or its rallies' targets, and no
 | Function | Meaning |
 |---|---|
 | `AoE4AI_NoteOrder(holders, type, target, queued)` | Call it right after sending an order. `holders` is the sgroup that got it, or the egroup of buildings for a `"rally"`, which is never queued. `type` is `"rally"` or one of `$defs/pendingOrder` in `schemas/tick.schema.json`. `queued` is what the order was sent with. A target that is gone reports nothing |
-| `AoE4AI_SetUnitOrders(buildings, orders)` | Sets the orders for every unit the egroup's buildings produce, each `{type, target}`, in turn. It replaces the list set before; `{}` clears it. A target that is gone raises. The orders are [only recorded](orders.md#unit-orders) |
+| `AoE4AI_SetUnitOrders(buildings, orders)` | Call it once: from then on the mod gives these orders, each `{type, target}`, in turn, to every unit the egroup's buildings produce ([Unit orders](orders.md#unit-orders)). It replaces the list set before; `{}` clears it, and so does a new rally, so send and report the rally first. `type` is `move` to a position, or `gather` at or `garrison` in an entity that is no unit or animal. Any other type or target, or one that is gone, raises, and nothing changes |
 
 A `target` is a position, a squad, an entity, or a group, which stands for its first member.
 

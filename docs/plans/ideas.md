@@ -9,8 +9,6 @@
     - Or, without the game: `.rec` files are a command stream, so a replay-file TickProvider could feed recorded games through the same Agent for reviews and evals
 - Record a player's shifted orders in `pending_orders`, which holds only what [command scripts report](../codemap/gamemod/aoe4ai2/orders.md#pending-orders)
     - Matters when a human shares the agent's seat. Nothing found so far marks a shifted order
-- Give a building's `unit_orders` to each unit it produces; they are [only recorded](../codemap/gamemod/aoe4ai2/orders.md#unit-orders) today
-    - `_Maker` already tells which building a unit came from. The design is in [core-commands.md](specs/core-commands.md#queued-orders)
 
 ### Watcher / Library
 

@@ -1586,6 +1586,156 @@ def test_a_building_lists_the_orders_for_its_new_units_apart_from_its_rally(runn
     assert runner.env.lua.eval('next(AOE4AI_ORDERS)') is None
 
 
+def finish(runner: Runner, *made: tuple) -> None:
+    """Each (squad, building) comes out on one tick: every queue is shorter by the first event, as in game_0092."""
+    world = runner.world
+    for _, building in made:
+        world.entities[building].queue.pop(0)
+    for squad, building in made:
+        x, _, z = world.entities[building].pos
+        world.add_squad(id=squad, owner=1, bp="unit_spearman_2_eng", pos=(x + 6, 0, z))
+    for squad, _ in made:
+        runner.fire_event("GE_BuildItemComplete", {'pbg': ('blueprint', 'squad', "unit_spearman_2_eng"),
+                                                   'player': ('player', 1), 'spawnedSquad': ('squad', squad)})
+
+
+def enqueue(runner: Runner, building: int, n: int = 1) -> None:
+    runner.world.entities[building].queue.extend(QueueItem('squad', "unit_spearman_2_eng", remaining=99) for _ in range(n))
+
+
+def sent_to(runner: Runner, squad: int) -> list:
+    """The orders sent to a squad, (command or call, target, queued). The group is refilled for each unit, so take
+    them before the next one's are sent."""
+    out = []
+    for c in runner.commands:
+        if c.name == "LocalCommand_SquadMovePos":
+            out.append(("move", c.args[2], c.args[3]))
+        elif c.name == "LocalCommand_SquadEntity":
+            out.append((c.args[2], None, c.args[4]))
+    runner.commands.clear()
+    assert not out or runner.env.lua.eval('Squad_GetID(SGroup_GetSpawnedSquadAt(SGroup_CreateIfNotFound("aoe4ai_new_unit"), 1))') == squad
+    return out
+
+
+def errors_of(runner: Runner) -> list:
+    return [e for f in sorted(runner.scratch) if "errors_" in f for e in json.loads(runner.scratch[f])]
+
+
+UNIT_ORDERS = 'AoE4AI_SetUnitOrders(things(101), {{"move", World_Pos(40, 0, 50)}, {"gather", things(300)}, {"garrison", things(100)}})'
+MOVE, GATHER, GARRISON = ("move", (40, 0, 50), True), ("SCMD_Gather", None, True), ("SCMD_Load", None, True)
+
+
+def test_a_building_gives_every_unit_the_orders_set_once(runner: Runner) -> None:
+    runner.start()
+    runner.sim.set_rally(101, (30, 0, 30))
+    script(runner, 0, 'AoE4AI_NoteOrder(things(101), "rally", World_Pos(30, 0, 30))\n' + UNIT_ORDERS)
+    runner.step(2400)  # 5 minutes with no word to the building
+    for squad in (40, 41, 42):  # 42 comes out of a queue with one more in it
+        enqueue(runner, 101, 1 if squad == 40 else 2)
+        runner.step()
+        finish(runner, (squad, 101))
+        runner.sim.set_targets(squad, {}, (30, 0, 30))
+        runner.step()
+        n = max(json.loads(text)["tick"] for path, text in runner.scratch.items() if "tick_" in path)
+        assert entities(runner, n)[str(squad)]["pending_orders"] == [
+            {"type": "move", "position": {"x": 40, "z": 50}}, {"type": "gather", "target": "300"},
+            {"type": "garrison", "target": "100"}]
+        runner.step()
+        assert sent_to(runner, squad) == []  # the walk to the rally point shows only now
+        runner.step()
+        assert sent_to(runner, squad) == [MOVE, GATHER, GARRISON]
+        runner.step(20)
+        assert sent_to(runner, squad) == []
+    assert errors_of(runner) == []
+
+
+def test_two_buildings_on_one_tick_each_give_their_own_orders(runner: Runner, world: World) -> None:
+    world.add_entity(id=102, owner=1, bp="building_unit_infantry_control_eng", pos=(60, 0, 40))
+    runner.start()
+    script(runner, 0, """AoE4AI_SetUnitOrders(things(101), {{"move", World_Pos(40, 0, 50)}})
+AoE4AI_SetUnitOrders(things(102), {{"move", World_Pos(80, 0, 90)}})""")
+    for id in (101, 102):
+        enqueue(runner, id)
+    runner.step()
+    finish(runner, (40, 101), (41, 102))
+    runner.step()
+    n = len(ticks_written(runner))
+    assert [entities(runner, n)[s]["pending_orders"][0]["position"]["x"] for s in ("40", "41")] == [40, 80]
+    runner.step(2)
+    assert sorted(c.args[2] for c in runner.commands) == [(40, 0, 50), (80, 0, 90)]
+
+
+@pytest.mark.parametrize("change, given", [("replace", [("move", (70, 0, 70), True)]), ("clear", []), ("script rally", []),
+                                           ("hand rally", []), ("rally, then set", [MOVE])])
+def test_new_orders_or_a_new_rally_replace_a_buildings_unit_orders(runner: Runner, change: str, given: list) -> None:
+    runner.start()
+    script(runner, 0, UNIT_ORDERS)
+    rally = 'AoE4AI_NoteOrder(things(101), "rally", World_Pos(30, 0, 30))\n'
+    if change == "hand rally":
+        rally_order(runner, runner.ctx.h.position(50, 0, 30))
+        runner.step()
+    else:
+        script(runner, 1, {
+            "replace": 'AoE4AI_SetUnitOrders(things(101), {{"move", World_Pos(70, 0, 70)}})',
+            "clear": 'AoE4AI_SetUnitOrders(things(101), {})', "script rally": rally,
+            "rally, then set": rally + 'AoE4AI_SetUnitOrders(things(101), {{"move", World_Pos(40, 0, 50)}})'}[change])
+    enqueue(runner, 101)
+    runner.step()
+    finish(runner, (40, 101))
+    runner.step(4)
+    assert sent_to(runner, 40) == given
+    assert errors_of(runner) == []
+
+
+def test_an_order_whose_target_is_gone_is_skipped_and_reported_once(runner: Runner) -> None:
+    runner.start()
+    script(runner, 0, UNIT_ORDERS)
+    runner.sim.destroy_entity(300)
+    for squad in (40, 41):
+        enqueue(runner, 101)
+        runner.step()
+        finish(runner, (squad, 101))
+        runner.step(3)
+        assert sent_to(runner, squad) == [MOVE, GARRISON]
+        assert [o["type"] for o in sent_values(runner, str(squad), "pending_orders", 1, len(ticks_written(runner)) + 1)[0]] == [
+            "move", "garrison"]
+    assert errors_of(runner) == ["unit_orders of player 1: skipped gather, its target 300 is gone"]
+
+
+def test_a_unit_no_building_can_be_told_for_gets_no_orders_and_an_error(runner: Runner, world: World) -> None:
+    runner.start()
+    script(runner, 0, UNIT_ORDERS)
+    world.add_squad(id=40, owner=1, bp="unit_spearman_2_eng", pos=(6, 0, 40))
+    runner.fire_event("GE_BuildItemComplete", {'pbg': ('blueprint', 'squad', "unit_spearman_2_eng"),
+                                               'player': ('player', 1), 'spawnedSquad': ('squad', 40)})
+    runner.step(4)
+    assert sent_to(runner, 40) == []
+    assert errors_of(runner) == ["unit_orders of player 1: can't tell which building made 40, so it gets none"]
+
+
+def test_an_order_to_a_new_unit_keeps_its_buildings_from_it(runner: Runner) -> None:
+    runner.start()
+    script(runner, 0, UNIT_ORDERS)
+    enqueue(runner, 101)
+    runner.step()
+    finish(runner, (40, 101))
+    runner.fire_event("GE_SquadCommandIssued", {'squad': ('squad', 40)})
+    runner.step(4)
+    assert sent_to(runner, 40) == []
+
+
+@pytest.mark.parametrize("order, error", [
+    ('{"attack_move", World_Pos(1, 0, 2)}', "can't be given attack_move"), ('{"gather", World_Pos(1, 0, 2)}', "needs a position"),
+    ('{"move", things(300)}', "needs a position"), ('{"garrison", units(5)}', "needs a position")])
+def test_unit_orders_the_mod_cant_send_are_refused_when_set(runner: Runner, order: str, error: str) -> None:
+    runner.start()
+    runner.scratch[f"{GAME}cmd_0_1.scar"] = GROUPS + f"AoE4AI_SetUnitOrders(things(101), {{{order}}})"
+    runner.step()
+    [reported] = errors_of(runner)
+    assert reported.startswith("cmd_0_1: order 1: ") and error in reported
+    assert runner.env.lua.eval('next(AOE4AI_ORDERS)') is None
+
+
 def explored(runner: Runner, start: int, end: int, player: str = "1") -> dict:
     """The rows a reader of these ticks holds."""
     rows = {}

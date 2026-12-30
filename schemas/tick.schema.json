@@ -465,7 +465,7 @@
                     ]
                 },
                 "unit_orders": {
-                    "description": "building-only: the orders a command script set for each unit the building produces, in turn, apart from its rally, sent whole when they change. Null for none. Only recorded: no unit gets them yet",
+                    "description": "building-only: the orders a command script set for each unit the building produces, in turn, apart from its rally, sent whole when they change. Null for none. The mod gives them to each new unit, queued",
                     "anyOf": [
                         {
                             "type": "null"

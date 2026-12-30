@@ -45,3 +45,7 @@ Game interactions we don't know the answer to yet, including guesses shipped cod
   - Why: the visibility filter drops an opponent's `GE_UpgradeComplete` for such an upgrade, also with the building in sight, and no recorded field holds the choice. So the agent never learns what a human could see.
   - What to try: with each civ that ages up by research, look at the opponent's building after the age-up, and list the other places that show a finished choice.
   - If it holds: record the choice on the building, so that it follows sight as the building's other fields do. Take it up together with civ-specific hooks, since what is shown differs by civ.
+
+- **Does a new unit's walk to the rally point replace orders queued before it?** The walk [shows one tick after the unit appears](command-probe/data/run_report.md#live-session-8-2026-12-29-english-against-an-idle-ai). Orders queued later, during the walk, follow it.
+  - Why: the mod waits 2 ticks before it gives a new unit its building's `unit_orders`, as a guess that it does.
+  - If it doesn't: drop the wait, `_WALK` in `orders.scar`. If units skip the rally point even with the wait, raise it.

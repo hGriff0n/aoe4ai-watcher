@@ -155,7 +155,7 @@ A second order after the first, as with shift-click, needs `queued` set to `true
 
 A building's rally and its attacks can be queued by a player, not by a script. A player's shift-clicks queued three rally points at a town center, and an outpost's attacks on four deer ([live 7][l7]). The script calls take exactly 4 arguments, with none for `queued`, and [raise with a fifth](../data/failed_translations.md#queuerally). What the Agent does instead:
 
-- **Rally:** queued orders for each unit the building makes, once it is made. They come after its walk to the rally point. Works when sent by hand: two new spearmen walked to the rally point, then followed two queued `Move`s ([live 8][l8]). The mod doesn't send them by itself yet; the [core command set](../../../plans/specs/core-commands.md#queued-orders) has the design.
+- **Rally:** queued orders for each unit the building makes, once it is made. They come after its walk to the rally point. Works when sent by hand: two new spearmen walked to the rally point, then followed two queued `Move`s ([live 8][l8]). The mod can send them by itself: `SetUnitOrders` in [`commands.py`](../code/commands.py) sets a building's list once, [after its rally](../../../codemap/gamemod/aoe4ai2/orders.md#unit-orders), and `[]` clears it. Not yet tried in a game.
 - **Attack:** the next attack, sent once the target is dead. Untested.
 
 ### Confirm the result
@@ -169,6 +169,7 @@ A building's rally and its attacks can be queued by a player, not by a script. A
 | `pending_orders` | the queued orders a unit still has to get to, when the script that sent them reported them |
 | `carried_resources` | what a villager carries |
 | `rally` | a building's rally: its first point, and the target when the order named one |
+| `unit_orders` | the orders the mod gives each new unit of a building |
 | `queue` | what a building has in production and waiting, up to 1 s late |
 | `contents` | what is inside a building or ram, and the relic a monk or the carcass a scout [carries](../../../codemap/gamemod/aoe4ai2/recorder.md#orders-and-loads). `held_item` stays 0 for both |
 | `owner` and `capture` of a holy site | who holds it, and how far a capture is |

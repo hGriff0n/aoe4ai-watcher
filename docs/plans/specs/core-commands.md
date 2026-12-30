@@ -57,10 +57,9 @@ These can't take it, because their calls [have no `queued` parameter](../../rese
 
 A player can shift-queue a rally and a building's attacks. The agent gets the same result another way:
 
-- **Rally.** The agent sets orders for each unit a building makes. The mod's `AOE4AI_ORDERS` table [keeps them per building](../../codemap/gamemod/aoe4ai2/orders.md#unit-orders): a command script sets the list with `AoE4AI_SetUnitOrders`, a new list replaces the old one, and an empty one clears it. The mod sends them to each unit as queued orders when it is produced, so the unit walks to the rally point first and then follows them. Only an unqueued order, given after the unit is produced and before it arrives, replaces that walk.
+- **Rally.** The agent sets a building's orders once, after its rally, and the mod [gives them to each unit it makes](../../codemap/gamemod/aoe4ai2/orders.md#unit-orders) as queued orders, so the unit walks to the rally point first and then follows them. Only an unqueued order, given after the unit is produced and before it arrives, replaces that walk.
     - Orders sent by hand prove it works: new units walked to the rally point, then followed two `Move(queued=True)` ([live session 8](../../research/command-probe/data/run_report.md#live-session-8-2026-12-29-english-against-an-idle-ai)).
-    - `GE_BuildItemComplete` doesn't name the building. It is the one whose queue got shorter; when two finish on one tick, the nearest to the unit. The mod's [`_Maker`](../../codemap/gamemod/aoe4ai2/orders.md#pending-orders) does this already.
-    - Sending the list isn't built, and is part of this command set.
+    - The mod's side is built, but not yet tried in a game. What is left is the library command that calls `AoE4AI_SetUnitOrders`.
 - **Attack from a building.** The agent sends the next attack once the target is dead. Untested.
 
 ### Build

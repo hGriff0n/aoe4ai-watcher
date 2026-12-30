@@ -94,7 +94,9 @@ class VisibilityFilter:
         if events := self._events(data.get('events', {}), seen | self._visible):
             out['events'] = events
         # an unknown landmark or upgrade may be another team's, and is for the mod's developers
-        if errors := [e for e in data.get('errors', []) if not str(e).startswith("unknown ")]:
+        # and an error about a building's orders for its new units is its player's
+        if errors := [e for e in map(str, data.get('errors', [])) if not e.startswith("unknown ")
+                      and (not e.startswith("unit_orders of player ") or e.startswith(f"unit_orders of player {self._player}: "))]:
             out['errors'] = errors
         if scripts := [s for s in data.get('executed_script', []) if s.endswith(f"_{self._seat}")]:
             out['executed_script'] = scripts

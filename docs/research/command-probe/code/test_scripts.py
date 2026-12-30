@@ -111,6 +111,16 @@ def test_watched_reports_an_event_once(runner: Any) -> None:
     assert "changeType" not in second
 
 
+def test_a_buildings_unit_orders_are_set_and_cleared(runner: Any) -> None:
+    orders = [("move", 1, 2), ("garrison", BUILDING)]
+    assert run(runner, cmdlib.SetUnitOrders(BUILDING, orders)) == []
+    of = f"AOE4AI_ORDERS['{BUILDING}'].unit_orders"
+    assert runner.env.lua.eval(f"{of}[1].position.z") == 2 and runner.env.lua.eval(f"{of}[2].target") == str(BUILDING)
+    runner.scratch[f"{GAME}cmd_1_1.scar"] = _script("cmd_1_1", [cmdlib.SetUnitOrders(BUILDING, [])])
+    runner.step()
+    assert runner.env.lua.eval(of) is None
+
+
 def test_a_built_unit_is_reported_with_each_building_watched(runner: Any) -> None:
     orders = "AoE4AI_SetUnitOrders(egroup([[b]], {100}), {{[[move]], World_Pos(1, 0, 2)}})"
     for seq, command in enumerate([cmdlib.ReadEntity(BUILDING, orders), cmdlib.WatchBuilds([BUILDING])]):
