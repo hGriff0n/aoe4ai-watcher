@@ -151,11 +151,11 @@ Choose the building by what it can produce, and check it is finished. Don't use 
 
 ### Queued orders
 
-A second order after the first, as with shift-click, needs `queued` set to `true`. The recordings don't mark shift-queued orders. In [live 1][l1], a garrison queued after a relic deposit worked. In [live 2][l2], a building and a gather queued after a building both worked, and in [live 7][l7] so did two queued moves. A deposit queued after a pickup, and a gather queued after `force_dropoff`, didn't visibly happen. The other way is to wait for the first order to finish and then send the next.
+A second order after the first, as with shift-click, needs `queued` set to `true`. The recordings don't mark shift-queued orders. In [live 1][l1], a garrison queued after a relic deposit worked. In [live 2][l2], a building and a gather queued after a building both worked, in [live 7][l7] so did two queued moves, and in [live 10][l10] a garrison queued after a move. A deposit queued after a pickup, and a gather queued after `force_dropoff`, didn't visibly happen. The other way is to wait for the first order to finish and then send the next.
 
 A building's rally and its attacks can be queued by a player, not by a script. A player's shift-clicks queued three rally points at a town center, and an outpost's attacks on four deer ([live 7][l7]). The script calls take exactly 4 arguments, with none for `queued`, and [raise with a fifth](../data/failed_translations.md#queuerally). What the Agent does instead:
 
-- **Rally:** queued orders for each unit the building makes, once it is made. They come after its walk to the rally point. Works when sent by hand: two new spearmen walked to the rally point, then followed two queued `Move`s ([live 8][l8]). The mod can send them by itself: `SetUnitOrders` in [`commands.py`](../code/commands.py) sets a building's list once, [after its rally](../../../codemap/gamemod/aoe4ai2/orders.md#unit-orders), and `[]` clears it. Not yet tried in a game.
+- **Rally:** queued orders for each unit the building makes, once it is made. They come after its walk to the rally point. Works when sent by hand: two new spearmen walked to the rally point, then followed two queued `Move`s ([live 8][l8]). The mod can send them by itself: `SetUnitOrders` in [`commands.py`](../code/commands.py) sets a building's list once, [after its rally](../../../codemap/gamemod/aoe4ai2/orders.md#unit-orders), and `[]` clears it. Units of two barracks each followed their own building's list, with moves and a garrison ([live 10][l10]). Untested: a gather in the list, and clearing it.
 - **Attack:** the next attack, sent once the target is dead. Untested.
 
 ### Confirm the result
@@ -937,3 +937,4 @@ Confirm: the game ends with a loss. `Player_IsSurrendered` only shows that the p
 [l6]: ../data/run_report.md#live-session-6-2026-12-26-english-against-an-intermediate-ai
 [l7]: ../data/run_report.md#live-session-7-2026-12-28-english-no-opponent
 [l8]: ../data/run_report.md#live-session-8-2026-12-29-english-against-an-idle-ai
+[l10]: ../data/run_report.md#live-session-10-2026-12-30-english-against-an-idle-ai

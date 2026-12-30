@@ -6,7 +6,7 @@
 | Watcher | | The long-running process (`python -m aoe4ai`) that tails AoE4's logs, launches an Agent per Agent seat of each recorder game, plus its Null agent, and relays game signals to them over IPC. | [watcher.md](codemap/aoe4ai/watcher.md#watcher) | Agent |
 | Overseer | | The aoe4-ai feature that lets a human direct the Agent while it plays, by giving it instructions, notes and feedback by voice or chat instead of issuing orders to units. | `docs/plans/harness/overseer.md` in the aoe4-ai repo | `--observer-mode` |
 | SessionState | | What AoE4's own logs say about a game that an Agent uses (players, map, speed), keyed by name; each key is passed as an agent argument or in a `session_state` IPC message. | [watcher.md](codemap/aoe4ai/watcher.md#sessionstate) | Snapshot |
-| Agent seat | Seat | A player the lobby's Agent Seats options give an Agent, numbered as the log's `Player N`. | [agent_wait.md](codemap/gamemod/aoe4ai2/agent_wait.md#agent-seats) | Lobby slot (`playersetuparray` order) |
+| Agent seat | Seat | A lobby slot the Agent Seats options give an Agent, numbered from 1 at the lobby's top row. | [agent_wait.md](codemap/gamemod/aoe4ai2/agent_wait.md#agent-seats) | The log's `Player N` |
 | Command vocabulary | | The closed set of game-level commands an Agent can issue (e.g. train, build, attack-move), independent of how they reach the game. | | Action space, API |
 | Snapshot | | The game state as the controlled player is entitled to see it, with fog of war applied. | | Full state, game dump |
 | TickProvider | State channel | The route by which Snapshots leave the game: delivers the lobby, then each tick once, to an Agent's callbacks. | [interface.md](interface.md#tickprovider-and-ticksnapshot-aoe4aigameshimprovider) | Telemetry, exfil |

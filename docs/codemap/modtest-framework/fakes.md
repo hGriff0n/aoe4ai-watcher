@@ -48,6 +48,8 @@ These fakes follow something seen in the game; the rest of the API is assumed.
 | `Squad_IsAttackMoving(squad)` | Tells an attack-move from a move, which fill the same slot | `game_0091` |
 | `Entity_GetResource(entity, RT)` | On a gatherer's member entity, the load it carries | `game_0091` |
 | `Entity_GetRallyPointPositions(entity)` | Only the first point of a rally, as `position1`; an empty table with no rally, and always for a town center, whose rally works all the same. The game also gives nothing once a rally's target is gone (`game_0038`), while the fake keeps returning `Entity.rally` until the test clears it | `game_0091` |
+| `Player_GetSlotIndex(player)` | The lobby slot, from 1 at the top | [`game_0094`](../../research/command-probe/data/run_report.md#live-session-10-2026-12-30-english-against-an-idle-ai) |
+| `World_GetPlayerAt(index)` | Goes by ascending player ID, whatever the lobby slots | the `Player N` lines of the game logs, beside `playermap` ([game-files.md](../../game-files.md#session-logs)) |
 | `Entity_GetProductionQueueItem(entity, index)` | Index 0 is the item in production; an upgrade gives a named blueprint as a unit does | `game_0091` |
 | `Entity_CancelProductionQueueItem(entity, index)` | Cancels the unit at `index`, waiting or in production, or a waiting upgrade, and refunds its whole cost, at the time [sim.md](sim.md#production) gives | `game_0091`; an upgrade, `game_0092` |
 | `Player_GetStrategicPointCaptureProgress(player, entity)` | Rises from 0 to 1 during a capture and stays 1 for the owner | `game_0091` |

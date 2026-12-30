@@ -6,7 +6,7 @@
 |---|---|---|
 | `World_GetGameTime()` | number | `world.game_time` in game seconds; 0 until the first tick, then 0.125 per tick |
 | `World_GetPlayerCount()` | integer | Players in the World, alive or not |
-| `World_GetPlayerAt(index: integer)` | player | The player at `index`, from 1 in the order players were added. Out of range raises `World_GetPlayerAt: index <i> out of range 1..<n>` |
+| `World_GetPlayerAt(index: integer)` | player | The player at `index`, from 1 by ascending `Player.id`, not by lobby slot. Out of range raises `World_GetPlayerAt: index <i> out of range 1..<n>` |
 | `World_GetWidth()`, `World_GetLength()` | number | `world.width`, `world.length` |
 | `World_OwnsEntity(entity)`, `World_OwnsSquad(squad)` | boolean | Whether the record's owner is `None` |
 | `World_GetAllEntities(egroup)` | nil | Replaces the group's members with every live entity, spawned or not, squad members included |

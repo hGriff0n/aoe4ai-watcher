@@ -39,7 +39,8 @@ The map name is not recorded: We have not found a SCAR method for getting it (`g
 | Field | Type | Meaning |
 |---|---|---|
 | `local_player` | string | Player ID of the human at this machine: whose selection, screen and camera are recorded, and the only key of `selected` and `on_screen` ([Entity fields](#entity-fields)) |
-| `seats` | object | Seat number (`"1"` to `"n"`, the player's `World_GetPlayerAt` number) → player ID, the key of a tick's `players`, for every player, agent seat or not: `{"1": "1003", "2": "1005"}`. Must use the same lookup as `commands.scar` uses for a script's `P` ([commands.md](commands.md#scripts)), or an Agent sees one player's view and commands another |
+| `seats` | object | [Seat](commands.md#seats) → player ID, the key of a tick's `players`, for every player, agent seat or not: `{"1": "1003", "2": "1005"}`. |
+| `seat_numbering` | string | Always `"lobby_slot"`. A recording without it is from an older mod build, whose seats number the players in `World_GetPlayerAt` order, as the log's `Player N` does. The [visibility filter](../../../interface.md#visibility-filter) rejects such seats |
 | `map.width`, `map.length` | number | Map size in world units, the bounds for item positions. `view` positions can fall outside them |
 
 ## `tick_NNN.json`

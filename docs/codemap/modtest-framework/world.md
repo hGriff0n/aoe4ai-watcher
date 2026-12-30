@@ -21,7 +21,8 @@ Every `add_*` takes `id=None` plus the dataclass fields as keywords. IDs left ou
 
 | Field | Type | Meaning |
 |---|---|---|
-| `id` | int | `Player_GetID`; the `PlayerID` in the player's handle |
+| `id` | int | `Player_GetID`; the `PlayerID` in the player's handle. `World_GetPlayerAt` goes by it, ascending |
+| `slot` | int | `Player_GetSlotIndex`: the lobby slot, from 1 at the top. `add_player` gives the number of players so far plus one when left out |
 | `name` | str | `Player_GetDisplayName` returns it as a loc string's `LocString` |
 | `race` | str | `Player_GetRaceName` (`"english"`) |
 | `team` | int | `Player_GetTeam`; equal values are allies |

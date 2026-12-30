@@ -285,3 +285,12 @@ No longer in `commands.py`: `Build` replaced it.
 - **Seen:** nothing; the game refused the call
 - **Errors:** `invalid number of arguments. expected: 4 received: 5`
 - **Likely reason:** wrong command: it has no place for `queued`. A player's shifted attacks from an outpost do queue. Next: send `TargetFire` again once the first target is dead
+
+## Train
+
+#### `LocalCommand_EntityBuildSquad(P, barracks, unit("spearman"))`, in the Dark Age
+
+- **Sent:** `Train` with `spearman` at a barracks, game_0094 (English), tick 950
+- **Seen:** nothing was queued
+- **Errors:** none
+- **Likely reason:** wrong arguments. `unit("spearman")` gave `unit_spearman_2_eng`, the Feudal Age unit, which the barracks can't train yet, and `unit_spearman_1_eng` doesn't exist. The same call with `unit_manatarms_1_eng` queued it on tick 1766

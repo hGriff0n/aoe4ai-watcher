@@ -59,7 +59,7 @@ A player can shift-queue a rally and a building's attacks. The agent gets the sa
 
 - **Rally.** The agent sets a building's orders once, after its rally, and the mod [gives them to each unit it makes](../../codemap/gamemod/aoe4ai2/orders.md#unit-orders) as queued orders, so the unit walks to the rally point first and then follows them. Only an unqueued order, given after the unit is produced and before it arrives, replaces that walk.
     - Orders sent by hand prove it works: new units walked to the rally point, then followed two `Move(queued=True)` ([live session 8](../../research/command-probe/data/run_report.md#live-session-8-2026-12-29-english-against-an-idle-ai)).
-    - The mod's side is built, but not yet tried in a game. What is left is the library command that calls `AoE4AI_SetUnitOrders`.
+    - The mod's side works with `move` and `garrison` ([live session 10](../../research/command-probe/data/run_report.md#live-session-10-2026-12-30-english-against-an-idle-ai)); a `gather` in the list is untested. What is left is the library command that calls `AoE4AI_SetUnitOrders`.
 - **Attack from a building.** The agent sends the next attack once the target is dead. Untested.
 
 ### Build

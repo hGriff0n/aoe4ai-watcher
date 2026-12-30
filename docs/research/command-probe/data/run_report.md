@@ -517,4 +517,22 @@ Game `game_0093`, on Mongolian Heights, seat 2 (player 1006) against "2 A.I. Int
 
 `unknown landmark building_landmark_age1_golden_gate_vladimir_control_rus` was reported at 2053, for the AI's Golden Gate. It is now in the `none_needed` list of `rus.scar`.
 
-Not tried: a `Garrison` queued behind another order, and a new unit after a rally by hand.
+Not tried: a new unit after a rally by hand. A `Garrison` queued behind another order is in [live session 10](#live-session-10-2026-12-30-english-against-an-idle-ai).
+
+## Live session 10: 2026-12-30, English, against an idle AI
+
+Game `game_0094`, in the Dark Age on Mongolian Heights, seat 1 (player 1001) against "2 A.I. Intermediate", Ottoman, on seat 2 (player 1004), an agent seat, so its AI was off. The mod was built from 5e91b1e, the first with `unit_orders`. The recording is in the aoe4-ai repo's `data/probe-game-0094/`, which isn't committed: `run/agent_null/gamestate.jsonl` is the whole game. Everything below is from the recording.
+
+`Rally` and `SetUnitOrders` were sent once to each of two barracks, at tick 524, and no script touched them again. The player may have selected them. The units are men-at-arms, the first made 170 s later.
+
+| What | Tick | Result |
+|---|---|---|
+| Barracks `1000006200`, two moves: 50086 | 1883 to 2046 | walked to the rally point, then both moves, then idle |
+| The same barracks: 50087 | 2002 to 2167 | the same |
+| Barracks `1000006201`, a move and a garrison in the town center: 50088, out on the same tick as 50087 | 2002 to 2152 | its own building's list: the rally point, the move, then into the town center |
+| `pending_orders` of all three | from 1883 and 2002 | the whole list on the unit's first tick, then one entry fewer as each order began. The walk to the rally point showed in `order` 3 ticks after the unit |
+| A `garrison` queued behind a move, 50088 | 2080 to 2152 | `order` `idle` at 2080, then `garrison` at 2088, with `pending_orders` `[]`; inside at 2152 |
+| `Player_GetSlotIndex(World_GetPlayerAt(n))` | 536 | 1 for player 1001, in the lobby's top row, and 2 for player 1004. The IDs ran in lobby order here, so this doesn't show the mixed case |
+| `Train` with `spearman` | 950 | nothing queued: `unit("spearman")` gave `unit_spearman_2_eng`, which a barracks refuses in the Dark Age ([failed translation](failed_translations.md#train)). `unit_manatarms_1_eng` was accepted at 1766 |
+
+Not tried: a `gather` in the list, a target that goes away, and the three ways to clear the list. Two more units stayed in the queues at the population cap.

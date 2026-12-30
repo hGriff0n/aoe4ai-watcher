@@ -2,7 +2,7 @@
 
 Question: for everything a player wants to do in a game, which commands can a mod script send to do it, and with what arguments? Start with [drafts/journeys.md](drafts/journeys.md), whose index shows what works and what's missing. Naval play isn't covered for now.
 
-Status: in progress. Three probe runs and nine live sessions are in [data/run_report.md](data/run_report.md). The user judges that enough is covered for general gameplay, and the next work is the [overseer](../../glossary.md)'s design. The [main gaps](drafts/journeys.md#main-gaps) are walls and gates that charge, and civ-specific abilities. Nearly everything sent was a `LocalCommand_*` function; the [other channels](drafts/other-channels.md) are surveyed but mostly untried. The probe module is described in [drafts/command-probe.md](drafts/command-probe.md).
+Status: in progress. Three probe runs and ten live sessions are in [data/run_report.md](data/run_report.md). The user judges that enough is covered for general gameplay, and the next work is the [overseer](../../glossary.md)'s design. The [main gaps](drafts/journeys.md#main-gaps) are walls and gates that charge, and civ-specific abilities. Nearly everything sent was a `LocalCommand_*` function; the [other channels](drafts/other-channels.md) are surveyed but mostly untried. The probe module is described in [drafts/command-probe.md](drafts/command-probe.md).
 
 There are two ways to test a call. In a [live session](#live-session), a Claude session sends it from outside the game while the user plays, with no mod change. With the [console probe](#session-steps), the person at the keyboard types it in the game's dev console, and the module logs what its checks saw.
 
@@ -24,7 +24,7 @@ The probe notes were copied from aoe4-ai's unmerged `claude/command-probe` branc
 | [`drafts/localcommand.md`](drafts/localcommand.md) | every `LocalCommand_*` function: arguments, what was sent and observed, whether the function itself works, and the journeys it serves |
 | [`drafts/ai.md`](drafts/ai.md) | the engine's AI functions: what might serve a journey, and what to establish first |
 | [`drafts/other-channels.md`](drafts/other-channels.md) | every other way to send a command: script wrappers, state functions, network events, UI, OS input, RPC |
-| [`drafts/probe-game.md`](drafts/probe-game.md) | the run sheet for what `game_0092` (live session 8) and `game_0093` (live sessions 8 and 9) left to check in a game: orders for a building's new units, two cases of `pending_orders`, the first ticks' write times, and what an opponent sees of a ram or ship |
+| [`drafts/probe-game.md`](drafts/probe-game.md) | the run sheet for what live sessions 8 to 10 left to check in a game: the first ticks' write times, `pending_orders` after a rally by hand, the untested cases of a building's `unit_orders`, seats when the player IDs run against the lobby order, and what an opponent sees of a ram or ship |
 | [`drafts/command-probe.md`](drafts/command-probe.md) | the probe module: console functions, keys, commands and what its checks read |
 
 ## Live session
@@ -44,7 +44,7 @@ Options such as `--data-dir` go after the subcommand.
 
 1. The user starts the Watcher, then an `aoe4ai2` game. A Watcher started later misses the first ticks, and the recording has to be complete.
 2. No agent plays the user's seat: its Agent Seats option is off, or the Watcher runs with `--observer-mode`.
-3. You run `status` first. Check the seat, that the tick is advancing, and the warnings. If it finds no recording, it prints where it looked; pass the Watcher's own folder as `--data-dir`. If the log doesn't name your player, it asks for `--seat`: pass it to every command.
+3. You run `status` first. Check the seat, that the tick is advancing, and the warnings. If it finds no recording, it prints where it looked; pass the Watcher's own folder as `--data-dir`. `--seat` is the lobby slot, from 1 at the top, and defaults to yours. If the recording's lobby doesn't say which player is you, it asks for `--seat`: pass it to every command. A recording from an older mod build (no `seat_numbering` in its lobby) keeps its own numbers, the log's `Player N`.
 4. To test an order that needs an enemy or damage, start the game against an AI opponent. Pass its seat as `--seat` to command its units: orders [work for it](drafts/localcommand.md#orders-for-another-player). With that seat's Agent Seats option on, the mod switches the AI off at the start, so its orders don't compete with yours.
 
 ### The loop
@@ -111,7 +111,7 @@ Look first in [journeys.md](drafts/journeys.md) for the calls to try, in [localc
 - Write one translation only, the one you think works.
 - Give each group in a call its own name, as in `group('squads', …)` and `group('target', …)`. Two groups with one name are the same group, so the second replaces the first.
 - List every id the call uses in `squads=` or `entities=`. A player-level command has neither.
-- `ability()`, `unit()`, `building()` and `upgrade()` find the civ's blueprint.
+- `ability()`, `unit()`, `building()` and `upgrade()` find the civ's blueprint. `unit()` can give one the current age [can't train](data/failed_translations.md#train); then pass the exact name.
 - Check the SCAR with `send --dry-run` before sending.
 
 `ReadSquad`, `ReadEntity`, `ReadLine`, `ReadMap` and `Watched` report values instead of giving an order. They always answer through a script error, so a read that worked shows as an `ERROR` line and `inject.py` exits 1. `READS` lists the named reads for the first two. Send `Watch` once per game before `Watched`. `WatchBuilds` adds to `Watched` a line for each unit made, with its distance to the buildings you name and what is known of them at that moment.

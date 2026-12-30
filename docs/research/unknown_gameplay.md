@@ -46,6 +46,12 @@ Game interactions we don't know the answer to yet, including guesses shipped cod
   - What to try: with each civ that ages up by research, look at the opponent's building after the age-up, and list the other places that show a finished choice.
   - If it holds: record the choice on the building, so that it follows sight as the building's other fields do. Take it up together with civ-specific hooks, since what is shown differs by civ.
 
-- **Does a new unit's walk to the rally point replace orders queued before it?** The walk [shows one tick after the unit appears](command-probe/data/run_report.md#live-session-8-2026-12-29-english-against-an-idle-ai). Orders queued later, during the walk, follow it.
-  - Why: the mod waits 2 ticks before it gives a new unit its building's `unit_orders`, as a guess that it does.
-  - If it doesn't: drop the wait, `_WALK` in `orders.scar`. If units skip the rally point even with the wait, raise it.
+- **Does a new unit's walk to the rally point replace orders queued before it?** The walk [shows one tick after the unit appears](command-probe/data/run_report.md#live-session-8-2026-12-29-english-against-an-idle-ai). Orders queued later, during the walk, follow it. With the mod's wait of 2 ticks, new units [walk to the rally point first](command-probe/data/run_report.md#live-session-10-2026-12-30-english-against-an-idle-ai).
+  - Why: the mod waits those 2 ticks before it gives a new unit its building's `unit_orders`, as a guess that it does.
+  - If it doesn't: drop the wait, `_WALK` in `orders.scar`.
+
+- **Do seats hold in every lobby?** Two cases haven't been played with a mod build that numbers seats by lobby slot:
+  - An empty slot between players, which a 1v1 map doesn't allow. The mod (`Player_GetSlotIndex`) and the Watcher (`slotindex` in `DataCRC*.txt`) are assumed to keep the gap, so that slot 3 stays seat 3.
+  - Players whose IDs run against the lobby order, so that the log's `Player 1` is in slot 2. The [run sheet](command-probe/drafts/probe-game.md#1-setup) has the check.
+  - Why: if the two sides number a slot differently, an Agent plays the wrong player, or the game waits for an Agent that never starts.
+  - If they differ: change `AoE4AI_Seats` in `commands.scar` or `_player_slots` in `session.py`.

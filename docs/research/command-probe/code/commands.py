@@ -246,7 +246,7 @@ def ability(name: str) -> str:
 
 
 def unit(name: str) -> str:
-    """A unit by type ("villager", for the civ and age) or blueprint name."""
+    """A unit by type ("villager", for the civ; not limited to the current age) or blueprint name."""
     return f"unit({json.dumps(name)})"
 
 

@@ -6,6 +6,7 @@
 |---|---|---|
 | `Player_FromId(id)` | player | Raises `Player_FromId: no player with id <id>` for an ID not in the World. Spelled `FromId`, as the game spells it |
 | `Player_GetID(player)` | integer | `Player.id` |
+| `Player_GetSlotIndex(player)` | integer | `Player.slot`, from 1 |
 | `Player_GetDisplayName(player)` | loc string | A loc-string handle whose `LocString` is `Player.name` |
 | `Player_GetRaceName(player)` | string | `Player.race` |
 | `Player_GetTeam(player)` | integer | `Player.team`; equal values are allies |
