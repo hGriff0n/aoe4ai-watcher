@@ -10,12 +10,12 @@
 -- Data
 -----------------------------------------------------------------------
 
+local _FILE = "terrain.json"  -- in the game folder
 -- The file's state:
---   file: the terrain file's name in the game folder.
 --   cells: cell index from 0, by row -> {water, blocked, height}; count of them are measured so far, and done
 --     is set once the file is written.
 --   spots: explored row -> its cells' positions, by column from 1.
-local _M = {file = "terrain.json", cells = {}, count = 0, done = false, spots = {}}
+local _M = {cells = {}, count = 0, done = false, spots = {}}
 
 local _CELL = 4  -- side of a cell, world units
 -- ponytail: a fixed share per tick, about 4 engine calls a cell; a 416 m map takes 11 ticks. Lower it
@@ -115,7 +115,7 @@ end
 
 -- Empties the file in game_dir: a reused folder's map isn't this game's
 function AoE4AITerrain_Clear(game_dir)
-	Misc_WriteFile(game_dir .. _M.file, "{}")
+	Misc_WriteFile(game_dir .. _FILE, "{}")
 end
 
 -- Measures the next cells, once a tick, and writes the file into game_dir after the last
@@ -137,7 +137,7 @@ function AoE4AITerrain_Step(game_dir)
 	if _M.count < cols * rows then
 		return
 	end
-	_M.done = Misc_WriteFile(game_dir .. _M.file, _Json(cols, rows)) > 0
+	_M.done = Misc_WriteFile(game_dir .. _FILE, _Json(cols, rows)) > 0
 	if _M.done then
 		_M.cells = {}
 	end

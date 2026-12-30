@@ -64,7 +64,7 @@ local _XAML = [[
 ]]
 
 -- seats: the agent seats, set at Start; sim_rate: the rate to restore on Continue, set while paused
-local _wait = {seats = {}, shown = false, sim_rate = nil}
+local _M = {seats = {}, shown = false, sim_rate = nil}
 
 -----------------------------------------------------------------------
 -- Private Implementation
@@ -106,7 +106,7 @@ end
 -- The seats whose Agent hasn't written its ready file, as a comma-separated list ("" when none)
 local function _Missing()
 	local missing = {}
-	for _, seat in ipairs(_wait.seats) do
+	for _, seat in ipairs(_M.seats) do
 		if not _FileThere(AoE4AI_GetGameDir() .. "agent_" .. seat .. ".json") then
 			missing[#missing + 1] = tostring(seat)
 		end
@@ -115,9 +115,9 @@ local function _Missing()
 end
 
 local function _Hide()
-	if _wait.shown then
+	if _M.shown then
 		UI_Remove(_UI_NAME)
-		_wait.shown = false
+		_M.shown = false
 	end
 end
 
@@ -130,16 +130,16 @@ Core_RegisterModule("AoE4AIWait")
 -- back on. It needs no recorder, so it comes before the folder check.
 -- The recorder's game folder exists from its OnInit; with no folder, or no agent seat, there is no Agent to wait for
 function AoE4AIWait_Start()
-	_wait.seats = _Seats()
-	_DisableAI(_wait.seats)
+	_M.seats = _Seats()
+	_DisableAI(_M.seats)
 	if not AoE4AI_GetGameDir() then
 		return
 	end
-	if #_wait.seats == 0 then
+	if #_M.seats == 0 then
 		_Log("no agent seats")
 		return
 	end
-	_Log("agent seats=" .. table.concat(_wait.seats, ","))
+	_Log("agent seats=" .. table.concat(_M.seats, ","))
 	Rule_Add(AoE4AIWait_Check)
 end
 
@@ -161,7 +161,7 @@ function AoE4AIWait_Check()
 		Xaml = (_XAML:gsub("{missing}", missing)),
 		DataContext = UI_CreateDataContext({continue = UI_CreateCommand("AoE4AIWait_Continue")}),
 	})
-	_wait.shown = true
+	_M.shown = true
 	Rule_Add(AoE4AIWait_Pause)
 end
 
@@ -173,7 +173,7 @@ function AoE4AIWait_Pause()
 		_Hide()
 		return
 	end
-	_wait.sim_rate = Misc_GetSimRate()
+	_M.sim_rate = Misc_GetSimRate()
 	Misc_SetSimRate(0)
 end
 
@@ -187,8 +187,8 @@ function AoE4AIWait_Continue()
 	_Log("continued")
 	Rule_Remove(AoE4AIWait_Pause)  -- pressed before the pause landed
 	_Hide()
-	if _wait.sim_rate then
-		Misc_SetSimRate(_wait.sim_rate)
-		_wait.sim_rate = nil
+	if _M.sim_rate then
+		Misc_SetSimRate(_M.sim_rate)
+		_M.sim_rate = nil
 	end
 end

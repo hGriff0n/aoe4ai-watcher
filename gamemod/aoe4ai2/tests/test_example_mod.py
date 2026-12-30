@@ -1215,6 +1215,16 @@ def test_the_english_landmarks_seen_in_a_game_are_known(runner: Runner, world: W
     assert not [f for f in runner.scratch if "errors_" in f]
 
 
+def test_the_golden_gate_is_known(runner: Runner, world: World) -> None:
+    gate = "building_landmark_age1_golden_gate_vladimir_control_rus"  # seen in game_0093
+    world.add_player(id=3, name="Rus", race="rus", team=2)
+    world.add_entity(id=450, owner=3, bp=gate, pos=(80, 0, 80))
+    runner.start()
+    runner.fire_event("GE_ConstructionComplete", {'entity': ('entity', 450), 'player': ('player', 3), 'pbg': ('blueprint', 'entity', gate)})
+    runner.step()
+    assert not [f for f in runner.scratch if "errors_" in f]
+
+
 def test_a_landmark_a_civ_trait_names_is_known_but_one_its_civ_wide_trait_matches_is_not(world: World) -> None:
     world.add_player(id=3, name="Zhu", race="chinese_ha_01", team=2)
     tower, library = "building_landmark_age1_prefecture_chi_ha_01", "building_landmark_age3_library_chi_ha_01"
