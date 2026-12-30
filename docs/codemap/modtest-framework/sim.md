@@ -59,7 +59,7 @@ assert cmd.refused is None and events[-1].name == "GE_BuildItemComplete"
 4. Every event emitted on this tick goes to every subscriber, so a subscriber sees the tick's whole state.
 5. Every `after_tick` hook runs. In a `Runner` that is where the mod's due rules fire, so a rule on tick N sees the squads and events of tick N, as the recorder's tick files show an event in the tick of the spawn.
 
-With no mechanic enabled, a tick only advances time (and runs the subscribers and hooks). A command issued between steps lands at the start of the next tick, before any mechanic ticks, and a mod's command call made during a tick's rules (step 5) lands at the start of the following tick. The exception is `Entity_CancelProductionQueueItem` ([`production`](#production)), which goes through `apply_now`. Durations are `costs.time` in game seconds, counted down `TICK` (0.125 s) per tick, so an item of `t` seconds issued after tick `N` completes on tick `N + 8t`. A squad spawned on tick `N` with a rally point takes its first step on `N + 1`.
+With no mechanic enabled, a tick only advances time (and runs the subscribers and hooks). A command issued between steps lands at the start of the next tick, before any mechanic ticks, and a mod's command call made during a tick's rules (step 5) lands at the start of the following tick. There are two exceptions: `Entity_CancelProductionQueueItem` ([`production`](#production)), which goes through `apply_now`, and a call that makes one of its mechanic's `at_once` commands (`build` and `cancel_construction`), which is applied before the call returns, along with every entry already due on the next tick, in issue order. Durations are `costs.time` in game seconds, counted down `TICK` (0.125 s) per tick, so an item of `t` seconds issued after tick `N` completes on tick `N + 8t`. A squad spawned on tick `N` with a rally point takes its first step on `N + 1`.
 
 ### Input stream entries
 
@@ -67,7 +67,7 @@ With no mechanic enabled, a tick only advances time (and runs the subscribers an
 
 | Field | Meaning |
 |---|---|
-| `tick` | The tick it is applied on: the one after it was issued. An `apply_now` entry has that tick too, though it was applied on the call |
+| `tick` | The tick it is applied on: the one after it was issued. An `apply_now` or `at_once` entry has that tick too, though it was applied on the call |
 | `player` | The issuing player's ID. For a mod command, the call's `('player', id)` argument, else the owner of its first `('entity', id)` argument |
 | `name` | A mechanic's command name (`train`, `research`, `cancel`, `move`, `build`, ...) |
 | `args` | The command's keyword arguments, below per mechanic. A position argument is a `(x, y, z)` tuple; anything else raises `SimError` |
@@ -87,7 +87,7 @@ With no mechanic enabled, a tick only advances time (and runs the subscribers an
 
 ## Mechanics
 
-A `Mechanic(name, tick, commands={name: handler}, mod_commands={scar_name: translate}, requires=())`: `tick(sim)` runs once per tick; `handler(sim, command)` applies an entry; `translate(sim, player, args)` turns one captured SCAR call into `(name, args)` pairs, or applies it itself through `sim.apply_now` and returns none; `requires` names the mechanics enabled along with this one. A test enables mechanics by name; with none, a tick only advances time and a command raises `SimError`.
+A `Mechanic(name, tick, commands={name: handler}, mod_commands={scar_name: translate}, at_once=(), requires=())`: `tick(sim)` runs once per tick; `handler(sim, command)` applies an entry; `translate(sim, player, args)` turns one captured SCAR call into `(name, args)` pairs, or applies it itself through `sim.apply_now` and returns none; `at_once` names the commands that a mod's call carries out before it returns, but `sim.command` doesn't; `requires` names the mechanics enabled along with this one. A test enables mechanics by name; with none, a tick only advances time and a command raises `SimError`.
 
 A squad has one task at a time, kept in `Squad.destination`, `building`, `gathering` and `dropoff` ([world.md](world.md#squad)): the **last order wins**, so a `move`, `build` or `gather` clears the other two tasks (what a gatherer carries stays with it). Mod commands to a group name only the player's own live squads or entities in it; a group argument may also be a single `('squad', id)`/`('entity', id)`.
 
@@ -127,7 +127,7 @@ A footprint is a square of side `footprint` (an entity attribute no data record 
 
 Reads: entity `age`, `produced_by`, `costs` (resources and `time`, the build time), `hitpoints`, `footprint` (optional); squad `base_id`. Owned upgrade effects apply to the cost and hit points as for training.
 
-Mod commands: `LocalCommand_PlayerSquadConstructBuilding(player, sgroup, ebp, position, facingPos, queued)` becomes one `build` with the group's own squads as builders; `LocalCommand_PlayerPlaceAndConstructEntitiesPlanned(player, ebp, position, facingPos, queued, payOnApply)` one `build` with no builders; `LocalCommand_Entity(player, egroup, CMD_CancelConstruction)` one `cancel_construction` per own incomplete building in the group, and any other `entityCommand` nothing. Facing and the flags are ignored.
+Mod commands: `LocalCommand_PlayerSquadConstructBuilding(player, sgroup, ebp, position, facingPos, queued)` becomes one `build` with the group's own squads as builders and `free=True`; `LocalCommand_PlayerPlaceAndConstructEntitiesPlanned(player, ebp, position, facingPos, queued, payOnApply)` one `build` with no builders, `free` unless `payOnApply` is true; `LocalCommand_Entity(player, egroup, CMD_CancelConstruction)` one `cancel_construction` per own incomplete building in the group, and any other `entityCommand` nothing. Facing and `queued` are ignored. A `free` build charges nothing, so its cancel refunds nothing.
 
 ### `gathering`
 

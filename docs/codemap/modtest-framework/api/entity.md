@@ -12,6 +12,7 @@
 | `Entity_GetBlueprint(entity)` | blueprint | The entity blueprint named by `Entity.bp`; a name the catalogue lacks gets a synthetic blueprint |
 | `Entity_GetHealth(entity)` | number | `Entity.health` |
 | `Entity_GetHealthMax(entity)` | number | `Entity.max_health` |
+| `Entity_GetBuildingProgress(entity)` | number | `Entity.progress`, 0 to 1; 1 when `Entity.complete`, 0 when `Entity_IsBuilding` is false |
 | `Entity_SetHealth(entity, fraction: number)` | nil | Sets health to `fraction` of max health through `ops.set_health` |
 | `Entity_GetPosition(entity)` | pos | `Entity.pos` |
 | `Entity_SetPosition(entity, pos)` | nil | Moves the entity through `ops.set_pos` |

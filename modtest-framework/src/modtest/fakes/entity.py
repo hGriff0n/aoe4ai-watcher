@@ -46,6 +46,11 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
     def Entity_GetHealth(e: Any) -> float:
         return ctx.entity("Entity_GetHealth", e).health
 
+    def Entity_GetBuildingProgress(e: Any) -> float:
+        """0 to 1; 0 for what is no building."""
+        entity = ctx.entity("Entity_GetBuildingProgress", e)
+        return (1 if entity.complete else entity.progress) if Entity_IsBuilding(e) else 0
+
     def Entity_GetHealthMax(e: Any) -> float:
         return ctx.entity("Entity_GetHealthMax", e).max_health
 

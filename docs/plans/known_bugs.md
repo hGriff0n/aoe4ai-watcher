@@ -16,14 +16,8 @@ Bugs in the command probe's own `code/` are in [journeys.md](../research/command
 
 ## Simulator
 
-Until the charges and refunds are fixed, a mod test that places a building sees a charge and refund the game may never make.
-
-- **`LocalCommand_PlayerSquadConstructBuilding` charges at placement.** The game never charges for it.
-    - Evidence: [player functions](../research/command-probe/drafts/localcommand.md#player-functions); [live session 2](../research/command-probe/data/run_report.md#live-session-2-2026-12-24-french-age-i-to-iii-no-opponent), "Also found"; [live session 5](../research/command-probe/data/run_report.md#live-session-5-2026-12-26-english-age-i-no-opponent)
-- **`LocalCommand_PlayerPlaceAndConstructEntitiesPlanned` charges at placement.** The game charges only when a builder gets near the site, with `payOnApply` `true`, and never with `false`.
+- **`LocalCommand_PlayerPlaceAndConstructEntitiesPlanned` with `payOnApply` `true` charges at placement.** The game charges only when a builder gets near the site.
     - Evidence: [player functions](../research/command-probe/drafts/localcommand.md#player-functions); [live session 4](../research/command-probe/data/run_report.md#live-session-4-2026-12-25-ottoman-age-i-to-ii-against-an-easy-ai); [live session 5](../research/command-probe/data/run_report.md#live-session-5-2026-12-26-english-age-i-no-opponent)
-- **A cancel refunds the whole cost.** The game refunds only what it charged.
-    - Evidence: `CMD_CancelConstruction` in [command types](../research/command-probe/drafts/localcommand.md#command-types); [live session 5](../research/command-probe/data/run_report.md#live-session-5-2026-12-26-english-age-i-no-opponent)
 - **`LocalCommand_PlayerUpgrade` does nothing for an upgrade no building produces**, such as an Ottoman vizier point. The game completes it on the command's tick.
     - Evidence: [player functions](../research/command-probe/drafts/localcommand.md#player-functions); [live session 4](../research/command-probe/data/run_report.md#live-session-4-2026-12-25-ottoman-age-i-to-ii-against-an-easy-ai), the `ChooseCivUpgrade` row
 - **A mod can't finish a foundation placed without builders.** `SCMD_BuildStructure`, which sends builders to a foundation in the game, makes no entry in the Simulator.

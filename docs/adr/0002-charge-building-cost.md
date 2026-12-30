@@ -30,10 +30,16 @@ Rejected alternatives:
 ## Consequences
 
 - The charge changes the player's resources directly instead of being a player's order. It might desync a multiplayer game (untested).
-- The game refunds nothing it didn't charge, so our cancel gives the cost back: `CancelFoundation` with `refund=True`.
+- The game refunds nothing it didn't charge, so `Cancel` of an unfinished building gives the cost back, and so does `Delete` of one.
 - `GE_ConstructionCancelled` must not trigger a refund, because it also fires when a foundation is destroyed ([live session 6][l6]). A destroyed foundation refunds nothing, as for a player (the user's statement).
 - Only food, wood, gold and stone are charged, not civ currencies.
-- `BuildTogether`, walls and gates are to be merged into `Build`, with the same checks and charge.
+- `Build` takes any number of builders and places walls too, with the same check of the resources and the same charge. A gate is an ability on a wall's piece.
+
+## Settled since
+
+- The script takes the cost after checking that the building appeared, so a refusal for any reason costs nothing.
+- A wall is charged per piece, each by its own blueprint's cost.
+- With no builders there is nobody to check the site for: the game's refusal shows as nothing placed. A wall's site isn't checked beforehand either.
 
 [l5]: ../research/command-probe/data/run_report.md#live-session-5-2026-12-26-english-age-i-no-opponent
 [l6]: ../research/command-probe/data/run_report.md#live-session-6-2026-12-26-english-against-an-intermediate-ai

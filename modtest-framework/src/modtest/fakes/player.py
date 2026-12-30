@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any, Callable, Dict
 
 from modtest.fakes.context import Context
-from modtest.sim import effects, ops
+from modtest.sim import construction, effects, ops
 
 
 def fakes(ctx: Context) -> Dict[str, Callable]:
@@ -87,6 +87,25 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
         player = ctx.player("Player_GetSquadBPCost", p)
         costs = effects.costs(world, player, 'squad', ctx.blueprint("Player_GetSquadBPCost", sbp, 2).name)
         return ctx.env.lua.table_from({r: costs.get(r, 0) for r in ("food", "wood", "gold", "stone")})
+
+    def Player_GetEntityBPCost(p: Any, ebp: Any) -> Dict[str, float]:
+        """The same four fields for a building."""
+        player = ctx.player("Player_GetEntityBPCost", p)
+        costs = effects.costs(world, player, 'entity', ctx.blueprint("Player_GetEntityBPCost", ebp, 2).name)
+        return ctx.env.lua.table_from({r: costs.get(r, 0) for r in ("food", "wood", "gold", "stone")})
+
+    def Player_GiftResource(p: Any, rt: Any, amount: Any) -> None:
+        """Adds the amount, or takes a negative one; nobody else gains or pays (game_0089)."""
+        player = ctx.player("Player_GiftResource", p)
+        resource = ctx.resource("Player_GiftResource", rt)
+        ops.set_resource(ctx.sim, player.id, resource, player.resources.get(resource, 0)
+                         + ctx.number("Player_GiftResource", amount, 3))
+
+    def Player_CanPlaceStructureOnPosition(p: Any, sgroup: Any, ebp: Any, pos: Any, facing: Any) -> bool:
+        """False off the map and on another entity's footprint (game_0089)."""
+        ctx.player("Player_CanPlaceStructureOnPosition", p)
+        bp = ctx.blueprint("Player_CanPlaceStructureOnPosition", ebp, 3).name
+        return construction.site_problem(ctx.sim, bp, ctx.position("Player_CanPlaceStructureOnPosition", pos, 4)) is None
 
     def Player_GetUpgradeBPCost(p: Any, upgrade: Any) -> Dict[str, float]:
         """The same four fields for an upgrade."""

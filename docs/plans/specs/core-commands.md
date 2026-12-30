@@ -4,7 +4,7 @@ The commands the `aoe4ai` library offers agents, as the live session's [`command
 
 The commands are for a seat only the agent plays: no human gives orders or places buildings there.
 
-Status: implemented, except `Build`, `AgeUp` and the `Cancel` of a foundation, which may still change. [interface.md](../../interface.md#commandsender-aoe4aigameshimcommands) describes the commands in the library, and [below](#where-the-library-differs) is where they differ from this proposal. Of what is left, only `Build` taking in `BuildTogether`, walls and gates is [decided](../../adr/0002-charge-building-cost.md#consequences). What works in the game is in [journeys.md](../../research/command-probe/drafts/journeys.md).
+Status: implemented. [interface.md](../../interface.md#commandsender-aoe4aigameshimcommands) describes the commands, and [below](#where-the-library-differs) is where they differ from this proposal. What is left is to try [what no game has shown yet](../../research/unknown_gameplay.md#uses-of-the-librarys-commands-not-tried-in-a-game), and to move the live session onto the library's commands. What works in the game is in [journeys.md](../../research/command-probe/drafts/journeys.md).
 
 ## Commands
 
@@ -29,7 +29,7 @@ Almost every command also takes `queued=False`, left out of the signatures below
 | `AgeUp(option, ...)` | new | Forwards to `Build` for a landmark or `Research` for an upgrade. Separate because its purpose is distinct. See [AgeUp](#ageup) |
 | `Rally(building, target)` | `Rally`, `RallyToEntity`, `RallyToSquad` | |
 | `SetUnitOrders(building, orders)` | unchanged | See [Queued orders](#queued-orders) |
-| `Cancel(...)` | `CancelProduction`, `CancelFoundation` | `Cancel(building, index)` for production is in the library. Always refunds, with no `refund` argument. See [Cancel](#cancel) |
+| `Cancel(...)` | `CancelProduction`, `CancelFoundation` | Always refunds, with no `refund` argument. See [Cancel](#cancel) |
 | `UseAbility(actors, ability, target=None)` | `UseAbility`, `BuildingAbility`, `Convert` | |
 | `PlayerAbility(name)` | `ChooseCivUpgrade` | Any civ special not tied to a unit or building |
 | `Delete(targets)` | `DeleteSquads`, `DeleteBuilding` | |
@@ -42,8 +42,10 @@ Almost every command also takes `queued=False`, left out of the signatures below
 - `Garrison` without a target takes villagers only, since [Seek Shelter](../../research/command-probe/drafts/journeys.md#garrison-villagers-in-the-nearest-building) is a villager ability. Open: what it does for other units.
 - `Ungarrison(sources, x, z)` takes several buildings and carriers, and a position. Without a position it takes villagers only. Going back to work is known only [after Seek Shelter](../../research/command-probe/drafts/journeys.md#ungarrison-and-return-to-previous-work).
 - `Train`, `Research`, `UseAbility` and `PlayerAbility` take exact blueprint names only, no short types.
-- `Research` doesn't refuse an age-up upgrade. `AgeUp` is to be the command for it.
+- `Research` doesn't refuse an age-up upgrade. `AgeUp` is the command for it.
 - `SetUnitOrders` was added to the proposal, for orders behind a rally.
+- `AgeUp` doesn't cover the abilities the Golden Tent may need instead of an upgrade, `age_up_feudal_mon_ha_gol` and its siblings.
+- `Delete` of an unfinished building is a `Cancel`.
 
 ## Design points and open items
 
@@ -74,21 +76,12 @@ A player can shift-queue a rally and a building's attacks. The agent gets the sa
 
 ### Build
 
-- When it places something new, `Build` takes the cost itself, at once. When the target is a foundation that is already placed, it charges nothing.
-- Villagers are sent only if given. A building or wall can be placed with no builders, and a later `Build` on it sends some.
 - `PlaceWall` is dropped as a command: a wall with no builders is `Build` with none.
-- With no builders, `LocalCommand_PlayerSquadConstructBuilding` can't be used, since it needs a squad group. The `Planned` calls take none: send them with `payOnApply` `false`, plus our own charge. For a building, `false` is [known to place without charging](../../research/command-probe/drafts/journeys.md#place-a-building); for [the fence version](../../research/command-probe/drafts/localcommand.md#player-functions) it is untried, and so are landmarks, farms and rams through a `Planned` call.
-- Open: the site check with no builders. [`Player_CanPlaceStructureOnPosition`](../../research/command-probe/drafts/journeys.md#place-a-building) takes a squad group, and whether it works with an empty one is unchecked.
-- A wall is charged [per segment](../../research/command-probe/drafts/journeys.md#build-a-wall-with-a-gate), so `Build` needs the segment count for its check and charge.
-- A gate is a second step: an ability on a segment that is already placed.
-- Untried: a [ram with the charge](../../research/command-probe/drafts/journeys.md#build-a-ram-with-military-units), and Delhi's troops building walls.
-
-### AgeUp
-
-The arguments [depend on the civ](../../research/command-probe/drafts/journeys.md#age-up): a landmark takes builders and a position, an upgrade needs the building that offers it. A wing and the Golden Tent haven't been sent, and the Golden Tent may need an ability instead of an upgrade. A commandery started but wasn't seen to finish.
+- With no builders the site isn't checked first, since [`Player_CanPlaceStructureOnPosition`](../../research/command-probe/drafts/journeys.md#place-a-building) takes a squad group. A site the game refuses shows as nothing placed.
+- Untried: Delhi's troops building walls.
 
 ### Cancel
 
-- For a foundation, it always gives the cost back. `Build` charged every foundation on the seat, and the game [refunds only what it charged itself](../../research/command-probe/drafts/journeys.md#cancel-a-foundation), so nothing is paid twice.
+- For a foundation, it always gives the cost back. `Build` or `AgeUp` charged every foundation on the seat, and the game [refunds only what it charged itself](../../research/command-probe/drafts/journeys.md#cancel-a-foundation), so nothing is paid twice.
 - A human sharing the seat would break that. It is [an idea for the overseer](../ideas.md#watcher--library); nothing is added for it now.
-- For production, which is in the library, [`Entity_CancelProductionQueueItem`](../../research/command-probe/drafts/journeys.md#cancel-a-queued-unit-or-research) is a state function, not a player's order, so in multiplayer it [would probably desync the game](../../research/command-probe/drafts/other-channels.md#direct-state-functions).
+- For production, [`Entity_CancelProductionQueueItem`](../../research/command-probe/drafts/journeys.md#cancel-a-queued-unit-or-research) is a state function, not a player's order, so in multiplayer it [would probably desync the game](../../research/command-probe/drafts/other-channels.md#direct-state-functions).

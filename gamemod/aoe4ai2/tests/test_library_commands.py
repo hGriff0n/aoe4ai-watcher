@@ -8,10 +8,11 @@ import pytest
 
 from aoe4ai.gameshim.command_scripts import CommandScriptWriter
 from aoe4ai.gameshim.commands import (
-    Aoe4Command, Attack, AttackMove, Cancel, Delete, DropOff, Garrison, Gather, HoldPosition, Move, Patrol,
-    PlayerAbility, Rally, Repair, Research, SetUnitOrders, Stop, Surrender, Train, Ungarrison, UseAbility,
+    AgeUp, Aoe4Command, Attack, AttackMove, Build, Cancel, Delete, DropOff, Garrison, Gather, HoldPosition,
+    Move, Patrol, PlayerAbility, Rally, Repair, Research, SetUnitOrders, Stop, Surrender, Train, Ungarrison, UseAbility,
 )
 from modtest import Runner, World
+from modtest.sim.simulator import Simulator
 from modtest.world import QueueItem
 
 MOD_ROOT = Path(__file__).resolve().parents[1] / "assets" / "scar"
@@ -289,6 +290,151 @@ def test_a_queued_item_is_cancelled_by_its_place(runner: Runner, tmp_path: Path)
     assert send(runner, tmp_path, Cancel(TOWN_CENTER, 1)) == []
     assert [(c.name, *c.args) for c in runner.commands] == [
         ("Entity_CancelProductionQueueItem", ('entity', TOWN_CENTER), 1)]
+
+
+HOUSE = "building_house_control_eng"  # 50 wood
+WALL, BASTION = "building_defense_palisade_eng", "building_defense_palisade_bastion_eng"  # 7 wood a piece
+LANDMARK = "building_landmark_age1_westminster_hall_eng"  # 400 food, 200 gold
+FIELD_RAM = "unit_ram_3_fre"
+
+
+@pytest.fixture
+def builds(world: World) -> Iterator[Runner]:
+    """The mod in a game that builds."""
+    world.blueprints.override('squad', "unit_villager_1_eng", base_id="villager")
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, simulator=Simulator(world, ["construction"]))
+    runner.start()
+    yield runner
+
+
+def wealth(runner: Runner) -> tuple:
+    resources = runner.world.players[1].resources
+    return tuple(resources[r] for r in ("food", "wood", "gold", "stone"))
+
+
+def foundation(runner: Runner, bp: str = HOUSE, owner: int = 1, **fields: Any) -> int:
+    return runner.world.add_entity(owner=owner, bp=bp, pos=(100, 0, 100), health=75, **{'complete': False, **fields}).id
+
+
+@pytest.mark.parametrize('command, call', [
+    (Build([VILLAGER, VILLAGER_2], HOUSE, 60, 70, queued=True),
+     ("PlayerSquadConstructBuilding", [VILLAGER, VILLAGER_2], HOUSE, (60, 0, 70), (108, 0, 128), True)),
+    (Build([], HOUSE, 60, 70),
+     ("PlayerPlaceAndConstructEntitiesPlanned", HOUSE, (60, 0, 70), (60, 0, 71), False, False)),
+])
+def test_a_building_is_paid_for_once_when_placed(builds: Runner, tmp_path: Path, command: Build, call: tuple) -> None:
+    assert send(builds, tmp_path, command) == []
+    assert sent(builds) == [call]
+    assert wealth(builds) == (1000, 950, 1000, 0)
+
+
+def test_a_landmark_ages_up_as_a_building(builds: Runner, tmp_path: Path) -> None:
+    assert send(builds, tmp_path, AgeUp(LANDMARK, V, 60, 70)) == []
+    assert [c[0] for c in sent(builds)] == ["PlayerSquadConstructBuilding"]
+    assert wealth(builds) == (600, 1000, 800, 0)
+
+
+def test_an_age_up_upgrade_is_researched_at_its_building(runner: Runner, tmp_path: Path) -> None:
+    runner.world.blueprints.override('upgrade', "upgrade_age_dark_com_1_tem", costs={'food': 400})
+    assert send(runner, tmp_path, AgeUp("upgrade_age_dark_com_1_tem", building=TOWN_CENTER)) == []
+    assert sent(runner) == [("EntityUpgrade", [TOWN_CENTER], "upgrade_age_dark_com_1_tem", False, False)]
+
+
+def test_two_buildings_in_a_batch_need_the_resources_for_both(builds: Runner, tmp_path: Path) -> None:
+    builds.world.players[1].resources['wood'] = 60
+    assert send(builds, tmp_path, Build(V, HOUSE, 60, 70), Build(V, HOUSE, 80, 70, queued=True)) == [
+        "cmd_0_1: #2 Build: not enough wood"]
+    assert wealth(builds) == (1000, 10, 1000, 0)
+
+
+def test_a_blocked_site_costs_nothing(builds: Runner, tmp_path: Path) -> None:
+    assert send(builds, tmp_path, Build(V, HOUSE, 30, 40), Build([], HOUSE, 30, 40)) == [
+        "cmd_0_1: #1 Build: the site is blocked",
+        "cmd_0_1: #2 Build: the game placed nothing: the site is blocked, or the player can't build it now"]
+    assert wealth(builds) == (1000, 1000, 1000, 0)
+
+
+def fences(runner: Runner, pieces: List[str]) -> None:
+    """Stands in for the game's two wall calls, which the Simulator doesn't have: they place the pieces."""
+    runner.world.blueprints.override('entity', BASTION, costs={'wood': 0})
+    runner.env.install("Entity_GetFenceEntityCount", lambda bp, start, end: len(pieces))
+    for name in ("LocalCommand_PlayerSquadConstructFence", "LocalCommand_PlayerPlaceAndConstructFencePlanned"):
+        def call(*args: Any) -> None:
+            for i, bp in enumerate(pieces):
+                runner.world.add_entity(owner=1, bp=bp, pos=(60 + 4 * i, 0, 70), health=100, complete=False)
+        runner.env.install(name, call)
+
+
+@pytest.mark.parametrize('builders', [V, []])
+def test_a_wall_is_paid_for_by_the_piece(runner: Runner, tmp_path: Path, builders: List[int]) -> None:
+    fences(runner, [BASTION, WALL, WALL, WALL, BASTION])
+    assert send(runner, tmp_path, Build(builders, WALL, 60, 70, to=(76, 70))) == []
+    assert wealth(runner) == (1000, 979, 1000, 0)
+
+
+def test_a_wall_the_player_cant_pay_for_isnt_placed(runner: Runner, tmp_path: Path) -> None:
+    fences(runner, [WALL, WALL, WALL])
+    runner.world.players[1].resources['wood'] = 20
+    count = len(runner.world.entities)
+    assert send(runner, tmp_path, Build(V, WALL, 60, 70, to=(68, 70))) == ["cmd_0_1: #1 Build: not enough wood"]
+    assert (len(runner.world.entities), wealth(runner)[1]) == (count, 20)
+
+
+def test_field_siege_is_paid_for_as_the_unit_that_appears(runner: Runner, tmp_path: Path) -> None:
+    runner.world.blueprints.override('entity', FIELD_RAM, costs={'wood': 300})
+    runner.env.install("LocalCommand_PlayerSquadConstructBuilding", lambda *args: runner.world.add_squad(
+        owner=1, bp=FIELD_RAM, pos=(60, 0, 70), health=10) and None)
+    assert send(runner, tmp_path, Build(V, FIELD_RAM, 60, 70)) == []
+    assert wealth(runner) == (1000, 700, 1000, 0)
+
+
+def test_field_siege_without_a_known_cost_isnt_built(runner: Runner, tmp_path: Path) -> None:
+    runner.world.blueprints.override('entity', FIELD_RAM, costs={})
+    assert send(runner, tmp_path, Build(V, FIELD_RAM, 60, 70)) == ["cmd_0_1: #1 Build: the game gives no cost for it"]
+    assert sent(runner) == []
+
+
+def test_helping_with_a_foundation_is_free(runner: Runner, tmp_path: Path) -> None:
+    site = foundation(runner)
+    assert send(runner, tmp_path, Build(V, target=site)) == []
+    assert sent(runner) == [("SquadEntity", V, "SCMD_BuildStructure", [site], False)]
+    assert wealth(runner) == (1000, 1000, 1000, 0)
+
+
+@pytest.mark.parametrize('commands', [
+    lambda id: [Cancel(id), Cancel(id)], lambda id: [Delete([id]), Cancel(id)], lambda id: [Delete([id])],
+])
+@pytest.mark.parametrize('at_once', [True, False])
+def test_a_foundation_is_refunded_once(builds: Runner, runner: Runner, tmp_path: Path, commands: Any,
+                                       at_once: bool) -> None:
+    runner = builds if at_once else runner  # without construction, the building stays after the cancel
+    batch = commands(foundation(runner))
+    assert len(send(runner, tmp_path, *batch)) == len(batch) - 1
+    assert [c.args[2] for c in runner.commands] == ["CMD_CancelConstruction"]
+    assert wealth(runner) == (1000, 1050, 1000, 0)
+
+
+@pytest.mark.parametrize('fields, error', [
+    ({'complete': True}, "is finished, cancelled or destroyed"), ({'owner': 2}, "is another player's"),
+    ({'bp': "building_defense_palisade_gate_eng"}, "cost isn't known, so it can't be refunded"),
+])
+def test_what_cant_be_refunded_isnt_cancelled(runner: Runner, tmp_path: Path, fields: dict, error: str) -> None:
+    [message] = send(runner, tmp_path, Cancel(foundation(runner, **fields)))
+    assert message.endswith(error)
+    assert (sent(runner), wealth(runner)) == ([], (1000, 1000, 1000, 0))
+
+
+def test_delete_destroys_the_finished_and_cancels_the_rest(runner: Runner, tmp_path: Path) -> None:
+    assert send(runner, tmp_path, Delete([TOWN_CENTER, VILLAGER, foundation(runner)])) == []
+    assert [(c[0], c[2]) for c in sent(runner)] == [
+        ("Squad", "SCMD_Destroy"), ("Entity", "CMD_Destroy"), ("Entity", "CMD_CancelConstruction")]
+
+
+def test_a_wall_piece_becomes_a_gate_whatever_the_game_calls_it(runner: Runner, tmp_path: Path) -> None:
+    piece = foundation(runner, bp=WALL)
+    runner.env.install("Entity_IsBuilding", lambda e: False)
+    assert send(runner, tmp_path, UseAbility([piece], "core_convert_to_palisade_gate")) == []
+    assert sent(runner) == [("EntityAbility", [piece], "core_convert_to_palisade_gate", False, False)]
 
 
 UNIT_ORDERS = [Move([], 40, 50), Move([], target=(60, 70)), Gather([], TREE), Garrison([], TOWN_CENTER)]

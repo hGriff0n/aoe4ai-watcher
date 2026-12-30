@@ -21,6 +21,9 @@
 | `Player_GetMaxPopulationCap(player, capType?: any)` | number | `Player.max_population`; `capType` is ignored |
 | `Player_GetSquadBPCost(player, blueprint)` | table | `{food, wood, gold, stone}` from the squad blueprint's `costs` after the player's owned upgrade effects, 0 for a resource it doesn't cost. A blueprint with no `costs` record raises `MissingAttribute` |
 | `Player_GetUpgradeBPCost(player, blueprint)` | table | As `Player_GetSquadBPCost`, for an upgrade blueprint |
+| `Player_GetEntityBPCost(player, blueprint)` | table | As `Player_GetSquadBPCost`, for an entity blueprint |
+| `Player_GiftResource(player, RT, amount: number)` | nil | Adds `amount` to the stockpile, or takes it when negative, through `ops.set_resource`: no clamping and no event, and no other player gains or pays |
+| `Player_CanPlaceStructureOnPosition(player, sgroup, blueprint, pos, facingPos)` | boolean | False when the footprint leaves the map or shares ground with a non-squad entity's, as a [`build`](../sim.md#construction) is refused. The group and facing are ignored, and so are the player's age and builders |
 | `Player_HasUpgrade(player, blueprint)` | boolean | Whether the blueprint's name is in `Player.upgrades` |
 | `Player_GetStateModelFloat(player, key: string)` | number | `Player.state_model[key]`, 0 when unset |
 | `Player_GetStateModelInt(player, key: string)` | integer | As `Float`, truncated |

@@ -7,6 +7,7 @@ command scripts; a Simulator Backend can replace it behind the same interface.
 from __future__ import annotations
 
 import dataclasses
+import re
 from abc import ABC, abstractmethod
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -18,6 +19,10 @@ CommandData = Dict[str, Any]
 # What an order is aimed at: an ID from the ticks, of a unit, building, resource or animal, or a
 # position (x, z). The command script finds out what an ID names, so the agent never says.
 Target = Union[int, Tuple[float, float]]
+
+_WALL = re.compile(r"building_defense_(palisade|(stone_)?wall)(?!_(gate|bastion))")
+_GATE = re.compile(r"building_defense_(palisade|(stone_)?wall)_gate")
+_AGE_UPGRADE = re.compile(r"upgrade_(age_|tent_|add_[a-z]+_wing)")
 
 # The abilities known to need a target, with what it can be: "squads" a unit or animal, "entities" a
 # building or object, "pos" a position, and nothing for the units themselves. Sent without it, they
@@ -175,9 +180,72 @@ class Ungarrison(Aoe4Command):
 
 @dataclass
 class Delete(Aoe4Command):
-    """Destroys the player's own units and buildings. A building can't take it queued."""
+    """Destroys the player's own units and buildings. A building can't take it queued. One still being
+    built is cancelled instead, as by `Cancel`, which gives its cost back."""
     targets: List[int]
     queued: bool = False
+
+
+@dataclass
+class Build(Aoe4Command):
+    """Places a building at the position, pays for it at once, and sends the builders. With no builders it
+    waits for a later `Build` on it. `building` is the blueprint's full name.
+
+    - `to`, for a wall only: the position the wall goes to from `x`, `z`. Each piece is paid for. For a
+      gate, use the ability "core_convert_to_palisade_gate" on a piece.
+    - `target`, instead of a building and a position: the builders help with that foundation, for free.
+    - Military units build siege in the field the same way, such as "unit_ram_3_fre".
+
+    When the resources are short, the site is blocked or the game places nothing, nothing is paid."""
+    builders: List[int]
+    building: Optional[str] = None
+    x: Optional[float] = None
+    z: Optional[float] = None
+    to: Optional[Tuple[float, float]] = None
+    target: Optional[int] = None
+    queued: bool = False
+
+    def __post_init__(self) -> None:
+        site = (self.building, self.x, self.z)
+        if self.target is not None and (site != (None, None, None) or self.to is not None):
+            raise ValueError("Build takes either a building with x and z, or target=")
+        if self.target is None and None in site:
+            raise ValueError("Build takes a building with both x and z, or target=")
+        if not self.builders and (self.target is not None or self.queued):
+            raise ValueError("Build needs builders to help with a foundation or to queue it")
+        if self.building is not None:
+            if _GATE.match(self.building):
+                raise ValueError("A gate is made from a piece of a wall, with UseAbility")
+            if bool(_WALL.match(self.building)) != (self.to is not None):
+                raise ValueError("Build takes to= for a wall, and only for one")
+
+
+@dataclass
+class AgeUp(Aoe4Command):
+    """The player moves to the next age: `Build` of a landmark, with builders and a position, or `Research`
+    of an upgrade at the `building` that offers it (a wing, a commandery, a Golden Tent upgrade)."""
+    option: str
+    builders: List[int] = field(default_factory=list)
+    x: Optional[float] = None
+    z: Optional[float] = None
+    building: Optional[int] = None
+    queued: bool = False
+
+    def __post_init__(self) -> None:
+        if self.option.startswith("building_landmark_"):
+            if self.building is not None:
+                raise ValueError("A landmark takes builders, x and z, not a building")
+        elif not _AGE_UPGRADE.match(self.option):
+            raise ValueError(f"{self.option} is no known way to age up")
+        elif self.building is None or self.builders or (self.x, self.z) != (None, None) or self.queued:
+            raise ValueError("An age-up upgrade takes only the building that offers it")
+        self.forwarded()  # raises what Build would
+
+    def forwarded(self) -> Union[Build, Research]:
+        """The command that does it."""
+        if self.building is not None:
+            return Research(self.building, self.option)
+        return Build(self.builders, self.option, self.x, self.z, queued=self.queued)
 
 
 @dataclass
@@ -230,14 +298,14 @@ class SetUnitOrders(Aoe4Command):
 
 @dataclass
 class Cancel(Aoe4Command):
-    """The building drops one unit or upgrade from its `queue`, by its place there: 0 is the one in
-    production. The whole cost comes back. The items behind it move up at once, also for a second
-    `Cancel` in the batch."""
+    """With an index, the building drops one unit or upgrade from its `queue`, by its place there: 0 is
+    the one in production. The items behind it move up at once, also for a second `Cancel` in the batch.
+    With none, the building itself, still being built, is given up. The whole cost comes back."""
     building: int
-    index: int
+    index: Optional[int] = None
 
     def __post_init__(self) -> None:
-        if self.index < 0:
+        if self.index is not None and self.index < 0:
             raise ValueError("Cancel counts places in the queue from 0")
 
 

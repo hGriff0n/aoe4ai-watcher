@@ -45,7 +45,7 @@ A tick is 0.125 s of game time (`world.TICK`), 8 per game second ([mod_comms.md]
 2. Each event the mechanics emitted reaches the mod's listeners through the Runner's subscriber, its tagged-tuple payload values turned into handles (`Runner._lua_payload`).
 3. `Driver.run_rules` (an `after_tick` hook) fires every rule whose due time has arrived, in registration order; a rule never fires on the tick it was registered in, and a callback added by another callback waits for the next tick.
 
-A command call the mod makes in step 3 reaches the Simulator at once through `Capture.on_command` and is applied on the next tick. What each `Rule_*` fake takes and schedules, and the named-global rule for callbacks, is in [api/rules.md](api/rules.md).
+A command call the mod makes in step 3 reaches the Simulator at once through `Capture.on_command` and is applied on the next tick, or within the call for placing and cancelling a building ([sim.md](sim.md#a-tick)). What each `Rule_*` fake takes and schedules, and the named-global rule for callbacks, is in [api/rules.md](api/rules.md).
 
 Lua functions are compared with Lua's `rawequal`: lupa wraps a Lua function in a new proxy on every crossing, so Python equality would never match. Keep that in mind in any new fake that stores callbacks.
 

@@ -134,16 +134,27 @@ def test_mod_commands_become_build_and_cancel_entries(world: World) -> None:
     builders = world.add_group('sgroup', "b", [5, 7, 99])
     [entry] = sim.mod_command("LocalCommand_PlayerSquadConstructBuilding",
                               (('player', 1), ('sgroup', builders.id), ('blueprint', HOUSE), (30, 0, 30), (31, 0, 30), False))
-    assert (entry.name, entry.args) == ("build", {'blueprint': HOUSE, 'pos': (30, 0, 30), 'builders': [5, 7]})
+    assert (entry.name, entry.args) == ("build", {'blueprint': HOUSE, 'pos': (30, 0, 30), 'builders': [5, 7], 'free': True})
     [planned] = sim.mod_command("LocalCommand_PlayerPlaceAndConstructEntitiesPlanned",
                                 (('player', 1), ('blueprint', HOUSE), (-30, 0, 30), (-31, 0, 30), False, True))
-    assert planned.args == {'blueprint': HOUSE, 'pos': (-30, 0, 30), 'builders': []}
-    sim.step()
+    assert planned.args == {'blueprint': HOUSE, 'pos': (-30, 0, 30), 'builders': [], 'free': False}
     assert "can't build" in entry.refused and planned.refused is None
     site = max(world.entities)
     group = world.add_group('egroup', "e", [site, 100])
     assert sim.mod_command("LocalCommand_Entity", (('player', 1), ('egroup', group.id), "CMD_Stop")) == []
     [cancel] = sim.mod_command("LocalCommand_Entity", (('player', 1), ('egroup', group.id), "CMD_CancelConstruction"))
     assert cancel.args == {'building': site}
-    sim.step()
     assert site not in world.entities
+
+
+def test_a_mods_own_construct_call_places_at_once_and_for_free(world: World) -> None:
+    sim = Simulator(world, ["accounting", "construction"])
+    before = dict(world.players[1].resources)
+    builders = world.add_group('sgroup', "b", [5])
+    sim.mod_command("LocalCommand_PlayerSquadConstructBuilding",
+                    (('player', 1), ('sgroup', builders.id), ('blueprint', HOUSE), (30, 0, 30), (31, 0, 30), False))
+    site = max(world.entities)
+    assert world.entities[site].bp == HOUSE
+    group = world.add_group('egroup', "e", [site])
+    sim.mod_command("LocalCommand_Entity", (('player', 1), ('egroup', group.id), "CMD_CancelConstruction"))
+    assert site not in world.entities and world.players[1].resources == before

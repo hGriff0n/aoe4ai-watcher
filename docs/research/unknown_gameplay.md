@@ -64,7 +64,14 @@ The `aoe4ai` library [sends these](../codemap/aoe4ai/gameshim.md#commandscriptwr
 - **`PlayerAbility` with an ability's name.** Only an upgrade's has been seen to work. `LocalCommand_PlayerAbility` was sent only with abilities the market owns.
 - **A `Gather` in `SetUnitOrders`.** Do new units gather once they reach the rally point?
 - **A `Rally` onto a unit that dies.** Do new units still walk to where it was, as they do for a [resource that is gone](../codemap/gamemod/aoe4ai2/orders.md#rally-points)?
-- **An unfinished building or wall segment.** Are `Entity_IsBuilding` and `Entity_HasProductionQueue` true for it? If the first isn't, the script refuses `UseAbility` with `core_convert_to_palisade_gate`, which goes to an unfinished segment.
+- **`Entity_HasProductionQueue` for an unfinished building.** Is it true? If so, the script sends a `Train` there, which the game ignores without an error.
 - **`Train` and `Research` without the resources.** Do `Player_GetSquadBPCost` and `Player_GetUpgradeBPCost` give what the building charges, and does the game really ignore the item? If both hold, refuse it instead of sending it.
 - **Resources after a `Cancel` in the same script.** Does `Player_GetResource` include the refund at once? If not, a `Train` that the refund pays for is reported as lacking resources.
 - **A full queue.** Does a building's queue have a limit, and what is it?
+- **A wall with `Build`.** Does `Entity_GetFenceEntityCount` count the bastions? The script checks the resources against it times a segment's cost, so a wrong count refuses a wall the player can pay for, or places one that takes the resources below 0. Does `LocalCommand_PlayerSquadConstructFence` place a stone wall?
+- **Placing without builders.** Does `LocalCommand_PlayerPlaceAndConstructFencePlanned` work with `payOnApply` `false`, and place without charging, as the call for buildings does? Does that one take landmarks, farms and siege?
+- **Siege with `Build`.** Does `Player_CanPlaceStructureOnPosition` allow the site? Does `Player_GetEntityBPCost` give the cost of `unit_ram_3_<civ>`? If it gives none, the script refuses. Does a finished ram come out?
+- **Helping with siege in the field.** Is there an order that sends more units to build it? It is a unit from the start, so `Build` with `target=` refuses it.
+- **Ageing up.** Does a landmark work with the charge? Do the wings of the House of Wisdom, the Golden Tent's upgrades and a Templar commandery finish and give the age? If the Golden Tent takes only its abilities, `age_up_feudal_mon_ha_gol` and its siblings, `AgeUp` has to send those.
+- **What a gate costs.** Does `core_convert_to_palisade_gate` charge the player? Once that is known, `Cancel` can refund a gate instead of refusing it.
+- **`Delete` of an unfinished building.** The script sends the cancel and gives the cost back. Does the building go, with one refund?

@@ -2,7 +2,7 @@
 
 Question: for everything a player wants to do in a game, which commands can a mod script send to do it, and with what arguments? Start with [drafts/journeys.md](drafts/journeys.md), whose index shows what works and what's missing. Naval play isn't covered for now.
 
-Status: in progress. Three probe runs and ten live sessions are in [data/run_report.md](data/run_report.md). The user judges that enough is covered for general gameplay, and the next work is the [overseer](../../glossary.md)'s design. The [main gaps](drafts/journeys.md#main-gaps) are walls and gates that charge, and civ-specific abilities. Nearly everything sent was a `LocalCommand_*` function; the [other channels](drafts/other-channels.md) are surveyed but mostly untried. The probe module is described in [drafts/command-probe.md](drafts/command-probe.md).
+Status: in progress. Three probe runs and ten live sessions are in [data/run_report.md](data/run_report.md). The user judges that enough is covered for general gameplay, and the next work is the [overseer](../../glossary.md)'s design. The [main gaps](drafts/journeys.md#main-gaps) are trying walls that charge in a game, and civ-specific abilities. Nearly everything sent was a `LocalCommand_*` function; the [other channels](drafts/other-channels.md) are surveyed but mostly untried. The probe module is described in [drafts/command-probe.md](drafts/command-probe.md).
 
 There are two ways to test a call. In a [live session](#live-session), a Claude session sends it from outside the game while the user plays, with no mod change. With the [console probe](#session-steps), the person at the keyboard types it in the game's dev console, and the module logs what its checks saw.
 

@@ -12,7 +12,7 @@ refunds the cost, removes the site and fires `GE_ConstructionCancelled` on that 
 
 from __future__ import annotations
 
-from typing import Iterable, List, Tuple
+from typing import Iterable, List, Optional, Tuple
 
 from modtest.sim import accounting, data, effects, movement, queue
 from modtest.sim.simulator import Command, Mechanic, Refused, Simulator, register
@@ -42,15 +42,22 @@ def overlaps(sim: Simulator, bp: str, pos: Vec3, other: Entity) -> bool:
     return abs(pos[0] - other.pos[0]) < half - 1e-9 and abs(pos[2] - other.pos[2]) < half - 1e-9
 
 
-def check_placement(sim: Simulator, player: Player, bp: str, pos: Vec3, builders: List[Squad]) -> None:
-    """Map bounds (the map is centred on the origin), no overlap with another footprint, the
-    player's age, and builders whose `base_id` the building's `produced_by` lists."""
+def site_problem(sim: Simulator, bp: str, pos: Vec3) -> Optional[str]:
+    """Why a `bp` can't stand at `pos`: off the map (centred on the origin) or on another footprint."""
     half = footprint(sim, bp) / 2
     if abs(pos[0]) + half > sim.world.width / 2 or abs(pos[2]) + half > sim.world.length / 2:
-        raise Refused(f"{bp} at {pos} is off the {sim.world.width}x{sim.world.length} map")
+        return f"{bp} at {pos} is off the {sim.world.width}x{sim.world.length} map"
     for other in sim.world.entities.values():
         if other.squad is None and overlaps(sim, bp, pos, other):
-            raise Refused(f"{bp} at {pos} overlaps entity {other.id} ({other.bp}) at {other.pos}")
+            return f"{bp} at {pos} overlaps entity {other.id} ({other.bp}) at {other.pos}"
+    return None
+
+
+def check_placement(sim: Simulator, player: Player, bp: str, pos: Vec3, builders: List[Squad]) -> None:
+    """The site, the player's age, and builders whose `base_id` the building's `produced_by` lists."""
+    problem = site_problem(sim, bp, pos)
+    if problem:
+        raise Refused(problem)
     age = data.attribute(sim.world, KIND, bp, 'age')
     if player.age < age:
         raise Refused(f"{bp} needs age {age}, player {player.id} is in age {player.age}")
@@ -83,7 +90,7 @@ def build(sim: Simulator, command: Command) -> None:
     check_placement(sim, player, bp, pos, builders)
     costs = effects.costs(sim.world, player, KIND, bp)
     hitpoints = effects.hitpoints(sim.world, player, KIND, bp)
-    paid = accounting.charge(sim, player, costs)
+    paid = {} if command.args.get('free') else accounting.charge(sim, player, costs)
     site = sim.world.add_entity(owner=player.id, bp=bp, pos=pos, health=START_HEALTH * hitpoints,
                                 max_health=hitpoints, complete=False, cost=paid)
     for squad in builders:
@@ -182,20 +189,25 @@ def cancel_construction(sim: Simulator, command: Command) -> None:
 
 def mod_squad_construct(sim: Simulator, player: int, args: tuple) -> Iterable[Tuple[str, dict]]:
     """`LocalCommand_PlayerSquadConstructBuilding(player, sgroup, ebp, position, facingPos,
-    queued)`: one build with the group's own squads as builders. Facing is ignored."""
+    queued)`: one build with the group's own squads as builders. It charges nothing (game_0089), so a
+    cancel refunds nothing either. Facing is ignored."""
     bp = queue.blueprint_name(args[2] if len(args) > 2 else None)
     if bp is None or len(args) < 4 or not isinstance(args[3], tuple):
         return []
-    return [("build", {'blueprint': bp, 'pos': args[3], 'builders': queue.group_squads(sim, args[1], player)})]
+    return [("build", {'blueprint': bp, 'pos': args[3], 'builders': queue.group_squads(sim, args[1], player),
+                       'free': True})]
 
 
 def mod_place_planned(sim: Simulator, player: int, args: tuple) -> Iterable[Tuple[str, dict]]:
     """`LocalCommand_PlayerPlaceAndConstructEntitiesPlanned(player, ebp, position, facingPos,
-    queued, payOnApply)`: a build with no builders; someone has to be sent later."""
+    queued, payOnApply)`: a build with no builders; someone has to be sent later. Without
+    `payOnApply` it charges nothing (game_0089).
+    ponytail: with it, the game charges when a builder comes near, this one at once."""
     bp = queue.blueprint_name(args[1] if len(args) > 1 else None)
     if bp is None or len(args) < 3 or not isinstance(args[2], tuple):
         return []
-    return [("build", {'blueprint': bp, 'pos': args[2], 'builders': []})]
+    return [("build", {'blueprint': bp, 'pos': args[2], 'builders': [],
+                       'free': not (len(args) > 5 and args[5])})]
 
 
 def mod_entity_command(sim: Simulator, player: int, args: tuple) -> Iterable[Tuple[str, dict]]:
@@ -209,6 +221,7 @@ def mod_entity_command(sim: Simulator, player: int, args: tuple) -> Iterable[Tup
 
 register(Mechanic(NAME, tick, requires=("movement",),
                   commands={'build': build, 'cancel_construction': cancel_construction},
+                  at_once=('build', 'cancel_construction'),
                   mod_commands={'LocalCommand_PlayerSquadConstructBuilding': mod_squad_construct,
                                 'LocalCommand_PlayerPlaceAndConstructEntitiesPlanned': mod_place_planned,
                                 'LocalCommand_Entity': mod_entity_command}))

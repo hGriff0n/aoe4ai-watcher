@@ -79,6 +79,9 @@ class Mechanic:
     tick: Callable[["Simulator"], None]
     commands: Dict[str, CommandHandler] = field(default_factory=dict)
     mod_commands: Dict[str, ModCommandTranslator] = field(default_factory=dict)
+    # the commands a mod's call carries out before it returns: a placed building is there for the recorder
+    # in the same step as the script (game_0091, game_0092)
+    at_once: Tuple[str, ...] = ()
     requires: Tuple[str, ...] = ()  # mechanics enabled along with this one (construction needs movement)
 
 
@@ -172,6 +175,16 @@ class Simulator:
             self._deliver(event)
         return command
 
+    def _apply_pending(self) -> None:
+        """`apply_now` for every command issued for the next tick."""
+        due = [c for c in self.pending if c.tick <= self.tick + 1]
+        self.pending = [c for c in self.pending if c.tick > self.tick + 1]
+        first = len(self.events)
+        for command in due:
+            self._apply(command)
+        for event in self.events[first:]:
+            self._deliver(event)
+
     def replay(self, commands: Iterable[Command]) -> List[Command]:
         """Queues copies of recorded Input stream entries at their own ticks (a TAS, or another
         run's `applied`), for a test that replays a game. Entries for ticks already run are
@@ -192,7 +205,10 @@ class Simulator:
             player = self._player_of(args)
             if player is None:
                 return []
-            return [self.command(player, name, **cmd_args) for name, cmd_args in translate(self, player, args)]
+            entries = [self.command(player, name, **cmd_args) for name, cmd_args in translate(self, player, args)]
+            if any(entry.name in mechanic.at_once for entry in entries):
+                self._apply_pending()  # with those before it, so a unit's last order still wins
+            return entries
         return []
 
     def _player_of(self, args: tuple) -> Optional[int]:

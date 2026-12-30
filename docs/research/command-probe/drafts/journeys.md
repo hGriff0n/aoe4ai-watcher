@@ -109,7 +109,7 @@ A journey's status is in the index only and covers the whole journey, so one wit
 
 The user judges that enough is covered for general gameplay, and the next work is the overseer's design. Two gaps are left:
 
-1. **Walls and gates that charge.** `Wall` and `BuildTogether` are to be merged into `Build`, with its cost check, site check and charge. A wall costs per segment, so it needs the segment count ([wall](#build-a-wall-with-a-gate)).
+1. **Walls and gates that charge.** The library's [`Build`](../../../interface.md#building) charges walls by the piece, but hasn't been [tried in a game](../../unknown_gameplay.md#uses-of-the-librarys-commands-not-tried-in-a-game) ([wall](#build-a-wall-with-a-gate)).
 2. **Civ-specific buttons and the abilities a player owns.** These are one topic, to be checked civ by civ, with an issue for each ([civ-specific](#use-civ-specific-buttons-and-abilities)). `PlayerAbility` was sent only with market abilities, which the market owns, and `PlayerPosAbility` never.
 
 Three things that work may still need more testing:
@@ -438,6 +438,8 @@ A player's own placement is charged on the tick it is placed and sends the selec
 3. places the building
 4. takes the food, wood, gold and stone with [`Player_GiftResource`](other-channels.md#direct-state-functions) and a negative amount. Civ currencies aren't charged
 
+The game carries out a script's order before the call returns, so the same script can check what was placed (inferred). Each building placed by a script is in the entities of the tick that reports the script, in all four cases looked at: game_0091 ticks 6359 and 7371, game_0092 ticks 11765 and 12008.
+
 The game adds no charge of its own when the builder arrives ([live 6][l6]). [Cancelling](#cancel-a-foundation) has to give the cost back.
 
 The opponent can't see a foundation, and a unit ordered to attack it did no damage, until a builder gets near: about 8.6 m from the middle of a house, before its `hp` rises. From then on it can be attacked and destroyed ([live 6][l6]).
@@ -450,7 +452,7 @@ Confirm: `GE_ConstructionStart`, and the resources fall on the same tick.
 
 #### Known charge and refund bugs
 
-These are in the live session's [`commands.py`](../code/commands.py), to be fixed when the commands move into the library. All three come from reading the code; none was seen in a game.
+These are in the live session's [`commands.py`](../code/commands.py). The library's [`Build`, `Cancel` and `Delete`](../../../interface.md#building) don't have them; the live session keeps its own copies until it uses the library's. All three come from reading the code; none was seen in a game.
 
 - `CancelFoundation(..., refund=True)` doesn't check that the building is still unfinished, so one that has just finished or been destroyed would still pay the cost back. `Entity_IsUnderConstruction` could check it.
 - `Build` doesn't check `Player_CanConstruct`, or that a foundation appeared, so a refusal for another reason, such as the wrong age, would still cost the player.
@@ -532,7 +534,12 @@ The goal is a wall from a forest edge to the map edge with a gate in it.
 
 Players have built walls with gates. In the solo games `game_0003` and `game_0005` they [converted a wall](../../replay-files/recorder-issues.md#blueprint-changes-in-place-are-not-recorded), which keeps the segment's ID and changes its blueprint, for example from `building_defense_palisade_abb` to `building_defense_palisade_gate_abb`. In `game_0006` a gate was placed directly. An AI built 43 segments and 6 gates in 12-12 Ottoman.
 
-Next: merge `Wall` into `Build`, so that it checks and charges like [any building](#place-a-building). Its cost is per segment. The `Planned` call charged three times for 3 segments and 2 bastions, so the bastions are probably free ([live 4][l4], inferred).
+Its cost is per piece. Whether a bastion costs anything depends on the wall:
+
+- **Stone:** a bastion costs the same as a segment, 25 stone. In the game recorded as 2026-12-12 08-28-16, an AI playing Zhu Xi paid for each wall on the tick its pieces appeared: on 6418 stone went from 130 to -45 for 5 segments and 2 bastions, on 7538 from 135 to 10 for 3 and 2, and on 9106 from 84 to -216 for 11 and 1.
+- **Palisade:** the `Planned` call charged three times for 3 segments and 2 bastions, so its bastions are probably free ([live 4][l4], inferred).
+
+Next: a wall with the library's `Build`, which checks and charges it.
 
 Not tried: a stone wall, and `core_convert_to_gate` on it; the conversion on a finished segment; `PlayerSquadConstructSlottedSplineReplacer` with `building_defense_palisade_gate_<civ>`; then the other `Planned` variants.
 

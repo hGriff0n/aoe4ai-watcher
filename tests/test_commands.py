@@ -6,7 +6,7 @@ import pytest
 
 from aoe4ai.gameshim.command_scripts import CommandScriptWriter
 from aoe4ai.gameshim.commands import (
-    Aoe4Command, Cancel, DropOff, Garrison, Gather, Move, SetUnitOrders, Stop, Ungarrison, UseAbility,
+    AgeUp, Aoe4Command, Build, Cancel, DropOff, Garrison, Gather, Move, SetUnitOrders, Stop, Ungarrison, UseAbility,
 )
 from aoe4ai.observability.writers.trace import TraceWriter
 
@@ -35,6 +35,20 @@ def test_a_buildings_unit_orders_trace_with_their_types() -> None:
     assert SetUnitOrders(7, [Gather([], 8)]).to_dict() == {
         'type': "SetUnitOrders", 'building': 7,
         'orders': [{'type': "Gather", 'units': [], 'target': 8, 'queued': False}]}
+
+
+@pytest.mark.parametrize('make', [
+    lambda: Build([5]), lambda: Build([5], "building_house_eng", 1), lambda: Build([], target=7),
+    lambda: Build([5], "building_house_eng", 1, 2, target=7), lambda: Build([], "building_house_eng", 1, 2, queued=True),
+    lambda: Build([5], "building_house_eng", 1, 2, to=(3, 4)), lambda: Build([5], "building_defense_wall_chi", 1, 2),
+    lambda: Build([5], "building_defense_palisade_gate_eng", 1, 2),
+    lambda: AgeUp("upgrade_unit_spearman_2", building=7), lambda: AgeUp("upgrade_age_dark_com_1_tem"),
+    lambda: AgeUp("building_landmark_age1_westminster_hall_eng", [5]),
+    lambda: AgeUp("building_landmark_age1_westminster_hall_eng", building=7),
+])
+def test_a_building_or_age_up_that_isnt_clear_is_refused_at_once(make) -> None:
+    with pytest.raises(ValueError):
+        make()
 
 
 @pytest.mark.parametrize('orders', [

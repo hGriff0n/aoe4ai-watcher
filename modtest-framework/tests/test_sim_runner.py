@@ -271,10 +271,13 @@ def test_stage_2_mod_commands_become_entries_through_the_capture(tmp_path: Path)
     runner = Runner(tmp_path, "mod.scar", world, simulator=Simulator(world, ["accounting", "construction"]))
     runner.start()
     runner.env.run_string("Orders()", "t")
-    assert [(c.name, c.args) for c in runner.sim.pending] == [
+    # the construct call is carried out at once, after the orders before it, and free, unlike a player's
+    assert [(c.name, c.args) for c in runner.sim.applied] == [
         ("move", {'squad': 5, 'target': (5.0, 0.0, 5.0)}),
-        ("build", {'blueprint': "building_house_control_abb", 'pos': (20.0, 0.0, 20.0), 'builders': [5]}),
+        ("build", {'blueprint': "building_house_control_abb", 'pos': (20.0, 0.0, 20.0), 'builders': [5], 'free': True}),
     ]
+    assert runner.sim.pending == []
+    assert world.entities[max(world.entities)].bp == "building_house_control_abb"
     runner.step(3)
-    assert world.players[1].resources['wood'] == 50
+    assert world.players[1].resources['wood'] == 100
     assert log(runner) == ["start building_house_control_abb", f"done {max(world.entities)} hp=750.0"]
