@@ -81,7 +81,8 @@ local _WALK = 2
 
 -- How to send a new unit g of player p each type of order behind the one it has, at a position or an egroup;
 -- at an sgroup instead when on_squad is set, which only a rally onto a unit or animal needs.
--- Only the ones seen to work queued: a gather and a garrison in the live sessions 1 and 2, a move in 7 and 8
+-- Seen to work queued: a gather and a garrison in the live sessions 1 and 2, a move in 7 and 8. The two onto a
+-- squad have been seen only unqueued
 local _SEND = {
 	move = function(p, g, target, on_squad)
 		if on_squad then
@@ -395,19 +396,12 @@ local function _Live(orders, owner)
 	return live
 end
 
--- The squad of item id: its own, or that of a wild animal, which goes by its entity. nil for anything else
-local function _SquadOf(id)
-	local n = math.tointeger(tonumber(id))
-	local e = _HANDLES.entity.from(n)
-	return _HANDLES.squad.from(n) or e and Entity_GetSquad(e) or nil
-end
-
 -- What squad s does at rally target id once it has walked there, as an order: a villager gathers and any unit
 -- follows another, as the units a building makes do by themselves. nil when it only walks there.
 -- ponytail: a monk doesn't pick up the relic or capture the holy site, as one made there does
 local function _AtRally(s, id)
-	local villager = BP_GetName(Squad_GetBlueprint(s)):find("villager", 1, true)
-	local onto = _SquadOf(id)
+	local villager = AoE4AIOrders_IsVillager(s)
+	local onto = AoE4AIOrders_SquadOf(id)
 	if onto then
 		local animal = BP_GetName(Squad_GetBlueprint(onto)):find("^gaia_")
 		return {type = villager and animal and "gather" or "move", target = id}
@@ -417,8 +411,7 @@ local function _AtRally(s, id)
 		return nil
 	end
 	local name = BP_GetName(Entity_GetBlueprint(e))
-	local field = name:find("^building_resource_") or name:find("farm", 1, true)
-	return villager and (field or not name:find("^building_")) and {type = "gather", target = id} or nil
+	return villager and (AoE4AIOrders_IsField(name) or not name:find("^building_")) and {type = "gather", target = id} or nil
 end
 
 -- Gives a unit just made or let out its orders once it is there. known: its pending orders are only those
@@ -441,7 +434,7 @@ local function _Give(id, orders, owner)
 	SGroup_Add(g, s)
 	for _, order in ipairs(_Live(orders, owner)) do
 		local target
-		local onto = order.target and _SquadOf(order.target)
+		local onto = order.target and AoE4AIOrders_SquadOf(order.target)
 		if onto then
 			target = SGroup_CreateIfNotFound("aoe4ai_new_unit_target_squad")
 			SGroup_Clear(target)
@@ -482,6 +475,20 @@ function AoE4AIOrders_Init(state, helpers)
 	_Try, _Sid, _Pos2 = helpers.try, helpers.sid, helpers.pos2
 	_List, _Complete, _NULL = helpers.list, helpers.complete, helpers.null
 	_AsHandle, _TargetId, _HANDLES = helpers.as_handle, helpers.target_id, helpers.handles
+end
+
+-- The squad of item id: its own, or that of a wild animal, which goes by its entity. nil for anything else
+function AoE4AIOrders_SquadOf(id)
+	local n = math.tointeger(tonumber(id))
+	local e = _HANDLES.entity.from(n)
+	return _HANDLES.squad.from(n) or e and Entity_GetSquad(e) or nil
+end
+
+function AoE4AIOrders_IsVillager(s) return BP_GetName(Squad_GetBlueprint(s)):find("villager", 1, true) ~= nil end
+
+-- Whether a building of that blueprint name is a farm or another that villagers gather from
+function AoE4AIOrders_IsField(name)
+	return name:find("^building_resource_") ~= nil or name:find("farm", 1, true) ~= nil
 end
 
 -- A unit's pending orders as its field: nil when none was ever noted, _NULL when they aren't known
@@ -645,10 +652,16 @@ end
 
 -- For command scripts: call it before letting the units in an sgroup out of building e. Once out they get what
 -- a unit made there gets: e's rally and then its unit_orders. Returns the position to let them out toward,
--- the rally or, without one, e itself. Without e they get nothing, as those sent back to work.
+-- the rally or, without one, e itself, and, when they get nothing more than that walk, why. Without e they get
+-- nothing, as those sent back to work.
 function AoE4AI_NoteUngarrison(units, e)
 	local id = e and _Sid(Entity_GetID(e))
 	local rally = e and _LastRally(e, id)
+	local toward = rally and World_Pos(rally.position.x, 0, rally.position.z) or e and Entity_GetPosition(e) or nil
+	if e and not _M.rec.ticks_on then
+		-- the orders would be given on a later tick, by the recorder's reads
+		return toward, "units only walk to the rally point: enable_tick_export is off"
+	end
 	for i = 1, SGroup_CountSpawned(units) do
 		local s = SGroup_GetSpawnedSquadAt(units, i)
 		local orders = _List({rally and rally.target and _AtRally(s, rally.target) or nil})
@@ -657,7 +670,7 @@ function AoE4AI_NoteUngarrison(units, e)
 		end
 		_Expect(_Sid(Squad_GetID(s)), orders, _Sid(Player_GetID(Squad_GetPlayerOwner(s))), true)
 	end
-	return rally and World_Pos(rally.position.x, 0, rally.position.z) or e and Entity_GetPosition(e) or nil
+	return toward
 end
 
 -- For command scripts: the orders, each {type, target} as for AoE4AI_NoteOrder, for every unit the

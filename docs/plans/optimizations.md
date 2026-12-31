@@ -3,6 +3,12 @@
 
 - **Smaller reappearances:** An item coming back into a seat's sight is resent whole ([gameshim.md](../codemap/aoe4ai/gameshim.md#visibility-filter)). The filter already keeps what the Agent holds of every item out of sight, so it could send only the difference from that copy. Not planned before the `game.py` direction.
 - **Query IPC Message:** Allow the agents to proactively ask the watcher/game server for information when they need it
+- **The Watcher surrenders for a lost agent:** When an agent is lost but its player is still in the game, the player surrenders. Today an agent that exits mid-game is only logged (`game_over reason=agent_exit`), and nothing ends its player's game.
+    - The agent's process can be alive with its communication lost, so the Watcher has to write the `Surrender` command script itself.
+    - It likely also has to force-close the agent's process and its children, in case the agent is stuck. Today it kills an agent only after that agent's game is over or when the Watcher stops.
+    - Main hazard: two writers for one seat. `CommandScriptWriter` counts `seq` in the agent's process, and the mod runs only a seat's next `seq`, so the Watcher's script could collide with the agent's or wait behind a gap.
+    - Suggested order: close the process tree, then work out the next `seq` from the scripts in `executed_script` and those still in the game folder.
+    - Open: what counts as lost (missed messages, silence, no commands), without surrendering for an agent that is only slow, reconnecting or paused.
 
 ### Recorder mod
 

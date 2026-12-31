@@ -29,7 +29,7 @@
 - RAII-style ownership of a trace writer, so a replaced implementation can't still be writing after a [swap](../interface.md#swapping-an-implementation)
     - Worth doing if that becomes a problem
 - SessionState keys from the `warnings.log` lines the Watcher doesn't read yet ([game-files.md](../game-files.md#session-logs))
-- Overseer: refunds when a human shares the agent's seat. `Cancel` in the [core command set](./specs/core-commands.md#cancel) always gives a foundation's cost back, because `Build` charged every one. For a foundation the human placed that would pay twice ([what the game refunds](../research/command-probe/drafts/journeys.md#cancel-a-foundation))
+- Overseer: refunds when a human shares the agent's seat. [`Cancel`](../interface.md#building) always gives a foundation's cost back, because `Build` charged every one. For a foundation the human placed that would pay twice ([what the game refunds](../research/command-probe/drafts/journeys.md#cancel-a-foundation))
     - `Build` would have to remember which foundations it charged for, and `Cancel` give back only those. How to remember that from one command script to the next is unchecked
 - Building footprints and free sites for the agent. The live session's `Build` [checks a site](../research/command-probe/drafts/journeys.md#place-a-building) and reports a blocked one, but only once it is sent, so the agent needs each blueprint's footprint and a way to find a spot it fits
     - What blocks a site is in [find a target](../research/command-probe/drafts/journeys.md#find-a-target)

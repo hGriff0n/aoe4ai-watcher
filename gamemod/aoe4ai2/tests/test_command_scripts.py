@@ -8,8 +8,8 @@ from pathlib import Path
 import pytest
 from jsonschema import Draft202012Validator
 
-from aoe4ai.gameshim.command_scripts import _script
-from aoe4ai.gameshim.commands import Move
+from aoe4ai.gameshim.command_scripts import _HELPERS_VERSION, _script
+from aoe4ai.gameshim.commands import Garrison, Move, Train
 from modtest import Runner, World
 from modtest.sim import Simulator
 
@@ -97,6 +97,47 @@ def test_a_script_sees_its_player_as_P_and_keeps_its_globals_to_itself(runner: R
     runner.step()
     assert errors(runner, 1) == ["cmd_0_2: 2"]
     assert runner.env.lua.globals().leaked is None
+
+
+def test_nothing_of_a_script_is_left_for_another_seat_or_the_next_script(runner: Runner) -> None:
+    """Two seats' scripts on one tick, then the first seat's next one."""
+    runner.world.add_squad(id=6, owner=2, bp="unit_villager_1_fre", pos=(12, 0, 12), health=50)
+    runner.world.add_entity(id=100, owner=1, bp="building_town_center_eng", pos=(30, 0, 40), health=100)
+    runner.world.players[1].resources.update(food=1000, wood=1000)
+    train = Train(100, "unit_spearman_2_eng")
+    # Seat 1's script leaves a unit on its way in, a full queue, and an error
+    runner.scratch[f"{GAME}cmd_0_1.scar"] = _script("cmd_0_1", [Garrison([5], 100), *[train] * 16, Move([6], 40, 50)])
+    runner.scratch[f"{GAME}cmd_0_2.scar"] = _script("cmd_0_2", [Move([5, 6], 40, 50, queued=True), train])
+    runner.step()
+    assert tick(runner, 1)["executed_script"] == ["cmd_0_1", "cmd_0_2"]
+    assert errors(runner, 1) == [
+        "cmd_0_1: #17 Train: unit_spearman_2_eng not queued: building 100 already has 15 in its queue",
+        "cmd_0_1: skipped #18 Move: not the player's: 6",
+        "cmd_0_2: #1 Move: not the player's: 5",
+        "cmd_0_2: skipped #2 Train: not the player's: 100"]
+    assert runner.commands[-1].args[0] == ('player', 2)
+    runner.world.entities[100].queue.clear()
+    runner.scratch[f"{GAME}cmd_1_1.scar"] = _script("cmd_1_1", [Move([5], 40, 50, queued=True), train])
+    runner.step()
+    assert errors(runner, 2) == []
+    assert [c.args[0] for c in runner.commands[-2:]] == [('player', 1)] * 2
+
+
+def test_a_script_that_breaks_off_keeps_the_errors_before_it(runner: Runner) -> None:
+    runner.scratch[f"{GAME}cmd_0_1.scar"] = _script("cmd_0_1", [Move([9], 40, 50)]) + "error('boom', 0)"
+    runner.step()
+    assert errors(runner, 1) == ["cmd_0_1: skipped #1 Move: no squad or entity 9", "cmd_0_1: boom"]
+
+
+def test_a_mod_older_than_the_library_says_so(runner: Runner) -> None:
+    helpers = runner.env.lua.globals()
+    assert helpers.AOE4AI_SCRIPT_HELPERS == _HELPERS_VERSION
+    helpers.AOE4AI_SCRIPT_HELPERS = None  # as in a build without them
+    runner.scratch[f"{GAME}cmd_0_1.scar"] = MOVE
+    runner.step()
+    assert errors(runner, 1) == [
+        "cmd_0_1: nothing was sent: the installed aoe4ai2 mod is older than the aoe4ai library, so update the mod"]
+    assert runner.commands == []
 
 
 def test_queued_moves_are_recorded_until_they_are_walked(runner: Runner) -> None:

@@ -98,7 +98,7 @@ def test_a_queued_move_is_sent_and_reported_as_queued(tmp_path: Path) -> None:
         cmds.add(Move([5], 40, 50, queued=True))
     script = (tmp_path / "cmd_0_1.scar").read_text(encoding="utf-8")
     assert "LocalCommand_SquadMovePos(P, us, pos, true, false, false, 0)" in script
-    assert 'note(us, "move", {pos = pos}, true)' in script
+    assert 'AoE4AIScript_Note(us, "move", {pos = pos}, true)' in script
 
 
 def test_an_empty_or_failed_batch_writes_nothing_and_keeps_its_seq(tmp_path: Path, trace: TraceWriter) -> None:

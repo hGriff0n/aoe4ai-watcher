@@ -55,10 +55,11 @@ Game interactions we don't know the answer to yet, including guesses shipped cod
 The `aoe4ai` library [sends these](../codemap/aoe4ai/gameshim.md#commandscriptwriter) because a similar order works. What the command probe left untried is under "What's missing" in [journeys.md](command-probe/drafts/journeys.md#index) and isn't repeated here. Where one doesn't work, have the script refuse it or send another call. The [command game run sheet](command-probe/drafts/command-game.md) has the steps for those a game can still show.
 
 - **A carrier's unload queued behind its move.** `Ungarrison` of a ram to a position sends `SCMD_UnloadSquads` with `queued` `true` behind the move. Does the ram let everyone out at the end?
-- **A direct order to a unit inside.** Does an unqueued order such as a move bring that one unit out? The script leaves such a unit out until this is known ([what is known](command-probe/drafts/journeys.md#direct-orders-to-a-unit-inside)). If it does, remove the check in `unreachable`.
+- **A direct order to a unit inside.** Does an unqueued order such as a move bring that one unit out? The script leaves such a unit out until this is known ([what is known](command-probe/drafts/journeys.md#direct-orders-to-a-unit-inside)). If it does, remove the check in `_Unreachable` of `script_helpers.scar`.
 - **Units let out toward a rally.** The mod gives them the rally's target and the building's `unit_orders` once they are out. Do they gather and follow the list as produced units do?
 - **`Build` with `target=` on siege in the field, queued.** Unqueued it works. Does the queued one wait its turn?
-- **Several buildings in one `Attack`.** Does each of them act?
+- **`Garrison` without a target for other units.** It uses Seek Shelter, a villager ability, and is refused for others. What does it do for them?
+- **Walls by Delhi's troops.** Do they build one with `Build`?
 - **`UseAbility` from a building with a target.** Do `LocalCommand_EntityTargetSquadAbility`, `LocalCommand_EntityTargetEntityAbility` and `LocalCommand_EntityPosAbility` work?
 - **`PlayerAbility` with an ability's name.** Only an upgrade's has been seen to work. `LocalCommand_PlayerAbility` was sent only with abilities the market owns.
 - **A landmark placed without builders.** Does `LocalCommand_PlayerPlaceAndConstructEntitiesPlanned` take one? It takes houses, farms and rams.

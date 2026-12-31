@@ -112,8 +112,8 @@ Only for something the library doesn't cover. Look first in [journeys.md](drafts
 - Say in the docstring why it isn't in the library.
 - Write one translation only, the one you think works.
 - Return `Lua(call, ids)`, with every id the call uses in the one list `ids`. They can be anyone's, and one that is gone skips the command. A player-level command has none.
-- `call` can use the library's [helpers](../../codemap/aoe4ai/gameshim.md#commandscriptwriter), such as `units`, `building`, `target` and `blueprint`.
-- Check it with `send --dry-run` before sending. It shows the call with the library's helpers and `ids`, not the raw `LocalCommand_*` they end in.
+- `call` can use the mod's [script helpers](../../codemap/gamemod/aoe4ai2/script_helpers.md), such as `AoE4AIScript_Units`, `AoE4AIScript_Building`, `AoE4AIScript_Target` and `AoE4AIScript_Blueprint`.
+- Check it with `send --dry-run` before sending. It shows the call with the script helpers and `ids`, not the raw `LocalCommand_*` they end in.
 
 `ReadSquad`, `ReadEntity`, `ReadLine`, `ReadMap` and `Watched` report values instead of giving an order. They always answer through a script error, so a read that worked shows as an `ERROR` line and `inject.py` exits 1. `READS` lists the named reads for the first two. Send `Watch` once per game before `Watched`. `WatchBuilds` adds to `Watched` a line for each unit made, with its distance to the buildings you name and what is known of them at that moment.
 

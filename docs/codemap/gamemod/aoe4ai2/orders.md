@@ -10,6 +10,8 @@
 - **`_Forget`** drops the orders of items gone from the game, after each poll.
 - **`_RallyIssued`, `_UnitBuilt`, `_SquadOrdered` and `_AbilityUsed`** listen to `GE_EntityCommandIssued`, `GE_BuildItemComplete`, `GE_SquadCommandIssued` and `GE_AbilityExecuted`, before the spam rules. These events must stay in the recorder's `_EVENTS`.
 
+`AoE4AIOrders_SquadOf`, `AoE4AIOrders_IsVillager` and `AoE4AIOrders_IsField` are shared with the [script helpers](script_helpers.md), so a command and a rally judge a target alike.
+
 What no getter gives is kept in `AOE4AI_ORDERS`, by the ID of the unit or building. It is global so that command scripts can use it: they write to it through `AoE4AI_NoteOrder`, `AoE4AI_NoteUngarrison` and `AoE4AI_SetUnitOrders` ([commands.md](commands.md#reporting-orders)), and may read it, as the research command `WatchBuilds` does.
 
 ## Current order
@@ -41,7 +43,7 @@ The list can be wrong in these cases:
 `unit_orders` holds the orders a command script set with `AoE4AI_SetUnitOrders` ([commands.md](commands.md#reporting-orders)) for every unit the building produces. The mod gives them to each one, all queued, so the unit first walks to the rally point; with no rally they just follow each other.
 
 - **Which rallies clear them.** One a script reports, and any the player sets by hand. A player's shift-click clears them too, since no event tells it from a plain click. An AI player's rally or a script's unreported one doesn't.
-- **Which types.** Only the ones in `_SEND`, whose queued call has been seen to work. To allow another, add its call there; one with another kind of target also needs the target check in `AoE4AI_SetUnitOrders` and the lookup in `_Give` changed.
+- **Which types.** Only the ones in `_SEND`, whose queued call has been seen to work. Its two calls onto a squad, a move and a gather that only a rally onto a unit or animal needs, have been seen to work only unqueued. To allow another, add its call there; one with another kind of target also needs the target check in `AoE4AI_SetUnitOrders` and the lookup in `_Give` changed.
 - **When.** `_WALK` (2 ticks) after the unit appears, or was last seen inside something, because its walk to the rally point shows one tick after that, and orders queued before the walk [might be replaced by it](../../../research/unknown_gameplay.md). Until then a player's order to the unit, or a script's unqueued one, drops them.
 - **In `pending_orders`.** The unit's list has them from its first tick. When that list is unknown, such as after a rally by hand, the unit still gets the orders but the list stays unknown.
 - **A target that is gone** when a unit comes out is skipped, and the rest are sent. The errors say so once: `skipped <type>, its target <id> is gone`.
@@ -56,7 +58,7 @@ The list can be wrong in these cases:
 - **At the rally's target** a villager gathers a resource or an animal, and any unit follows a unit. For anything else they only walk there: a monk doesn't pick up a relic or capture a holy site.
 - **Which rally.** The last order counts (`_LastRally`), though the building's own point has yet to confirm it, so one sent earlier in the same script does.
 - **When.** `_Step` waits while the unit is still inside, since the game drops an order queued for it then, and `_WALK` after that. A direct order drops the rest, as for a new unit.
-- **With the tick export off** the units only walk to the rally.
+- **With the tick export off** the units only walk to the rally: the function prepares no orders, since `_Step` gives them from the recorder's reads, and returns `units only walk to the rally point: enable_tick_export is off` as its second value.
 
 ## Rally points
 

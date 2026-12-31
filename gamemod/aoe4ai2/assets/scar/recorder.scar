@@ -5,6 +5,7 @@
 
 import("commands.scar")
 import("orders.scar")
+import("script_helpers.scar")
 import("terrain.scar")
 import("civs/civ.scar")
 
@@ -1884,6 +1885,7 @@ function AoE4AI_Start()
 	-- before any script runs, with ticks off too
 	AoE4AIOrders_Init(_M, {try = _Try, sid = _Sid, pos2 = _Pos2, list = _List, complete = _Complete,
 		as_handle = _AsHandle, handles = _HANDLES, target_id = _TargetId, null = _NULL})
+	AoE4AIScript_Init({handles = _HANDLES, garrisoned_in = _GarrisonedIn, null = _NULL})
 	if _M.ticks_on or _M.commands_on then
 		Rule_AddInterval(AoE4AI_Step, _TICK)
 	end

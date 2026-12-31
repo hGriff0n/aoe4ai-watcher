@@ -328,6 +328,23 @@ def test_those_let_out_follow_a_unit_the_building_rallies_onto(runner: Runner, t
     assert calls_after(runner, 5) == [("SquadSquad", V, "SCMD_Move", [RAM], True)]
 
 
+def test_without_the_tick_export_they_come_out_and_it_is_reported_once(world: World, tmp_path: Path) -> None:
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world)
+    runner.datastores["aoe4ai_recorder"] = {'enable_tick_export': False}
+    runner.start()
+    keep = world.add_entity(owner=1, bp="building_defense_keep_eng", pos=(50, 0, 40), health=100).id
+    put_inside(runner, TOWN_CENTER, VILLAGER)
+    put_inside(runner, keep, SCOUT)
+    with CommandScriptWriter(tmp_path, "1").new_batch() as batch:
+        batch.add(Rally(TOWN_CENTER, TREE))
+        batch.add(Ungarrison([TOWN_CENTER, keep]))
+    runner.scratch[f"{GAME}cmd_0_1.scar"] = (tmp_path / "cmd_0_1.scar").read_text(encoding="utf-8")
+    runner.step()
+    assert [c[2] for c in sent(runner)] == ["CMD_RallyPoint", "CMD_UnloadSquads", "CMD_UnloadSquads"]
+    assert [line for line in runner.prints if "command error" in line] == [
+        "[AOE4AI] command error cmd_0_1: #2 Ungarrison: units only walk to the rally point: enable_tick_export is off"]
+
+
 def test_an_order_to_a_unit_let_out_replaces_what_the_building_gives(runner: Runner, tmp_path: Path) -> None:
     put_inside(runner, TOWN_CENTER, VILLAGER)
     assert send(runner, tmp_path, SetUnitOrders(TOWN_CENTER, [Move([], 40, 50)]), Ungarrison([TOWN_CENTER])) == []

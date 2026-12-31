@@ -35,7 +35,13 @@ This game was played on 2026-12-31 as `game_0095`, and its results are in [live 
 
 ## 3. Direct orders to units inside
 
-The library leaves out units that are inside, so this part needs a [probe command](../readme.md#adding-a-command) that sends an unqueued `LocalCommand_SquadMovePos` to one squad.
+The library leaves out units that are inside, so send the move through `ReadSquad`, which takes any Lua expression:
+
+```python
+ReadSquad(V1, 'LocalCommand_SquadMovePos(P, AoE4AIScript_Units({<V1>}), World_Pos(<x>, 0, <z>), false, false, false, 0)')
+```
+
+It shows an `ERROR` line when it was sent, as every read does.
 
 Put V1, V2 and S1 into the town center, and S2 and S3 into the ram. Then send the move to V1, to S1 and to S2, one at a time. **Pass:** either way. Note whether that unit comes out and walks, and whether the others stay.
 

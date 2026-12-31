@@ -67,9 +67,10 @@ def tick(runner: Runner, n: int) -> dict:
 def test_entry_file_imports_and_registers_its_modules(runner: Runner) -> None:
     runner.start()
     assert runner.modules == ["AoE4AI", "AoE4AIWait", "Mod"]
-    civs = runner.env.imported[5:-1]
-    assert runner.env.imported[:5] + runner.env.imported[-1:] == [
-        "recorder.scar", "commands.scar", "orders.scar", "terrain.scar", "civs/civ.scar", "agent_wait.scar"]
+    civs = runner.env.imported[6:-1]
+    assert runner.env.imported[:6] + runner.env.imported[-1:] == [
+        "recorder.scar", "commands.scar", "script_helpers.scar", "orders.scar", "terrain.scar", "civs/civ.scar",
+        "agent_wait.scar"]
     # every civ plugin file is imported
     assert sorted(civs) == sorted(f"civs/{f.name}" for f in (MOD_ROOT / "civs").glob("*.scar") if f.name != "civ.scar")
     assert runner.env.game_imports == ["cardinal.scar", "scarutil.scar", "gamemodes/standard_mode.scar"]

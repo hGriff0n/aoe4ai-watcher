@@ -21,7 +21,8 @@ class Lua(_Lua):
         super().__init__(call, targets=[*ids])
 
 
-# Lua put before each translation's call. `squads` and `entities` are the script's own tables.
+# Lua put before each translation's call, for reading and showing values. What sends an order uses the mod's helpers
+# (`AoE4AIScript_*`), as the library's translations do.
 HELPERS = """\
 	-- What a read reports for a value: a handle as its kind, ID and blueprint, a position as (x, y, z)
 	local function show(v, depth)
@@ -275,7 +276,7 @@ class ReadSquad(Aoe4Command):
 
 @translates(ReadSquad)
 def _read_squad(c: ReadSquad) -> Lua:
-    return Lua(f"local s = squads[{int(c.squad)}]\n\tlocal e = Squad_GetFirstEntity(s)\n\t{report(_read(c.what))}",
+    return Lua(f"local s = Squad_FromID({int(c.squad)})\n\tlocal e = Squad_GetFirstEntity(s)\n\t{report(_read(c.what))}",
                [c.squad])
 
 
@@ -288,7 +289,7 @@ class ReadEntity(Aoe4Command):
 
 @translates(ReadEntity)
 def _read_entity(c: ReadEntity) -> Lua:
-    return Lua(f"local e = entities[{int(c.entity)}]\n\tlocal _, s = pcall(Entity_GetSquad, e)\n\t{report(_read(c.what))}",
+    return Lua(f"local e = Entity_FromID({int(c.entity)})\n\tlocal _, s = pcall(Entity_GetSquad, e)\n\t{report(_read(c.what))}",
                [c.entity])
 
 
@@ -341,7 +342,7 @@ class WatchBuilds(Aoe4Command):
 @translates(WatchBuilds)
 def _watch_builds(c: WatchBuilds) -> Lua:
     return Lua(f"""_G.aoe4ai_probe_events = _G.aoe4ai_probe_events or {{}}
-	_G.aoe4ai_probe_builders = {{{', '.join(f'entities[{int(b)}]' for b in c.buildings)}}}
+	_G.aoe4ai_probe_builders = {{{', '.join(f'Entity_FromID({int(b)})' for b in c.buildings)}}}
 	if not _G.AoE4AIProbe_OnBuilt then
 		_G.AoE4AIProbe_OnBuilt = function(ctx)
 			local all = _G.aoe4ai_probe_events
@@ -379,7 +380,7 @@ class ReadLine(Aoe4Command):
 
 @translates(ReadLine)
 def _read_line(c: ReadLine) -> Lua:
-    return Lua(f"""local e = Squad_GetFirstEntity(squads[{int(c.walker)}])
+    return Lua(f"""local e = Squad_GetFirstEntity(Squad_FromID({int(c.walker)}))
 	local x1, z1, dx, dz = {_num(c.x1)}, {_num(c.z1)}, {_num(c.x2 - c.x1)}, {_num(c.z2 - c.z1)}
 	local n = math.max(1, math.ceil(math.sqrt(dx * dx + dz * dz) / {_num(c.step)}))
 	""" + report("""for i = 0, n do
@@ -444,7 +445,7 @@ class CancelProduction(Aoe4Command):
 
 @translates(CancelProduction)
 def _cancel_production(c: CancelProduction) -> Lua:
-    return Lua(f"LocalCommand_EntityExt(P, building({int(c.building)}), CMD_CancelProduction, {int(c.item)}, false)",
+    return Lua(f"LocalCommand_EntityExt(P, AoE4AIScript_Building({int(c.building)}), CMD_CancelProduction, {int(c.item)}, false)",
                [c.building])
 
 

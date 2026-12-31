@@ -6,6 +6,8 @@
 -- Imports
 -----------------------------------------------------------------------
 
+import("script_helpers.scar")
+
 -----------------------------------------------------------------------
 -- Data
 -----------------------------------------------------------------------
@@ -23,15 +25,19 @@ local function _Env(player)
 	return setmetatable({P = player}, {__index = _G})
 end
 
--- A script returns the list of its commands that failed or were skipped; a load error or an
--- error the script didn't catch stands for the whole script.
+-- A script's errors are those the helpers noted (script_helpers.scar), then the list it returns, if any. A
+-- load error, or an error the script didn't catch, stands for the whole script or the rest of it.
 local function _Run(name, text, player, errors)
 	local chunk, err = load(text, "=" .. name, "t", _Env(player))
 	if not chunk then
 		errors[#errors + 1] = name .. ": " .. tostring(err)
 		return
 	end
+	local noted = AoE4AIScript_Start(player)
 	local ok, result = pcall(chunk)
+	for _, e in ipairs(noted) do
+		errors[#errors + 1] = name .. ": " .. e
+	end
 	if not ok then
 		errors[#errors + 1] = name .. ": " .. tostring(result)
 		return
