@@ -1,12 +1,13 @@
 import json
 from dataclasses import dataclass
 from pathlib import Path
+from typing import List
 
 import pytest
 
-from aoe4ai.gameshim.command_scripts import CommandScriptWriter
+from aoe4ai.gameshim.command_scripts import CommandScriptWriter, _script
 from aoe4ai.gameshim.commands import (
-    AgeUp, Aoe4Command, Build, Cancel, Garrison, Gather, Move, SetUnitOrders, Stop, Ungarrison, UseAbility,
+    AgeUp, Aoe4Command, Attack, Build, Cancel, Garrison, Gather, Move, SetUnitOrders, Stop, Ungarrison, UseAbility,
 )
 from aoe4ai.observability.writers.trace import TraceWriter
 
@@ -97,8 +98,16 @@ def test_a_queued_move_is_sent_and_reported_as_queued(tmp_path: Path) -> None:
     with CommandScriptWriter(tmp_path, "1").new_batch() as cmds:
         cmds.add(Move([5], 40, 50, queued=True))
     script = (tmp_path / "cmd_0_1.scar").read_text(encoding="utf-8")
-    assert "LocalCommand_SquadMovePos(P, us, pos, true, false, false, 0)" in script
-    assert 'AoE4AIScript_Note(us, "move", {pos = pos}, true)' in script
+    assert "LocalCommand_SquadMovePos(P, c.units, pos, true, false, false, 0)" in script
+    assert 'AoE4AIScript_Note(c.units, "move", {pos = pos}, true)' in script
+
+
+def test_the_same_batch_always_gives_the_same_script() -> None:
+    def batch() -> List[Aoe4Command]:
+        return [Move([5, 6, 7, 8], 1, 2), Attack([8, 7], 9), Stop([6]), Move([5], 3, 4, queued=True), Stop([6])]
+
+    script = _script("cmd_0_1", batch())
+    assert "AoE4AIScript_Warn(" in script and script == _script("cmd_0_1", batch())
 
 
 def test_an_empty_or_failed_batch_writes_nothing_and_keeps_its_seq(tmp_path: Path, trace: TraceWriter) -> None:

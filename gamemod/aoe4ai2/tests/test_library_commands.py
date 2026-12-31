@@ -71,13 +71,20 @@ def send(runner: Runner, tmp_path: Path, *commands: Aoe4Command, tick: int = 1) 
 
 def sent(runner: Runner) -> List[tuple]:
     """The calls sent, without the LocalCommand_ prefix and the player, groups as their members."""
-    def readable(arg: Any) -> Any:
+    def readable(call: Any, arg: Any) -> Any:
         if isinstance(arg, tuple) and arg[0] in ("sgroup", "egroup"):
-            return list(runner.world.groups[arg[1]].members)
+            return list(call.members[arg[1]])
         return arg[1] if isinstance(arg, tuple) and arg[0] == "blueprint" else arg
 
     assert all(c.args[0] == ('player', 1) for c in runner.commands)
-    return [(c.name.removeprefix("LocalCommand_"), *map(readable, c.args[1:])) for c in runner.commands]
+    return [(c.name.removeprefix("LocalCommand_"), *(readable(c, arg) for arg in c.args[1:])) for c in runner.commands]
+
+
+def members(runner: Runner, group: Any) -> List[int]:
+    """The unit IDs in a group handed to a stand-in for one of the game's calls."""
+    game = runner.env.lua.globals()
+    count = game.SGroup_CountSpawned(group)
+    return [game.Squad_GetID(game.SGroup_GetSpawnedSquadAt(group, i + 1)) for i in range(count)]
 
 
 V, POS = [VILLAGER], (40.0, 0.0, 50.0)
@@ -193,8 +200,8 @@ def test_a_command_sends_its_call(runner: Runner, tmp_path: Path, command: Aoe4C
     (Delete([VILLAGER, TOWN_CENTER], queued=True), f"#1 Delete: building {TOWN_CENTER} can't take this order queued"),
 ], ids=str)
 def test_a_refused_command_sends_nothing(runner: Runner, tmp_path: Path, command: Aoe4Command, error: str) -> None:
-    assert send(runner, tmp_path, command, Stop([RAM])) == [f"cmd_0_1: {error}"]
-    assert sent(runner) == [("Squad", [RAM], "SCMD_Stop", False)]  # the batch's next command still goes out
+    assert send(runner, tmp_path, command, Stop([RAM], queued=True)) == [f"cmd_0_1: {error}"]
+    assert sent(runner) == [("Squad", [RAM], "SCMD_Stop", True)]  # the batch's next command still goes out
 
 
 LEFT = [f"no squad or entity {GONE}", f"not the player's: {ENEMY}, {ENEMY_HOUSE}, {TREE}"]
@@ -544,7 +551,8 @@ def fences(runner: Runner, pieces: List[str]) -> None:
     runner.world.blueprints.override('entity', BASTION, costs={'wood': 0})
     runner.env.install("Entity_GetFenceEntityCount", lambda bp, start, end: len(pieces))
     for name in ("LocalCommand_PlayerSquadConstructFence", "LocalCommand_PlayerPlaceAndConstructFencePlanned"):
-        def call(*args: Any) -> None:
+        def call(*args: Any, by_squads: bool = "Squad" in name) -> None:
+            assert not by_squads or members(runner, args[1]) == V
             for i, bp in enumerate(pieces):
                 runner.world.add_entity(owner=1, bp=bp, pos=(60 + 4 * i, 0, 70), health=100, complete=False)
         runner.env.install(name, call)
@@ -575,8 +583,12 @@ def test_a_walls_end_pieces_count_toward_what_it_costs(runner: Runner, tmp_path:
 
 def test_field_siege_is_paid_for_as_the_unit_that_appears(runner: Runner, tmp_path: Path) -> None:
     runner.world.blueprints.override('entity', FIELD_RAM, costs={'wood': 300})
-    runner.env.install("LocalCommand_PlayerSquadConstructBuilding", lambda *args: runner.world.add_squad(
-        owner=1, bp=FIELD_RAM, pos=(60, 0, 70), health=10) and None)
+
+    def call(player: Any, squads: Any, *args: Any) -> None:
+        assert members(runner, squads) == V
+        runner.world.add_squad(owner=1, bp=FIELD_RAM, pos=(60, 0, 70), health=10)
+
+    runner.env.install("LocalCommand_PlayerSquadConstructBuilding", call)
     assert send(runner, tmp_path, Build(V, FIELD_RAM, 60, 70)) == []
     assert wealth(runner) == (1000, 700, 1000, 0)
 
@@ -634,12 +646,12 @@ def wall(runner: Runner, toward: tuple, **fields: Any) -> int:
 
 def replacer(runner: Runner) -> List[tuple]:
     """Stands in for the game's call that puts a gate over a wall, which the Simulator doesn't have. The piece
-    stays while the gate is built, and nothing is charged (game_0095). Returns the calls' facing and queued."""
+    stays while the gate is built, and nothing is charged (game_0095). Returns the calls' builders, facing and queued."""
     calls: List[tuple] = []
 
     def call(player: Any, squads: Any, bp: Any, pos: Any, facing: Any, queued: bool) -> None:
         foundation(runner, bp=PALISADE_GATE)
-        calls.append((round(facing.x, 3), round(facing.z, 3), queued))
+        calls.append((members(runner, squads), round(facing.x, 3), round(facing.z, 3), queued))
 
     runner.env.install("LocalCommand_PlayerSquadConstructSlottedSplineReplacer", call)
     return calls
@@ -650,7 +662,7 @@ def test_a_gate_goes_over_a_finished_piece_facing_across_the_wall(runner: Runner
                                                                   facing: tuple) -> None:
     calls = replacer(runner)
     assert send(runner, tmp_path, Build(V, PALISADE_GATE, target=wall(runner, toward), queued=True)) == []
-    assert calls == [(*facing, True)]
+    assert calls == [(V, *facing, True)]
     assert wealth(runner) == (1000, 975, 1000, 0)
 
 
@@ -662,7 +674,8 @@ def test_a_gate_over_a_wall_is_refunded(runner: Runner, tmp_path: Path) -> None:
 
 def test_a_gate_goes_only_over_a_finished_piece(runner: Runner, tmp_path: Path) -> None:
     calls, piece, house = replacer(runner), wall(runner, (3, 0), complete=False), foundation(runner, complete=True)
-    assert send(runner, tmp_path, Build(V, PALISADE_GATE, target=piece), Build(V, PALISADE_GATE, target=house)) == [
+    assert send(runner, tmp_path, Build(V, PALISADE_GATE, target=piece),
+                Build(V, PALISADE_GATE, target=house, queued=True)) == [
         f"cmd_0_1: #1 Build: piece {piece} is not finished: use the ability core_convert_to_palisade_gate or "
         "core_convert_to_gate",
         f"cmd_0_1: #2 Build: {house} is not a piece of a wall that a gate can go over"]
@@ -679,7 +692,7 @@ def test_the_gate_ability_is_refused_on_a_finished_piece(runner: Runner, tmp_pat
 def test_builders_help_with_siege_put_up_in_the_field(runner: Runner, tmp_path: Path) -> None:
     ram = runner.world.squads[RAM].entities[0]
     runner.world.entities[ram].max_health = 410
-    assert send(runner, tmp_path, Build(V, target=RAM), Build(V, target=SCOUT)) == [
+    assert send(runner, tmp_path, Build(V, target=RAM), Build(V, target=SCOUT, queued=True)) == [
         f"cmd_0_1: #2 Build: {SCOUT} is finished"]
     assert sent(runner) == [("SquadSquad", V, "SCMD_BuildStructure", [RAM], False)]
 
@@ -720,3 +733,57 @@ def test_any_player_can_surrender(tmp_path: Path, local: bool) -> None:
     runner.env.install("Surrender_Notify", lambda player: calls.append(runner.env.lua.globals().Player_GetID(player)))
     assert send(runner, tmp_path, Surrender()) == []
     assert calls == [1]
+
+
+BOTH = [VILLAGER, VILLAGER_2]
+
+
+def moved(ids: List[int], queued: bool = False) -> tuple:
+    return ("SquadMovePos", ids, POS, queued, False, False, 0)
+
+
+def stopped(ids: List[int], queued: bool = False) -> tuple:
+    return ("Squad", ids, "SCMD_Stop", queued)
+
+
+@pytest.mark.parametrize('commands, warnings, calls', [
+    # an order to a unit alone wins over a group's, before or after it
+    ([Move(BOTH, 40, 50), Stop(V)], ["#1 Move: left out, for #2 Stop: 50001"], [moved([VILLAGER_2]), stopped(V)]),
+    ([Stop(V), Move(BOTH, 40, 50)], ["#2 Move: left out, for #1 Stop: 50001"], [stopped(V), moved([VILLAGER_2])]),
+    # of two groups' the later wins
+    ([Move([*BOTH, SCOUT], 40, 50), Stop([VILLAGER_2, SCOUT, MONK])], ["#1 Move: left out, for #2 Stop: 50002, 50003"],
+     [moved(V), stopped([VILLAGER_2, SCOUT, MONK])]),
+    # and of two to one unit; nobody is left for the first
+    ([Move(V, 40, 50), Stop(V)], ["skipped #1 Move: left out, for #2 Stop: 50001"], [stopped(V)]),
+    # nobody left, by two orders
+    ([Move(BOTH, 40, 50), Stop(V), Stop([VILLAGER_2])],
+     ["skipped #1 Move: left out, for #2 Stop: 50001", "skipped #1 Move: left out, for #3 Stop: 50002"],
+     [stopped(V), stopped([VILLAGER_2])]),
+    # a queued order is no conflict, and goes behind the order the unit has kept
+    ([Move(BOTH, 40, 50), Stop(V), Move(BOTH, 40, 50, queued=True)], ["#1 Move: left out, for #2 Stop: 50001"],
+     [moved([VILLAGER_2]), stopped(V), moved(BOTH, True)]),
+    # nor are a formation and what buildings are told
+    ([UseAbility(BOTH, "core_formation_line"), Stop(BOTH)], [],
+     [("SquadAbility", BOTH, "core_formation_line", False, False), stopped(BOTH)]),
+    ([Attack([TOWN_CENTER], ENEMY), Attack([TOWN_CENTER], ENEMY_HOUSE)], [],
+     [("EntitySquad", [TOWN_CENTER], "CMD_AttackForced", [ENEMY]),
+      ("EntityEntity", [TOWN_CENTER], "CMD_AttackForced", [ENEMY_HOUSE])]),
+    ([Train(TOWN_CENTER, SPEARMAN)] * 2, [], [("EntityBuildSquad", [TOWN_CENTER], SPEARMAN)] * 2),
+])
+def test_overlapping_orders(runner: Runner, tmp_path: Path, commands: List[Aoe4Command], warnings: List[str],
+                            calls: List[tuple]) -> None:
+    assert send(runner, tmp_path, *commands) == [f"cmd_0_1: warning: {w}" for w in warnings]
+    assert sent(runner) == calls
+
+
+def test_a_unit_whose_kept_order_fails_gets_none(runner: Runner, tmp_path: Path) -> None:
+    assert send(runner, tmp_path, Move(BOTH, 40, 50), Attack(V, GONE)) == [
+        "cmd_0_1: warning: #1 Move: left out, for #2 Attack: 50001",
+        f"cmd_0_1: skipped #2 Attack: no squad or entity {GONE}"]
+    assert sent(runner) == [moved([VILLAGER_2])]
+
+
+def test_a_build_that_loses_its_builders_isnt_placed_without_them(runner: Runner, tmp_path: Path) -> None:
+    assert send(runner, tmp_path, Build(V, "building_house_eng", 60, 70), Stop(V)) == [
+        "cmd_0_1: warning: skipped #1 Build: left out, for #2 Stop: 50001"]
+    assert sent(runner) == [stopped(V)]

@@ -111,8 +111,8 @@ def test_nothing_of_a_script_is_left_for_another_seat_or_the_next_script(runner:
     runner.step()
     assert tick(runner, 1)["executed_script"] == ["cmd_0_1", "cmd_0_2"]
     assert errors(runner, 1) == [
-        "cmd_0_1: #17 Train: unit_spearman_2_eng not queued: building 100 already has 15 in its queue",
         "cmd_0_1: skipped #18 Move: not the player's: 6",
+        "cmd_0_1: #17 Train: unit_spearman_2_eng not queued: building 100 already has 15 in its queue",
         "cmd_0_2: #1 Move: not the player's: 5",
         "cmd_0_2: skipped #2 Train: not the player's: 100"]
     assert runner.commands[-1].args[0] == ('player', 2)
@@ -127,6 +127,17 @@ def test_a_script_that_breaks_off_keeps_the_errors_before_it(runner: Runner) -> 
     runner.scratch[f"{GAME}cmd_0_1.scar"] = _script("cmd_0_1", [Move([9], 40, 50)]) + "error('boom', 0)"
     runner.step()
     assert errors(runner, 1) == ["cmd_0_1: skipped #1 Move: no squad or entity 9", "cmd_0_1: boom"]
+
+
+@pytest.mark.parametrize('ending', ["", "error('boom', 0)"])
+def test_a_scripts_groups_are_gone_after_it(runner: Runner, ending: str) -> None:
+    before = {g.name for g in runner.world.groups.values()}
+    runner.world.add_entity(id=100, owner=1, bp="building_town_center_eng", pos=(30, 0, 40), health=100)
+    batch = [Garrison([5], 100), Move([5], 40, 50, queued=True), Train(100, "unit_spearman_2_eng")]
+    runner.scratch[f"{GAME}cmd_0_1.scar"] = _script("cmd_0_1", batch) + ending
+    runner.step()
+    assert len(runner.commands) == 2
+    assert not [g.name for g in runner.world.groups.values() if g.name not in before and "script" in g.name]
 
 
 def test_a_mod_older_than_the_library_says_so(runner: Runner) -> None:

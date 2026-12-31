@@ -10,36 +10,33 @@ The library and the mod are installed apart, so a script first compares `AOE4AI_
 
 Raise both numbers together when a helper is added or its use changes. What a helper took and gave before has to keep working, since a library older than the mod still calls it that way.
 
-## A script's state
+## Phases
 
-`AoE4AIScript_Start(player)` replaces `_M.run` before each script, so nothing passes to the next script, seat or tick. It holds the player, the errors, and what one command of the batch has to know of the earlier ones:
+A script goes through three phases, so that every group is made once, stays as it is while orders use it, and is gone afterwards:
 
-- `cancelled` keeps a second `Cancel` or `Delete` of a building from paying again.
-- `queue_sizes` counts what the script has queued in a building, since the game drops an item for a full queue without an error.
-- `entering` holds the units on their way in. A command that sends units inside calls `AoE4AIScript_NoteEntering`, as `Garrison` does.
+1. **Setup.** `AoE4AIScript_Prepare` for each command, in batch order. It looks up the IDs, checks that they exist, are the player's, are outside and are of the right kind, and fills new groups for each command and argument. A failed check skips only that command.
+2. **Commands.** `AoE4AIScript_Run(c, f)` for each prepared command `c`. It sends the orders. This phase only reads groups, so a new helper that needs one makes it in setup.
+3. **Teardown.** `AoE4AIScript_Finish` destroys the groups. `commands.scar` calls it after every script, also one that broke off.
 
-## Running a command
+A check that depends on what earlier commands of the script did belongs in the commands phase: whether the player can pay, whether the queue has room, whether the site is free, whether the building is already cancelled. `AoE4AIScript_Run` also looks again whether the target and the units are still there.
 
-`AoE4AIScript_Run(desc, actors, targets, queued, f)` leaves out the actors that are gone, not the player's or inside something, and reports them. A gone target skips the command. It calls `f` with the actors left, in a `pcall`.
+`AoE4AIScript_Start(player)` replaces the state `_M.run` before each script, so nothing passes to the next script, seat or tick. Its entries are explained at `_M`.
 
-- **Units inside.** `_Unreachable` is the only place that refuses a unit for being inside something, or for a queued order behind its going in. The game drops orders queued for both.
-- **Errors.** Raise one meant for the agent with level 0. `AoE4AIScript_Report` adds one while the command goes on, each text once per command.
+## Checks and errors
 
-## Sending an order
-
-- **Groups are reused.** `AoE4AIScript_Actors`, `_Units`, `_Villagers`, `_Building`, `_Producer` and the holder in `AoE4AIScript_ForEachHolder` fill the same groups, and so do `AoE4AIScript_Target`, `_Themselves` and `_NewUnitTarget`. Send one group's order before making the next.
+- **Units inside.** `_Unreachable` is the only place that refuses a unit for being inside something, or for a queued order behind an earlier command that sends it inside. The game drops orders queued for both. A command that sends units inside sets `enters` in its `spec`, as `Garrison` does.
+- **Errors.** Raise one meant for the agent with level 0. `AoE4AIScript_Report` adds one while the command goes on, each text once per command. `AoE4AIScript_Warn` adds a `warning: `, for an order sent otherwise than it was asked for. All errors of the setup come before those of the commands.
 - **Reported orders.** `AoE4AIScript_Order` also reports the order to the recorder. After `AoE4AIScript_Use` or a direct `LocalCommand_*`, call `AoE4AIScript_Note`, or `pending_orders` misses the order ([commands.md](commands.md#reporting-orders)). Its type has to be one of `$defs/pendingOrder` in `schemas/tick.schema.json`, which has none for a patrol, so `Patrol` reports a `move`.
-- **Holders.** `AoE4AIScript_ForEachHolder` calls its function for each holder with someone inside, then reports the empty ones. A check that must refuse the whole command comes before it, as `AoE4AIScript_CheckCarriers` does.
 
 ## What an ID names
 
-A helper looks an ID up each time it needs it, and a script keeps no handles. Don't look it up in the library's tick state: that is at least a tick old and narrowed to the seat's view, so a unit that died or an animal that became a carcass would be sent the wrong call. A wild animal's ID in the ticks is its entity's, and `AoE4AIOrders_SquadOf` gives its squad. No ID is both a squad's and an entity's: the game counts squads from 50000 and entities from 1000005000.
+The script looks an ID up when it runs. Don't look it up in the library's tick state: that is at least a tick old and narrowed to the seat's view, so a unit that died or an animal that became a carcass would be sent the wrong call. A wild animal's ID in the ticks is its entity's, and `AoE4AIOrders_SquadOf` gives its squad. No ID is both a squad's and an entity's: the game counts squads from 50000 and entities from 1000005000.
 
 Kinds are told by blueprint name: a villager by `villager`, a scout by `^unit_scout_`, a relic by `^relic`, a building by `^building_`, and one that villagers gather from by `^building_resource_` or `farm`. These patterns are a [guess](../../../research/scratch.md) that every civ's names fit: a unit or building they miss is refused or sent the wrong call. A monk carrying a relic is told by its state key `is_carrying_entity` instead. A building's name counts so that a wall's piece does too, finished or not.
 
 ## Production
 
-- `AoE4AIScript_Producer` refuses an unfinished building, which the game says has a queue too. Mongol buildings, `_mon` in the name, aren't judged unfinished: the game's own scripts don't go by their progress.
+- A command for a `producer` is refused for an unfinished building, which the game says has a queue too. Mongol buildings, `_mon` in the name, aren't judged unfinished: the game's own scripts don't go by their progress.
 - `AoE4AIScript_Produce` sends the item and then reports a lack of resources. Don't refuse for that: the cost getters give the usual cost, and some buildings may charge less.
 - `AoE4AIScript_CancelItem` uses `Entity_CancelProductionQueueItem`, which changes the game's state directly instead of giving a player's order.
 
@@ -51,4 +48,4 @@ The game charges nothing for what a script places, so `AoE4AIScript_Place` takes
 - **Walls.** `Entity_GetFenceEntityCount` counts the segments only, so `AoE4AIScript_WallCost`, used for that check, adds an end piece at each end, whose cost it reads from its own blueprint, `..._wall_bastion_...` or `..._palisade_bastion_...`.
 - **Gates.** `AoE4AIScript_GateSite` takes the wall's direction from the nearest other piece and faces the gate straight across it. `_IsOverWall` tells a gate placed over a finished piece, which stands until the gate is done, from one made by the ability. Only the first is refunded: the game itself charged part of the other.
 - **Siege in the field** has no building progress, so `AoE4AIScript_CheckUnfinished` takes health below full as unfinished.
-- **Cancelling.** `_CheckCancel` refuses what can't be refunded. `_IsUnfinished` needs health above 0 too: a cancelled building stays until the next tick, with none left. `AoE4AIScript_SplitUnfinished` checks every building, so that `Delete` sends nothing when one is refused.
+- **Cancelling.** `_CheckCancel` refuses what can't be refunded. `_IsUnfinished` needs health above 0 too: a cancelled building stays until the next tick, with none left. `Delete` calls `AoE4AIScript_CheckCancel` on every unfinished building first, so that it sends nothing when one is refused.

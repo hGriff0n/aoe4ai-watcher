@@ -3,15 +3,20 @@
 Each batch becomes one SCAR script, `cmd_<seq>_<seat>.scar` in the game folder, which the mod
 (`gamemod/aoe4ai2/assets/scar/commands.scar`) runs on its next tick with `P` set to the seat's player.
 Each command translates to fixed SCAR through `_TRANSLATORS`, the same calls a mod would hardcode.
+
+The translation is deterministic: the same batch under the same name always gives the same script text. It reads only
+the batch, never the game's state, and settles orders that would replace each other from the IDs and `queued`
+flags alone (`_settle`).
 """
 from __future__ import annotations
 
+import dataclasses
 import json
 import os
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from aoe4ai.gameshim.commands import (
     ABILITY_TARGETS, AgeUp, Aoe4Command, Attack, AttackMove, Build, Cancel, CommandSender, Delete, DropOff,
@@ -24,7 +29,7 @@ _EXECUTED = re.compile(r"cmd_(\d+)_(\d+)")
 
 # The helpers the scripts call are the mod's (`gamemod/aoe4ai2/assets/scar/script_helpers.scar`), in every
 # build whose AOE4AI_SCRIPT_HELPERS is at least this. Raise both when a helper is added or its use changes
-_HELPERS_VERSION = 1
+_HELPERS_VERSION = 2
 
 
 ###
@@ -33,11 +38,10 @@ _HELPERS_VERSION = 1
 
 @dataclass
 class _Lua:
-    """One command as SCAR. The call has `ids`, the actors that can take the order: neither gone nor
-    another player's. A target, which can be anyone's, skips the command when it is gone."""
+    """One command as SCAR. `spec` is what its setup checks and makes groups of, the fields of the table
+    AoE4AIScript_Prepare takes. `call` sends it, with the result as `c`; it makes no group."""
     call: str
-    actors: List[int] = field(default_factory=list)
-    targets: List[int] = field(default_factory=list)
+    spec: str = ""
 
 
 def _ids(ids: List[int]) -> str:
@@ -64,10 +68,6 @@ def _aim(target: Target) -> str:
     return _pos(*target) if isinstance(target, (tuple, list)) else str(int(target))
 
 
-def _target_ids(target: Optional[Target]) -> List[int]:
-    return [] if target is None or isinstance(target, (tuple, list)) else [target]
-
-
 ###
 # Translation
 ###
@@ -77,181 +77,164 @@ def _move(cmd: Move) -> _Lua:
     aim = _pos(cmd.x, cmd.z, cmd.y) if cmd.target is None else _aim(cmd.target)
     # An entity stays where it is, so walking to it is walking to its position, the call known to work.
     # queued, then reverseMove, split, acceptableProximity: the command probe's values
-    return _Lua(f"""local us, t = AoE4AIScript_Units(ids), AoE4AIScript_Target({aim})
-	if t.squads then
-		AoE4AIScript_Order(us, SCMD_Move, "move", t, {queued})
+    return _Lua(f"""if c.target.squads then
+		AoE4AIScript_Order(c.units, SCMD_Move, "move", c.target, {queued})
 		return
 	end
-	local pos = t.pos or Entity_GetPosition(t.handle)
-	LocalCommand_SquadMovePos(P, us, pos, {queued}, false, false, 0)
-	AoE4AIScript_Note(us, "move", {{pos = pos}}, {queued})""", cmd.squads, _target_ids(cmd.target))
+	local pos = c.target.pos or Entity_GetPosition(c.target.handle)
+	LocalCommand_SquadMovePos(P, c.units, pos, {queued}, false, false, 0)
+	AoE4AIScript_Note(c.units, "move", {{pos = pos}}, {queued})""", f"units = {_ids(cmd.squads)}, target = {aim}")
 
 
 def _attack(cmd: Attack) -> _Lua:
-    queued = _bool(cmd.queued)
-    return _Lua(f"""local us, buildings = AoE4AIScript_Actors(ids, {queued})
-	local t = AoE4AIScript_Target({_aim(cmd.target)})
-	if buildings and t.pos then
+    return _Lua(f"""if c.buildings and c.target.pos then
 		error("a building can't attack the ground", 0)
 	end
-	if us then
-		AoE4AIScript_Order(us, SCMD_Attack, "attack", t, {queued})
+	if c.units then
+		AoE4AIScript_Order(c.units, SCMD_Attack, "attack", c.target, {_bool(cmd.queued)})
 	end
-	if buildings and t.squads then
-		LocalCommand_EntitySquad(P, buildings, CMD_AttackForced, t.squads)
-	elseif buildings then
-		LocalCommand_EntityEntity(P, buildings, CMD_AttackForced, t.entities)
-	end""", cmd.attackers, _target_ids(cmd.target))
+	if c.buildings and c.target.squads then
+		LocalCommand_EntitySquad(P, c.buildings, CMD_AttackForced, c.target.squads)
+	elseif c.buildings then
+		LocalCommand_EntityEntity(P, c.buildings, CMD_AttackForced, c.target.entities)
+	end""", f"actors = {_ids(cmd.attackers)}, target = {_aim(cmd.target)}")
 
 
 def _attack_move(cmd: AttackMove) -> _Lua:
-    return _Lua(f'AoE4AIScript_Order(AoE4AIScript_Units(ids), SCMD_AttackMove, "attack_move", '
-                f'{{pos = {_pos(cmd.x, cmd.z)}}}, {_bool(cmd.queued)})', cmd.units)
+    return _Lua(f'AoE4AIScript_Order(c.units, SCMD_AttackMove, "attack_move", c.target, {_bool(cmd.queued)})',
+                f"units = {_ids(cmd.units)}, target = {_pos(cmd.x, cmd.z)}")
 
 
 def _patrol(cmd: Patrol) -> _Lua:
     # Reported as a move: the recorder has no order type for a patrol
-    return _Lua(f'AoE4AIScript_Order(AoE4AIScript_Units(ids), SCMD_AddPatrolPoint, "move", '
-                f'{{pos = {_pos(cmd.x, cmd.z)}}}, {_bool(cmd.queued)})', cmd.units)
+    return _Lua(f'AoE4AIScript_Order(c.units, SCMD_AddPatrolPoint, "move", c.target, {_bool(cmd.queued)})',
+                f"units = {_ids(cmd.units)}, target = {_pos(cmd.x, cmd.z)}")
 
 
 def _stop(cmd: Stop) -> _Lua:
-    return _Lua(f"LocalCommand_Squad(P, AoE4AIScript_Units(ids), SCMD_Stop, {_bool(cmd.queued)})", cmd.units)
+    return _Lua(f"LocalCommand_Squad(P, c.units, SCMD_Stop, {_bool(cmd.queued)})", f"units = {_ids(cmd.units)}")
 
 
 def _hold_position(cmd: HoldPosition) -> _Lua:
     # 1 turns hold on
-    return _Lua(f"LocalCommand_SquadExt(P, AoE4AIScript_Units(ids), SCMD_HoldPosition, 1, {_bool(cmd.queued)})",
-                cmd.units)
+    return _Lua(f"LocalCommand_SquadExt(P, c.units, SCMD_HoldPosition, 1, {_bool(cmd.queued)})",
+                f"units = {_ids(cmd.units)}")
 
 
 def _gather(cmd: Gather) -> _Lua:
     queued = _bool(cmd.queued)
-    return _Lua(f"""local us, t = AoE4AIScript_Units(ids), AoE4AIScript_Target({_aim(cmd.target)})
-	if t.entities and t.name:find("^relic") then
-		AoE4AIScript_Use(us, "pickup_relic", t, {queued})
-		AoE4AIScript_Note(us, "ability", t, {queued})
+    return _Lua(f"""if c.target.name and c.target.name:find("^relic") then
+		AoE4AIScript_Use(c.units, "pickup_relic", c.target, {queued})
+		AoE4AIScript_Note(c.units, "ability", c.target, {queued})
 	else
-		AoE4AIScript_Order(us, SCMD_Gather, "gather", AoE4AIScript_Gatherable(t), {queued})
-	end""", cmd.units, _target_ids(cmd.target))
+		AoE4AIScript_Order(c.units, SCMD_Gather, "gather", c.target, {queued})
+	end""", f'units = {_ids(cmd.units)}, target = {_aim(cmd.target)}, fits = "gather"')
 
 
 def _drop_off(cmd: DropOff) -> _Lua:
     queued = _bool(cmd.queued)
     if cmd.target is None:
-        return _Lua(f'AoE4AIScript_Use(AoE4AIScript_Villagers(ids), "force_dropoff", AoE4AIScript_Themselves(ids), '
-                    f'{queued})', cmd.units)
-    return _Lua(f"""local t = AoE4AIScript_Target({_aim(cmd.target)})
-	local relics, herders, loaded = AoE4AIScript_SortLoads(ids, t)
-	if #relics > 0 then
-		local us = AoE4AIScript_Units(relics)
-		AoE4AIScript_Use(us, t.pos and "monk_statetree_drop_relic" or "monk_statetree_deposit_relic", t, {queued})
-		AoE4AIScript_Note(us, "ability", t, {queued})
+        return _Lua(f'AoE4AIScript_Use(c.units, "force_dropoff", c.target, {queued})',
+                    f"villagers = {_ids(cmd.units)}, themselves = true")
+    return _Lua(f"""if c.relics then
+		local ability = c.target.pos and "monk_statetree_drop_relic" or "monk_statetree_deposit_relic"
+		AoE4AIScript_Use(c.relics, ability, c.target, {queued})
+		AoE4AIScript_Note(c.relics, "ability", c.target, {queued})
 	end
-	if #herders > 0 then
-		local us = AoE4AIScript_Units(herders)
-		AoE4AIScript_Use(us, "scout_drop_off_herd_at_entity", t, {queued})
-		AoE4AIScript_Note(us, "ability", t, {queued})
+	if c.herders then
+		AoE4AIScript_Use(c.herders, "scout_drop_off_herd_at_entity", c.target, {queued})
+		AoE4AIScript_Note(c.herders, "ability", c.target, {queued})
 	end
-	if #loaded > 0 then
-		AoE4AIScript_Order(AoE4AIScript_Units(loaded), SCMD_Gather, "drop_off", t, {queued})
-	end""", cmd.units, _target_ids(cmd.target))
+	if c.loaded then
+		AoE4AIScript_Order(c.loaded, SCMD_Gather, "drop_off", c.target, {queued})
+	end""", f'loads = {_ids(cmd.units)}, target = {_aim(cmd.target)}, fits = "drop_off"')
 
 
 def _repair(cmd: Repair) -> _Lua:
     queued = _bool(cmd.queued)
-    return _Lua(f"""local us = AoE4AIScript_Villagers(ids)
-	local t = AoE4AIScript_Holder(AoE4AIScript_Target({_aim(cmd.target)}))
-	AoE4AIScript_Use(us, "villager_repair", t, {queued})
-	AoE4AIScript_Note(us, "ability", t, {queued})""", cmd.villagers, _target_ids(cmd.target))
+    return _Lua(f"""AoE4AIScript_Use(c.units, "villager_repair", c.target, {queued})
+	AoE4AIScript_Note(c.units, "ability", c.target, {queued})""",
+                f'villagers = {_ids(cmd.villagers)}, target = {_aim(cmd.target)}, fits = "hold"')
 
 
 def _garrison(cmd: Garrison) -> _Lua:
     queued = _bool(cmd.queued)
     if cmd.target is None:
-        send = ('AoE4AIScript_Use(AoE4AIScript_Villagers(ids), "villager_town_bell", AoE4AIScript_Themselves(ids), '
-                f'{queued})')
-    else:
-        send = f"""local t = AoE4AIScript_Holder(AoE4AIScript_Target({_aim(cmd.target)}))
-	AoE4AIScript_Order(AoE4AIScript_Units(ids), SCMD_Load, "garrison", t, {queued})"""
-    return _Lua(f"""{send}
-	AoE4AIScript_NoteEntering(ids)""", cmd.units, _target_ids(cmd.target))
+        return _Lua(f'AoE4AIScript_Use(c.units, "villager_town_bell", c.target, {queued})',
+                    f"villagers = {_ids(cmd.units)}, themselves = true, enters = true")
+    return _Lua(f'AoE4AIScript_Order(c.units, SCMD_Load, "garrison", c.target, {queued})',
+                f'units = {_ids(cmd.units)}, target = {_aim(cmd.target)}, fits = "hold", enters = true')
 
 
 def _ungarrison(cmd: Ungarrison) -> _Lua:
     if cmd.x is not None:
         # A unit that holds others has no rally: it goes to the position itself and unloads there
         return _Lua(f"""local pos = {_pos(cmd.x, cmd.z)}
-	AoE4AIScript_CheckCarriers(ids)
-	AoE4AIScript_ForEachHolder(ids, false, function(holder, us)
-		AoE4AI_NoteUngarrison(us)
-		LocalCommand_SquadMovePos(P, holder.squads, pos, false, false, false, 0)
-		AoE4AIScript_Note(holder.squads, "move", {{pos = pos}}, false)
-		LocalCommand_SquadPos(P, holder.squads, SCMD_UnloadSquads, pos, true)
-	end)""", cmd.holders)
-    return _Lua("""AoE4AIScript_ForEachHolder(ids, false, function(holder, us)
-		if holder.squads then
-			AoE4AI_NoteUngarrison(us)
-			LocalCommand_SquadPos(P, holder.squads, SCMD_UnloadSquads, Squad_GetPosition(holder.handle), false)
+	for _, h in ipairs(c.holders) do
+		AoE4AI_NoteUngarrison(h.held)
+		LocalCommand_SquadMovePos(P, h.squads, pos, false, false, false, 0)
+		AoE4AIScript_Note(h.squads, "move", {{pos = pos}}, false)
+		LocalCommand_SquadPos(P, h.squads, SCMD_UnloadSquads, pos, true)
+	end""", f"holders = {_ids(cmd.holders)}, carriers_only = true")
+    return _Lua("""for _, h in ipairs(c.holders) do
+		if h.squads then
+			AoE4AI_NoteUngarrison(h.held)
+			LocalCommand_SquadPos(P, h.squads, SCMD_UnloadSquads, Squad_GetPosition(h.handle), false)
 		else
-			local toward, why = AoE4AI_NoteUngarrison(us, holder.handle)
-			LocalCommand_EntityPos(P, holder.entities, CMD_UnloadSquads, toward)
+			local toward, why = AoE4AI_NoteUngarrison(h.held, h.handle)
+			LocalCommand_EntityPos(P, h.entities, CMD_UnloadSquads, toward)
 			AoE4AIScript_Report(why)
 		end
-	end)""", cmd.holders)
+	end""", f"holders = {_ids(cmd.holders)}")
 
 
 def _return_to_work(cmd: ReturnToWork) -> _Lua:
-    return _Lua("""AoE4AIScript_ForEachHolder(ids, true, function(_, us, held)
-		AoE4AI_NoteUngarrison(us)
-		AoE4AIScript_Use(us, "villager_return_to_work", AoE4AIScript_Themselves(held), false)
-	end)""", cmd.holders)
+    return _Lua("""for _, h in ipairs(c.holders) do
+		AoE4AI_NoteUngarrison(h.held)
+		AoE4AIScript_Use(h.held, "villager_return_to_work", {squads = h.held_too}, false)
+	end""", f"holders = {_ids(cmd.holders)}, villagers_only = true")
 
 
 def _delete(cmd: Delete) -> _Lua:
-    queued = _bool(cmd.queued)
     # The game refunds a player's own delete of an unfinished building, but not one a script placed
-    return _Lua(f"""AoE4AIScript_Actors(ids, {queued})
-	local unfinished, rest = AoE4AIScript_SplitUnfinished(ids)
-	if #rest > 0 then
-		local us, buildings = AoE4AIScript_Actors(rest, {queued})
-		if us then
-			LocalCommand_Squad(P, us, SCMD_Destroy, {queued})
-		end
-		if buildings then
-			LocalCommand_Entity(P, buildings, CMD_Destroy)
-		end
+    return _Lua(f"""AoE4AIScript_CheckCancel(c.unfinished)
+	if c.units then
+		LocalCommand_Squad(P, c.units, SCMD_Destroy, {_bool(cmd.queued)})
 	end
-	for _, id in ipairs(unfinished) do
-		AoE4AIScript_CancelBuilding(id)
-	end""", cmd.targets)
+	if c.buildings then
+		LocalCommand_Entity(P, c.buildings, CMD_Destroy)
+	end
+	for _, b in ipairs(c.unfinished) do
+		AoE4AIScript_CancelBuilding(b)
+	end""", f"deletes = {_ids(cmd.targets)}")
 
 
 def _build(cmd: Build) -> _Lua:
     queued = _bool(cmd.queued)
+    # With no builders the command is for nobody
+    builders = f"units = {_ids(cmd.builders)}" if cmd.builders else ""
     if cmd.building is None:
-        id = int(cmd.target)
-        return _Lua(f"""AoE4AIScript_CheckUnfinished({id})
-	AoE4AIScript_Order(AoE4AIScript_Units(ids), SCMD_BuildStructure, "build", AoE4AIScript_Target({id}), {queued})""",
-                    cmd.builders, _target_ids(cmd.target))
-    head = f"""local us = {"AoE4AIScript_Units(ids)" if cmd.builders else "nil"}
-	local bp = AoE4AIScript_Blueprint("building", BP_GetEntityBlueprint, {_str(cmd.building)})
+        return _Lua(f"""AoE4AIScript_CheckUnfinished(c.target)
+	AoE4AIScript_Order(c.units, SCMD_BuildStructure, "build", c.target, {queued})""",
+                    f'{builders}, target = {_aim(cmd.target)}, fits = "own"')
+    head = f"""local bp = AoE4AIScript_Blueprint("building", BP_GetEntityBlueprint, {_str(cmd.building)})
 	"""
     if cmd.target is not None:
-        return _Lua(head + f"""local site, facing = AoE4AIScript_GateSite({int(cmd.target)})
+        return _Lua(head + f"""local site, facing = AoE4AIScript_GateSite(c.target)
 	AoE4AIScript_Place(bp, nil, function()
-		LocalCommand_PlayerSquadConstructSlottedSplineReplacer(P, us, bp, site, facing, {queued})
+		LocalCommand_PlayerSquadConstructSlottedSplineReplacer(P, c.units, bp, site, facing, {queued})
 	end)
-	AoE4AIScript_Note(us, "build", {{pos = site}}, {queued})""", cmd.builders, _target_ids(cmd.target))
+	AoE4AIScript_Note(c.units, "build", {{pos = site}}, {queued})""",
+                    f'{builders}, target = {_aim(cmd.target)}, fits = "own"')
     # payOnApply, the last argument of the calls that need no builders: with true the game charges later on its own
     if cmd.to is not None:
-        send = (f"LocalCommand_PlayerSquadConstructFence(P, us, bp, from, to, {queued})" if cmd.builders
+        send = (f"LocalCommand_PlayerSquadConstructFence(P, c.units, bp, from, to, {queued})" if cmd.builders
                 else "LocalCommand_PlayerPlaceAndConstructFencePlanned(P, bp, from, to, false, false)")
-        note = f'\n\tAoE4AIScript_Note(us, "build", {{pos = from}}, {queued})' if cmd.builders else ""
+        note = f'\n\tAoE4AIScript_Note(c.units, "build", {{pos = from}}, {queued})' if cmd.builders else ""
         return _Lua(head + f"""local from, to = {_pos(cmd.x, cmd.z)}, {_pos(*cmd.to)}
 	AoE4AIScript_Place(bp, AoE4AIScript_WallCost(bp, from, to), function()
 		{send}
-	end){note}""", cmd.builders)
+	end){note}""", builders)
     x, z = _num(cmd.x), _num(cmd.z)
     if not cmd.builders:
         # Nobody to check the site for; one the game refuses is reported by AoE4AIScript_Place
@@ -260,18 +243,18 @@ def _build(cmd: Build) -> _Lua:
 		LocalCommand_PlayerPlaceAndConstructEntitiesPlanned(P, bp, site, facing, false, false)
 	end)""")
     # facing: as far past the site as the first builder is before it, the command probe's choice
-    return _Lua(head + f"""local from = Squad_GetPosition(SGroup_GetSpawnedSquadAt(us, 1))
+    return _Lua(head + f"""local from = Squad_GetPosition(SGroup_GetSpawnedSquadAt(c.units, 1))
 	local site, facing = World_Pos({x}, from.y, {z}), World_Pos(2 * {x} - from.x, from.y, 2 * {z} - from.z)
 	if from.x == {x} and from.z == {z} then
 		facing = World_Pos({x}, from.y, {z} + 1)
 	end
 	AoE4AIScript_Place(bp, nil, function()
-		if not Player_CanPlaceStructureOnPosition(P, us, bp, site, facing) then
+		if not Player_CanPlaceStructureOnPosition(P, c.units, bp, site, facing) then
 			error("the site is blocked", 0)
 		end
-		LocalCommand_PlayerSquadConstructBuilding(P, us, bp, site, facing, {queued})
+		LocalCommand_PlayerSquadConstructBuilding(P, c.units, bp, site, facing, {queued})
 	end)
-	AoE4AIScript_Note(us, "build", {{pos = site}}, {queued})""", cmd.builders)
+	AoE4AIScript_Note(c.units, "build", {{pos = site}}, {queued})""", builders)
 
 
 def _age_up(cmd: AgeUp) -> _Lua:
@@ -280,26 +263,24 @@ def _age_up(cmd: AgeUp) -> _Lua:
 
 
 def _train(cmd: Train) -> _Lua:
-    id, unit = int(cmd.building), _str(cmd.unit)
-    return _Lua(f"""local b = AoE4AIScript_Producer({id})
-	local bp = AoE4AIScript_Blueprint("unit", BP_GetSquadBlueprint, {unit})
-	AoE4AIScript_Produce({id}, {unit}, Player_GetSquadBPCost(P, bp), function()
-		LocalCommand_EntityBuildSquad(P, b, bp)
-	end)""", [cmd.building])
+    unit = _str(cmd.unit)
+    return _Lua(f"""local bp = AoE4AIScript_Blueprint("unit", BP_GetSquadBlueprint, {unit})
+	AoE4AIScript_Produce(c.building, {unit}, Player_GetSquadBPCost(P, bp), function()
+		LocalCommand_EntityBuildSquad(P, c.building.entities, bp)
+	end)""", f"producer = {_ids([cmd.building])}")
 
 
 def _research(cmd: Research) -> _Lua:
     # instant, then queued
-    id, upgrade = int(cmd.building), _str(cmd.upgrade)
-    return _Lua(f"""local b = AoE4AIScript_Producer({id})
-	local bp = AoE4AIScript_Blueprint("upgrade", BP_GetUpgradeBlueprint, {upgrade})
-	AoE4AIScript_Produce({id}, {upgrade}, Player_GetUpgradeBPCost(P, bp), function()
-		LocalCommand_EntityUpgrade(P, b, bp, false, false)
-	end)""", [cmd.building])
+    upgrade = _str(cmd.upgrade)
+    return _Lua(f"""local bp = AoE4AIScript_Blueprint("upgrade", BP_GetUpgradeBlueprint, {upgrade})
+	AoE4AIScript_Produce(c.building, {upgrade}, Player_GetUpgradeBPCost(P, bp), function()
+		LocalCommand_EntityUpgrade(P, c.building.entities, bp, false, false)
+	end)""", f"producer = {_ids([cmd.building])}")
 
 
 def _rally(cmd: Rally) -> _Lua:
-    return _Lua(f"""local b, t = AoE4AIScript_Building({int(cmd.building)}), AoE4AIScript_Target({_aim(cmd.target)})
+    return _Lua("""local b, t = c.building.entities, c.target
 	if t.squads then
 		LocalCommand_EntitySquad(P, b, CMD_RallyPoint, t.squads)
 	elseif t.entities then
@@ -307,7 +288,7 @@ def _rally(cmd: Rally) -> _Lua:
 	else
 		LocalCommand_EntityPos(P, b, CMD_RallyPoint, t.pos)
 	end
-	AoE4AIScript_Note(b, "rally", t, false)""", [cmd.building], _target_ids(cmd.target))
+	AoE4AIScript_Note(b, "rally", t, false)""", f"building = {_ids([cmd.building])}, target = {_aim(cmd.target)}")
 
 
 def _set_unit_orders(cmd: SetUnitOrders) -> _Lua:
@@ -321,50 +302,51 @@ def _set_unit_orders(cmd: SetUnitOrders) -> _Lua:
             orders.append(f'{{"{kind}", AoE4AIScript_NewUnitTarget("{kind}", {int(order.target)})}}')
             targets.append(order.target)
     return _Lua(f"local orders = {{{', '.join(orders)}}}\n"
-                f"\tAoE4AI_SetUnitOrders(AoE4AIScript_Building({int(cmd.building)}), orders)", [cmd.building], targets)
+                f"\tAoE4AI_SetUnitOrders(c.building.entities, orders)",
+                f"building = {_ids([cmd.building])}, others = {_ids(targets)}")
 
 
 def _cancel(cmd: Cancel) -> _Lua:
-    call = (f"AoE4AIScript_CancelBuilding({int(cmd.building)})" if cmd.index is None
-            else f"AoE4AIScript_CancelItem({int(cmd.building)}, {int(cmd.index)})")
-    return _Lua(call, [cmd.building])
+    if cmd.index is None:
+        return _Lua("AoE4AIScript_CancelBuilding(c.building)", f"building = {_ids([cmd.building])}")
+    return _Lua(f"AoE4AIScript_CancelItem(c.building, {int(cmd.index)})", f"producer = {_ids([cmd.building])}")
 
 
 def _use_ability(cmd: UseAbility) -> _Lua:
     queued, name = _bool(cmd.queued), _str(cmd.ability)
     kinds = ABILITY_TARGETS.get(cmd.ability)
     if kinds == ():
-        return _Lua(f"AoE4AIScript_Use(AoE4AIScript_Units(ids), {name}, AoE4AIScript_Themselves(ids), {queued})",
-                    cmd.actors)
-    head = f"""local us, buildings = AoE4AIScript_Actors(ids)
-	local bp = AoE4AIScript_Blueprint("ability", BP_GetAbilityBlueprint, {name})
+        return _Lua(f"AoE4AIScript_Use(c.units, {name}, c.target, {queued})",
+                    f"units = {_ids(cmd.actors)}, themselves = true")
+    # Buildings have no order queue, and ignore an ability sent queued
+    who = f"actors = {_ids(cmd.actors)}, buildings_at_once = true"
+    head = f"""local bp = AoE4AIScript_Blueprint("ability", BP_GetAbilityBlueprint, {name})
 	"""
     if cmd.target is None:
-        check = "AoE4AIScript_CheckConvertible(ids)\n\t" if cmd.ability.startswith("core_convert_to_") else ""
-        # Buildings have no order queue, and ignore an ability sent queued
-        return _Lua(head + check + f"""if us then
-		LocalCommand_SquadAbility(P, us, bp, false, {queued})
+        check = "AoE4AIScript_CheckConvertible(c)\n\t" if cmd.ability.startswith("core_convert_to_") else ""
+        return _Lua(head + check + f"""if c.units then
+		LocalCommand_SquadAbility(P, c.units, bp, false, {queued})
 	end
-	if buildings then
-		LocalCommand_EntityAbility(P, buildings, bp, false, false)
-	end""", cmd.actors)
+	if c.buildings then
+		LocalCommand_EntityAbility(P, c.buildings, bp, false, false)
+	end""", who)
     fits = " or ".join(f"t.{kind}" for kind in kinds or ("squads", "entities", "pos"))
     # From a building, an ability takes the target itself, not a group
-    return _Lua(head + f"""local t = AoE4AIScript_Target({_aim(cmd.target)})
+    return _Lua(head + f"""local t = c.target
 	if not ({fits}) then
 		error({name} .. " can't be used on this kind of target", 0)
 	end
-	if us then
-		AoE4AIScript_Use(us, {name}, t, {queued})
-		AoE4AIScript_Note(us, "ability", t, {queued})
+	if c.units then
+		AoE4AIScript_Use(c.units, {name}, t, {queued})
+		AoE4AIScript_Note(c.units, "ability", t, {queued})
 	end
-	if buildings and t.squads then
-		LocalCommand_EntityTargetSquadAbility(P, buildings, t.handle, bp, false, false)
-	elseif buildings and t.entities then
-		LocalCommand_EntityTargetEntityAbility(P, buildings, t.handle, bp, false, false)
-	elseif buildings then
-		LocalCommand_EntityPosAbility(P, buildings, t.pos, bp, false, false)
-	end""", cmd.actors, _target_ids(cmd.target))
+	if c.buildings and t.squads then
+		LocalCommand_EntityTargetSquadAbility(P, c.buildings, t.handle, bp, false, false)
+	elseif c.buildings and t.entities then
+		LocalCommand_EntityTargetEntityAbility(P, c.buildings, t.handle, bp, false, false)
+	elseif c.buildings then
+		LocalCommand_EntityPosAbility(P, c.buildings, t.pos, bp, false, false)
+	end""", f"{who}, target = {_aim(cmd.target)}")
 
 
 def _player_ability(cmd: PlayerAbility) -> _Lua:
@@ -412,30 +394,99 @@ _TRANSLATORS: Dict[type, Callable[[Any], _Lua]] = {
 }
 
 
+###
+# Overlapping orders
+###
+
+# The game counts squads from 50000 and entities, buildings among them, from this
+_FIRST_ENTITY = 1_000_005_000
+
+# The field with the units that each order replaces what they are doing. Not listed, as nothing shows that they do:
+# `Delete`, `Ungarrison` and `ReturnToWork`, whose units go another way or are gone, and what buildings are told.
+_ORDERED: Dict[type, str] = {
+    Move: 'squads', Attack: 'attackers', AttackMove: 'units', Patrol: 'units', Stop: 'units', HoldPosition: 'units',
+    Gather: 'units', DropOff: 'units', Repair: 'villagers', Garrison: 'units', Build: 'builders', AgeUp: 'builders',
+    UseAbility: 'actors', Ungarrison: 'holders',
+}
+
+
+def _ordered(cmd: Aoe4Command) -> List[int]:
+    """The units, each once, whose current order `cmd` replaces."""
+    name = _ORDERED.get(type(cmd))
+    if name is None or getattr(cmd, 'queued', False):
+        return []
+    # An ability is an order when it has a target or is one of those listed. Another, such as a formation, may
+    # leave the unit's order alone
+    if isinstance(cmd, UseAbility) and cmd.target is None and cmd.ability not in ABILITY_TARGETS:
+        return []
+    if isinstance(cmd, Ungarrison) and cmd.x is None:
+        return []
+    return [id for id in dict.fromkeys(getattr(cmd, name)) if id < _FIRST_ENTITY]
+
+
+def _settle(commands: List[Aoe4Command]) -> Tuple[List[Optional[Aoe4Command]], List[str]]:
+    """The batch with each unit in only one of the orders that would replace each other, and a warning for each
+    order that lost units. An order to a unit alone wins over a group's, whichever comes first; otherwise the later
+    wins. An order left with nobody is None. Decided from the IDs and `queued` alone."""
+    ordered = [_ordered(cmd) for cmd in commands]
+    winner: Dict[int, int] = {}
+    for alone in (False, True):  # those to a unit alone last, so that they win
+        for i, cmd in enumerate(commands):
+            if ordered[i] and (len(set(getattr(cmd, _ORDERED[type(cmd)]))) == 1) == alone:
+                winner.update(dict.fromkeys(ordered[i], i))
+    settled: List[Optional[Aoe4Command]] = []
+    warnings = []
+    for i, cmd in enumerate(commands):
+        lost = [id for id in ordered[i] if winner[id] != i]
+        if not lost:
+            settled.append(cmd)
+            continue
+        name = _ORDERED[type(cmd)]
+        left = [id for id in getattr(cmd, name) if id not in lost]
+        settled.append(dataclasses.replace(cmd, **{name: left}) if left else None)
+        for w in sorted({winner[id] for id in lost}):
+            units = ", ".join(str(id) for id in lost if winner[id] == w)
+            warnings.append(f"{'' if left else 'skipped '}#{i + 1} {type(cmd).__name__}: "
+                            f"left out, for #{w + 1} {type(commands[w]).__name__}: {units}")
+    return settled, warnings
+
+
+###
+# Script
+###
+
 def _script(name: str, commands: List[Aoe4Command]) -> Optional[str]:
     """The batch's script, or None when no command in it translates. A command with no translator
     is logged and left out."""
-    parts = []
-    for i, cmd in enumerate(commands, 1):
+    settled, warnings = _settle(commands)
+    setup, run = [f"AoE4AIScript_Warn({_str(warning)})" for warning in warnings], []
+    for i, cmd in enumerate(settled, 1):
+        if cmd is None:
+            continue
         translate = _TRANSLATORS.get(type(cmd))
         if translate is None:
             print(f"[CommandScriptWriter] Skipped command without a translator file={name} type={type(cmd).__name__}")
             continue
         queued = getattr(cmd, 'queued', None)
-        parts.append((f"#{i} {type(cmd).__name__}", "nil" if queued is None else _bool(queued), translate(cmd)))
-    if not parts:
+        lua = translate(cmd)
+        setup.append(f'c[{i}] = AoE4AIScript_Prepare("#{i} {type(cmd).__name__}", '
+                     f'{"nil" if queued is None else _bool(queued)}, {{{lua.spec}}})')
+        run += [f"AoE4AIScript_Run(c[{i}], function(c)", f"\t{lua.call}", "end)"]
+    if not run:
         return None
-    lines = [
+    return "\n".join([
         f"-- {name}, written by the harness's CommandScriptWriter",
         f"if (AOE4AI_SCRIPT_HELPERS or 0) < {_HELPERS_VERSION} then",
         '\treturn {"nothing was sent: the installed aoe4ai2 mod is older than the aoe4ai library, so update the mod"}',
         "end",
-    ]
-    for desc, queued, lua in parts:
-        lines.append(f'AoE4AIScript_Run("{desc}", {_ids(lua.actors)}, {_ids(lua.targets)}, {queued}, function(ids)')
-        lines.append(f"\t{lua.call}")
-        lines.append("end)")
-    return "\n".join(lines) + "\n"
+        "",
+        "-- Setup",
+        "local c = {}",
+        *setup,
+        "",
+        "-- Commands",
+        *run,
+    ]) + "\n"
 
 
 ###

@@ -10,7 +10,7 @@ import json
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, Iterable, List
 
-from aoe4ai.gameshim.command_scripts import _TRANSLATORS, _Lua, _num
+from aoe4ai.gameshim.command_scripts import _TRANSLATORS, _ids, _Lua, _num
 from aoe4ai.gameshim.commands import Aoe4Command
 
 
@@ -18,7 +18,7 @@ class Lua(_Lua):
     """The library's `_Lua` for ids of anyone's: the whole command is skipped when one is gone."""
 
     def __init__(self, call: str, ids: Iterable[int] = ()):
-        super().__init__(call, targets=[*ids])
+        super().__init__(call, f"others = {_ids([*ids])}")
 
 
 # Lua put before each translation's call, for reading and showing values. What sends an order uses the mod's helpers
@@ -164,9 +164,9 @@ HELPERS = """\
 def translates(command: type) -> Callable:
     """Registers a function from a `command` to its `Lua` as that command's translation."""
     def register(translate: Callable[[Any], Lua]) -> Callable[[Any], Lua]:
-        def with_helpers(cmd: Any) -> Lua:
+        def with_helpers(cmd: Any) -> _Lua:
             lua = translate(cmd)
-            return Lua(HELPERS + "\t" + lua.call, lua.targets)
+            return _Lua(HELPERS + "\t" + lua.call, lua.spec)
 
         _TRANSLATORS[command] = with_helpers
         return translate
@@ -445,14 +445,14 @@ class CancelProduction(Aoe4Command):
 
 @translates(CancelProduction)
 def _cancel_production(c: CancelProduction) -> Lua:
-    return Lua(f"LocalCommand_EntityExt(P, AoE4AIScript_Building({int(c.building)}), CMD_CancelProduction, {int(c.item)}, false)",
-               [c.building])
+    return _Lua(f"LocalCommand_EntityExt(P, c.building.entities, CMD_CancelProduction, {int(c.item)}, false)",
+                f"building = {_ids([c.building])}")
 
 
 # Other ways to end the game of any player than the library's `Surrender`. Why: ../drafts/journeys.md#surrender
 SURRENDERS: Dict[str, str] = {
     'defeated': "Core_SetPlayerDefeated(P, Surrender_LoserPresentation, WR_SURRENDER)",
-    'broadcast': 'if not _surrender.network_registered then Surrender_Start() end\n\t'
+    'broadcast': 'if not _surrender.network_registered then\n\t\tSurrender_Start()\n\tend\n\t'
                  'Command_PlayerBroadcastMessage(P, P, network_events["Surrender_Notify"], "")',
     'lose': "World_SetPlayerLose(P)",
     'kill': "World_KillPlayer(P, KPR_Lost)",

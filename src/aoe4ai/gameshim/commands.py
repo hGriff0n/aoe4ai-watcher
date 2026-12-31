@@ -67,6 +67,11 @@ class Aoe4Command:
 # target that is gone or of the wrong kind, it reports there too, and nothing of that command is sent.
 # `Train` and `Research` without the resources are reported too, but sent. Units, upgrades and abilities
 # go by their blueprint's full name.
+#
+# In one batch, a unit gets only one of the orders without `queued` that would replace each other: the one to
+# that unit alone, whichever comes first, or else the last. The others go out without it, or not at all when
+# nobody is left, and the tick's errors say so in a line starting with `warning: `. That is settled before the
+# game is asked, so when the order a unit keeps turns out to fail, the unit gets none of them.
 
 @dataclass
 class Move(Aoe4Command):

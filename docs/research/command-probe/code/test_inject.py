@@ -190,7 +190,7 @@ def test_a_send_reports_the_tick_and_the_call(mod: FakeMod, capsys) -> None:
     assert run(mod, "send", "DropOff([50001, 50002])", "SurrenderBy('kill')") == 0
     out = capsys.readouterr().out
     assert "Ran cmd_0_2 on tick" in out
-    assert "- DropOff(units=[50001, 50002], target=None, queued=False) [library]\n    AoE4AIScript_Use(AoE4AIScript_Villagers(ids), " in out
+    assert "- DropOff(units=[50001, 50002], target=None, queued=False) [library]\n    AoE4AIScript_Use(c.units, " in out
     assert "- SurrenderBy(way='kill') [probe]\n    World_KillPlayer(P, KPR_Lost)" in out
     assert run(mod, "send", "DropOff([50001])") == 0
     assert "Ran cmd_1_2" in capsys.readouterr().out

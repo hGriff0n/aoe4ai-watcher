@@ -118,7 +118,7 @@ While an agent is disconnected the Watcher queues its messages and sends them in
 | `tick_NNN.json` | Mod, every 0.125 s of game time | One tick: a JSON merge patch (RFC 7396) onto the state built from every earlier tick, applied in `tick` order. Tick `n` goes to `tick_<n % ring>.json` (zero-padded to three digits), so a file is overwritten once the ring laps it; with ring 0, `tick_<n>.json`. Identify a tick by its `tick` field, never the file name. `events` and `executed_script` are delivered once, not merged |
 | `errors_NNNNNN.json` | Mod | A string array: tick `NNNNNN`'s errors (its number padded to six digits, not its ring slot), written before its tick file and only when there are any. `TickFileReader` attaches it as that tick's `errors`. `errors_lobby.json` holds the error when building `lobby.json` failed |
 | `agent_<seat>.json` | Agent | The ready file: `{"agent": <agent id>}`. The mod only checks it is non-empty; with every agent seat's there, the game runs on |
-| `cmd_<seq>_<seat>.scar` | Agent | A command script. `seq` counts from 0 per seat, per game; the mod runs only the next `seq`, at most one per seat per tick. It runs as a Lua chunk with `P` the seat's player, then is deleted and its name, `cmd_<seq>_<seat>`, reported in the tick's `executed_script`. What failed or was skipped arrives in that tick's errors as `cmd_<seq>_<seat>: <message>`: what the mod's [script helpers](codemap/gamemod/aoe4ai2/script_helpers.md#running-a-command) noted, then the strings of the list the script returns, if it returns one, or the error that ended it. No event tells the mod of a script's orders, so the script reports each one through the functions in [Reporting orders](codemap/gamemod/aoe4ai2/commands.md#reporting-orders). One of them sets a building's `unit_orders` |
+| `cmd_<seq>_<seat>.scar` | Agent | A command script. `seq` counts from 0 per seat, per game; the mod runs only the next `seq`, at most one per seat per tick. It runs as a Lua chunk with `P` the seat's player, then is deleted and its name, `cmd_<seq>_<seat>`, reported in the tick's `executed_script`. What failed or was skipped arrives in that tick's errors as `cmd_<seq>_<seat>: <message>`: what the mod's [script helpers](codemap/gamemod/aoe4ai2/script_helpers.md#checks-and-errors) noted, then the strings of the list the script returns, if it returns one, or the error that ended it. No event tells the mod of a script's orders, so the script reports each one through the functions in [Reporting orders](codemap/gamemod/aoe4ai2/commands.md#reporting-orders). One of them sets a building's `unit_orders` |
 
 ## Library
 
@@ -218,7 +218,7 @@ Every command is a dataclass subclassing `Aoe4Command`, whose `to_dict()` gives 
 
 - **Targets.** A `target` is an ID from the ticks or a position `(x, z)`; `Gather`, `Repair` and `Garrison` take only an ID. The agent never says what kind of thing an ID is. Units and buildings are given by ID too, as integers.
 - **Names.** Units, upgrades and abilities go by the exact blueprint name, as in the ticks: `unit_spearman_2_eng`. A short type such as `spearman` is refused.
-- **Queued.** With `queued=True` an order follows the ones the units have instead of replacing them. Buildings have no order queue: a queued `Attack` or `Delete` with a building among those ordered is refused, and a building's `UseAbility` goes out at once whatever `queued` says. A unit that goes inside drops the orders queued behind its `Garrison`.
+- **Queued.** An order replaces what its units are doing; with `queued=True` it follows the orders they have. When a batch gives one unit several orders, [only one replaces](#overlapping-orders). Buildings have no order queue: a queued `Attack` or `Delete` with a building among those ordered is refused, and a building's `UseAbility` goes out at once whatever `queued` says. A unit that goes inside drops the orders queued behind its `Garrison`.
 - **Wrong arguments.** These raise `ValueError` when the command is made: `Move` without exactly one of `x` and `z` or `target`, `Ungarrison` with only one of `x` and `z`, `Cancel` with a negative `index`, `UseAbility` with or without a target against [`ABILITY_TARGETS`](#abilities), `SetUnitOrders` with an order it [can't give](#orders-for-new-units), `Build` with [arguments that don't go together](#building), and `AgeUp` with an option that is no landmark or age-up upgrade, a landmark without `x` and `z` or with `building`, or an upgrade with anything but `building`.
 - **Refused in the game.** Anything else wrong comes back in the `errors` of the tick that reports the script, after its `cmd_<seq>_<seat>: ` prefix. Nothing of that command is sent, and the batch's other commands still are. Two kinds send what they can and then report: a `Train`, a `Research` or an `AgeUp` by upgrade that costs too much, and an `Ungarrison` or a `ReturnToWork` with [nobody inside some of its holders](#letting-units-out). `<i>` is the command's place in the batch, from 1:
     - `#<i> <Type>: no squad or entity <id>, <id>` and `#<i> <Type>: not the player's: <id>, <id>`: units or buildings given the order that are gone, or are another player's or nobody's. They are left out, and the rest still get the order. When none is left, these errors start with `skipped ` and nothing is sent.
@@ -234,6 +234,26 @@ Every command is a dataclass subclassing `Aoe4Command`, whose `to_dict()` gives 
 - **Unproven uses.** Some uses have never been tried in a game: [the list](research/unknown_gameplay.md#uses-of-the-librarys-commands-not-tried-in-a-game).
 
 `CommandScriptWriter(game_dir, seat: str, trace=None, tick=..., disable_command_send=False)` (`aoe4ai.gameshim.command_scripts`) is the sender for the recorder mod: each batch becomes one SCAR script in the game folder that the mod runs on its next tick. `trace` is a [`TraceWriter`](#observabilitymanager-aoe4aiobservabilitymanager) from `get_trace_writer`, which its manager opens and stops. `FileBasedGameShim` builds and confirms one; a script uses it directly only without the shim.
+
+#### Overlapping orders
+
+In one batch, a unit gets only one of the orders that would replace each other:
+
+- An order to that unit alone wins over a group's, whichever comes first. Otherwise the later one wins.
+- The rest of a group still get their order. An order left with nobody is skipped.
+- Queued orders all go out, in batch order. One behind an order the unit lost follows the order it kept, when that comes earlier in the batch. A kept order that comes later replaces the queued one too.
+
+```python
+with shim.new_batch() as cmds:
+    cmds.add(HoldPosition([a]))
+    cmds.add(Move([a, b, c], x, z))  # b and c walk, a holds
+```
+
+These count, without `queued`: `Move`, `Attack`, `AttackMove`, `Patrol`, `Stop`, `HoldPosition`, `Gather`, `DropOff`, `Repair`, `Garrison`, `Build` and `AgeUp` with builders, `Ungarrison` with a position (for the carrier), and `UseAbility` with a target or with `force_dropoff`, `monk_conversion`, `villager_return_to_work` or `villager_town_bell`. Everything else goes out as given: other abilities without a target, such as formations, `Delete`, `Ungarrison` without a position, `ReturnToWork`, and every order to a building.
+
+A unit left out is reported in the tick's errors: `cmd_0_1: warning: #1 Move: left out, for #2 Stop: 50001`, or `cmd_0_1: warning: skipped #1 Move: left out, for ...` when nobody was left. `commands.jsonl` holds the batch as the agent gave it.
+
+Overlaps are settled from the IDs and `queued` alone, before the game is asked. So when the order a unit keeps is refused in the game, the unit gets none of them.
 
 #### Building
 

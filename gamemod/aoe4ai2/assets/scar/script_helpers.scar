@@ -1,6 +1,10 @@
 -- What the command scripts of the harness's CommandScriptWriter share: who an order goes to, what it is aimed
--- at, what it costs, and the errors. commands.scar starts the state anew for each script, and
--- recorder.scar passes in what it shares (AoE4AIScript_Init).
+-- at, what it costs, and the errors. recorder.scar passes in what it shares (AoE4AIScript_Init).
+-- A script has three phases:
+--   setup: AoE4AIScript_Prepare for each command, in turn. It resolves the IDs, checks them and fills the
+--     command's own groups. A failed check skips only that command.
+--   commands: AoE4AIScript_Run for each. It sends the orders. Nothing in this phase makes or changes a group.
+--   teardown: commands.scar destroys the groups (AoE4AIScript_Finish), also when the script broke off.
 -- An error meant for the agent is raised with level 0, which leaves out the line number.
 
 -----------------------------------------------------------------------
@@ -16,16 +20,18 @@ import("orders.scar")
 -- Which helpers this mod build has. A script checks it first, so that a library newer than the mod says so.
 -- Raise it, and _HELPERS_VERSION in command_scripts.py, when a helper is added or its use changes. What a
 -- helper took and gave before has to keep working, for a library older than the mod.
-AOE4AI_SCRIPT_HELPERS = 1
+AOE4AI_SCRIPT_HELPERS = 2
 
 -- The file's state: run, the running script's own, replaced at each script's start (AoE4AIScript_Start):
 --   player: the player it acts for.
 --   errors: what went wrong so far, one text for each.
 --   desc: the running command, "#<place in the batch> <type>", which starts its errors.
 --   reported: the texts AoE4AIScript_Report has added, so that each comes once per command.
+--   groups: the groups it has made, each {its destroy function, the group}.
 --   cancelled: the buildings it has cancelled, by ID.
 --   queue_sizes: building ID -> items in its queue, for those it has added to.
---   entering: the units whose last order in it but for queued ones is to go inside, by ID.
+--   entering: the units whose last order in it but for queued ones is to go inside, by ID. Used in setup only.
+--   leaving: the units an earlier command of it lets out, by ID. Used in setup only.
 local _M = {}
 -- The recorder's, set by AoE4AIScript_Init
 local _HANDLES, _GarrisonedIn, _NULL
@@ -76,37 +82,33 @@ local function _AddError(text)
 	_M.run.errors[#_M.run.errors + 1] = text
 end
 
--- The ids as a group of squads and one of entities, each nil when it would be empty. Every argument of
--- one call needs its own name, or the second fill replaces the first.
-local function _Split(name, ids)
-	if #ids == 0 then
-		error("no ids given", 0)
-	end
-	local sg = SGroup_CreateIfNotFound("aoe4ai_" .. name .. "_squads")
-	local eg = EGroup_CreateIfNotFound("aoe4ai_" .. name .. "_entities")
-	SGroup_Clear(sg)
-	EGroup_Clear(eg)
-	local has_squad, has_entity
+-- The ids as a new group of squads and one of entities, each nil when it would be empty
+local function _Fill(ids)
+	local groups = _M.run.groups
+	local sg, eg
 	for _, id in ipairs(ids) do
 		local s = AoE4AIOrders_SquadOf(id)
 		if s then
+			if not sg then
+				sg = SGroup_CreateIfNotFound("aoe4ai_script_squads_" .. #groups)
+				SGroup_Clear(sg)
+				groups[#groups + 1] = {SGroup_Destroy, sg}
+			end
 			SGroup_Add(sg, s)
-			has_squad = true
 		else
+			if not eg then
+				eg = EGroup_CreateIfNotFound("aoe4ai_script_entities_" .. #groups)
+				EGroup_Clear(eg)
+				groups[#groups + 1] = {EGroup_Destroy, eg}
+			end
 			EGroup_Add(eg, _EntityOf(id))
-			has_entity = true
 		end
 	end
-	return has_squad and sg or nil, has_entity and eg or nil
+	return sg, eg
 end
 
 -- By its name too, so that a wall's piece counts, finished or not
 local function _IsBuilding(e) return Entity_IsBuilding(e) or _NameOf(e):find("^building_") ~= nil end
-
-local function _IsVillager(id)
-	local s = AoE4AIOrders_SquadOf(id)
-	return s and AoE4AIOrders_IsVillager(s)
-end
 
 -- The blueprint of that exact name, or nil: the game raises on an unknown one
 local function _Find(get, name)
@@ -185,35 +187,255 @@ local function _IsOverWall(e)
 	end) ~= nil
 end
 
--- Refuses building id when it can't be cancelled and refunded
-local function _CheckCancel(id)
-	local eg, e = AoE4AIScript_Building(id), _EntityOf(id)
-	if not _IsUnfinished(e) then
-		error("building " .. id .. " is finished, cancelled or destroyed", 0)
+-- Refuses building b, a target, when it can't be cancelled and refunded
+local function _CheckCancel(b)
+	if _M.run.cancelled[b.id] then
+		error("building " .. b.id .. " is already cancelled", 0)
 	end
-	if _M.run.cancelled[id] then
-		error("building " .. id .. " is already cancelled", 0)
+	local e = _EntityOf(b.id)
+	if not e or not _IsUnfinished(e) then
+		error("building " .. b.id .. " is finished, cancelled or destroyed", 0)
 	end
 	if _IsGate(e) and not _IsOverWall(e) then
-		error("what gate " .. id .. " cost isn't known, so it can't be refunded", 0)
+		error("what gate " .. b.id .. " cost isn't known, so it can't be refunded", 0)
 	end
-	return eg
 end
 
--- The ids of the player's units inside building or unit id, with villagers_only just those
+-- The ids of the player's units inside building or unit id that no earlier command lets out, with
+-- villagers_only just the villagers
 local function _Inside(id, villagers_only)
 	local ids, sg = {}, Player_GetSquads(_M.run.player)
-	if not AoE4AIOrders_SquadOf(id) then
-		AoE4AIScript_Building(id)
-	end
 	for i = 1, SGroup_CountSpawned(sg) do
 		local s = SGroup_GetSpawnedSquadAt(sg, i)
-		local holder = _GarrisonedIn(s)
-		if holder ~= _NULL and tonumber(holder) == id and (not villagers_only or AoE4AIOrders_IsVillager(s)) then
-			ids[#ids + 1] = Squad_GetID(s)
+		local holder, unit = _GarrisonedIn(s), Squad_GetID(s)
+		if holder ~= _NULL and tonumber(holder) == id and not _M.run.leaving[unit]
+			and (not villagers_only or AoE4AIOrders_IsVillager(s)) then
+			ids[#ids + 1] = unit
 		end
 	end
 	return ids
+end
+
+-- What an ID names, without a group: its handle, and name for an entity
+local function _Resolve(id)
+	local s = AoE4AIOrders_SquadOf(id)
+	local e = not s and _EntityOf(id) or nil
+	return {id = id, handle = s or e, name = e and _NameOf(e)}
+end
+
+-- An id with its handle and a new group of it, as squads or entities
+local function _Grouped(id)
+	local t = _Resolve(id)
+	t.squads, t.entities = _Fill({id})
+	return t
+end
+
+-- Refuses id unless it is a building
+local function _CheckBuilding(id)
+	if AoE4AIOrders_SquadOf(id) or not _IsBuilding(_EntityOf(id)) then
+		error(id .. " is not a building", 0)
+	end
+end
+
+-- Refuses ids unless each is a unit
+local function _CheckUnits(ids)
+	for _, id in ipairs(ids) do
+		if not AoE4AIOrders_SquadOf(id) then
+			error(id .. " is not a unit", 0)
+		end
+	end
+end
+
+-- Refuses ids unless each is a unit or a building, and no building when queued is set
+local function _CheckActors(ids, queued)
+	for _, id in ipairs(ids) do
+		if not AoE4AIOrders_SquadOf(id) then
+			if not _IsBuilding(_EntityOf(id)) then
+				error(id .. " is not a unit or building", 0)
+			end
+			if queued then
+				error("building " .. id .. " can't take this order queued", 0)
+			end
+		end
+	end
+end
+
+-- Refuses target t, resolved, by the kind of target an order needs (fits of AoE4AIScript_Prepare)
+local _FITS = {
+	-- the gather order onto a building without anything to gather is a drop-off
+	gather = function(t)
+		if t.name and t.name:find("^building_") and not AoE4AIOrders_IsField(t.name) then
+			error(t.id .. " is a building with nothing to gather", 0)
+		end
+	end,
+	hold = function(t)
+		if t.name and not t.name:find("^building_") then
+			error(t.id .. " is not a building or unit", 0)
+		end
+	end,
+	drop_off = function(t)
+		if t.id and (not t.name or not t.name:find("^building_") or AoE4AIOrders_IsField(t.name)) then
+			error(t.id .. " is not a building to drop off at", 0)
+		end
+	end,
+	own = function(t)
+		if t.name then
+			_CheckBuilding(t.id)
+		end
+		if not _IsOwn(t.id) then
+			error((t.name and "building " or "") .. t.id .. " is not the player's", 0)
+		end
+	end,
+}
+
+-- Fills a command by who its ids are (AoE4AIScript_Prepare): it checks them all, then makes the groups
+local _WHO = {
+	units = function(c)
+		_CheckUnits(c.ids)
+		c.units = _Fill(c.ids)
+	end,
+	villagers = function(c)
+		for _, id in ipairs(c.ids) do
+			local s = AoE4AIOrders_SquadOf(id)
+			if not s or not AoE4AIOrders_IsVillager(s) then
+				error(id .. " is not a villager", 0)
+			end
+		end
+		c.units = _Fill(c.ids)
+	end,
+	actors = function(c, queued, spec)
+		_CheckActors(c.ids, queued and not spec.buildings_at_once)
+		c.units, c.buildings = _Fill(c.ids)
+	end,
+	deletes = function(c, queued)
+		_CheckActors(c.ids, queued)
+		local rest = {}
+		c.unfinished = {}
+		for _, id in ipairs(c.ids) do
+			local e = not AoE4AIOrders_SquadOf(id) and _EntityOf(id)
+			if e and _IsUnfinished(e) then
+				c.unfinished[#c.unfinished + 1] = _Grouped(id)
+			else
+				rest[#rest + 1] = id
+			end
+		end
+		c.units, c.buildings = _Fill(rest)
+	end,
+	loads = function(c)
+		_CheckUnits(c.ids)
+		local relics, herders, loaded = {}, {}, {}
+		for _, id in ipairs(c.ids) do
+			local s, list = AoE4AIOrders_SquadOf(id), nil
+			if BP_GetName(Squad_GetBlueprint(s)):find("^unit_scout_") then
+				list = herders
+			elseif AoE4AIOrders_IsVillager(s) then
+				list = loaded
+			elseif Entity_GetStateModelBool(Squad_GetFirstEntity(s), "is_carrying_entity") then
+				list = relics
+			else
+				error(id .. " has nothing to drop off", 0)
+			end
+			if c.target.pos and list ~= relics then
+				error(id .. " carries no relic to put on the ground", 0)
+			end
+			list[#list + 1] = id
+		end
+		c.relics, c.herders, c.loaded = _Fill(relics), _Fill(herders), _Fill(loaded)
+	end,
+	building = function(c)
+		_CheckBuilding(c.ids[1])
+		c.building = _Grouped(c.ids[1])
+	end,
+	producer = function(c)
+		local id = c.ids[1]
+		_CheckBuilding(id)
+		local e = _EntityOf(id)
+		-- One still being built says it has a queue, and ignores what is sent (game_0095). Not judged for the
+		-- Mongols: the game's own scripts don't go by the progress of their movable buildings
+		if Entity_GetBuildingProgress(e) < 1 and not _NameOf(e):find("_mon") then
+			error("building " .. id .. " is not finished", 0)
+		end
+		if not Entity_HasProductionQueue(e) then
+			error("building " .. id .. " makes nothing", 0)
+		end
+		c.building = _Grouped(id)
+	end,
+	holders = function(c, _, spec)
+		for _, id in ipairs(c.ids) do
+			if not AoE4AIOrders_SquadOf(id) then
+				if spec.carriers_only then
+					error("building " .. id .. " takes no position: use Rally", 0)
+				end
+				_CheckBuilding(id)
+			end
+		end
+		local empty = {}
+		c.holders = {}
+		for _, id in ipairs(c.ids) do
+			local held = _Inside(id, spec.villagers_only)
+			if #held > 0 then
+				local h = _Grouped(id)
+				h.held = _Fill(held)
+				h.held_too = spec.villagers_only and _Fill(held) or nil
+				c.holders[#c.holders + 1] = h
+			else
+				empty[#empty + 1] = id
+			end
+			for _, unit in ipairs(held) do
+				_M.run.leaving[unit] = true
+			end
+		end
+		if #empty > 0 then
+			local text = "no " .. (spec.villagers_only and "villager" or "unit") .. " inside " .. table.concat(empty, ", ")
+			if #c.holders == 0 then
+				error(text, 0)
+			end
+			_AddError(c.desc .. ": " .. text)
+		end
+	end,
+}
+
+-- Checks a command's target and who it is for, and makes their groups
+local function _Resolved(c, queued, spec)
+	local aim = spec.target
+	if type(aim) == "number" then
+		c.target = _Resolve(aim)
+	elseif aim then
+		c.target = {pos = aim}
+	end
+	if spec.fits then
+		_FITS[spec.fits](c.target)
+	end
+	for who, fill in pairs(_WHO) do
+		if spec[who] then
+			if #c.ids == 0 then
+				error("no ids given", 0)
+			end
+			fill(c, queued, spec)
+		end
+	end
+	if type(aim) == "number" then
+		c.target.squads, c.target.entities = _Fill({aim})
+	elseif spec.themselves then
+		c.target = {squads = _Fill(c.ids)}
+	end
+	if queued == false then
+		for _, id in ipairs(c.ids) do
+			_M.run.entering[id] = nil
+		end
+	end
+	for _, id in ipairs(spec.enters and c.ids or {}) do
+		_M.run.entering[id] = true
+	end
+end
+
+-- The first of the ids that is gone, or nil
+local function _FirstGone(ids)
+	for _, id in ipairs(ids) do
+		if not _HandleOf(id) then
+			return id
+		end
+	end
 end
 
 -----------------------------------------------------------------------
@@ -227,31 +449,68 @@ end
 
 -- Starts a script that acts for player, with nothing left of the one before. Returns the list its errors go to
 function AoE4AIScript_Start(player)
-	_M.run = {player = player, errors = {}, reported = {}, cancelled = {}, queue_sizes = {}, entering = {}}
+	_M.run = {player = player, errors = {}, reported = {}, groups = {}, cancelled = {}, queue_sizes = {}, entering = {},
+		leaving = {}}
 	return _M.run.errors
 end
 
--- Runs command desc as f(ids), with those of its actors that are still there, the player's and not inside
--- something. It reports the others, and skips the command when it has actors but none is left, or when a
--- target is gone. queued is nil for what is no order to units
-function AoE4AIScript_Run(desc, actors, targets, queued, f)
-	for _, id in ipairs(targets) do
-		if not _HandleOf(id) then
-			_AddError("skipped " .. desc .. ": no squad or entity " .. id)
-			return
-		end
+-- Destroys the script's groups. Call it once the script has ended, also when it broke off
+function AoE4AIScript_Finish()
+	for _, g in ipairs(_M.run.groups) do
+		g[1](g[2])
 	end
-	local ids, gone, foreign, out_of_reach = {}, {}, {}, {}
+	_M.run.groups = {}
+end
+
+-- Adds text to the errors as a warning: what it is about was sent, only not as it was asked for
+function AoE4AIScript_Warn(text) _AddError("warning: " .. text) end
+
+-- Setup of command desc, for AoE4AIScript_Run, or nil after reporting why it can't be sent. Those of its ids that
+-- are gone, not the player's or inside something are left out and reported. It is skipped when none is left, or
+-- when a target is gone. queued is nil for what is no order to units. spec has one of these, each a list of IDs, and
+-- what the command then holds:
+--   units, villagers: units, a group.
+--   actors: units and buildings, each a group or nil. With buildings_at_once a building may be queued to.
+--   deletes: as actors, and unfinished, the buildings still being built, each a target.
+--   loads: relics, herders and loaded: a group or nil of those that carry a relic, that lead sheep, and villagers.
+--   building, producer: building, a target. The list has one ID. A producer has a production queue.
+--   holders: holders, those with someone inside, each a target that also has the group held of those inside. With
+--     villagers_only held is just the villagers, and held_too another group of them. With carriers_only a
+--     building is refused. Those with nobody are reported.
+-- and may have:
+--   target: an ID or a position. The command's target then has pos, or id, handle, a group as squads or entities, and
+--     name for an entity. fits names what it has to be: gather, hold, drop_off or own.
+--   themselves: the target is the units, which some abilities need: without one they fire and do nothing.
+--   others: more IDs that have to be there.
+--   enters: the order sends its units inside something.
+function AoE4AIScript_Prepare(desc, queued, spec)
+	local c = {desc = desc, ids = {}, targets = {}}
+	for _, id in ipairs(spec.others or {}) do
+		c.targets[#c.targets + 1] = id
+	end
+	if type(spec.target) == "number" then
+		c.targets[#c.targets + 1] = spec.target
+	end
+	local missing = _FirstGone(c.targets)
+	if missing then
+		_AddError("skipped " .. desc .. ": no squad or entity " .. missing)
+		return nil
+	end
+	local actors = {}
+	for who in pairs(_WHO) do
+		actors = spec[who] or actors
+	end
+	local gone, foreign, out_of_reach = {}, {}, {}
 	for _, id in ipairs(actors) do
-		local list = not _HandleOf(id) and gone or not _IsOwn(id) and foreign or ids
-		local why = list == ids and _Unreachable(id, queued)
+		local list = not _HandleOf(id) and gone or not _IsOwn(id) and foreign or c.ids
+		local why = list == c.ids and _Unreachable(id, queued)
 		if why then
 			out_of_reach[#out_of_reach + 1] = why
 		else
 			list[#list + 1] = id
 		end
 	end
-	local skipped = #actors > 0 and #ids == 0
+	local skipped = #actors > 0 and #c.ids == 0
 	local start = (skipped and "skipped " or "") .. desc
 	if #gone > 0 then
 		_AddError(start .. ": no squad or entity " .. table.concat(gone, ", "))
@@ -263,17 +522,35 @@ function AoE4AIScript_Run(desc, actors, targets, queued, f)
 		_AddError(start .. ": " .. why)
 	end
 	if skipped then
-		return
+		return nil
 	end
-	if queued == false then
-		for _, id in ipairs(ids) do
-			_M.run.entering[id] = nil
-		end
-	end
-	_M.run.desc, _M.run.reported = desc, {}
-	local ok, err = pcall(f, ids)
+	local ok, err = pcall(_Resolved, c, queued, spec)
 	if not ok then
 		_AddError(desc .. ": " .. tostring(err))
+		return nil
+	end
+	return c
+end
+
+-- Sends a prepared command as f(c); nothing for nil. It is skipped when an earlier command of the script has
+-- destroyed its target or all it is for
+function AoE4AIScript_Run(c, f)
+	if not c then
+		return
+	end
+	local missing = _FirstGone(c.targets)
+	local left = #c.ids == 0
+	for _, id in ipairs(c.ids) do
+		left = left or _HandleOf(id) ~= nil
+	end
+	if missing or not left then
+		_AddError("skipped " .. c.desc .. ": no squad or entity " .. (missing or table.concat(c.ids, ", ")))
+		return
+	end
+	_M.run.desc, _M.run.reported = c.desc, {}
+	local ok, err = pcall(f, c)
+	if not ok then
+		_AddError(c.desc .. ": " .. tostring(err))
 	end
 end
 
@@ -285,169 +562,18 @@ function AoE4AIScript_Report(text)
 	end
 end
 
--- Those an order is given to, as a group of units and one of buildings, each nil when it would be empty.
--- The next call of this, AoE4AIScript_Units or AoE4AIScript_Building fills the same groups
-function AoE4AIScript_Actors(ids, queued)
-	for _, id in ipairs(ids) do
-		if not AoE4AIOrders_SquadOf(id) then
-			if not _IsBuilding(_EntityOf(id)) then
-				error(id .. " is not a unit or building", 0)
-			end
-			if queued then
-				error("building " .. id .. " can't take this order queued", 0)
-			end
-		end
-	end
-	return _Split("actors", ids)
-end
-
-function AoE4AIScript_Units(ids)
-	for _, id in ipairs(ids) do
-		if not AoE4AIOrders_SquadOf(id) then
-			error(id .. " is not a unit", 0)
-		end
-	end
-	return (_Split("actors", ids))
-end
-
-function AoE4AIScript_Villagers(ids)
-	for _, id in ipairs(ids) do
-		if not _IsVillager(id) then
-			error(id .. " is not a villager", 0)
-		end
-	end
-	return AoE4AIScript_Units(ids)
-end
-
--- One of the player's own buildings, as a group
-function AoE4AIScript_Building(id)
-	local e = _EntityOf(id)
-	if not e or AoE4AIOrders_SquadOf(id) or not _IsBuilding(e) then
-		error(id .. " is not a building", 0)
-	end
-	if not _IsOwn(id) then
-		error("building " .. id .. " is not the player's", 0)
-	end
-	local _, eg = _Split("actors", {id})
-	return eg
-end
-
--- One of the player's own buildings that has a production queue, as a group
-function AoE4AIScript_Producer(id)
-	local eg, e = AoE4AIScript_Building(id), _EntityOf(id)
-	-- One still being built says it has a queue, and ignores what is sent (game_0095). Not judged for the
-	-- Mongols: the game's own scripts don't go by the progress of their movable buildings
-	if Entity_GetBuildingProgress(e) < 1 and not _NameOf(e):find("_mon") then
-		error("building " .. id .. " is not finished", 0)
-	end
-	if not Entity_HasProductionQueue(e) then
-		error("building " .. id .. " makes nothing", 0)
-	end
-	return eg
-end
-
--- What an order is aimed at, an id or a position: one of squads, entities and pos is set, and for an id also
--- handle, and name for an entity
-function AoE4AIScript_Target(t)
-	if type(t) ~= "number" then
-		return {pos = t}
-	end
-	local sg, eg = _Split("target", {t})
-	local handle = _HandleOf(t)
-	return {id = t, squads = sg, entities = eg, handle = handle, name = eg and _NameOf(handle)}
-end
-
--- The units as their own target, which some abilities need: without one they fire and do nothing
-function AoE4AIScript_Themselves(ids) return {squads = (_Split("target", ids))} end
-
--- t, checked not to be a building without anything to gather: the gather order onto one is a drop-off
-function AoE4AIScript_Gatherable(t)
-	if t.entities and t.name:find("^building_") and not AoE4AIOrders_IsField(t.name) then
-		error(t.id .. " is a building with nothing to gather", 0)
-	end
-	return t
-end
-
--- t, checked to be a building or a unit
-function AoE4AIScript_Holder(t)
-	if t.entities and not t.name:find("^building_") then
-		error(t.id .. " is not a building or unit", 0)
-	end
-	return t
-end
-
 -- The handle of id as what a building's new units gather or garrison in, going by kind. The mod keeps it for
--- them, so it is no group: the next target fills that again
+-- them, so it is no group
 function AoE4AIScript_NewUnitTarget(kind, id)
-	local check = kind == "gather" and AoE4AIScript_Gatherable or AoE4AIScript_Holder
-	local t = check(AoE4AIScript_Target(id))
-	if t.squads then
+	local t = _Resolve(id)
+	_FITS[kind == "gather" and "gather" or "hold"](t)
+	if not t.name then
 		error("a new unit can't be sent onto unit or animal " .. id, 0)
 	end
 	if kind == "gather" and t.name:find("^relic") then
 		error("a new unit can't be sent to pick up relic " .. id, 0)
 	end
 	return t.handle
-end
-
--- The ids by what they can drop off at t: those that carry a relic, those that lead sheep, and villagers
-function AoE4AIScript_SortLoads(ids, t)
-	if t.squads or t.entities and (not t.name:find("^building_") or AoE4AIOrders_IsField(t.name)) then
-		error(t.id .. " is not a building to drop off at", 0)
-	end
-	AoE4AIScript_Units(ids)
-	local relics, herders, loaded = {}, {}, {}
-	for _, id in ipairs(ids) do
-		local s, list = AoE4AIOrders_SquadOf(id), nil
-		if BP_GetName(Squad_GetBlueprint(s)):find("^unit_scout_") then
-			list = herders
-		elseif AoE4AIOrders_IsVillager(s) then
-			list = loaded
-		elseif Entity_GetStateModelBool(Squad_GetFirstEntity(s), "is_carrying_entity") then
-			list = relics
-		else
-			error(id .. " has nothing to drop off", 0)
-		end
-		if t.pos and list ~= relics then
-			error(id .. " carries no relic to put on the ground", 0)
-		end
-		list[#list + 1] = id
-	end
-	return relics, herders, loaded
-end
-
--- Notes that the units were just sent inside something, so that what the script queues behind it is refused
-function AoE4AIScript_NoteEntering(ids)
-	for _, id in ipairs(ids) do
-		_M.run.entering[id] = true
-	end
-end
-
--- Refuses ids with a building among them: its units go to its rally, not to a position
-function AoE4AIScript_CheckCarriers(ids)
-	for _, id in ipairs(ids) do
-		if not AoE4AIOrders_SquadOf(id) then
-			error("building " .. id .. " takes no position: use Rally", 0)
-		end
-	end
-end
-
--- Calls f(holder, us, held) for each building or unit id: itself as a target, and those inside it as a group and
--- as ids, with villagers_only just the villagers. It reports the ones with none after the rest
-function AoE4AIScript_ForEachHolder(ids, villagers_only, f)
-	local empty = {}
-	for _, id in ipairs(ids) do
-		local held = _Inside(id, villagers_only)
-		if #held > 0 then
-			local sg, eg = _Split("actors", {id})
-			f({id = id, squads = sg, entities = eg, handle = _HandleOf(id)}, (_Split("held", held)), held)
-		else
-			empty[#empty + 1] = id
-		end
-	end
-	if #empty > 0 then
-		error("no " .. (villagers_only and "villager" or "unit") .. " inside " .. table.concat(empty, ", "), 0)
-	end
 end
 
 -- Tells the recorder of an order just sent, which it can't read when a script gives it
@@ -488,34 +614,33 @@ function AoE4AIScript_Blueprint(kind, get, name)
 	return _Find(get, name) or error("no " .. kind .. " is named " .. name, 0)
 end
 
--- Sends an item of that name to building id's queue, unless it is full. A lack of resources is only
+-- Sends an item of that name to the queue of building b, a target, unless it is full. A lack of resources is only
 -- reported: some buildings make a unit for less than its cost here
-function AoE4AIScript_Produce(id, name, cost, send)
+function AoE4AIScript_Produce(b, name, cost, send)
 	local sizes = _M.run.queue_sizes
-	local size = sizes[id] or Entity_GetProductionQueueSize(_EntityOf(id))
+	local size = sizes[b.id] or Entity_GetProductionQueueSize(b.handle)
 	if size >= _QUEUE_CAPACITY then
-		error(name .. " not queued: building " .. id .. " already has " .. size .. " in its queue", 0)
+		error(name .. " not queued: building " .. b.id .. " already has " .. size .. " in its queue", 0)
 	end
 	local lacking = _Shortage(cost)
 	send()
-	sizes[id] = size + 1
+	sizes[b.id] = size + 1
 	if lacking then
 		error("sent, but the game may ignore it: it costs more " .. lacking .. " than there is", 0)
 	end
 end
 
--- Drops the item at index, from 0, of building id's queue. Not a player's order but a direct change of the
--- game's state, so it would probably desync a multiplayer game
-function AoE4AIScript_CancelItem(id, index)
-	AoE4AIScript_Producer(id)
-	local e, sizes = _EntityOf(id), _M.run.queue_sizes
-	local size = Entity_GetProductionQueueSize(e)
+-- Drops the item at index, from 0, of the queue of building b, a target. Not a player's order but a direct change
+-- of the game's state, so it would probably desync a multiplayer game
+function AoE4AIScript_CancelItem(b, index)
+	local sizes = _M.run.queue_sizes
+	local size = Entity_GetProductionQueueSize(b.handle)
 	if index >= size then
-		error("building " .. id .. " has " .. size .. " in its queue, none at " .. index, 0)
+		error("building " .. b.id .. " has " .. size .. " in its queue, none at " .. index, 0)
 	end
-	Entity_CancelProductionQueueItem(e, index)
-	if sizes[id] then
-		sizes[id] = sizes[id] - 1
+	Entity_CancelProductionQueueItem(b.handle, index)
+	if sizes[b.id] then
+		sizes[b.id] = sizes[b.id] - 1
 	end
 end
 
@@ -568,11 +693,10 @@ function AoE4AIScript_Place(bp, total, send)
 	end
 end
 
--- The finished piece id of a wall that a gate can go over: its position, and the one the gate faces,
+-- The finished piece of a wall that a gate can go over, a target: its position, and the one the gate faces,
 -- straight across the wall. The wall runs toward the next piece, at most 6 m away in game_0095
-function AoE4AIScript_GateSite(id)
-	AoE4AIScript_Building(id)
-	local e = _EntityOf(id)
+function AoE4AIScript_GateSite(piece)
+	local id, e = piece.id, piece.handle
 	if not _IsWall(e) or _IsGate(e) or _NameOf(e):find("_bastion") then
 		error(id .. " is not a piece of a wall that a gate can go over", 0)
 	end
@@ -588,9 +712,9 @@ function AoE4AIScript_GateSite(id)
 	return p, World_Pos(p.x - (q.z - p.z), p.y, p.z + (q.x - p.x))
 end
 
--- Refuses ids with a finished piece of a wall among them, which the abilities that make a gate do nothing on
-function AoE4AIScript_CheckConvertible(ids)
-	for _, id in ipairs(ids) do
+-- Refuses a command with a finished piece of a wall among its ids, on which the abilities that make a gate do nothing
+function AoE4AIScript_CheckConvertible(c)
+	for _, id in ipairs(c.ids) do
 		local e = not AoE4AIOrders_SquadOf(id) and _EntityOf(id)
 		if e and _IsWall(e) and Entity_GetBuildingProgress(e) >= 1 then
 			error("piece " .. id .. " is finished: use Build with the gate and target=" .. id, 0)
@@ -598,47 +722,33 @@ function AoE4AIScript_CheckConvertible(ids)
 	end
 end
 
--- Refuses id unless it is the player's and still being built. Siege put up in the field is a unit from the
--- start, and only its health tells that it isn't done
-function AoE4AIScript_CheckUnfinished(id)
-	local s = AoE4AIOrders_SquadOf(id)
-	if s then
-		if not _IsOwn(id) then
-			error(id .. " is not the player's", 0)
-		end
-		local e = Squad_GetFirstEntity(s)
+-- Refuses target t unless it is still being built. Siege put up in the field is a unit from the start, and only its
+-- health tells that it isn't done
+function AoE4AIScript_CheckUnfinished(t)
+	if t.squads then
+		local e = Squad_GetFirstEntity(t.handle)
 		if Entity_GetHealth(e) >= Entity_GetHealthMax(e) then
-			error(id .. " is finished", 0)
+			error(t.id .. " is finished", 0)
 		end
-		return
-	end
-	AoE4AIScript_Building(id)
-	if not _IsUnfinished(_EntityOf(id)) then
-		error("building " .. id .. " is finished, cancelled or destroyed", 0)
+	elseif not _IsUnfinished(t.handle) then
+		error("building " .. t.id .. " is finished, cancelled or destroyed", 0)
 	end
 end
 
--- The ids of the buildings still being built, each checked that AoE4AIScript_CancelBuilding takes it, and the others
-function AoE4AIScript_SplitUnfinished(ids)
-	local unfinished, rest = {}, {}
-	for _, id in ipairs(ids) do
-		local e = not AoE4AIOrders_SquadOf(id) and _EntityOf(id)
-		if e and _IsUnfinished(e) then
-			_CheckCancel(id)
-			unfinished[#unfinished + 1] = id
-		else
-			rest[#rest + 1] = id
-		end
+-- Refuses the buildings, each a target, unless AoE4AIScript_CancelBuilding takes every one
+function AoE4AIScript_CheckCancel(buildings)
+	for _, b in ipairs(buildings) do
+		_CheckCancel(b)
 	end
-	return unfinished, rest
 end
 
--- Gives up the player's building id, still being built, and returns its cost to the player
-function AoE4AIScript_CancelBuilding(id)
-	local player, eg = _M.run.player, _CheckCancel(id)
-	local cost = Player_GetEntityBPCost(player, Entity_GetBlueprint(_EntityOf(id)))
-	_M.run.cancelled[id] = true
-	LocalCommand_Entity(player, eg, CMD_CancelConstruction)
+-- Gives up the player's building b, a target still being built, and returns its cost to the player
+function AoE4AIScript_CancelBuilding(b)
+	_CheckCancel(b)
+	local player = _M.run.player
+	local cost = Player_GetEntityBPCost(player, Entity_GetBlueprint(b.handle))
+	_M.run.cancelled[b.id] = true
+	LocalCommand_Entity(player, b.entities, CMD_CancelConstruction)
 	_Pay(cost, 1)
 end
 

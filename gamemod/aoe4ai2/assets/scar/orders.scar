@@ -484,6 +484,7 @@ function AoE4AIOrders_SquadOf(id)
 	return _HANDLES.squad.from(n) or e and Entity_GetSquad(e) or nil
 end
 
+-- Whether squad s is a villager, by its blueprint name
 function AoE4AIOrders_IsVillager(s) return BP_GetName(Squad_GetBlueprint(s)):find("villager", 1, true) ~= nil end
 
 -- Whether a building of that blueprint name is a farm or another that villagers gather from

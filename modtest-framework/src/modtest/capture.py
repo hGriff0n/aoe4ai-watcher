@@ -16,6 +16,8 @@ class CommandCall:
     name: str
     args: Tuple[Any, ...]  # plain values: handles become (kind, id), enums their name
     game_time: float
+    # each group argument's members at the call, by the group's ID, as the mod may change or destroy it after
+    members: Dict[int, Tuple[int, ...]] = field(default_factory=dict)
 
 
 @dataclass
@@ -30,8 +32,9 @@ class Capture:
     # called with each CommandCall as it's recorded; the Runner hands them to its Simulator
     on_command: Optional[Callable[[CommandCall], None]] = None
 
-    def record(self, name: str, args: Tuple[Any, ...], game_time: float) -> CommandCall:
-        call = CommandCall(name, args, game_time)
+    def record(self, name: str, args: Tuple[Any, ...], game_time: float,
+               members: Optional[Dict[int, Tuple[int, ...]]] = None) -> CommandCall:
+        call = CommandCall(name, args, game_time, members or {})
         self.commands.append(call)
         if self.on_command is not None:
             self.on_command(call)
@@ -65,7 +68,11 @@ def install_capture(ctx: Any) -> None:
 
 def _recorder(ctx: Any, name: str) -> Any:
     def record(*args: Any) -> None:
-        ctx.capture.record(name, tuple(plain(ctx, a) for a in args), ctx.world.game_time)
+        given = tuple(plain(ctx, a) for a in args)
+        groups = [ctx.group(name, a, a_plain[0], i)
+                  for i, (a, a_plain) in enumerate(zip(args, given), 1)
+                  if isinstance(a_plain, tuple) and a_plain[0] in ('sgroup', 'egroup')]
+        ctx.capture.record(name, given, ctx.world.game_time, {g.id: tuple(g.members) for g in groups})
 
     return record
 

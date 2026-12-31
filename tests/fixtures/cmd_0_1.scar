@@ -1,14 +1,19 @@
 -- cmd_0_1, written by the harness's CommandScriptWriter
-if (AOE4AI_SCRIPT_HELPERS or 0) < 1 then
+if (AOE4AI_SCRIPT_HELPERS or 0) < 2 then
 	return {"nothing was sent: the installed aoe4ai2 mod is older than the aoe4ai library, so update the mod"}
 end
-AoE4AIScript_Run("#1 Move", {5}, {}, false, function(ids)
-	local us, t = AoE4AIScript_Units(ids), AoE4AIScript_Target(World_Pos(40.0, 0.0, 50.0))
-	if t.squads then
-		AoE4AIScript_Order(us, SCMD_Move, "move", t, false)
+
+-- Setup
+local c = {}
+c[1] = AoE4AIScript_Prepare("#1 Move", false, {units = {5}, target = World_Pos(40.0, 0.0, 50.0)})
+
+-- Commands
+AoE4AIScript_Run(c[1], function(c)
+	if c.target.squads then
+		AoE4AIScript_Order(c.units, SCMD_Move, "move", c.target, false)
 		return
 	end
-	local pos = t.pos or Entity_GetPosition(t.handle)
-	LocalCommand_SquadMovePos(P, us, pos, false, false, false, 0)
-	AoE4AIScript_Note(us, "move", {pos = pos}, false)
+	local pos = c.target.pos or Entity_GetPosition(c.target.handle)
+	LocalCommand_SquadMovePos(P, c.units, pos, false, false, false, 0)
+	AoE4AIScript_Note(c.units, "move", {pos = pos}, false)
 end)

@@ -350,7 +350,7 @@ def show_commands(commands: List[Aoe4Command], errors: List[str]) -> None:
         print(f"- {cmd} [{'library' if type(cmd).__module__ == library.__name__ else 'probe'}]")
         for line in cmdlib.scar_call(cmd).splitlines():
             print(f"    {line.strip()}")
-        mine = [e for e in errors if re.match(rf"(skipped )?#{n} ", e)]
+        mine = [e for e in errors if re.match(rf"(warning: )?(skipped )?#{n} ", e)]
         for error in mine:
             print(f"    ERROR {error}")
         errors = [e for e in errors if e not in mine]

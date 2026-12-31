@@ -35,6 +35,7 @@ local function _Run(name, text, player, errors)
 	end
 	local noted = AoE4AIScript_Start(player)
 	local ok, result = pcall(chunk)
+	AoE4AIScript_Finish()
 	for _, e in ipairs(noted) do
 		errors[#errors + 1] = name .. ": " .. e
 	end
