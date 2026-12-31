@@ -173,13 +173,11 @@ HELPERS = """\
 		end
 		return out
 	end
-	-- Sends squad s, also one that is inside, an order past the library's checks, and drops what the mod holds for it.
-	-- A position is moved to; an ID is what cmd, SCMD_Attack or SCMD_Gather, is aimed at
+	-- Sends squad s, also one that is inside, an order past the library's checks. A position is moved to; an ID is what cmd, SCMD_Attack or SCMD_Gather, is aimed at
 	local function order(s, cmd, target, queued)
 		local g = SGroup_CreateIfNotFound("aoe4ai_cmd_order")
 		SGroup_Clear(g)
 		SGroup_Add(g, s)
-		AoE4AIOrders_Drop(Squad_GetID(s))
 		if type(target) ~= "number" then
 			LocalCommand_SquadMovePos(P, g, target, queued or false, false, false, 0)
 			return
@@ -195,6 +193,20 @@ HELPERS = """\
 			EGroup_Clear(at)
 			EGroup_Add(at, Entity_FromID(target))
 			LocalCommand_SquadEntity(P, g, cmd, at, queued or false)
+		end
+	end
+	-- Lets out those inside h, a building or a squad, toward pos, without the mod giving them anything as after Ungarrison
+	local function unload(h, pos)
+		if field(h, "SquadID") then
+			local g = SGroup_CreateIfNotFound("aoe4ai_cmd_order")
+			SGroup_Clear(g)
+			SGroup_Add(g, h)
+			LocalCommand_SquadPos(P, g, SCMD_UnloadSquads, pos, false)
+		else
+			local g = EGroup_CreateIfNotFound("aoe4ai_cmd_order_entity")
+			EGroup_Clear(g)
+			EGroup_Add(g, h)
+			LocalCommand_EntityPos(P, g, CMD_UnloadSquads, pos)
 		end
 	end
 """
@@ -326,7 +338,8 @@ def _read(what: str) -> str:
 class ReadSquad(Aoe4Command):
     """Reports a squad: a name in `READS`, or any Lua expression of `s`, `e` and `P`. The expression can also give an
     order the library refuses, such as a direct one to a unit inside: `order(s, SCMD_Move, World_Pos(x, 0, z))`,
-    `order(s, SCMD_Gather, id)` or `order(s, SCMD_Attack, id)`. It then reports `nil`, or `failed:` when the call raised."""
+    `order(s, SCMD_Gather, id)` or `order(s, SCMD_Attack, id)`, or let out those inside without orders from the mod:
+    `unload(s, World_Pos(x, 0, z))`. It then reports `nil`, or `failed:` when the call raised."""
     squad: int
     what: str
 
@@ -339,7 +352,7 @@ def _read_squad(c: ReadSquad) -> Lua:
 
 @dataclass
 class ReadEntity(Aoe4Command):
-    """As `ReadSquad`, for an entity: a building, a holy site, a relic."""
+    """As `ReadSquad`, for an entity: a building, a holy site, a relic. A building lets out with `unload(e, ...)`."""
     entity: int
     what: str
 

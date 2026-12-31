@@ -98,8 +98,9 @@ def test_a_queued_move_is_sent_and_reported_as_queued(tmp_path: Path) -> None:
     with CommandScriptWriter(tmp_path, "1").new_batch() as cmds:
         cmds.add(Move([5], 40, 50, queued=True))
     script = (tmp_path / "cmd_0_1.scar").read_text(encoding="utf-8")
-    assert "LocalCommand_SquadMovePos(P, c.units, pos, true, false, false, 0)" in script
-    assert 'AoE4AIScript_Note(c.units, "move", {pos = pos}, true)' in script
+    assert 'c[1] = AoE4AIScript_Prepare("#1 Move", true, ' in script
+    assert "LocalCommand_SquadMovePos(P, c.units, pos, c.queued, false, false, 0)" in script
+    assert 'AoE4AIScript_Note(c.units, "move", {pos = pos}, c.queued)' in script
 
 
 def test_the_same_batch_always_gives_the_same_script() -> None:

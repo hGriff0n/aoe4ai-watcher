@@ -1830,6 +1830,7 @@ end
 -- rules their order would be the engine's.
 function AoE4AI_Step()
 	if _M.commands_on then
+		_Try("let out", AoE4AIOrders_LetOut)
 		_RunCommands()
 	end
 	_Try("orders step", AoE4AIOrders_Step)

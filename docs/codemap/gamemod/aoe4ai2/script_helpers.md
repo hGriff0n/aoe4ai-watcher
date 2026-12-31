@@ -14,30 +14,31 @@ Raise both numbers together when a helper is added or its use changes. What a he
 
 A script goes through three phases, so that every group is made once, stays as it is while orders use it, and is gone afterwards:
 
-1. **Setup.** `AoE4AIScript_Prepare` for each command, in batch order. It looks up the IDs, checks that they exist, are the player's, can take the order now or [once they are out](#orders-held-for-later), and are of the right kind, and fills new groups for each command and argument. A failed check skips only that command.
+1. **Setup.** `AoE4AIScript_Prepare` for each command, in batch order. It looks up the IDs, checks that they exist, are the player's, can take the order now or [once they are out](#orders-for-units-inside), and are of the right kind, and fills new groups for each command and argument. A failed check skips only that command.
 2. **Commands.** `AoE4AIScript_Run(c, f)` for each prepared command `c`. It sends the orders. This phase only reads groups, so a new helper that needs one makes it in setup.
 3. **Teardown.** `AoE4AIScript_Finish` destroys the groups. `commands.scar` calls it after every script, also one that broke off.
 
 A check that depends on what earlier commands of the script did belongs in the commands phase: whether the player can pay, whether the queue has room, whether the site is free, whether the building is already cancelled. `AoE4AIScript_Run` also looks again whether the target and the units are still there.
 
-`AoE4AIScript_Start(player, name)` replaces the state `_M.run` before each script, so nothing passes to the next script, seat or tick. Its entries are explained at `_M`. `name` is the script's file name, which starts the errors of its held orders.
+`AoE4AIScript_Start(player, name)` replaces the state `_M.run` before each script, so nothing passes to the next script, seat or tick. Its entries are explained at `_M`. `name` is the script's file name, which starts the errors of the orders it leaves for units inside.
 
 `_FITS` (what a target has to be) and `_WHO` (who a command is for) are declared empty in the Data section and filled in the Private Implementation. To support another `fits` or another kind of actors in a `spec`, add an entry there.
 
 ## Checks and errors
 
-- **Units inside.** `_Unreachable` is the only place that refuses a unit for being inside something, or for a queued order behind an earlier command that sends it inside. The game drops orders queued for both. A command that sends units inside sets `enters` in its `spec`, as `Garrison` does. A unit that an earlier command lets out isn't refused: its order is [held](#orders-held-for-later).
+- **Units inside.** `AoE4AIScript_Prepare` sorts out units that are inside something: [their order is kept](#orders-for-units-inside), and `_WholeKinds` refuses one that names only some of a blueprint in a holder. It refuses a queued order behind an earlier command that sends the unit inside, since the game drops it. A command that sends units inside sets `enters` in its `spec`, as `Garrison` does.
+- **Targets inside.** A `target` that is inside something refuses the command. `AoE4AIScript_NewUnitTarget` does the same for the orders of new units.
 - **Errors.** Raise one meant for the agent with level 0. `AoE4AIScript_Report` adds one while the command goes on, each text once per command. `AoE4AIScript_Warn` adds a `warning: `, for an order sent otherwise than it was asked for. All errors of the setup come before those of the commands.
 - **Reported orders.** `AoE4AIScript_Order` also reports the order to the recorder. After `AoE4AIScript_Use` or a direct `LocalCommand_*`, call `AoE4AIScript_Note`, or `pending_orders` misses the order ([commands.md](commands.md#reporting-orders)). Its type has to be one of `$defs/pendingOrder` in `schemas/tick.schema.json`, which has none for a patrol, so `Patrol` reports a `move`.
 
-## Orders held for later
+## Orders for units inside
 
-An order to a unit that an earlier command of the script lets out waits until the unit is out, and so does a queued order to a unit that others are still held for.
+An order to units inside a building or carrier waits until they are out, whether or not a command lets them out.
 
 - **Setup** puts such units in the command's `later` instead of its `ids`, and checks them too, so that what is already wrong is refused at once. `at_once` in the `spec` refuses them instead: set it on a command that places and pays for something. Commands for `holders` count as `at_once`.
-- **Running.** `AoE4AIScript_Run` sends the order to the `ids` and passes one for the `later` units to [`AoE4AIOrders_Hold`](orders.md#orders-held-for-units-let-out).
-- **Once they are out,** `_Held` prepares and runs the command anew, as a script of its own, for the units out on that step. So the `f` of `AoE4AIScript_Run` can run several times and long after its script: it uses only `c` and values, never a group or handle from the script around it. Its errors go to that tick, each text once per command.
-- **`keeps`** in the `spec` marks an order that leaves the unit's current one in place. Any other unqueued order that is sent at once drops what is held for its units.
+- **Running.** `AoE4AIScript_Run` sends the order to the `ids` and passes one for the `later` units to [`AoE4AIOrders_Keep`](orders.md#orders-for-units-inside).
+- **Once they are out,** `_Kept` prepares and runs the command anew, as a script of its own, for the units that came out of a holder on that step. So the `f` of `AoE4AIScript_Run` can run several times and long after its script: it uses only `c` and values, never a group or handle from the script around it. It sends with `c.queued`, never the command's own `queued`: which of the kept orders goes first, unqueued, is known only then. Its errors go to that tick, each text once per command.
+- **`keeps`** in the `spec` marks an order that leaves the unit's current one in place, so it joins the kept orders without replacing them. Any other unqueued order replaces them, and one sent at once drops what a new unit was still to get from its building.
 
 ## What an ID names
 

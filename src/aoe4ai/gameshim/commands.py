@@ -62,10 +62,10 @@ class Aoe4Command:
 
 # `units` are squad IDs. With `queued`, an order follows the ones the units have instead of replacing
 # them. Units and buildings given an order that are gone or not the player's are left out and reported
-# in the tick's errors; the rest still get it. So are units inside a building or another unit: `Ungarrison`
-# or `ReturnToWork` on what holds them brings them out, and what the same batch orders them after that is sent
-# once they are out, except a `Build` that places something. Whatever else only the script can find wrong, such as a
-# target that is gone or of the wrong kind, it reports there too, and nothing of that command is sent.
+# in the tick's errors; the rest still get it. An order to units inside a building or another unit is kept there
+# until they are out, and has to name every unit of a blueprint in there; a `Build` that places something can't wait.
+# Whatever else only the script can find wrong, such as a target that is gone, inside something or of the wrong kind,
+# it reports there too, and nothing of that command is sent.
 # `Train` and `Research` without the resources are reported too, but sent. Units, upgrades and abilities
 # go by their blueprint's full name.
 #
@@ -293,19 +293,22 @@ class SetUnitOrders(Aoe4Command):
     """Every unit the building makes or lets out (`Ungarrison`) from now on gets these orders, queued behind
     its walk to the rally point. Replaces the ones set before; `[]` clears them, and so does a new rally: set the rally first.
 
-    Each is a `Move` to a position, or a `Gather` or `Garrison` with a target, naming no units:
-    `Move([], x, z)`. Their `queued` changes nothing. A `Garrison` comes last: what is behind it is dropped."""
+    Each is a `Move` to a position, or a `Gather`, `Attack` or `Garrison` with a target, naming no units:
+    `Move([], x, z)`. A `Gather` of a relic is for monks. Their `queued` changes nothing. A `Garrison` comes last:
+    what is behind it is dropped."""
     building: int
-    orders: List[Union[Move, Gather, Garrison]]
+    orders: List[Union[Move, Gather, Attack, Garrison]]
 
     def __post_init__(self) -> None:
         if any(isinstance(order, Garrison) for order in self.orders[:-1]):
             raise ValueError("A Garrison in SetUnitOrders comes last: a unit that goes in drops the rest")
         for order in self.orders:
-            if not isinstance(order, (Move, Gather, Garrison)):
-                raise ValueError(f"SetUnitOrders takes Move, Gather and Garrison, not {type(order).__name__}")
-            if order.squads if isinstance(order, Move) else order.units:
+            if not isinstance(order, (Move, Gather, Attack, Garrison)):
+                raise ValueError(f"SetUnitOrders takes Move, Gather, Attack and Garrison, not {type(order).__name__}")
+            if getattr(order, {Move: 'squads', Attack: 'attackers'}.get(type(order), 'units')):
                 raise ValueError("SetUnitOrders is for units not made yet: give its orders no units")
+            if isinstance(order, Attack) and not isinstance(order.target, int):
+                raise ValueError("An Attack in SetUnitOrders takes a unit or building")
             if isinstance(order, Move) and isinstance(order.target, int):
                 raise ValueError("A Move in SetUnitOrders takes a position")
             if isinstance(order, Garrison) and order.target is None:

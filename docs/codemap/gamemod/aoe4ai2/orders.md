@@ -6,7 +6,8 @@
 
 - **`AoE4AIOrders_Init(state, helpers)`** comes before any other. `state` is the recorder's own `_M`, not a copy: `orders.scar` reads its `tick`, `ticks_on`, `sent`, `units`, `queues` and `trees`, sets `due` in a unit's entry to have it read sooner, and adds to its `command_errors`. Renaming one of these in `recorder.scar` breaks it here.
 - **`_ReadUnit`, `_Pending` and `_ReadBuilding`** fill the fields while the recorder reads its items. `_Pending` runs every tick and `_ReadUnit` only when the unit is due.
-- **`_Step`** gives new units their building's [unit orders](#unit-orders), and units let out of a building [theirs](#units-let-out). `AoE4AI_Step` calls it on every step, after the command scripts, so that a script's changes count on the same step.
+- **`_LetOut`** hands units that came out of something the [orders kept for them](#orders-for-units-inside). `AoE4AI_Step` calls it before the command scripts, so that an order a script queues on that step comes behind these.
+- **`_Step`** gives new units their building's [unit orders](#unit-orders). `AoE4AI_Step` calls it on every step, after the command scripts, so that a script's changes count on the same step.
 - **`_Forget`** drops the orders of items gone from the game, after each poll.
 - **`_RallyIssued`, `_UnitBuilt`, `_SquadOrdered` and `_AbilityUsed`** listen to `GE_EntityCommandIssued`, `GE_BuildItemComplete`, `GE_SquadCommandIssued` and `GE_AbilityExecuted`, before the spam rules. These events must stay in the recorder's `_EVENTS`.
 
@@ -43,35 +44,41 @@ The list can be wrong in these cases:
 `unit_orders` holds the orders a command script set with `AoE4AI_SetUnitOrders` ([commands.md](commands.md#reporting-orders)) for every unit the building produces. The mod gives them to each one, all queued, so the unit first walks to the rally point; with no rally they just follow each other.
 
 - **Which rallies clear them.** One a script reports, and any the player sets by hand. A player's shift-click clears them too, since no event tells it from a plain click. An AI player's rally or a script's unreported one doesn't.
-- **Which types.** Only the ones in `_SEND`, whose queued call has been seen to work. Its two calls onto a squad, a move and a gather that only a rally onto a unit or animal needs, have been seen to work only unqueued. To allow another, add its call there; one with another kind of target also needs the target check in `AoE4AI_SetUnitOrders` and the lookup in `_Give` changed.
-- **When.** `_WALK` (2 ticks) after the unit appears, or was last seen inside something, because its walk to the rally point shows one tick after that, and orders queued before the walk [might be replaced by it](../../../research/unknown_gameplay.md). Until then a player's order to the unit, or a script's unqueued one, drops them.
+- **Which types.** A `move` to a position, and those in `_SCMD` onto a unit, animal or entity. A `gather` at a relic is stored as an `ability`, `pickup_relic`. To allow another type, add its command to `_SCMD`; one with another kind of target also needs the target check in `AoE4AI_SetUnitOrders` and the call in `_Give` changed. Some of the queued calls are [untried](../../../research/unknown_gameplay.md#uses-of-the-librarys-commands-not-tried-in-a-game).
+- **When.** `_WALK` (2 ticks) after the unit appears, because its walk to the rally point shows one tick after that, and orders queued before the walk [might be replaced by it](../../../research/unknown_gameplay.md). Until then a player's order to the unit, or a script's unqueued one, drops them.
 - **In `pending_orders`.** The unit's list has them from its first tick. When that list is unknown, such as after a rally by hand, the unit still gets the orders but the list stays unknown.
 - **A target that is gone** when a unit comes out is skipped, and the rest are sent. The errors say so once: `skipped <type>, its target <id> is gone`.
 - **A building that can't be told** ([Its building](#pending-orders)): the unit gets none. When its owner has a building with `unit_orders`, the errors say `can't tell which building made <id>, so it gets none`.
-- **Errors.** They go to the tick's errors file, each starting with `unit_orders of player <player id>: `. The [visibility filter](../../../interface.md#visibility-filter) goes by that start, so change both together. Besides the two above, `unit <id>: <Lua error>` means that sending raised.
+- **Errors.** They go to the tick's errors file, each starting with `unit_orders of player <player id>: `. The [visibility filter](../../../interface.md#visibility-filter) goes by that start, so change both together. Besides the two above, `unit <id>: <Lua error>` means that sending raised, and so does `units <ids>: <Lua error>` for [units let out](#orders-for-units-inside).
 - **Needs the tick export.** The building is found from the recorder's reads, so with `enable_tick_export` off ([Settings](recorder.md#settings)) no unit would get any. `AoE4AI_SetUnitOrders` then raises `no unit would get these orders: enable_tick_export is off`, also for `{}`.
 
 ## Units let out
 
-`AoE4AI_NoteUngarrison` ([commands.md](commands.md#reporting-orders)) gives the units a script lets out of a building what one made there gets, through the same `_M.new` entry: first what `_AtRally` says they do at the rally's target, then the building's `unit_orders`. A produced unit does the first by itself.
+A unit a script lets out does what one made in that building does. A produced unit goes to the rally's target by itself, so for one let out `_AtRally` picks the order that a right-click on the target gives:
 
-- **At the rally's target** a villager gathers a resource or an animal, and any unit follows a unit. For anything else they only walk there: a monk doesn't pick up a relic or capture a holy site.
-- **Which rally.** The last order counts (`_LastRally`), though the building's own point has yet to confirm it, so one sent earlier in the same script does.
-- **When.** `_Step` waits while the unit is still inside, since the game drops an order queued for it then, and `_WALK` after that. A direct order drops the rest, as for a new unit.
-- **Orders of the script's own** for them come [instead](#orders-held-for-units-let-out).
-- **With the tick export off** the units only walk to the rally: the function prepares no orders, since `_Step` gives them from the recorder's reads, and returns `units only walk to the rally point: enable_tick_export is off` as its second value.
+| Rally's target | Order |
+|---|---|
+| Resource, field or animal, for a villager | `gather` |
+| Wild animal, for another unit | `attack` |
+| Herdable, for another unit | `move`, which follows it |
+| Carcass, for a scout | `ability`, `pickup_carcass`, which needs Professional Scouts |
+| Relic, for a monk | `ability`, `pickup_relic` |
+| Enemy unit or building | `attack` |
+| Own or allied unit | `move`, which follows it |
+| Anything else, or a target inside something | None: it walks to the rally's position |
 
-## Orders held for units let out
+The building's `unit_orders` come after it. The last rally order counts (`_LastRally`), though the building's own point has yet to confirm it, so one sent earlier in the same script does. A carrier has no rally.
 
-A script's orders to units it lets out are held in the unit's `_M.new` entry and sent by `_Step`, at the same moment as a building's orders would be. The [script helpers](script_helpers.md#orders-held-for-later) use these:
+## Orders for units inside
 
-- **`AoE4AIOrders_Hold(id, held)`** adds an order behind those already held for the unit. Every unit of one order gets the same `held`, so that `_Step` can send it once for all that are out. Unless it `keeps`, it replaces the rally's target and `unit_orders` for that unit and makes its pending orders unknown until it is sent.
-- **`AoE4AIOrders_IsHeld(id)`** tells whether any is held.
-- **`AoE4AIOrders_CanHold()`** is false with the tick export off, since nothing would send them.
-- **`AoE4AIOrders_Drop(id, why)`** drops all the unit was to get once out. With `why`, each held order reports it.
+`_M.holders` keeps, for each building or carrier with a player's units inside, one list of orders per unit blueprint. Its comment gives the shape. The game drops an order queued for a unit that is inside, so they wait there, with no time limit. This needs no recorder reads, so it works with the tick export off.
+
+- **`AoE4AIOrders_Keep(ids, entry, replaces)`** adds a command's order to the lists of its units ([script helpers](script_helpers.md#orders-for-units-inside)), or makes it the only one. A new list starts with the rally. `ids` has to hold every unit of a blueprint in the holder, since the list can't tell them apart.
+- **`AoE4AI_NoteUngarrison`** ([commands.md](commands.md#reporting-orders)) sets the list's first entry, its `start`: the rally, a position, or the return to work. A list whose rally was replaced has no `start`: only a return to work replaces it. A return to work gives way to neither a later rally nor a later position, since its units are on their way out already.
+- **`AoE4AIOrders_LetOut()`** compares who is inside with the last step, so it doesn't matter what brought a unit out: a script, a player's click or the holder's destruction. The rally and `unit_orders` are read then. Units with no list are left alone.
+- **`_HandOver`** sends the list on the first step the units are outside. The first order isn't queued, so that it replaces the walk out, and the rest are. From there they are ordinary orders in `pending_orders`. Behind a return to work even the first is queued.
+- **Whose list.** It goes once no unit of its blueprint is left inside, so a unit that enters before that gets it too. A unit whose blueprint changes inside takes its list along, unless its new blueprint has one.
 - **`AoE4AIOrders_AddError(text)`** adds to the tick's errors, for a command whose script has ended.
-
-`_Step` sends the orders of all units that are ready in the order they were held, so a batch keeps its order. A unit still inside after `_LET_OUT` (80 ticks, a guess) loses them; the time starts again while its carrier isn't idle. A player's order to the unit and its death drop them without a report, and letting it out again reports `is let out anew`.
 
 ## Rally points
 

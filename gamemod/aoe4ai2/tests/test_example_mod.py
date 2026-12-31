@@ -1727,7 +1727,7 @@ def test_an_order_to_a_new_unit_keeps_its_buildings_from_it(runner: Runner) -> N
 
 @pytest.mark.parametrize("order, error", [
     ('{"attack_move", World_Pos(1, 0, 2)}', "can't be given attack_move"), ('{"gather", World_Pos(1, 0, 2)}', "needs a position"),
-    ('{"move", things(300)}', "needs a position"), ('{"garrison", units(5)}', "needs a position")])
+    ('{"move", things(300)}', "needs a position"), ('{"attack", World_Pos(1, 0, 2)}', "needs a position")])
 def test_unit_orders_the_mod_cant_send_are_refused_when_set(runner: Runner, order: str, error: str) -> None:
     runner.start()
     runner.scratch[f"{GAME}cmd_0_1.scar"] = GROUPS + f"AoE4AI_SetUnitOrders(things(101), {{{order}}})"

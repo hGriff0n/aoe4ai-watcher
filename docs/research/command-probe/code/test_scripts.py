@@ -9,7 +9,7 @@ import pytest
 
 import commands as cmdlib
 from aoe4ai.gameshim.command_scripts import _script
-from aoe4ai.gameshim.commands import Aoe4Command, Move, Rally, SetUnitOrders, Ungarrison
+from aoe4ai.gameshim.commands import Aoe4Command, Move, Rally, SetUnitOrders
 
 modtest = pytest.importorskip("modtest")
 
@@ -158,8 +158,9 @@ def test_a_unit_inside_gets_a_direct_order_after_an_unload(runner: Any, expressi
     runner.world.add_squad(id=6, owner=1, bp="unit_villager_1_eng", pos=(5, 0, 5), health=50)
     runner.world.squads[SQUAD].hold_entity = BUILDING
     runner.step()  # the recorder has to know the gold before it can be a rally's target
-    [error] = send(runner, 0, Rally(BUILDING, 101), Ungarrison([BUILDING]), cmdlib.ReadSquad(SQUAD, expression))
-    assert error.endswith(" = nil")
+    errors = send(runner, 0, Rally(BUILDING, 101), cmdlib.ReadEntity(BUILDING, "unload(e, World_Pos(30, 0, 40))"),
+                  cmdlib.ReadSquad(SQUAD, expression))
+    assert len(errors) == 2 and all(error.endswith(" = nil") for error in errors)
     *_, unload, call = runner.commands
     assert unload.name == "LocalCommand_EntityPos" and call.name == name
     assert call.args[-1 if target else 3] is False
@@ -169,3 +170,10 @@ def test_a_unit_inside_gets_a_direct_order_after_an_unload(runner: Any, expressi
     for _ in range(5):
         runner.step()
     assert runner.commands[-1] is call
+
+
+def test_a_carrier_lets_out_too(runner: Any) -> None:
+    [error] = send(runner, 0, cmdlib.ReadSquad(SQUAD, "unload(s, World_Pos(1, 0, 2))"))
+    assert error.endswith(" = nil")
+    [call] = runner.commands
+    assert call.name == "LocalCommand_SquadPos" and [*call.members.values()] == [(SQUAD,)]

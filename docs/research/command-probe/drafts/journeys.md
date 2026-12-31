@@ -782,7 +782,7 @@ Confirm: `garrison` is gone, then `gather_target` equals the remembered one.
 
 #### Direct orders to a unit inside
 
-Whether a plain unqueued order, such as a move, brings a unit out by itself is open. The library leaves out a unit that is inside until a game shows it.
+Whether a plain unqueued order, such as a move, brings a unit out by itself is open. The mod [keeps the library's orders](../../../interface.md#letting-units-out) to units inside until they are out.
 
 - `villager_return_to_work`, unqueued, does bring out the one villager it is sent to. Queued orders are [dropped](../data/failed_translations.md#orders-to-a-unit-inside).
 - No recording has a `GE_SquadCommandIssued` for a unit inside, and no script of ours sent one a plain unqueued order.

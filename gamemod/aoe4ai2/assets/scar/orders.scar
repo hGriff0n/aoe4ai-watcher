@@ -29,13 +29,16 @@ AOE4AI_ORDERS = {}
 --   centres: a building's position ("x z") -> its ID, for the orders into one (_Order).
 --   listed: the IDs of the buildings with unit_orders, and sizes building ID -> length of its queue at the last
 --     step, kept only while some are listed.
---   new: squad ID -> {orders = what to give it, owner = its player, tick = when it was made or last seen
---     inside}, for a unit just made or let out of a building. held, when a script has orders for it, is the list of
---     them (AoE4AIOrders_Hold), own is set when they replace orders, and waited is the tick since when it could
---     have come out.
---   holds: how many orders were ever held, which numbers them.
+--   new: squad ID -> {orders = what to give it, owner = its player, tick = when it was made}, for a unit just made.
+--   holders: "<holder ID> <player ID>" -> {id = the building's or unit's ID, player = whose units these are, inside =
+--     squad ID -> blueprint name of those inside at the last step, lists = blueprint name -> what those units do
+--     once out}, only while there are lists. A list's entries, in turn, are one of:
+--       {start = "rally"}: what a unit made there does, the holder's rally and unit_orders as they are by then.
+--       {start = "work"}: nothing to send, as they return to work already.
+--       {start = "move", order = a move, as in pending}: the spot a carrier lets them out at.
+--       {send = f(ids, queued), keeps}: a command's order (AoE4AIOrders_Keep).
 --   gone: the entries of unit_orders already reported because their target is gone.
-local _M = {holds = 0, centres = {}, listed = {}, sizes = {}, new = {}, gone = setmetatable({}, {__mode = "k"})}
+local _M = {holders = {}, centres = {}, listed = {}, sizes = {}, new = {}, gone = setmetatable({}, {__mode = "k"})}
 -- The recorder's helpers, set by AoE4AIOrders_Init
 local _Try, _Sid, _Pos2, _List, _Complete, _AsHandle, _TargetId, _HANDLES, _NULL, _GarrisonedIn
 local _NONE = {}
@@ -81,27 +84,10 @@ local _RALLY_SLACK = 5
 -- Ticks a new unit's orders wait: its walk to the rally point shows only on the tick after the one it appears
 -- on (game_0092), and orders queued before the walk might be replaced by it
 local _WALK = 2
--- Ticks a unit is given to come out for the orders held for it, not counting those its carrier is on its way (a guess)
-local _LET_OUT = 80
-
--- How to send a new unit g of player p each type of order behind the one it has, at a position or an egroup;
--- at an sgroup instead when on_squad is set, which only a rally onto a unit or animal needs.
--- Seen to work queued: a gather and a garrison in the live sessions 1 and 2, a move in 7 and 8. The two onto a
--- squad have been seen only unqueued
-local _SEND = {
-	move = function(p, g, target, on_squad)
-		if on_squad then
-			LocalCommand_SquadSquad(p, g, SCMD_Move, target, true)
-		else
-			LocalCommand_SquadMovePos(p, g, target, true, false, false, 0)
-		end
-	end,
-	gather = function(p, g, target, on_squad)
-		local send = on_squad and LocalCommand_SquadSquad or LocalCommand_SquadEntity
-		send(p, g, SCMD_Gather, target, true)
-	end,
-	garrison = function(p, g, target) LocalCommand_SquadEntity(p, g, SCMD_Load, target, true) end,
-}
+-- The command that sends each type of order onto a unit or an entity. A move to a position and an ability have
+-- calls of their own (_Give). Behind another order, onto an entity: a gather and a garrison were seen to work in the
+-- live sessions 1 and 2, an attack onto a unit in 11, as was picking up a relic
+local _SCMD = {move = SCMD_Move, gather = SCMD_Gather, attack = SCMD_Attack, garrison = SCMD_Load}
 
 -----------------------------------------------------------------------
 -- Private Implementation
@@ -218,7 +204,7 @@ end
 local function _Gone(t)
 	local n = math.tointeger(tonumber(t))
 	local tree = _M.rec.trees[n]
-	if tree == false or (tree == nil and _M.rec.sent.entities[t] == nil) then
+	if _M.rec.ticks_on and (tree == false or (tree == nil and _M.rec.sent.entities[t] == nil)) then
 		return true
 	end
 	return not Entity_IsValid(n) and not Squad_IsValid(n)
@@ -289,14 +275,14 @@ local function _Rally(e, id)
 end
 
 -- The rally order building e follows, as {target, position}, or nil without one. The last order counts, though
--- the building's own point has yet to confirm it: a script may have just sent it
+-- the building's own point has yet to confirm it: a script may have just sent it. e is nil once it is gone
 local function _LastRally(e, id)
 	local st = AOE4AI_ORDERS[id] and AOE4AI_ORDERS[id].rally
 	local r = st and (st.waiting[#st.waiting] or st.now)
 	if r then
 		return not r.clear and r or nil
 	end
-	local points = Entity_GetRallyPointPositions(e)
+	local points = e and Entity_GetRallyPointPositions(e)
 	local point = type(points) == "table" and points.position1 or nil
 	return point and {position = _Pos2(point)} or nil
 end
@@ -401,73 +387,136 @@ local function _Live(orders, owner)
 	return live
 end
 
--- What squad s does at rally target id once it has walked there, as an order: a villager gathers and any unit
--- follows another, as the units a building makes do by themselves. nil when it only walks there.
--- ponytail: a monk doesn't pick up the relic or capture the holy site, as one made there does
-local function _AtRally(s, id)
-	local villager = AoE4AIOrders_IsVillager(s)
-	local onto = AoE4AIOrders_SquadOf(id)
-	if onto then
-		local animal = BP_GetName(Squad_GetBlueprint(onto)):find("^gaia_")
-		return {type = villager and animal and "gather" or "move", target = id}
+-- Whether s or e, the other nil, is an enemy's of squad `of`
+local function _IsEnemy(of, s, e)
+	if s and World_OwnsSquad(s) or e and World_OwnsEntity(e) then
+		return false
 	end
-	local e = _HANDLES.entity.from(math.tointeger(tonumber(id)))
-	if not e then
-		return nil
-	end
-	local name = BP_GetName(Entity_GetBlueprint(e))
-	return villager and (AoE4AIOrders_IsField(name) or not name:find("^building_")) and {type = "gather", target = id} or nil
+	local owner = s and Squad_GetPlayerOwner(s) or Entity_GetPlayerOwner(e)
+	return Player_GetTeam(owner) ~= Player_GetTeam(Squad_GetPlayerOwner(of))
 end
 
--- Gives a unit just made or let out its orders once it is there. known: its pending orders are only those
+-- What squad s, let out toward rally target id, does there, as an order: what a right-click on it gives. nil when it
+-- only walks there, which is all a monk needs to capture a holy site.
+-- ponytail: nobody enters a building or helps to build it, as nothing shows what units made there do
+local function _AtRally(s, id)
+	local name = BP_GetName(Squad_GetBlueprint(s))
+	local onto = AoE4AIOrders_SquadOf(id)
+	local e = not onto and _HANDLES.entity.from(math.tointeger(tonumber(id))) or nil
+	if not onto and not e or onto and _GarrisonedIn(onto) ~= _NULL then
+		return nil
+	end
+	local at = BP_GetName(onto and Squad_GetBlueprint(onto) or Entity_GetBlueprint(e))
+	local type
+	if at:find("^gaia_") then
+		if AoE4AIOrders_IsVillager(s) then
+			type = "gather"
+		elseif at:find("corpse") then
+			type = name:find("^unit_scout_") and "ability" or nil
+		else
+			type = at:find("huntable") and "attack" or "move"
+		end
+	elseif _IsEnemy(s, onto, e) then
+		type = "attack"
+	elseif onto then
+		type = "move"
+	elseif at:find("^relic") then
+		type = name:find("^unit_monk") and "ability" or nil
+	elseif AoE4AIOrders_IsVillager(s) and not at:find("^holy_site")
+		and (AoE4AIOrders_IsField(at) or not at:find("^building_")) then
+		type = "gather"
+	end
+	return type and {type = type, target = id} or nil
+end
+
+-- Gives a unit just made its orders once it is there. known: its pending orders are only those
 local function _Expect(id, orders, owner, known)
 	if known then
 		local o = _OrdersOf(id)
 		o.pending, o.active, o.given = _Live(orders, owner), nil, _M.rec.tick
 	end
-	AoE4AIOrders_Drop(id, "is let out anew")
 	_M.new[id] = #orders > 0 and {orders = orders, owner = owner, tick = _M.rec.tick} or nil
 end
 
--- Sends a new squad its orders, each queued
-local function _Give(id, orders, owner)
-	local s = _HANDLES.squad.from(math.tointeger(tonumber(id)))
-	if not s then
-		return
-	end
+-- Sends the squads of player their orders, the first one queued or not and the rest behind it. noted is set when the
+-- squads' pending orders have them already. Returns whether an order is queued behind what they have by now
+local function _Give(player, ids, orders, queued, noted)
 	local g = SGroup_CreateIfNotFound("aoe4ai_new_unit")
 	SGroup_Clear(g)
-	SGroup_Add(g, s)
-	for _, order in ipairs(_Live(orders, owner)) do
-		local target
+	for _, id in ipairs(ids) do
+		SGroup_Add(g, Squad_FromID(id))
+	end
+	for _, order in ipairs(_Live(orders, _Sid(Player_GetID(player)))) do
 		local onto = order.target and AoE4AIOrders_SquadOf(order.target)
+		local target, send, ability
 		if onto then
 			target = SGroup_CreateIfNotFound("aoe4ai_new_unit_target_squad")
 			SGroup_Clear(target)
 			SGroup_Add(target, onto)
+			send, ability = LocalCommand_SquadSquad, LocalCommand_SquadSquadAbility
 		elseif order.target then
 			target = EGroup_CreateIfNotFound("aoe4ai_new_unit_target")
 			EGroup_Clear(target)
 			EGroup_Add(target, Entity_FromID(math.tointeger(tonumber(order.target))))
+			send, ability = LocalCommand_SquadEntity, LocalCommand_SquadEntityAbility
 		else
 			target = World_Pos(order.position.x, 0, order.position.z)
 		end
-		_SEND[order.type](Squad_GetPlayerOwner(s), g, target, onto ~= nil)
+		if not order.target then
+			LocalCommand_SquadMovePos(player, g, target, queued, false, false, 0)
+		elseif order.type == "ability" then
+			ability(player, g, target, BP_GetAbilityBlueprint(onto and "pickup_carcass" or "pickup_relic"), false, queued)
+		else
+			send(player, g, _SCMD[order.type], target, queued)
+		end
+		if not noted then
+			AoE4AI_NoteOrder(g, order.type, target, queued)
+		end
+		queued = true
 	end
-	-- pending has held them since the unit was made; only now can it get to them
-	local o = _OrdersOf(id)
-	o.given, o.idle = _M.rec.tick, nil
-	_ReadSoon(id)
+	return queued
 end
 
--- Drops the orders held for unit id, which is inside, once it has had its time to come out
-local function _WaitFor(id, new, s)
-	local carrier = _HANDLES.squad.from(math.tointeger(tonumber(_GarrisonedIn(s))))
-	if not new.waited or carrier and not Squad_IsIdle(carrier) then
-		new.waited = _M.rec.tick
-	elseif _M.rec.tick > new.waited + _LET_OUT then
-		AoE4AIOrders_Drop(id, "didn't come out")
+-- What a unit made in holder h does first, for squad s: its rally, then its unit_orders. Nothing for a carrier
+local function _FirstOrders(h, s)
+	local orders = _List({})
+	local rally = _LastRally(_HANDLES.entity.from(math.tointeger(tonumber(h.id))), h.id)
+	if rally then
+		orders[1] = rally.target and _AtRally(s, rally.target) or {type = "move", position = rally.position}
 	end
+	for _, order in ipairs(AOE4AI_ORDERS[h.id] and AOE4AI_ORDERS[h.id].unit_orders or _NONE) do
+		orders[#orders + 1] = order
+	end
+	return orders
+end
+
+-- Sends the squads ids, of one blueprint and just out of holder h, what its list has for them. The first order isn't
+-- queued, so that it doesn't matter where they are walking, and the rest wait behind it
+local function _HandOver(h, ids, list)
+	for _, id in ipairs(ids) do
+		local o = _OrdersOf(_Sid(id))
+		o.pending, o.active, o.given, o.idle = _List({}), nil, _M.rec.tick, nil
+	end
+	local queued = false
+	for _, entry in ipairs(list) do
+		if entry.keeps then
+			entry.send(ids, false)
+		elseif entry.send then
+			queued = entry.send(ids, queued) or queued
+		elseif entry.start == "work" then
+			queued = true
+		else
+			queued = _Give(h.player, ids, entry.order and {entry.order} or _FirstOrders(h, Squad_FromID(ids[1])), queued)
+		end
+	end
+end
+
+-- The holder squad s is inside, its entry in _M.holders, made when it has none, and the squad's blueprint name
+local function _HolderOf(s)
+	local id, player = _GarrisonedIn(s), Squad_GetPlayerOwner(s)
+	local key = id .. " " .. Player_GetID(player)
+	_M.holders[key] = _M.holders[key] or {id = id, player = player, inside = AoE4AIOrders_Inside(id, player), lists = {}}
+	return _M.holders[key], BP_GetName(Squad_GetBlueprint(s))
 end
 
 -- Whether player owner has a building with unit_orders
@@ -552,77 +601,91 @@ end
 -- Adds text to the errors of the tick
 function AoE4AIOrders_AddError(text) _M.rec.command_errors[#_M.rec.command_errors + 1] = text end
 
--- Whether orders can be held: units that come out are found from the recorder's reads
-function AoE4AIOrders_CanHold() return _M.rec.ticks_on end
-
--- Holds an order for unit id until it is out, behind those already held for it. held has send(ids), which sends it
--- to those of its units that are out, drop(id, why), which reports that a unit never gets it, and keeps, set when
--- it leaves the unit's order in place. Any other replaces the rally and unit_orders the unit would get. Every unit
--- of one order is given the same held
-function AoE4AIOrders_Hold(id, held)
-	id = _Sid(id)
-	if not held.n then
-		_M.holds = _M.holds + 1
-		held.n = _M.holds
-	end
-	local new = _M.new[id] or {orders = _NONE, tick = _M.rec.tick}
-	_M.new[id] = new
-	new.held = new.held or {}
-	new.held[#new.held + 1] = held
-	if not held.keeps then
-		new.own = true
-		_OrdersOf(id).pending = nil  -- not known until they are sent
-	end
-end
-
--- Whether orders are held for unit id
-function AoE4AIOrders_IsHeld(id)
-	local new = _M.new[_Sid(id)]
-	return new ~= nil and new.held ~= nil
-end
-
--- Drops what unit id was to get once out, and with why reports each order held for it
-function AoE4AIOrders_Drop(id, why)
-	id = _Sid(id)
-	local new = _M.new[id]
-	_M.new[id] = nil
-	for _, held in ipairs(why and new and new.held or _NONE) do
-		held.drop(id, why)
-	end
-end
-
--- Gives the new units their building's orders or those held for them, and looks at the queues. Call it on every step, after the
--- command scripts
-function AoE4AIOrders_Step()
-	local ready, ids_of = {}, {}
-	for id, new in pairs(_M.new) do
-		local s = _HANDLES.squad.from(math.tointeger(tonumber(id)))
-		if s and (Squad_IsInHoldEntity(s) or Squad_IsInHoldSquad(s)) then
-			new.tick = _M.rec.tick  -- the game drops an order queued for a unit that is inside (game_0095)
-			if new.held then
-				_WaitFor(id, new, s)
-			end
-		elseif _M.rec.tick >= new.tick + _WALK then
-			_M.new[id] = nil
-			if not new.own and #new.orders > 0 then
-				local ok, err = pcall(_Give, id, new.orders, new.owner)
-				if not ok then
-					_Report(new.owner, "unit " .. id .. ": " .. tostring(err))
-				end
-			end
-			for _, held in ipairs(s and new.held or _NONE) do
-				if not ids_of[held] then
-					ids_of[held] = {}
-					ready[#ready + 1] = held
-				end
-				table.insert(ids_of[held], math.tointeger(tonumber(id)))
-			end
+-- The player's squads inside holder, an ID as a string: squad ID -> blueprint name
+function AoE4AIOrders_Inside(holder, player)
+	local inside, g = {}, Player_GetSquads(player)
+	for i = 1, SGroup_CountSpawned(g) do
+		local s = SGroup_GetSpawnedSquadAt(g, i)
+		if _GarrisonedIn(s) == holder then
+			inside[Squad_GetID(s)] = BP_GetName(Squad_GetBlueprint(s))
 		end
 	end
-	table.sort(ready, function(a, b) return a.n < b.n end)
-	for _, held in ipairs(ready) do
-		table.sort(ids_of[held])
-		held.send(ids_of[held])
+	return inside
+end
+
+-- Keeps an order for the units ids, each inside something, until they are out. A holder keeps one list for each
+-- blueprint, so ids has all of a blueprint's units in it. entry has send(ids, queued), which sends it to those
+-- that are out and returns whether it could, and keeps, set when it leaves the units' orders in place. With replaces
+-- it is the only one left, without it the last
+function AoE4AIOrders_Keep(ids, entry, replaces)
+	local seen = {}
+	for _, id in ipairs(ids) do
+		local h, bp = _HolderOf(Squad_FromID(id))
+		seen[h] = seen[h] or {}
+		if not seen[h][bp] then
+			seen[h][bp] = true
+			h.lists[bp] = not replaces and (h.lists[bp] or {{start = "rally"}}) or {}
+			table.insert(h.lists[bp], entry)
+		end
+	end
+end
+
+-- Hands the units that came out since the last step what their holder kept for them. Call it on every step, before
+-- the command scripts: an order a script queues has to come behind these.
+-- A list goes once no unit of its blueprint is inside. Units thrown out as their holder is destroyed get theirs too
+function AoE4AIOrders_LetOut()
+	for key, h in pairs(_M.holders) do
+		local now, out, left = AoE4AIOrders_Inside(h.id, h.player), {}, {}
+		for id, bp in pairs(h.inside) do
+			local s = not now[id] and _HANDLES.squad.from(id)
+			if now[id] and now[id] ~= bp then
+				h.lists[now[id]] = h.lists[now[id]] or h.lists[bp]  -- an upgrade gave it another blueprint
+			elseif s and h.lists[bp] and _GarrisonedIn(s) == _NULL then
+				out[bp] = out[bp] or {}
+				table.insert(out[bp], id)
+			end
+		end
+		h.inside = now
+		for bp, ids in pairs(out) do
+			table.sort(ids)
+			local ok, err = pcall(_HandOver, h, ids, h.lists[bp])
+			if not ok then
+				_Report(_Sid(Player_GetID(h.player)), "units " .. table.concat(ids, ", ") .. ": " .. tostring(err))
+			end
+		end
+		for _, bp in pairs(now) do
+			left[bp] = true
+		end
+		for bp in pairs(h.lists) do
+			h.lists[bp] = left[bp] and h.lists[bp] or nil
+		end
+		_M.holders[key] = next(h.lists) and h or nil
+	end
+end
+
+-- Drops what new unit id was to get from its building
+function AoE4AIOrders_Drop(id) _M.new[_Sid(id)] = nil end
+
+-- Gives the new units their building's orders, and looks at the queues. Call it on every step, after the
+-- command scripts
+function AoE4AIOrders_Step()
+	for id, new in pairs(_M.new) do
+		if _M.rec.tick >= new.tick + _WALK then
+			_M.new[id] = nil
+			local n = math.tointeger(tonumber(id))
+			local s = _HANDLES.squad.from(n)
+			local ok, err = true, nil
+			if s then
+				ok, err = pcall(_Give, Squad_GetPlayerOwner(s), {n}, new.orders, true, true)
+				local o = _OrdersOf(id)
+				-- pending has held them since the unit was made; only now can it get to them
+				o.given, o.idle = _M.rec.tick, nil
+				_ReadSoon(id)
+			end
+			if not ok then
+				_Report(new.owner, "unit " .. id .. ": " .. tostring(err))
+			end
+		end
 	end
 	_M.sizes = {}
 	if next(_M.listed) then
@@ -728,34 +791,40 @@ function AoE4AI_NoteOrder(holders, type, target, queued)
 	end
 end
 
--- For command scripts: call it before letting the units in an sgroup out of building e. Once out they get what
--- a unit made there gets: e's rally and then its unit_orders. Returns the position to let them out toward,
--- the rally or, without one, e itself, and, when they get nothing more than that walk, why. Without e they get
--- nothing, as those sent back to work.
-function AoE4AI_NoteUngarrison(units, e)
-	local id = e and _Sid(Entity_GetID(e))
-	local rally = e and _LastRally(e, id)
-	local toward = rally and World_Pos(rally.position.x, 0, rally.position.z) or e and Entity_GetPosition(e) or nil
-	if e and not _M.rec.ticks_on then
-		-- the orders would be given on a later tick, by the recorder's reads
-		return toward, "units only walk to the rally point: enable_tick_export is off"
-	end
+-- For command scripts: call it before letting the units in an sgroup out of from, the building or unit that holds
+-- them. Once out they do what a unit made there does: from's rally and then its unit_orders. With pos instead, where
+-- a carrier is sent to let them out, they go there. With neither they are being sent back to work. Orders kept for
+-- them stay behind that, or in place of it when they replaced the rally; a return to work replaces those too.
+-- Returns the position to let them out toward: the rally or, without one, from itself; nil without from.
+function AoE4AI_NoteUngarrison(units, from, pos)
+	local entry = {start = pos and "move" or from and "rally" or "work",
+		order = pos and {type = "move", position = _Pos2(pos)} or nil}
+	local first
 	for i = 1, SGroup_CountSpawned(units) do
-		local s = SGroup_GetSpawnedSquadAt(units, i)
-		local orders = _List({rally and rally.target and _AtRally(s, rally.target) or nil})
-		for _, order in ipairs(e and AOE4AI_ORDERS[id] and AOE4AI_ORDERS[id].unit_orders or _NONE) do
-			orders[#orders + 1] = order
+		local h, bp = _HolderOf(SGroup_GetSpawnedSquadAt(units, i))
+		local list = h.lists[bp]
+		first = first or h
+		if not list or entry.start == "work" and not list[1].start then
+			h.lists[bp] = {entry}
+		elseif list[1].start and list[1].start ~= "work" then
+			list[1] = entry
 		end
-		_Expect(_Sid(Squad_GetID(s)), orders, _Sid(Player_GetID(Squad_GetPlayerOwner(s))), true)
 	end
-	return toward
+	if not from then
+		return nil
+	end
+	local n = math.tointeger(tonumber(first.id))
+	local e = _HANDLES.entity.from(n)
+	local rally = e and _LastRally(e, first.id)
+	return rally and World_Pos(rally.position.x, 0, rally.position.z) or e and Entity_GetPosition(e)
+		or Squad_GetPosition(_HANDLES.squad.from(n))
 end
 
 -- For command scripts: the orders, each {type, target} as for AoE4AI_NoteOrder, for every unit the
 -- buildings in the egroup produce or let out (AoE4AI_NoteUngarrison) from now on, instead of the ones set
 -- before; {} for none. The mod gives them to each unit as queued orders, after its walk to the rally point.
--- The type is one of _SEND's: a move to a position, or a gather at or a garrison in an entity that is no unit
--- or animal. Set the rally first: a new rally clears them. An error with the tick export off, as the units are
+-- The type is a move to a position, or a gather, attack or garrison at a unit, animal or entity. A gather at a relic
+-- picks it up. Set the rally first: a new rally clears them. An error with the tick export off, as the units are
 -- found from the recorder's reads.
 function AoE4AI_SetUnitOrders(buildings, orders)
 	if not _M.rec.ticks_on then
@@ -767,14 +836,16 @@ function AoE4AI_SetUnitOrders(buildings, orders)
 		if not pos then
 			error("order " .. i .. "'s target is gone", 0)
 		end
-		if not _SEND[order[1]] then
-			error("order " .. i .. ": a new unit can't be given " .. tostring(order[1]) .. ", only move, gather or garrison", 0)
+		if not _SCMD[order[1]] then
+			error("order " .. i .. ": a new unit can't be given " .. tostring(order[1])
+				.. ", only move, gather, attack or garrison", 0)
 		end
-		local e = aim and _HANDLES.entity.from(math.tointeger(tonumber(aim)))
-		if order[1] == "move" and aim or order[1] ~= "move" and not (e and not Entity_GetSquad(e)) then
-			error("order " .. i .. ": a new unit's move needs a position, its gather or garrison a resource or building", 0)
+		if (order[1] == "move") == (aim ~= nil) then
+			error("order " .. i .. ": a new unit's move needs a position, its gather, attack or garrison a target", 0)
 		end
-		list[i] = {type = order[1], target = aim, position = not aim and pos or nil}
+		local e = aim and not AoE4AIOrders_SquadOf(aim) and _HANDLES.entity.from(math.tointeger(tonumber(aim)))
+		local relic = order[1] == "gather" and e and BP_GetName(Entity_GetBlueprint(e)):find("^relic")
+		list[i] = {type = relic and "ability" or order[1], target = aim, position = not aim and pos or nil}
 	end
 	for i = 1, EGroup_Count(buildings) do
 		_SetUnitOrders(_Sid(Entity_GetID(EGroup_GetEntityAt(buildings, i))), #list > 0 and list or nil)
