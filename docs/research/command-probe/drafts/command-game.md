@@ -79,11 +79,13 @@ What a unit does at a rally onto something other than a resource, first for unit
 | 8 | as row 6 with M1, onto a relic | It picks the relic up |
 | 9 | as row 6 with S1, onto outpost 1, empty | It goes inside, as the mod orders when `Entity_CanLoadSquad` says there is room. Compare with row 5 |
 | 10 | `find trade_post` for POST. `Rally(MK, POST)`, `Train(MK, 'unit_trade_cart_eng')` in one send | The trader goes to the post, comes back and repeats. In the recording: MK's `rally` has `target` POST; the trader's `pending_orders` is empty, and its `order`, which has no type for trading, should read `move`: note its `target` or `position` on each leg |
-| 11 | `Garrison([V1, S1], TC)`. Once they are in, in one send: `Rally(TC, POST)`, `Ungarrison([TC])`, `Move([V1, S1], x, z, queued=True)` | Both walk to the post, then to `x, z`. If instead they stop beside the town center and the errors have `unit_orders of player <id>: units <id>: ...`, the game calls the post finished and the read of its owner raised (`_AtRally` in `orders.scar`): both lost all their orders |
+| 11 | Let S1 out of outpost 1 with the building's button. `Garrison([V1, S1], TC)`. Once they are in, in one send: `Rally(TC, POST)`, `Ungarrison([TC])`, `Move([V1, S1], x, z, queued=True)` | Both walk to the post, then to `x, z`. If instead they stop beside the town center and the errors have `unit_orders of player <id>: units <id>: ...`, the game calls the post finished and the read of its owner raised (`_AtRally` in `orders.scar`): both lost all their orders |
 
 ## 5. A garrison inside a queue
 
-What a queue does when one of its orders sends the units inside: sent by the agent (rows 1 to 3), then by your hand (row 4). Row 5 is a trade rally by your hand. First `Rally(TC, (rx, rz))`, a free spot; `x, z` and `x2, z2` are two others, all apart. The units are V1 and V2, and for row 4 V5 and V6. "Expected" is what the mod's code should do; anything else is a finding. For each row, note `order`, `pending_orders` and `garrison` against what you see, and the tick's errors.
+What a queue does when one of its orders sends the units inside: sent by the agent (rows 1 to 3), then by your hand (row 4). Row 5 is a trade rally by your hand. [Rows 6 to 9](#without-a-rally) use a building without a rally. Before row 1, `Rally(TC, (rx, rz))`, a free spot; `x, z` and `x2, z2` are two others, all apart. The units are V1 and V2, and for row 4 V5 and V6. "Expected" is what the mod's code should do; anything else is a finding. For each row, note `order`, `pending_orders` and `garrison` against what you see, and the tick's errors.
+
+Rows 1 and 2 are to be handled the same: orders behind a `Garrison`, in its own batch or in a later one sent while the units still walk in. How is decided after this game. Row 3, orders sent once they are inside, is a separate case and stays as it is.
 
 | # | Do | Expected |
 |---|---|---|
@@ -92,6 +94,29 @@ What a queue does when one of its orders sends the units inside: sent by the age
 | 3 | `Garrison([V1, V2], TC)`. Once they are in, the second send of row 2. Then `Ungarrison([TC])` | No error, and nothing in `pending_orders` while inside. On the first tick out it lists all three: move to `rx, rz`, move to `x2, z2`, gather. They do them in turn |
 | 4 | **You**, with V5 and V6 selected: right-click a spot, then with shift right-click the town center so that they go in, another spot, and a tree. Once they are in, let them out with the building's button | The mod sends them nothing, at any point, and there are no errors. `pending_orders` is absent or `null`, since no event tells which clicks were shifted. `order` reads move, then garrison, is `null` while inside, and then names what they really do. Open: whether the game keeps the clicks behind the garrison, and whether it sends them to `rx, rz`. Compare with rows 1 and 2 |
 | 5 | **You:** set MK's rally onto the trade post by hand, and train a trader from its panel | As [row 10 of section 4](#4-rallies): `rally` names POST as `target`. A bare `position` instead means its point is over 5 m from the post's middle (`_RALLY_SLACK`). The trader's `pending_orders` is absent or `null`, and the mod sends it nothing |
+
+### Without a rally
+
+The user believes, unconfirmed, that units let out of a building with no rally go on with the orders they had before going in. Rows 1 to 5 can't show it. OP is outpost 1, which this sheet never rallies: don't set a rally by hand. Before row 6, check that OP is empty, and in the recording that its `rally` is absent or `null` and never had a value. Keep `x, z`, `x2, z2` and the tree apart from OP, so that going on is told from standing still.
+
+| # | Do | Look for |
+|---|---|---|
+| 6 | **You**, with V5 and V6: right-click a spot, then with shift right-click OP so that they go in, another spot, and a tree. Once they are in, let them out with OP's button | Do they go on with the move and the gather? The mod sends nothing at any point, and there are no errors. `pending_orders` is absent or `null`; `order` is `null` inside, then names what they do |
+| 7 | **You:** have V5 and V6 gather from a tree. Once they are chopping, right-click OP, without shift. Once they are in, OP's button | Do they go back to gathering, or stand there? The mod as in row 6 |
+| 8 | Row 6 sent by the agent, past the library's refusal: the orders below, for V1 and V2 in one send. Once they are in, the unload below, which is the button's own command, `CMD_UnloadSquads` with no target | Do they go on as in row 6? Each line's report ends in `= nil`, which only says that it was sent. The mod adds no order before or after, and `pending_orders` doesn't show these. If they stay inside, the unload without a target did nothing, as `CMD_Unload` did at a landmark in [game_0085](../data/failed_translations.md#ungarrison): note that and use OP's button |
+| 9 | The orders of row 8 again, then `Ungarrison([OP])` | The library sends the same unload, but with OP's own position as its target. With no rally the mod sends no walk and no other order when they are out, so nothing it sends afterwards cancels the earlier orders. It does start `pending_orders` anew, as `[]`, which is wrong if they go on. If they go on in row 8 and not here, the position in the unload is what cancels |
+
+The orders of row 8, for V1; add the same four for V2 to the send. `x`, `z`, `x2` and `z2` are numbers to fill in:
+
+```bash
+send "ReadSquad(<V1>, 'order(s, SCMD_Move, World_Pos(x, 0, z))')" "ReadSquad(<V1>, 'order(s, SCMD_Load, <OP>, true)')" "ReadSquad(<V1>, 'order(s, SCMD_Move, World_Pos(x2, 0, z2), true)')" "ReadSquad(<V1>, 'order(s, SCMD_Gather, <tree>, true)')"
+```
+
+The unload of row 8:
+
+```bash
+send "ReadEntity(<OP>, \"(function() local g = EGroup_CreateIfNotFound('raw_unload') EGroup_Clear(g) EGroup_Add(g, e) LocalCommand_Entity(P, g, CMD_UnloadSquads) end)()\")"
+```
 
 ## 6. Optional
 
