@@ -10,7 +10,7 @@ import json
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, Iterable, List
 
-from aoe4ai.gameshim.command_scripts import _TRANSLATORS, _ids, _Lua, _num
+from aoe4ai.gameshim.command_scripts import _TRANSLATORS, _bool, _ids, _Lua, _num, _pos
 from aoe4ai.gameshim.commands import Aoe4Command
 
 
@@ -24,15 +24,17 @@ class Lua(_Lua):
 # Lua put before each translation's call, for reading and showing values. What sends an order uses the mod's helpers
 # (`AoE4AIScript_*`), as the library's translations do.
 HELPERS = """\
+	-- v[k], or nil when v has no such field or can't have one
+	local function field(v, k)
+		local ok, x = pcall(function() return v[k] end)
+		return ok and x or nil
+	end
 	-- What a read reports for a value: a handle as its kind, ID and blueprint, a position as (x, y, z)
 	local function show(v, depth)
 		depth = depth or 0
 		if type(v) == "number" then return string.format("%.10g", v) end
 		if type(v) ~= "table" and type(v) ~= "userdata" then return tostring(v) end
-		local function get(k)
-			local ok, x = pcall(function() return v[k] end)
-			return ok and x or nil
-		end
+		local function get(k) return field(v, k) end
 		local function named(kind, id, bp)
 			local ok, name = pcall(bp)
 			return kind .. " " .. show(id) .. (ok and name and " " .. name or "")
@@ -154,6 +156,47 @@ HELPERS = """\
 		end
 		return out
 	end
+	-- Keeps the last 30 lines of a kind for Watched, each with the game time and the tick that will record it
+	local function note(kind, text)
+		local all = _G.aoe4ai_probe_events
+		local last = _G.aoe4ai_probe_tick
+		all[kind] = all[kind] or {}
+		table.insert(all[kind], string.format("%.3f s tick %s ", World_GetGameTime(), last and show(last + 1) or "?") .. text)
+		if #all[kind] > 30 then table.remove(all[kind], 1) end
+	end
+	-- The squads an event's payload names, each by a handle or a table with its ID, its own or a member's
+	local function squads_in(ctx)
+		local out = {}
+		for _, v in pairs(ctx) do
+			local id = field(v, "SquadID") or field(v, "EntityID")
+			out[#out + 1] = id and AoE4AIOrders_SquadOf(id)
+		end
+		return out
+	end
+	-- Sends squad s, also one that is inside, an order past the library's checks, and drops what the mod holds for it.
+	-- A position is moved to; an ID is what cmd, SCMD_Attack or SCMD_Gather, is aimed at
+	local function order(s, cmd, target, queued)
+		local g = SGroup_CreateIfNotFound("aoe4ai_cmd_order")
+		SGroup_Clear(g)
+		SGroup_Add(g, s)
+		AoE4AIOrders_Drop(Squad_GetID(s))
+		if type(target) ~= "number" then
+			LocalCommand_SquadMovePos(P, g, target, queued or false, false, false, 0)
+			return
+		end
+		local squad = AoE4AIOrders_SquadOf(target)
+		if squad then
+			local at = SGroup_CreateIfNotFound("aoe4ai_cmd_order_squad")
+			SGroup_Clear(at)
+			SGroup_Add(at, squad)
+			LocalCommand_SquadSquad(P, g, cmd, at, queued or false)
+		else
+			local at = EGroup_CreateIfNotFound("aoe4ai_cmd_order_entity")
+			EGroup_Clear(at)
+			EGroup_Add(at, Entity_FromID(target))
+			LocalCommand_SquadEntity(P, g, cmd, at, queued or false)
+		end
+	end
 """
 
 
@@ -256,6 +299,18 @@ WATCHED = [
 ]
 
 
+# Sets up what the helper `note` needs. The recorder's tick is private to it, but each tick it passes it to
+# this global function, so a wrapper can keep it.
+KEEP_EVENTS = """_G.aoe4ai_probe_events = _G.aoe4ai_probe_events or {}
+	if not _G.aoe4ai_probe_resend then
+		_G.aoe4ai_probe_resend = AoE4AITerrain_Resend
+		_G.AoE4AITerrain_Resend = function(held, tick, ring)
+			_G.aoe4ai_probe_tick = tick
+			return _G.aoe4ai_probe_resend(held, tick, ring)
+		end
+	end"""
+
+
 def report(lines: str) -> str:
     """Lua that reports the table `out` filled by `lines`. The error is the only way back to the sender, so a read
     that worked shows as an ERROR line."""
@@ -269,7 +324,9 @@ def _read(what: str) -> str:
 
 @dataclass
 class ReadSquad(Aoe4Command):
-    """Reports a squad: a name in `READS`, or any Lua expression of `s`, `e` and `P`."""
+    """Reports a squad: a name in `READS`, or any Lua expression of `s`, `e` and `P`. The expression can also give an
+    order the library refuses, such as a direct one to a unit inside: `order(s, SCMD_Move, World_Pos(x, 0, z))`,
+    `order(s, SCMD_Gather, id)` or `order(s, SCMD_Attack, id)`. It then reports `nil`, or `failed:` when the call raised."""
     squad: int
     what: str
 
@@ -295,23 +352,39 @@ def _read_entity(c: ReadEntity) -> Lua:
 
 @dataclass
 class Watch(Aoe4Command):
-    """Starts keeping the last 30 of each event in `WATCHED`, for `Watched`. Once per game."""
+    """Starts keeping the last 30 of each event in `WATCHED`, for `Watched`. Once per game. Each `GE_SquadUnloaded` also
+    says, as read in the handler, whether each squad it names is still inside, where it is and whether it is idle."""
 
 
 @translates(Watch)
 def _watch(c: Watch) -> Lua:
     # _G outlives the script, and a listener has to be a named global
-    return Lua(f"""_G.aoe4ai_probe_events = _G.aoe4ai_probe_events or {{}}
+    return Lua(f"""{KEEP_EVENTS}
+	local function on_unloaded(ctx, text)
+		local ok, squads = pcall(squads_in, ctx)
+		squads = ok and squads or {{}}
+		for _, s in ipairs(squads) do
+			text = text .. "; " .. show(s) .. " in entity " .. try(Squad_IsInHoldEntity, s) .. ", in squad "
+				.. try(Squad_IsInHoldSquad, s) .. ", at " .. try(Squad_GetPosition, s) .. ", idle " .. try(Squad_IsIdle, s)
+		end
+		note("GE_SquadUnloaded", text .. (#squads == 0 and "; no squad found" or ""))
+		local armed = _G.aoe4ai_probe_armed
+		for _, s in ipairs(squads) do
+			if armed and Squad_GetID(s) == armed.id then
+				_G.aoe4ai_probe_armed = nil
+				note("MoveOnUnload", show(s) .. (armed.queued and " queued" or " unqueued") .. " move: " .. try(function()
+					order(s, SCMD_Move, armed.pos, armed.queued)
+					return "sent"
+				end))
+				return
+			end
+		end
+	end
 	for _, kind in ipairs({{{', '.join(map(json.dumps, WATCHED))}}}) do
 		local name = "AoE4AIProbe_On" .. kind
 		if not _G[name] then
 			_G[name] = function(ctx)
-				pcall(function()
-					local all = _G.aoe4ai_probe_events
-					all[kind] = all[kind] or {{}}
-					table.insert(all[kind], string.format("%.3f s ", World_GetGameTime()) .. show(ctx))
-					if #all[kind] > 30 then table.remove(all[kind], 1) end
-				end)
+				pcall(kind == "GE_SquadUnloaded" and on_unloaded or function(_, text) note(kind, text) end, ctx, show(ctx))
 			end
 			pcall(Rule_AddGlobalEvent, _G[name], _G[kind])
 		end
@@ -328,7 +401,26 @@ def _watched(c: Watched) -> Lua:
     return Lua(report("""for kind, list in pairs(_G.aoe4ai_probe_events or {not_started = {}}) do
 		out[#out + 1] = kind .. ": " .. table.concat(list, " | ")
 	end
+	if _G.aoe4ai_probe_armed then out[#out + 1] = "MoveOnUnload still waits for squad " .. show(_G.aoe4ai_probe_armed.id) end
 	_G.aoe4ai_probe_events = {}"""))
+
+
+@dataclass
+class MoveOnUnload(Aoe4Command):
+    """The next `GE_SquadUnloaded` that names the squad sends it this move, once, from the event's own handler. `Watched`
+    shows whether it did. Needs `Watch` first; sent again, it replaces the squad that waits."""
+    squad: int
+    x: float
+    z: float
+    queued: bool = False
+
+
+@translates(MoveOnUnload)
+def _move_on_unload(c: MoveOnUnload) -> Lua:
+    return Lua(f"""if not _G.AoE4AIProbe_OnGE_SquadUnloaded then
+		error("send Watch first", 0)
+	end
+	_G.aoe4ai_probe_armed = {{id = {int(c.squad)}, pos = {_pos(c.x, c.z)}, queued = {_bool(c.queued)}}}""", [c.squad])
 
 
 @dataclass
@@ -341,14 +433,11 @@ class WatchBuilds(Aoe4Command):
 
 @translates(WatchBuilds)
 def _watch_builds(c: WatchBuilds) -> Lua:
-    return Lua(f"""_G.aoe4ai_probe_events = _G.aoe4ai_probe_events or {{}}
+    return Lua(f"""{KEEP_EVENTS}
 	_G.aoe4ai_probe_builders = {{{', '.join(f'Entity_FromID({int(b)})' for b in c.buildings)}}}
 	if not _G.AoE4AIProbe_OnBuilt then
 		_G.AoE4AIProbe_OnBuilt = function(ctx)
-			local all = _G.aoe4ai_probe_events
-			all.built = all.built or {{}}
-			local line = {{string.format("%.3f s ", World_GetGameTime()) .. show(ctx) .. " at "
-				.. try(Squad_GetPosition, ctx.spawnedSquad)}}
+			local line = {{show(ctx) .. " at " .. try(Squad_GetPosition, ctx.spawnedSquad)}}
 			for _, b in ipairs(_G.aoe4ai_probe_builders) do
 				line[#line + 1] = show(b) .. " away " .. try(function()
 					local at, from = Squad_GetPosition(ctx.spawnedSquad), Entity_GetPosition(b)
@@ -357,8 +446,7 @@ def _watch_builds(c: WatchBuilds) -> Lua:
 					return AOE4AI_ORDERS[tostring(Entity_GetID(b))]
 				end)
 			end
-			table.insert(all.built, table.concat(line, ", "))
-			if #all.built > 30 then table.remove(all.built, 1) end
+			note("built", table.concat(line, ", "))
 		end
 		Rule_AddGlobalEvent(_G.AoE4AIProbe_OnBuilt, GE_BuildItemComplete)
 	end""", c.buildings)

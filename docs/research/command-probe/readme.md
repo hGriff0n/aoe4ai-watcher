@@ -25,7 +25,7 @@ The probe notes were copied from aoe4-ai's unmerged `claude/command-probe` branc
 | [`drafts/ai.md`](drafts/ai.md) | the engine's AI functions: what might serve a journey, and what to establish first |
 | [`drafts/other-channels.md`](drafts/other-channels.md) | every other way to send a command: script wrappers, state functions, network events, UI, OS input, RPC |
 | [`drafts/probe-game.md`](drafts/probe-game.md) | the run sheet for what live sessions 8 to 10 left to check in a game: the first ticks' write times, `pending_orders` after a rally by hand, the untested cases of a building's `unit_orders`, and what an opponent sees of a ram or ship |
-| [`drafts/command-game.md`](drafts/command-game.md) | the run sheet for what live session 11 left to try of the library's commands: groups destroyed after a script, a gate, units let out and ordered in the same batch, a direct order to units inside, overlapping orders, and other civs' age-ups |
+| [`drafts/command-game.md`](drafts/command-game.md) | the run sheet for what live session 11 left to try of the library's commands: groups destroyed after a script, a gate, orders to units inside or just let out, overlapping orders, and other civs' age-ups |
 | [`drafts/command-probe.md`](drafts/command-probe.md) | the probe module: console functions, keys, commands and what its checks read |
 
 ## Live session
@@ -115,7 +115,7 @@ Only for something the library doesn't cover. Look first in [journeys.md](drafts
 - `call` can use the mod's [script helpers](../../codemap/gamemod/aoe4ai2/script_helpers.md), such as `AoE4AIScript_Blueprint`, `AoE4AIScript_Use` and `AoE4AIScript_Order`. It gets its command as `c`. `Lua` only checks that its ids are there; for groups in `c`, return the library's `_Lua` with a `spec`, as `CancelProduction` does.
 - Check it with `send --dry-run` before sending. It shows the call with the script helpers and `c`, not the raw `LocalCommand_*` they end in.
 
-`ReadSquad`, `ReadEntity`, `ReadLine`, `ReadMap` and `Watched` report values instead of giving an order. They always answer through a script error, so a read that worked shows as an `ERROR` line and `inject.py` exits 1. `READS` lists the named reads for the first two. Send `Watch` once per game before `Watched`. `WatchBuilds` adds to `Watched` a line for each unit made, with its distance to the buildings you name and what is known of them at that moment.
+`ReadSquad`, `ReadEntity`, `ReadLine`, `ReadMap` and `Watched` report values instead of giving an order. They always answer through a script error, so a read that worked shows as an `ERROR` line and `inject.py` exits 1. `READS` lists the named reads for the first two. A `ReadSquad` expression can also send an order the library refuses, through `order` (see its docstring). Send `Watch` once per game before `Watched` or `MoveOnUnload`. `WatchBuilds` adds to `Watched` a line for each unit made, with its distance to the buildings you name and what is known of them at that moment.
 
 During the game, edit `commands.py` and `failed_translations.md` yourself. This is the exception to [AGENTS.md](../../../AGENTS.md)'s rule that `doc-writer` makes every change under `docs/`, for those two files only.
 
