@@ -196,10 +196,10 @@ Every command is a dataclass subclassing `Aoe4Command`, whose `to_dict()` gives 
 | `DropOff(units, target)` | Leave what they carry or lead at a building: villagers their resources, monks a relic, scouts the sheep that follow them. Villagers stand idle there afterwards. A `target` position is only for monks, who put the relic on the ground |
 | `DropOff(units)` | Villagers go to the nearest drop-off, then back to what they gathered |
 | `Repair(villagers, target)` | Repair a building or a siege engine, which should stand still |
-| `Garrison(units, target)` | Go inside a building or a carrier, such as a ram |
-| `Garrison(units)` | Villagers go into the nearest buildings that can hold them |
+| `Garrison(units, target)` | Go inside a building or a carrier, such as a ram. Units already inside it are left as they are, with the orders kept for them, so repeating it is safe |
+| `Garrison(units)` | Villagers go into the nearest buildings that can hold them. Those already inside anything are left as they are |
 | `Ungarrison(holders, x=None, z=None)` | Each building or carrier lets everyone out ([below](#letting-units-out)) |
-| `ReturnToWork(holders)` | The villagers inside each building or carrier come out, and each goes back to what it gathered before, whatever the rally. Other units stay inside |
+| `ReturnToWork(holders)` | The villagers inside each building or carrier come out, and each goes back to what it gathered before, whatever the rally or the [orders kept for it](#letting-units-out) before. Other units stay inside |
 | `Delete(targets)` | Destroy the player's own units and buildings. A building still being built is cancelled instead, with the refund |
 | `Build(builders, building, x, z, to=None)` | Place a building and pay for it at once, and send the builders ([below](#building)) |
 | `Build(builders, target=id)` | Help with a building still being built, or with the player's own siege put up in the field, for free |
@@ -270,9 +270,9 @@ Overlaps are settled from the IDs and `queued` alone, before the game is asked. 
 #### Letting units out
 
 - **From a building.** `Ungarrison([building])` sends them where the units it makes go: to its `Rally`, then through its `SetUnitOrders`. With neither set, they come out beside the building. A `Rally` or `SetUnitOrders` earlier in the batch counts. A position with a building is refused: use `Rally`.
-- **At a rally with a target,** villagers gather a resource, field or animal. Other units attack a wild animal and follow a sheep, a monk picks up a relic, and a scout picks up a carcass, which needs Professional Scouts. Any unit follows an own or allied unit and attacks an enemy unit or building. Anything else they only walk to, which is how a monk captures a holy site.
+- **At a rally with a target,** villagers gather a resource, field or animal. Other units attack a wild animal and follow a sheep, a monk picks up a relic, and a scout picks up a carcass, which needs Professional Scouts. Any unit follows an own or allied unit and attacks an enemy unit or building. Units go inside an own, finished building that can hold them, a [guess](research/unknown_gameplay.md#uses-of-the-librarys-commands-not-tried-in-a-game) at what units made with such a rally do. Anything else they only walk to, which is how a monk captures a holy site.
 - **From a carrier,** such as a ram. They come out where it stands, or with `x` and `z` it moves there first and lets them out at the end.
-- **Orders to units inside** are kept until the units are out, with no time limit and whatever brings them out: an `Ungarrison` or `ReturnToWork` before or after the order, in any batch, a player's click, or the holder's destruction.
+- **Orders to units inside** are kept until the units are out, with no time limit and whatever brings them out: an `Ungarrison` before or after the order, in any batch, a `ReturnToWork` before it, or a player's click. They are dropped when the holder is destroyed.
 
     ```python
     with shim.new_batch() as cmds:
@@ -282,7 +282,8 @@ Overlaps are settled from the IDs and `queued` alone, before the game is asked. 
 
     - **All of a blueprint.** An order has to name every unit of a blueprint in that holder, which keeps one list of orders per blueprint. A unit that goes in while others of its blueprint are inside gets the list too.
     - **What replaces what.** An unqueued order replaces the blueprint's list, the rally and `SetUnitOrders` included. With `queued=True` it joins the end, behind those. A formation joins the list and replaces nothing.
-    - **`ReturnToWork`, and `Ungarrison` with a position,** take the rally's place, with the queued orders behind. After an unqueued order, `ReturnToWork` replaces the list and `Ungarrison` changes nothing.
+    - **`Ungarrison` with a position** takes the rally's place, with the queued orders behind. After an unqueued order it changes nothing.
+    - **`ReturnToWork`** drops what was kept for the villagers before it, the rally included, also from earlier in the batch. A later `Ungarrison` doesn't bring the rally back. Orders after it are kept as usual: an unqueued one replaces going back to work, a queued one follows it.
     - **Once out,** the units get the list on their first tick outside: the first order replaces their walk out and the rest are queued behind it. An order whose target is gone by then is reported in that tick's `errors`, and the rest still go out.
     - Units outside get a group's order at once.
     - A `Build` or `AgeUp` that places something can't wait, and leaves the units inside out: `<id> is still inside <holder>, and this can't wait for it: send it in a batch once it is out`. Helping with an unfinished building or siege can.

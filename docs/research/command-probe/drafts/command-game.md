@@ -13,11 +13,18 @@ This game was played on 2026-12-31 as `game_0095`, and its results are in [live 
 **You:**
 
 1. Build and install the mod. Start the Watcher with `--observer-mode --ring-size 0`.
-2. Lobby: English against one Easy AI, starting age Castle (III), highest starting resources. Agent Seats **on** for the AI's row, which switches the AI off, and off for yours. No cheats.
-3. Build a barracks, a blacksmith, a mill and a monastery. Research Siege Engineering, and Professional Scouts at the mill. Train 4 spearmen, S1 to S4, a scout, C1, and a monk, M1.
+2. Lobby: English against one Easy AI, English too, starting age Castle (III), highest starting resources. Agent Seats **on** for the AI's row, which switches the AI off, and off for yours. No cheats.
+3. Build a barracks, a blacksmith, a mill, a monastery and two outposts. Research Siege Engineering, and Professional Scouts at the mill. Put the outposts out of range of the town center's arrows. Train 6 spearmen, S1 to S6, a scout, C1, and a monk, M1.
 4. Find deer near the town center, a relic, and an enemy unit and building, and keep each in sight.
 
 **Claude:** `status`: advancing, no "ticks missing". Then a ram, `send "Build([S1, S2, S3, S4], 'unit_ram_3_eng', x, z)"`, and a palisade, `send "Build([V1, V2], 'building_defense_palisade_eng', x, z, to=(x2, z2))"`, 15 m long. Wait until both are finished.
+
+**Claude, right after `status`:** the opponent's spearmen, for [section 6](#6-destroyed-holders). `N` is the AI's lobby slot; `--seat N` makes a command act for it.
+
+1. `find villager --seat N` and `find town_center --seat N`: E1 to E4 are villagers shown as `mine`, which with `--seat N` means the AI's, and its town center tells where to build.
+2. A barracks and two houses on free, flat spots near that town center: `send "Build([E1, E2], 'building_unit_infantry_control_eng', ex, ez)" "Build([E3, E4], 'building_house_control_eng', ex2, ez2)" "Build([E3, E4], 'building_house_control_eng', ex3, ez3, queued=True)" --seat N`.
+3. The starting resources should cover 10 spearmen. `status` doesn't show them: read the AI's in the recording. If food or wood is short, `Gather([...], <sheep or berries>)` or `Gather([...], <tree>)`, with `--seat N`.
+4. Once the barracks stands, `find infantry_control --seat N` gives its id, EB. Then in one send, with `--seat N`: `"Rally(EB, (x4, z4))"` and ten times `"Train(EB, 'unit_spearman_3_eng')"`. `x4, z4` is a waiting spot near outpost 2, out of range of the arrows of your outposts and town center. If EB's `queue` in the recording stays empty, the game wants another age's variant: `unit_spearman_2_eng`.
 
 ## 2. Units let out
 
@@ -66,14 +73,15 @@ What a unit does at a rally onto something other than a resource, first for unit
 | 2 | `Rally(TC, <another deer>)`, `SetUnitOrders(TC, [Move([], x, z)])`, `Train(TC, 'unit_scout_1_eng')` in one send | Whether the scout still hunts before it goes to `x, z`, and whether it has the carcass with it. The same fields |
 | 3 | `Rally(<barracks>, <enemy unit>)`, `Train(<barracks>, <spearman>)`. Then the same with `<enemy building>` | The spearman attacks it, or walks there and stands |
 | 4 | `Rally(<monastery>, <relic>)`, `Train(<monastery>, 'unit_monk_3_eng')` | The monk picks the relic up, or stands beside it |
-| 5 | `Garrison([C1], TC)`. Once it is in: `Rally(TC, <deer>)`, `Ungarrison([TC])` in one send | As row 1. The mod sends an attack on the deer: whether the scout then picks up the carcass |
-| 6 | as row 5 with S1, onto an enemy unit, an enemy building and a deer in turn | It attacks each |
-| 7 | as row 5 with M1, onto a relic | It picks the relic up |
+| 5 | `Rally(<barracks>, <TC>)`, `Train(<barracks>, <spearman>)` | The spearman goes inside, or stands beside it. In the recording, its `garrison` |
+| 6 | `Garrison([C1], TC)`. Once it is in: `Rally(TC, <deer>)`, `Ungarrison([TC])` in one send | As row 1. The mod sends an attack on the deer: whether the scout then picks up the carcass |
+| 7 | as row 6 with S1, onto an enemy unit, an enemy building and a deer in turn | It attacks each |
+| 8 | as row 6 with M1, onto a relic | It picks the relic up |
+| 9 | as row 6 with S1, onto the outpost that is left, empty | It goes inside, as the mod orders when `Entity_CanLoadSquad` says there is room. Compare with row 5 |
 
 ## 5. Optional
 
 - **Units let out with orders:** garrison V1 and S1 in the town center, then `Rally(TC, (x, z))`, `SetUnitOrders(TC, [Move([], x2, z2)])`, `Ungarrison([TC])`. Each walks to the rally point, then to the second one.
-- **A holder's end:** garrison V1 and V2 in a house or outpost that can hold them, `Move([V1, V2], x, z)`, then `Delete([<building>])`. Both go to `x, z`.
 - **Help with siege, queued:** while a ram is being built, `Move([S4], x, z)`, `Build([S4], target=RAM, queued=True)`. S4 walks to the point, then helps.
 - **A landmark without builders:** `Build([], 'building_landmark_age3_whitehall_palace_eng', x, z)`, with no other landmark being built. It is placed and charged once.
 - **Age-ups of other civs,** each in its own game. `age` goes up when it is done:
@@ -82,6 +90,17 @@ What a unit does at a rally onto something other than a resource, first for unit
     - Golden Horde: `AgeUp('upgrade_tent_dark_2_cart_mon_ha_gol', building=<Golden Tent>)`. If it does nothing, `UseAbility([<Golden Tent>], 'age_up_feudal_mon_ha_gol')`
 - **An ability a player owns, and a building's ability with a target,** in a game with a civ that has one; we know of none for the English: `PlayerAbility(<name>)`, and `UseAbility([<building>], <name>, <target>)`.
 
-## 6. Save the recording
+## 6. Destroyed holders
+
+Last, as it loses units. The opponent's spearmen destroy a building and a ram with units inside. `find spearman --seat N` gives them, G1 to G10, shown as `mine`. Keep your other units away, and the ram out of range of the town center's arrows, so that they live long enough.
+
+| # | Send | Then, with `--seat N` |
+|---|---|---|
+| 1 | `Garrison([V3, V4], <outpost 2>)`. Once they are in: `Move([V3, V4], x, z)` | `Attack([G1, ..., G10], <outpost 2>)` |
+| 2 | `Garrison([S5, S6], RAM)`. Once they are in: `Move([S5, S6], x, z)` | `Attack([G1, ..., G10], RAM)`, with those still alive |
+
+Look for whether the units inside die or come out. If they come out: on which tick, against the one the holder is gone on, where, and whether they do the kept `Move`. The mod forgets it once the holder's ID is gone; if they come out a tick earlier, they get it.
+
+## 7. Save the recording
 
 As in [the other run sheet](probe-game.md#6-save-the-recording), before another game or a Watcher restart, into `data/command-game-NNNN`.

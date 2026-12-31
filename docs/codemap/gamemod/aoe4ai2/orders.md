@@ -65,7 +65,10 @@ A unit a script lets out does what one made in that building does. A produced un
 | Relic, for a monk | `ability`, `pickup_relic` |
 | Enemy unit or building | `attack` |
 | Own or allied unit | `move`, which follows it |
+| Own, finished building that can hold the unit, other than the one it came out of | `garrison` |
 | Anything else, or a target inside something | None: it walks to the rally's position |
+
+The `garrison` is a [guess](../../../research/unknown_gameplay.md#uses-of-the-librarys-commands-not-tried-in-a-game): no recording shows what produced units do there. `Entity_CanLoadSquad` says whether the building can hold the unit. It is asked for one unit of each blueprint, not for how many fit, and a failed read means the walk. The game probably drops `unit_orders` queued behind it, as it does those behind [any garrison](script_helpers.md#checks-and-errors).
 
 The building's `unit_orders` come after it. The last rally order counts (`_LastRally`), though the building's own point has yet to confirm it, so one sent earlier in the same script does. A carrier has no rally.
 
@@ -74,8 +77,8 @@ The building's `unit_orders` come after it. The last rally order counts (`_LastR
 `_M.holders` keeps, for each building or carrier with a player's units inside, one list of orders per unit blueprint. Its comment gives the shape. The game drops an order queued for a unit that is inside, so they wait there, with no time limit. This needs no recorder reads, so it works with the tick export off.
 
 - **`AoE4AIOrders_Keep(ids, entry, replaces)`** adds a command's order to the lists of its units ([script helpers](script_helpers.md#orders-for-units-inside)), or makes it the only one. A new list starts with the rally. `ids` has to hold every unit of a blueprint in the holder, since the list can't tell them apart.
-- **`AoE4AI_NoteUngarrison`** ([commands.md](commands.md#reporting-orders)) sets the list's first entry, its `start`: the rally, a position, or the return to work. A list whose rally was replaced has no `start`: only a return to work replaces it. A return to work gives way to neither a later rally nor a later position, since its units are on their way out already.
-- **`AoE4AIOrders_LetOut()`** compares who is inside with the last step, so it doesn't matter what brought a unit out: a script, a player's click or the holder's destruction. The rally and `unit_orders` are read then. Units with no list are left alone.
+- **`AoE4AI_NoteUngarrison`** ([commands.md](commands.md#reporting-orders)) sets the list's first entry, its `start`: the rally, a position, or the return to work. A list whose rally was replaced has no `start` and stays as it is, except that a return to work replaces the whole list, whatever is in it. A later rally or position doesn't replace a return to work.
+- **`AoE4AIOrders_LetOut()`** compares who is inside with the last step, so it doesn't matter what brought a unit out: a script or a player's click. The rally and `unit_orders` are read then. Units with no list are left alone. The lists of a holder that is gone are forgotten, so units thrown out of it [would get nothing](../../../research/unknown_gameplay.md#uses-of-the-librarys-commands-not-tried-in-a-game).
 - **`_HandOver`** sends the list on the first step the units are outside. The first order isn't queued, so that it replaces the walk out, and the rest are. From there they are ordinary orders in `pending_orders`. Behind a return to work even the first is queued.
 - **Whose list.** It goes once no unit of its blueprint is left inside, so a unit that enters before that gets it too. A unit whose blueprint changes inside takes its list along, unless its new blueprint has one.
 - **`AoE4AIOrders_AddError(text)`** adds to the tick's errors, for a command whose script has ended.

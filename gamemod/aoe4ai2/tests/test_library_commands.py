@@ -2,7 +2,7 @@
 
 import json
 from pathlib import Path
-from typing import Any, Iterator, List
+from typing import Any, Iterator, List, Optional
 
 import pytest
 
@@ -875,26 +875,69 @@ def test_the_first_order_isnt_queued_when_nothing_is_before_it(runner: Runner, t
 
 
 @pytest.mark.parametrize('commands, calls', [
-    ([ReturnToWork([TOWN_CENTER]), Move(V, 40, 50, queued=True)], [moved(V, True)]),
-    ([Move(V, 40, 50, queued=True), ReturnToWork([TOWN_CENTER])], [moved(V, True)]),  # in the rally's place
+    # what was kept before it is dropped, as the rally is
+    ([Move(V, 40, 50, queued=True), ReturnToWork([TOWN_CENTER])], []),
+    ([Move(V, 40, 50), ReturnToWork([TOWN_CENTER])], []),
     ([Ungarrison([TOWN_CENTER]), ReturnToWork([TOWN_CENTER])], []),
     ([ReturnToWork([TOWN_CENTER]), Ungarrison([TOWN_CENTER])], []),
-    ([Move(V, 40, 50), ReturnToWork([TOWN_CENTER])], []),  # which replaced it
+    # what comes after it is an order as any other
     ([ReturnToWork([TOWN_CENTER]), Move(V, 40, 50)], [moved(V)]),
+    ([ReturnToWork([TOWN_CENTER]), Move(V, 40, 50, queued=True)], [moved(V, True)]),
+    ([Stop(V, queued=True), ReturnToWork([TOWN_CENTER]), Move(V, 40, 50, queued=True)], [moved(V, True)]),
 ], ids=str)
-def test_returning_to_work_comes_first(runner: Runner, tmp_path: Path, commands: List[Aoe4Command],
-                                       calls: List[tuple]) -> None:
+@pytest.mark.parametrize('batches', [1, 2])
+def test_returning_to_work_skips_what_was_kept_before(runner: Runner, tmp_path: Path, commands: List[Aoe4Command],
+                                                      calls: List[tuple], batches: int) -> None:
     put_inside(runner, TOWN_CENTER, VILLAGER)
-    assert send(runner, tmp_path, Rally(TOWN_CENTER, TREE), *commands, tick=2) == []
+    assert send(runner, tmp_path, Rally(TOWN_CENTER, TREE), *commands[:len(commands) // batches], tick=2) == []
+    if batches == 2:
+        next_script(runner, 1, *commands[len(commands) // 2:])
     let_out(runner, VILLAGER)
-    assert calls_after(runner, 5) == calls
+    assert calls_after(runner, 5) == calls and errors(runner) == []
+
+
+@pytest.mark.parametrize('holder, target', [(TOWN_CENTER, TOWN_CENTER), (RAM, RAM), (TOWN_CENTER, None), (RAM, None)])
+@pytest.mark.parametrize('queued', [False, True])
+def test_garrison_again_changes_nothing_for_those_inside(runner: Runner, tmp_path: Path, holder: int,
+                                                         target: Optional[int], queued: bool) -> None:
+    put_inside(runner, holder, *BOTH)
+    # one of two is enough: there is nothing to keep
+    assert send(runner, tmp_path, Move(BOTH, 40, 50), tick=2) == []
+    next_script(runner, 1, Garrison(V, target, queued=queued))
+    next_script(runner, 2, Garrison([VILLAGER, MONK], target) if target else Garrison(BOTH))
+    assert errors(runner) == [] and [c[1] for c in sent(runner)] == ([[MONK]] if target else [])
+    let_out(runner, *BOTH)
+    assert calls_after(runner, 5) == [moved(BOTH)]
+
+
+def test_garrison_in_another_holder_is_kept(runner: Runner, tmp_path: Path) -> None:
+    put_inside(runner, TOWN_CENTER, VILLAGER)
+    assert send(runner, tmp_path, Garrison(V, RAM), Ungarrison([TOWN_CENTER])) == []
+    let_out(runner, VILLAGER)
+    assert calls_after(runner, 5) == [("SquadSquad", V, "SCMD_Load", [RAM], False)]
+
+
+@pytest.mark.parametrize('room, progress, call', [
+    (True, 1, ("SquadEntity", [SCOUT], "SCMD_Load", [100], False)),
+    (False, 1, ("SquadMovePos", [SCOUT], (60, 0, 70), False, False, False, 0)),
+    (True, 0.5, ("SquadMovePos", [SCOUT], (60, 0, 70), False, False, False, 0)),
+])
+def test_a_rally_onto_an_own_building_with_room_sends_them_in(world: World, runner: Runner, tmp_path: Path, room: bool,
+                                                              progress: float, call: tuple) -> None:
+    outpost = world.add_entity(id=100, owner=1, bp="building_defense_outpost_eng", pos=(60, 0, 70), health=100)
+    outpost.complete, outpost.progress = progress == 1, progress
+    runner.env.install("Entity_CanLoadSquad", lambda *args: room)
+    put_inside(runner, TOWN_CENTER, SCOUT)
+    assert send(runner, tmp_path, Rally(TOWN_CENTER, 100), Ungarrison([TOWN_CENTER]), tick=10) == []
+    let_out(runner, SCOUT)
+    assert calls_after(runner, 5) == [call]
 
 
 @pytest.mark.parametrize('commands, calls', [
     ([Ungarrison([RAM], 60, 70), Move(V, 40, 50, queued=True)], [WALKED, moved(V, True)]),
     ([Move(V, 40, 50), Ungarrison([RAM], 60, 70)], [moved(V)]),
     ([Ungarrison([RAM], 60, 70), Ungarrison([RAM])], []),
-    ([ReturnToWork([RAM]), Ungarrison([RAM], 60, 70)], []),  # they are on their way out already
+    ([ReturnToWork([RAM]), Ungarrison([RAM], 60, 70)], []),  # which nothing replaces
 ], ids=str)
 def test_the_spot_a_carrier_unloads_at_is_in_the_rallys_place(runner: Runner, tmp_path: Path, commands: List[Aoe4Command],
                                                               calls: List[tuple]) -> None:
@@ -961,13 +1004,13 @@ def test_a_lost_unit_doesnt_cost_the_others_their_order(runner: Runner, tmp_path
     assert calls_after(runner, 5) == [attack([SCOUT])]
 
 
-def test_the_holders_end_leaves_its_units_their_orders(runner: Runner, tmp_path: Path) -> None:
-    put_inside(runner, TOWN_CENTER, VILLAGER, SCOUT)
-    assert send(runner, tmp_path, Rally(TOWN_CENTER, TREE), Move(V, 40, 50), Stop([SCOUT], queued=True), tick=2) == []
+def test_a_holder_that_is_gone_keeps_nothing(runner: Runner, tmp_path: Path) -> None:
+    put_inside(runner, TOWN_CENTER, VILLAGER)
+    assert send(runner, tmp_path, Move(V, 40, 50), tick=2) == []
     runner.world.destroy_entity(TOWN_CENTER)
-    let_out(runner, VILLAGER, SCOUT)
-    assert sorted(calls_after(runner, 5), key=lambda c: c[1]) == [
-        moved(V), ("SquadMovePos", [SCOUT], (30, 0, 40), False, False, False, 0), stopped([SCOUT], True)]
+    runner.step()
+    let_out(runner, VILLAGER)
+    assert calls_after(runner, 5) == []
 
 
 def test_what_is_known_to_be_wrong_is_refused_at_once(runner: Runner, tmp_path: Path) -> None:

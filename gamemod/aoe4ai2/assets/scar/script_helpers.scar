@@ -528,7 +528,8 @@ function AoE4AIScript_Warn(text) _AddError("warning: " .. text) end
 --     name for an entity. fits names what it has to be: gather, hold, drop_off or own.
 --   themselves: the target is the units, which some abilities need: without one they fire and do nothing.
 --   others: more IDs that have to be there.
---   enters: the order sends its units inside something.
+--   enters: the order sends its units inside something. Those inside the target, or without one inside anything, are
+--     left out without a report.
 --   keeps: the order leaves the one its units have in place, though it isn't queued.
 --   at_once: the order can't wait for a unit to come out, as it places and charges something.
 -- The order to units inside something waits until they are out: AoE4AIScript_Run has the recorder keep it, and it is
@@ -561,7 +562,9 @@ function AoE4AIScript_Prepare(desc, queued, spec)
 	for _, id in ipairs(actors) do
 		local list = not _HandleOf(id) and gone or not _IsOwn(id) and foreign or c.ids
 		local inside = list == c.ids and _HolderOf(id)
-		if list == c.ids and queued and _M.run.entering[id] then
+		if inside and spec.enters and (not spec.target or inside == tostring(spec.target)) then
+			list = nil  -- it is where the order sends it
+		elseif list == c.ids and queued and _M.run.entering[id] then
 			out_of_reach[#out_of_reach + 1] = id .. " is going inside, and drops what is queued behind that"
 		elseif inside and at_once then
 			out_of_reach[#out_of_reach + 1] = id .. " is still inside " .. inside
