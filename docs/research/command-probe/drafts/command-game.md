@@ -14,12 +14,12 @@ This game was played on 2026-12-31 as `game_0095`, and its results are in [live 
 
 1. Build and install the mod. Start the Watcher with `--observer-mode --ring-size 0`.
 2. Lobby: English against one Easy AI, English too, starting age Castle (III), highest starting resources. Agent Seats **on** for the AI's row, which switches the AI off, and off for yours. No cheats.
-3. Build a barracks, a blacksmith, a mill, a monastery and two outposts. Research Siege Engineering, and Professional Scouts at the mill. Put the outposts out of range of the town center's arrows. Train 6 spearmen, S1 to S6, a scout, C1, and a monk, M1.
-4. Find deer near the town center, a relic, and an enemy unit and building, and keep each in sight.
+3. Build a barracks, a blacksmith, a mill, a monastery, a market, MK, and two outposts, outpost 1 and outpost 2. Research Siege Engineering, and Professional Scouts at the mill. Put the outposts out of range of the town center's arrows. Train 6 spearmen, S1 to S6, a scout, C1, and a monk, M1. Keep two villagers, V5 and V6, that no command orders before [section 5](#5-a-garrison-inside-a-queue).
+4. Find deer near the town center, a relic, a neutral trade post, and an enemy unit and building, and keep each in sight. `find trade_post` lists the post as `building_trade_post_east`, `world`; `find market` gives MK, `building_econ_market_control_eng`.
 
 **Claude:** `status`: advancing, no "ticks missing". Then a ram, `send "Build([S1, S2, S3, S4], 'unit_ram_3_eng', x, z)"`, and a palisade, `send "Build([V1, V2], 'building_defense_palisade_eng', x, z, to=(x2, z2))"`, 15 m long. Wait until both are finished.
 
-**Claude, right after `status`:** the opponent's spearmen, for [section 6](#6-destroyed-holders). `N` is the AI's lobby slot; `--seat N` makes a command act for it.
+**Claude, right after `status`:** the opponent's spearmen, for [section 7](#7-destroyed-holders). `N` is the AI's lobby slot; `--seat N` makes a command act for it.
 
 1. `find villager --seat N` and `find town_center --seat N`: E1 to E4 are villagers shown as `mine`, which with `--seat N` means the AI's, and its town center tells where to build.
 2. A barracks and two houses on free, flat spots near that town center: `send "Build([E1, E2], 'building_unit_infantry_control_eng', ex, ez)" "Build([E3, E4], 'building_house_control_eng', ex2, ez2)" "Build([E3, E4], 'building_house_control_eng', ex3, ez3, queued=True)" --seat N`.
@@ -77,9 +77,23 @@ What a unit does at a rally onto something other than a resource, first for unit
 | 6 | `Garrison([C1], TC)`. Once it is in: `Rally(TC, <deer>)`, `Ungarrison([TC])` in one send | As row 1. The mod sends an attack on the deer: whether the scout then picks up the carcass |
 | 7 | as row 6 with S1, onto an enemy unit, an enemy building and a deer in turn | It attacks each |
 | 8 | as row 6 with M1, onto a relic | It picks the relic up |
-| 9 | as row 6 with S1, onto the outpost that is left, empty | It goes inside, as the mod orders when `Entity_CanLoadSquad` says there is room. Compare with row 5 |
+| 9 | as row 6 with S1, onto outpost 1, empty | It goes inside, as the mod orders when `Entity_CanLoadSquad` says there is room. Compare with row 5 |
+| 10 | `find trade_post` for POST. `Rally(MK, POST)`, `Train(MK, 'unit_trade_cart_eng')` in one send | The trader goes to the post, comes back and repeats. In the recording: MK's `rally` has `target` POST; the trader's `pending_orders` is empty, and its `order`, which has no type for trading, should read `move`: note its `target` or `position` on each leg |
+| 11 | `Garrison([V1, S1], TC)`. Once they are in, in one send: `Rally(TC, POST)`, `Ungarrison([TC])`, `Move([V1, S1], x, z, queued=True)` | Both walk to the post, then to `x, z`. If instead they stop beside the town center and the errors have `unit_orders of player <id>: units <id>: ...`, the game calls the post finished and the read of its owner raised (`_AtRally` in `orders.scar`): both lost all their orders |
 
-## 5. Optional
+## 5. A garrison inside a queue
+
+What a queue does when one of its orders sends the units inside: sent by the agent (rows 1 to 3), then by your hand (row 4). Row 5 is a trade rally by your hand. First `Rally(TC, (rx, rz))`, a free spot; `x, z` and `x2, z2` are two others, all apart. The units are V1 and V2, and for row 4 V5 and V6. "Expected" is what the mod's code should do; anything else is a finding. For each row, note `order`, `pending_orders` and `garrison` against what you see, and the tick's errors.
+
+| # | Do | Expected |
+|---|---|---|
+| 1 | One send: `Move([V1, V2], x, z)`, `Garrison([V1, V2], TC, queued=True)`, `Move([V1, V2], x2, z2, queued=True)`, `Gather([V1, V2], <tree>, queued=True)`. Once they are in: `Ungarrison([TC])` | Four errors, one per unit for the second `Move` and for the `Gather`, such as `skipped #3 Move: <V1> is going inside, and drops what is queued behind that`. They walk to `x, z`, then go in. `pending_orders` starts as move, garrison and shrinks. Let out, they walk to `rx, rz` and stop |
+| 2 | `Garrison([V1, V2], TC)` from about 30 m away. In a second send, while they walk: `Move([V1, V2], x2, z2, queued=True)`, `Gather([V1, V2], <tree>, queued=True)`. Once they are in: `Ungarrison([TC])` | No error: the check sees only one batch. Both orders go out, and `pending_orders` lists them, probably also while inside. Open: the game probably drops them as the units go in. Let out, the mod starts `pending_orders` anew with the walk to `rx, rz`, and they stop there. If they walk to `x2, z2` too, the game kept the queue |
+| 3 | `Garrison([V1, V2], TC)`. Once they are in, the second send of row 2. Then `Ungarrison([TC])` | No error, and nothing in `pending_orders` while inside. On the first tick out it lists all three: move to `rx, rz`, move to `x2, z2`, gather. They do them in turn |
+| 4 | **You**, with V5 and V6 selected: right-click a spot, then with shift right-click the town center so that they go in, another spot, and a tree. Once they are in, let them out with the building's button | The mod sends them nothing, at any point, and there are no errors. `pending_orders` is absent or `null`, since no event tells which clicks were shifted. `order` reads move, then garrison, is `null` while inside, and then names what they really do. Open: whether the game keeps the clicks behind the garrison, and whether it sends them to `rx, rz`. Compare with rows 1 and 2 |
+| 5 | **You:** set MK's rally onto the trade post by hand, and train a trader from its panel | As [row 10 of section 4](#4-rallies): `rally` names POST as `target`. A bare `position` instead means its point is over 5 m from the post's middle (`_RALLY_SLACK`). The trader's `pending_orders` is absent or `null`, and the mod sends it nothing |
+
+## 6. Optional
 
 - **Units let out with orders:** garrison V1 and S1 in the town center, then `Rally(TC, (x, z))`, `SetUnitOrders(TC, [Move([], x2, z2)])`, `Ungarrison([TC])`. Each walks to the rally point, then to the second one.
 - **Help with siege, queued:** while a ram is being built, `Move([S4], x, z)`, `Build([S4], target=RAM, queued=True)`. S4 walks to the point, then helps.
@@ -90,7 +104,7 @@ What a unit does at a rally onto something other than a resource, first for unit
     - Golden Horde: `AgeUp('upgrade_tent_dark_2_cart_mon_ha_gol', building=<Golden Tent>)`. If it does nothing, `UseAbility([<Golden Tent>], 'age_up_feudal_mon_ha_gol')`
 - **An ability a player owns, and a building's ability with a target,** in a game with a civ that has one; we know of none for the English: `PlayerAbility(<name>)`, and `UseAbility([<building>], <name>, <target>)`.
 
-## 6. Destroyed holders
+## 7. Destroyed holders
 
 Last, as it loses units. The opponent's spearmen destroy a building and a ram with units inside. `find spearman --seat N` gives them, G1 to G10, shown as `mine`. Keep your other units away, and the ram out of range of the town center's arrows, so that they live long enough.
 
@@ -101,6 +115,6 @@ Last, as it loses units. The opponent's spearmen destroy a building and a ram wi
 
 Look for whether the units inside die or come out. If they come out: on which tick, against the one the holder is gone on, where, and whether they do the kept `Move`. The mod forgets it once the holder's ID is gone; if they come out a tick earlier, they get it.
 
-## 7. Save the recording
+## 8. Save the recording
 
 As in [the other run sheet](probe-game.md#6-save-the-recording), before another game or a Watcher restart, into `data/command-game-NNNN`.
