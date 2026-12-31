@@ -58,7 +58,20 @@ The list can be wrong in these cases:
 - **At the rally's target** a villager gathers a resource or an animal, and any unit follows a unit. For anything else they only walk there: a monk doesn't pick up a relic or capture a holy site.
 - **Which rally.** The last order counts (`_LastRally`), though the building's own point has yet to confirm it, so one sent earlier in the same script does.
 - **When.** `_Step` waits while the unit is still inside, since the game drops an order queued for it then, and `_WALK` after that. A direct order drops the rest, as for a new unit.
+- **Orders of the script's own** for them come [instead](#orders-held-for-units-let-out).
 - **With the tick export off** the units only walk to the rally: the function prepares no orders, since `_Step` gives them from the recorder's reads, and returns `units only walk to the rally point: enable_tick_export is off` as its second value.
+
+## Orders held for units let out
+
+A script's orders to units it lets out are held in the unit's `_M.new` entry and sent by `_Step`, at the same moment as a building's orders would be. The [script helpers](script_helpers.md#orders-held-for-later) use these:
+
+- **`AoE4AIOrders_Hold(id, held)`** adds an order behind those already held for the unit. Every unit of one order gets the same `held`, so that `_Step` can send it once for all that are out. Unless it `keeps`, it replaces the rally's target and `unit_orders` for that unit and makes its pending orders unknown until it is sent.
+- **`AoE4AIOrders_IsHeld(id)`** tells whether any is held.
+- **`AoE4AIOrders_CanHold()`** is false with the tick export off, since nothing would send them.
+- **`AoE4AIOrders_Drop(id, why)`** drops all the unit was to get once out. With `why`, each held order reports it.
+- **`AoE4AIOrders_AddError(text)`** adds to the tick's errors, for a command whose script has ended.
+
+`_Step` sends the orders of all units that are ready in the order they were held, so a batch keeps its order. A unit still inside after `_LET_OUT` (80 ticks, a guess) loses them; the time starts again while its carrier isn't idle. A player's order to the unit and its death drop them without a report, and letting it out again reports `is let out anew`.
 
 ## Rally points
 

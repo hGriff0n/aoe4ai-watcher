@@ -30,11 +30,14 @@ AOE4AI_ORDERS = {}
 --   listed: the IDs of the buildings with unit_orders, and sizes building ID -> length of its queue at the last
 --     step, kept only while some are listed.
 --   new: squad ID -> {orders = what to give it, owner = its player, tick = when it was made or last seen
---     inside}, for a unit just made or let out of a building.
+--     inside}, for a unit just made or let out of a building. held, when a script has orders for it, is the list of
+--     them (AoE4AIOrders_Hold), own is set when they replace orders, and waited is the tick since when it could
+--     have come out.
+--   holds: how many orders were ever held, which numbers them.
 --   gone: the entries of unit_orders already reported because their target is gone.
-local _M = {centres = {}, listed = {}, sizes = {}, new = {}, gone = setmetatable({}, {__mode = "k"})}
+local _M = {holds = 0, centres = {}, listed = {}, sizes = {}, new = {}, gone = setmetatable({}, {__mode = "k"})}
 -- The recorder's helpers, set by AoE4AIOrders_Init
-local _Try, _Sid, _Pos2, _List, _Complete, _AsHandle, _TargetId, _HANDLES, _NULL
+local _Try, _Sid, _Pos2, _List, _Complete, _AsHandle, _TargetId, _HANDLES, _NULL, _GarrisonedIn
 local _NONE = {}
 
 local _COMMITTED = "statetree_commited_target_type"
@@ -78,6 +81,8 @@ local _RALLY_SLACK = 5
 -- Ticks a new unit's orders wait: its walk to the rally point shows only on the tick after the one it appears
 -- on (game_0092), and orders queued before the walk might be replaced by it
 local _WALK = 2
+-- Ticks a unit is given to come out for the orders held for it, not counting those its carrier is on its way (a guess)
+local _LET_OUT = 80
 
 -- How to send a new unit g of player p each type of order behind the one it has, at a position or an egroup;
 -- at an sgroup instead when on_squad is set, which only a rally onto a unit or animal needs.
@@ -420,6 +425,7 @@ local function _Expect(id, orders, owner, known)
 		local o = _OrdersOf(id)
 		o.pending, o.active, o.given = _Live(orders, owner), nil, _M.rec.tick
 	end
+	AoE4AIOrders_Drop(id, "is let out anew")
 	_M.new[id] = #orders > 0 and {orders = orders, owner = owner, tick = _M.rec.tick} or nil
 end
 
@@ -454,6 +460,16 @@ local function _Give(id, orders, owner)
 	_ReadSoon(id)
 end
 
+-- Drops the orders held for unit id, which is inside, once it has had its time to come out
+local function _WaitFor(id, new, s)
+	local carrier = _HANDLES.squad.from(math.tointeger(tonumber(_GarrisonedIn(s))))
+	if not new.waited or carrier and not Squad_IsIdle(carrier) then
+		new.waited = _M.rec.tick
+	elseif _M.rec.tick > new.waited + _LET_OUT then
+		AoE4AIOrders_Drop(id, "didn't come out")
+	end
+end
+
 -- Whether player owner has a building with unit_orders
 local function _HasListed(owner)
 	for id in pairs(_M.listed) do
@@ -475,6 +491,7 @@ function AoE4AIOrders_Init(state, helpers)
 	_Try, _Sid, _Pos2 = helpers.try, helpers.sid, helpers.pos2
 	_List, _Complete, _NULL = helpers.list, helpers.complete, helpers.null
 	_AsHandle, _TargetId, _HANDLES = helpers.as_handle, helpers.target_id, helpers.handles
+	_GarrisonedIn = helpers.garrisoned_in
 end
 
 -- The squad of item id: its own, or that of a wild animal, which goes by its entity. nil for anything else
@@ -532,20 +549,80 @@ function AoE4AIOrders_Forget(items)
 	end
 end
 
--- Gives the new units their building's orders, and looks at the queues. Call it on every step, after the
+-- Adds text to the errors of the tick
+function AoE4AIOrders_AddError(text) _M.rec.command_errors[#_M.rec.command_errors + 1] = text end
+
+-- Whether orders can be held: units that come out are found from the recorder's reads
+function AoE4AIOrders_CanHold() return _M.rec.ticks_on end
+
+-- Holds an order for unit id until it is out, behind those already held for it. held has send(ids), which sends it
+-- to those of its units that are out, drop(id, why), which reports that a unit never gets it, and keeps, set when
+-- it leaves the unit's order in place. Any other replaces the rally and unit_orders the unit would get. Every unit
+-- of one order is given the same held
+function AoE4AIOrders_Hold(id, held)
+	id = _Sid(id)
+	if not held.n then
+		_M.holds = _M.holds + 1
+		held.n = _M.holds
+	end
+	local new = _M.new[id] or {orders = _NONE, tick = _M.rec.tick}
+	_M.new[id] = new
+	new.held = new.held or {}
+	new.held[#new.held + 1] = held
+	if not held.keeps then
+		new.own = true
+		_OrdersOf(id).pending = nil  -- not known until they are sent
+	end
+end
+
+-- Whether orders are held for unit id
+function AoE4AIOrders_IsHeld(id)
+	local new = _M.new[_Sid(id)]
+	return new ~= nil and new.held ~= nil
+end
+
+-- Drops what unit id was to get once out, and with why reports each order held for it
+function AoE4AIOrders_Drop(id, why)
+	id = _Sid(id)
+	local new = _M.new[id]
+	_M.new[id] = nil
+	for _, held in ipairs(why and new and new.held or _NONE) do
+		held.drop(id, why)
+	end
+end
+
+-- Gives the new units their building's orders or those held for them, and looks at the queues. Call it on every step, after the
 -- command scripts
 function AoE4AIOrders_Step()
+	local ready, ids_of = {}, {}
 	for id, new in pairs(_M.new) do
 		local s = _HANDLES.squad.from(math.tointeger(tonumber(id)))
 		if s and (Squad_IsInHoldEntity(s) or Squad_IsInHoldSquad(s)) then
 			new.tick = _M.rec.tick  -- the game drops an order queued for a unit that is inside (game_0095)
+			if new.held then
+				_WaitFor(id, new, s)
+			end
 		elseif _M.rec.tick >= new.tick + _WALK then
 			_M.new[id] = nil
-			local ok, err = pcall(_Give, id, new.orders, new.owner)
-			if not ok then
-				_Report(new.owner, "unit " .. id .. ": " .. tostring(err))
+			if not new.own and #new.orders > 0 then
+				local ok, err = pcall(_Give, id, new.orders, new.owner)
+				if not ok then
+					_Report(new.owner, "unit " .. id .. ": " .. tostring(err))
+				end
+			end
+			for _, held in ipairs(s and new.held or _NONE) do
+				if not ids_of[held] then
+					ids_of[held] = {}
+					ready[#ready + 1] = held
+				end
+				table.insert(ids_of[held], math.tointeger(tonumber(id)))
 			end
 		end
+	end
+	table.sort(ready, function(a, b) return a.n < b.n end)
+	for _, held in ipairs(ready) do
+		table.sort(ids_of[held])
+		held.send(ids_of[held])
 	end
 	_M.sizes = {}
 	if next(_M.listed) then

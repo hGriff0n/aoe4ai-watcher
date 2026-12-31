@@ -63,7 +63,8 @@ class Aoe4Command:
 # `units` are squad IDs. With `queued`, an order follows the ones the units have instead of replacing
 # them. Units and buildings given an order that are gone or not the player's are left out and reported
 # in the tick's errors; the rest still get it. So are units inside a building or another unit: `Ungarrison`
-# or `ReturnToWork` on what holds them brings them out. Whatever else only the script can find wrong, such as a
+# or `ReturnToWork` on what holds them brings them out, and what the same batch orders them after that is sent
+# once they are out, except a `Build` that places something. Whatever else only the script can find wrong, such as a
 # target that is gone or of the wrong kind, it reports there too, and nothing of that command is sent.
 # `Train` and `Research` without the resources are reported too, but sent. Units, upgrades and abilities
 # go by their blueprint's full name.

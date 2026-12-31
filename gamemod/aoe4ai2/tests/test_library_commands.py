@@ -6,7 +6,7 @@ from typing import Any, Iterator, List
 
 import pytest
 
-from aoe4ai.gameshim.command_scripts import CommandScriptWriter
+from aoe4ai.gameshim.command_scripts import CommandScriptWriter, _script
 from aoe4ai.gameshim.commands import (
     AgeUp, Aoe4Command, Attack, AttackMove, Build, Cancel, Delete, DropOff, Garrison, Gather, HoldPosition,
     Move, Patrol, PlayerAbility, Rally, Repair, Research, ReturnToWork, SetUnitOrders, Stop, Surrender, Train, Ungarrison,
@@ -762,7 +762,10 @@ def stopped(ids: List[int], queued: bool = False) -> tuple:
     # a queued order is no conflict, and goes behind the order the unit has kept
     ([Move(BOTH, 40, 50), Stop(V), Move(BOTH, 40, 50, queued=True)], ["#1 Move: left out, for #2 Stop: 50001"],
      [moved([VILLAGER_2]), stopped(V), moved(BOTH, True)]),
-    # nor are a formation and what buildings are told
+    # another ability without a target interrupts, as an order does
+    ([UseAbility([SCOUT], "deploy_campfire_eng"), Stop([SCOUT])],
+     ["skipped #1 UseAbility: left out, for #2 Stop: 50003"], [stopped([SCOUT])]),
+    # a formation doesn't, nor do buildings' orders conflict
     ([UseAbility(BOTH, "core_formation_line"), Stop(BOTH)], [],
      [("SquadAbility", BOTH, "core_formation_line", False, False), stopped(BOTH)]),
     ([Attack([TOWN_CENTER], ENEMY), Attack([TOWN_CENTER], ENEMY_HOUSE)], [],
@@ -787,3 +790,183 @@ def test_a_build_that_loses_its_builders_isnt_placed_without_them(runner: Runner
     assert send(runner, tmp_path, Build(V, "building_house_eng", 60, 70), Stop(V)) == [
         "cmd_0_1: warning: skipped #1 Build: left out, for #2 Stop: 50001"]
     assert sent(runner) == [stopped(V)]
+
+
+def test_a_formation_doesnt_hide_that_a_unit_is_going_inside(runner: Runner, tmp_path: Path) -> None:
+    assert send(runner, tmp_path, Garrison(V, TOWN_CENTER), UseAbility(V, "core_formation_line"),
+                Move(V, 40, 50, queued=True)) == [
+        f"cmd_0_1: skipped #3 Move: {VILLAGER} is going inside, and drops what is queued behind that"]
+
+
+###
+# Orders to units the same batch lets out
+###
+
+def errors(runner: Runner) -> List[str]:
+    """The errors of every tick so far, in turn."""
+    return [e for path in sorted(runner.scratch) if path.startswith(f"{GAME}errors_0")
+            for e in json.loads(runner.scratch[path])]
+
+
+def attack(ids: List[int], queued: bool = False) -> tuple:
+    return ("SquadSquad", ids, "SCMD_Attack", [ENEMY], queued)
+
+
+@pytest.mark.parametrize('holder, out', [
+    (TOWN_CENTER, Ungarrison([TOWN_CENTER])), (RAM, Ungarrison([RAM])), (RAM, Ungarrison([RAM], 60, 70)),
+    (TOWN_CENTER, ReturnToWork([TOWN_CENTER])),
+], ids=str)
+def test_units_let_out_get_the_batchs_orders_once_they_are_out(runner: Runner, tmp_path: Path, holder: int,
+                                                               out: Aoe4Command) -> None:
+    put_inside(runner, holder, *BOTH)
+    assert send(runner, tmp_path, out, Move(BOTH, 40, 50), Attack(BOTH, ENEMY, queued=True)) == []
+    assert calls_after(runner, 5) == []
+    let_out(runner, *BOTH)
+    assert calls_after(runner, 5) == [moved(BOTH), attack(BOTH, True)]
+    assert errors(runner) == []
+
+
+def test_an_own_order_replaces_the_rally_for_that_unit_only(runner: Runner, tmp_path: Path) -> None:
+    put_inside(runner, TOWN_CENTER, *BOTH)
+    assert send(runner, tmp_path, Rally(TOWN_CENTER, TREE), SetUnitOrders(TOWN_CENTER, [Move([], 60, 70)]),
+                Ungarrison([TOWN_CENTER]), Move(V, 40, 50), tick=2) == []
+    let_out(runner, *BOTH)
+    calls = calls_after(runner, 5)
+    assert [c for c in calls if c[1] == V] == [moved(V)]
+    assert [c for c in calls if c[1] == [VILLAGER_2]] == [
+        ("SquadEntity", [VILLAGER_2], "SCMD_Gather", [TREE], True),
+        ("SquadMovePos", [VILLAGER_2], (60, 0, 70), True, False, False, 0)]
+
+
+def test_a_formation_leaves_the_rally_of_a_unit_let_out(runner: Runner, tmp_path: Path) -> None:
+    put_inside(runner, TOWN_CENTER, VILLAGER)
+    assert send(runner, tmp_path, Rally(TOWN_CENTER, TREE), Ungarrison([TOWN_CENTER]),
+                UseAbility(V, "core_formation_line"), tick=2) == []
+    let_out(runner, VILLAGER)
+    assert calls_after(runner, 5) == [("SquadEntity", V, "SCMD_Gather", [TREE], True),
+                                      ("SquadAbility", V, "core_formation_line", False, False)]
+
+
+def test_those_outside_go_at_once_and_the_others_when_each_is_out(runner: Runner, tmp_path: Path) -> None:
+    put_inside(runner, RAM, VILLAGER, SCOUT)
+    assert send(runner, tmp_path, Ungarrison([RAM]), Attack([VILLAGER, VILLAGER_2, SCOUT], ENEMY)) == []
+    assert sent(runner)[1:] == [attack([VILLAGER_2])]
+    let_out(runner, VILLAGER)
+    assert calls_after(runner, 5) == [attack(V)]
+    let_out(runner, SCOUT)
+    assert calls_after(runner, 5) == [attack([SCOUT])]
+
+
+def test_a_unit_let_out_later_in_the_batch_is_still_refused(runner: Runner, tmp_path: Path) -> None:
+    put_inside(runner, TOWN_CENTER, VILLAGER)
+    assert send(runner, tmp_path, Move(V, 40, 50), Ungarrison([TOWN_CENTER])) == [
+        f"cmd_0_1: skipped #1 Move: {VILLAGER} is inside {TOWN_CENTER}: use Ungarrison or ReturnToWork on that"]
+
+
+def test_the_overlap_rules_hold_for_units_let_out(runner: Runner, tmp_path: Path) -> None:
+    put_inside(runner, TOWN_CENTER, *BOTH)
+    assert send(runner, tmp_path, Ungarrison([TOWN_CENTER]), Attack(BOTH, ENEMY), Move(V, 40, 50)) == [
+        f"cmd_0_1: warning: #2 Attack: left out, for #3 Move: {VILLAGER}"]
+    let_out(runner, *BOTH)
+    assert calls_after(runner, 5) == [attack([VILLAGER_2]), moved(V)]
+
+
+def test_what_is_known_to_be_wrong_with_a_held_order_is_refused_at_once(runner: Runner, tmp_path: Path) -> None:
+    put_inside(runner, TOWN_CENTER, VILLAGER, SCOUT)
+    assert send(runner, tmp_path, Ungarrison([TOWN_CENTER]), Repair([SCOUT], RAM), Attack([SCOUT], GONE, queued=True),
+                Garrison(V, RAM), Move(V, 40, 50, queued=True)) == [
+        f"cmd_0_1: #2 Repair: {SCOUT} is not a villager",
+        f"cmd_0_1: skipped #3 Attack: no squad or entity {GONE}",
+        f"cmd_0_1: skipped #5 Move: {VILLAGER} is going inside, and drops what is queued behind that"]
+
+
+def test_a_target_gone_by_the_time_they_are_out_is_reported_once(runner: Runner, tmp_path: Path) -> None:
+    put_inside(runner, TOWN_CENTER, *BOTH)
+    assert send(runner, tmp_path, Ungarrison([TOWN_CENTER]), Attack(BOTH, ENEMY)) == []
+    runner.world.destroy_squad(ENEMY)
+    let_out(runner, VILLAGER)
+    assert calls_after(runner, 5) == []
+    let_out(runner, VILLAGER_2)
+    assert calls_after(runner, 5) == []
+    assert errors(runner) == [f"cmd_0_1: skipped #2 Attack: no squad or entity {ENEMY}"]
+
+
+def test_held_orders_die_with_the_unit(runner: Runner, tmp_path: Path) -> None:
+    put_inside(runner, TOWN_CENTER, VILLAGER)
+    assert send(runner, tmp_path, Ungarrison([TOWN_CENTER]), Move(V, 40, 50)) == []
+    runner.world.destroy_squad(VILLAGER)
+    assert calls_after(runner, 5) == [] and errors(runner) == []
+
+
+def test_held_orders_are_dropped_when_the_unit_stays_inside(runner: Runner, tmp_path: Path) -> None:
+    put_inside(runner, TOWN_CENTER, VILLAGER)
+    assert send(runner, tmp_path, Ungarrison([TOWN_CENTER]), Move(V, 40, 50)) == []
+    calls_after(runner, 90)
+    assert errors(runner) == [f"cmd_0_1: #2 Move: not sent to {VILLAGER}, which didn't come out"]
+    let_out(runner, VILLAGER)
+    assert calls_after(runner, 5) == []
+
+
+def test_a_carrier_on_its_way_keeps_the_held_orders_waiting(runner: Runner, tmp_path: Path) -> None:
+    put_inside(runner, RAM, VILLAGER)
+    assert send(runner, tmp_path, Ungarrison([RAM], 200, 200), Move(V, 40, 50)) == []
+    runner.env.install("Squad_IsIdle", lambda s: False)
+    calls_after(runner, 200)
+    let_out(runner, VILLAGER)
+    assert calls_after(runner, 5) == [moved(V)] and errors(runner) == []
+
+
+def next_script(runner: Runner, *commands: Aoe4Command) -> None:
+    """Runs a second batch's script on the next tick."""
+    runner.scratch[f"{GAME}cmd_1_1.scar"] = _script("cmd_1_1", list(commands))
+    runner.step()
+
+
+@pytest.mark.parametrize('command, calls', [
+    (Stop(V), [stopped(V)]),  # a direct order replaces the held one
+    (Stop(V, queued=True), [moved(V), stopped(V, True)]),  # and a queued one waits behind it
+])
+def test_an_order_just_after_a_unit_came_out(runner: Runner, tmp_path: Path, command: Aoe4Command,
+                                             calls: List[tuple]) -> None:
+    put_inside(runner, TOWN_CENTER, VILLAGER)
+    assert send(runner, tmp_path, Ungarrison([TOWN_CENTER]), Move(V, 40, 50)) == []
+    let_out(runner, VILLAGER)
+    before = len(runner.commands)
+    next_script(runner, command)
+    calls_after(runner, 5)
+    assert sent(runner)[before:] == calls and errors(runner) == []
+
+
+def test_letting_a_unit_out_anew_drops_what_was_held(runner: Runner, tmp_path: Path) -> None:
+    put_inside(runner, TOWN_CENTER, VILLAGER)
+    assert send(runner, tmp_path, Ungarrison([TOWN_CENTER]), Move(V, 40, 50)) == []
+    next_script(runner, Ungarrison([TOWN_CENTER]))
+    let_out(runner, VILLAGER)
+    assert calls_after(runner, 5) == []
+    assert errors(runner) == [f"cmd_0_1: #2 Move: not sent to {VILLAGER}, which is let out anew"]
+
+
+def test_what_places_something_cant_wait_for_its_builders(runner: Runner, tmp_path: Path) -> None:
+    site = foundation(runner)
+    put_inside(runner, TOWN_CENTER, *BOTH)
+    assert send(runner, tmp_path, Ungarrison([TOWN_CENTER]), Build(V, "building_house_eng", 60, 70),
+                Build([VILLAGER_2], target=site)) == [
+        f"cmd_0_1: skipped #2 Build: {VILLAGER} is still inside {TOWN_CENTER}, and this can't wait for it: "
+        "send it in a batch once it is out"]
+    let_out(runner, *BOTH)
+    assert ("SquadEntity", [VILLAGER_2], "SCMD_BuildStructure", [site], False) in calls_after(runner, 5)
+
+
+def test_without_the_tick_export_no_order_is_held(world: World, tmp_path: Path) -> None:
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world)
+    runner.datastores["aoe4ai_recorder"] = {'enable_tick_export': False}
+    runner.start()
+    put_inside(runner, RAM, SCOUT)
+    with CommandScriptWriter(tmp_path, "1").new_batch() as batch:
+        batch.add(Ungarrison([RAM]))
+        batch.add(Move([SCOUT], 40, 50))
+    runner.scratch[f"{GAME}cmd_0_1.scar"] = (tmp_path / "cmd_0_1.scar").read_text(encoding="utf-8")
+    runner.step()
+    assert [line for line in runner.prints if "command error" in line] == [
+        f"[AOE4AI] command error cmd_0_1: skipped #2 Move: {SCOUT} is still inside {RAM}, and gets no order once it "
+        "is out: enable_tick_export is off"]

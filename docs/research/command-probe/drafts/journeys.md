@@ -788,7 +788,7 @@ Whether a plain unqueued order, such as a move, brings a unit out by itself is o
 - No recording has a `GE_SquadCommandIssued` for a unit inside, and no script of ours sent one a plain unqueued order.
 - AI villagers leave a town center one at a time while others stay: 2026-12-12 13-51-58, ticks 5482 and 5650; 2026-12-22 09-50-30, ticks 3228 and 3676; 2026-12-23 10-10-02, ticks 5202 and 5300. AI orders fire no event, so which order did it isn't known.
 
-Next: [check 6 of the command game](command-game.md#a-direct-order-to-units-inside).
+Next: [check 7 of the command game](command-game.md#a-direct-order-to-units-inside).
 
 ### Pick up and deposit a relic
 

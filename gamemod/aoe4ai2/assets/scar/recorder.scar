@@ -1884,7 +1884,8 @@ function AoE4AI_Start()
 	_Log("enable_tick_export=" .. tostring(_M.ticks_on) .. " process_command_scripts=" .. tostring(_M.commands_on))
 	-- before any script runs, with ticks off too
 	AoE4AIOrders_Init(_M, {try = _Try, sid = _Sid, pos2 = _Pos2, list = _List, complete = _Complete,
-		as_handle = _AsHandle, handles = _HANDLES, target_id = _TargetId, null = _NULL})
+		as_handle = _AsHandle, handles = _HANDLES, target_id = _TargetId, null = _NULL,
+		garrisoned_in = _GarrisonedIn})
 	AoE4AIScript_Init({handles = _HANDLES, garrisoned_in = _GarrisonedIn, null = _NULL})
 	if _M.ticks_on or _M.commands_on then
 		Rule_AddInterval(AoE4AI_Step, _TICK)

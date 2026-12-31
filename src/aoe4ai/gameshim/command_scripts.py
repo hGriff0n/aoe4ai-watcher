@@ -29,7 +29,11 @@ _EXECUTED = re.compile(r"cmd_(\d+)_(\d+)")
 
 # The helpers the scripts call are the mod's (`gamemod/aoe4ai2/assets/scar/script_helpers.scar`), in every
 # build whose AOE4AI_SCRIPT_HELPERS is at least this. Raise both when a helper is added or its use changes
-_HELPERS_VERSION = 2
+_HELPERS_VERSION = 3
+
+# The abilities that leave a unit's order in place: a formation, and a switch of what a unit does by itself. Any
+# other interrupts it.
+_KEEPS_ORDER = re.compile(r"^(core|naval)_formation_|toggle")
 
 
 ###
@@ -211,8 +215,10 @@ def _delete(cmd: Delete) -> _Lua:
 
 def _build(cmd: Build) -> _Lua:
     queued = _bool(cmd.queued)
-    # With no builders the command is for nobody
+    # With no builders the command is for nobody. What places something can't wait for them: it is paid for at once
     builders = f"units = {_ids(cmd.builders)}" if cmd.builders else ""
+    if cmd.building is not None and builders:
+        builders += ", at_once = true"
     if cmd.building is None:
         return _Lua(f"""AoE4AIScript_CheckUnfinished(c.target)
 	AoE4AIScript_Order(c.units, SCMD_BuildStructure, "build", c.target, {queued})""",
@@ -320,6 +326,8 @@ def _use_ability(cmd: UseAbility) -> _Lua:
                     f"units = {_ids(cmd.actors)}, themselves = true")
     # Buildings have no order queue, and ignore an ability sent queued
     who = f"actors = {_ids(cmd.actors)}, buildings_at_once = true"
+    if _KEEPS_ORDER.search(cmd.ability):
+        who += ", keeps = true"
     head = f"""local bp = AoE4AIScript_Blueprint("ability", BP_GetAbilityBlueprint, {name})
 	"""
     if cmd.target is None:
@@ -401,8 +409,8 @@ _TRANSLATORS: Dict[type, Callable[[Any], _Lua]] = {
 # The game counts squads from 50000 and entities, buildings among them, from this
 _FIRST_ENTITY = 1_000_005_000
 
-# The field with the units that each order replaces what they are doing. Not listed, as nothing shows that they do:
-# `Delete`, `Ungarrison` and `ReturnToWork`, whose units go another way or are gone, and what buildings are told.
+# The field with the units that each order replaces what they are doing. `Ungarrison` counts for the carrier it moves
+# to a position, not for the units let out. `Delete` and `ReturnToWork` aren't listed, nor what buildings are told.
 _ORDERED: Dict[type, str] = {
     Move: 'squads', Attack: 'attackers', AttackMove: 'units', Patrol: 'units', Stop: 'units', HoldPosition: 'units',
     Gather: 'units', DropOff: 'units', Repair: 'villagers', Garrison: 'units', Build: 'builders', AgeUp: 'builders',
@@ -415,9 +423,7 @@ def _ordered(cmd: Aoe4Command) -> List[int]:
     name = _ORDERED.get(type(cmd))
     if name is None or getattr(cmd, 'queued', False):
         return []
-    # An ability is an order when it has a target or is one of those listed. Another, such as a formation, may
-    # leave the unit's order alone
-    if isinstance(cmd, UseAbility) and cmd.target is None and cmd.ability not in ABILITY_TARGETS:
+    if isinstance(cmd, UseAbility) and _KEEPS_ORDER.search(cmd.ability):
         return []
     if isinstance(cmd, Ungarrison) and cmd.x is None:
         return []

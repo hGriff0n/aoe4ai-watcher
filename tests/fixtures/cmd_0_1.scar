@@ -1,5 +1,5 @@
 -- cmd_0_1, written by the harness's CommandScriptWriter
-if (AOE4AI_SCRIPT_HELPERS or 0) < 2 then
+if (AOE4AI_SCRIPT_HELPERS or 0) < 3 then
 	return {"nothing was sent: the installed aoe4ai2 mod is older than the aoe4ai library, so update the mod"}
 end
 

@@ -28,9 +28,10 @@ In this order. Each row's sends are separate unless it says otherwise.
 | 2 | `Build([V1], 'building_defense_palisade_gate_eng', target=<finished palisade piece>)`, not an end piece | V1 builds the gate, and 25 wood is taken once |
 | 3 | `Garrison([S1, S2], RAM)`. Once they are in: `Ungarrison([RAM], x, z)`, 20 m away | the ram drives there, and only then both come out |
 | 4 | `Garrison([V1, V2, S1], TC)`. Once they are in: `Rally(TC, <gold>)`, `Ungarrison([TC])` in one send | all come out toward the gold. V1 and V2 mine it, S1 stands there |
-| 5 | `Gather([V1], <gold>)`, `Gather([V2], <tree>)`. Once both work: `Garrison([V1, V2], TC)`, and once in, `ReturnToWork([TC])` | V1 goes back to the gold, V2 to the tree |
-| 6 | [a direct order to units inside](#a-direct-order-to-units-inside) | either way |
-| 7 | `Move([S1, S2, S3], x, z)`, `HoldPosition([S1])` in one send | S2 and S3 walk, S1 stays. One line `warning: #1 Move: left out, for #2 HoldPosition: <S1>` |
+| 5 | the same garrison. Once they are in: `Ungarrison([TC])`, `Move([V1], x, z)` in one send, with `x, z` away from the gold | V1 goes to `x, z` and stays. V2 mines the gold, S1 stands there |
+| 6 | `Gather([V1], <gold>)`, `Gather([V2], <tree>)`. Once both work: `Garrison([V1, V2], TC)`, and once in, `ReturnToWork([TC])` | V1 goes back to the gold, V2 to the tree |
+| 7 | [a direct order to units inside](#a-direct-order-to-units-inside) | either way |
+| 8 | `Move([S1, S2, S3], x, z)`, `HoldPosition([S1])` in one send | S2 and S3 walk, S1 stays. One line `warning: #1 Move: left out, for #2 HoldPosition: <S1>` |
 
 ### A direct order to units inside
 
@@ -46,7 +47,6 @@ As every read does, it shows an `ERROR` line when it worked, here ending in `= n
 
 - **Units let out with orders:** garrison V1 and S1 in the town center, then `Rally(TC, (x, z))`, `SetUnitOrders(TC, [Move([], x2, z2)])`, `Ungarrison([TC])`. Each walks to the rally point, then to the second one.
 - **Help with siege, queued:** while a ram is being built, `Move([S4], x, z)`, `Build([S4], target=RAM, queued=True)`. S4 walks to the point, then helps.
-- **An unqueued formation:** `Move([S1, S2, S3], x, z)`, and while they walk `UseAbility([S1, S2, S3], 'core_formation_line')`. They keep walking to the point.
 - **A landmark without builders:** `Build([], 'building_landmark_age3_whitehall_palace_eng', x, z)`, with no other landmark being built. It is placed and charged once.
 - **Age-ups of other civs,** each in its own game. `age` goes up when it is done:
     - Abbasid, age I: `AgeUp('upgrade_add_economy_wing', building=<House of Wisdom>)`
