@@ -52,27 +52,15 @@ Game interactions we don't know the answer to yet, including guesses shipped cod
 
 ## Uses of the library's commands not tried in a game
 
-The `aoe4ai` library [sends these](../codemap/aoe4ai/gameshim.md#commandscriptwriter) because a similar order works. What the command probe left untried is under "What's missing" in [journeys.md](command-probe/drafts/journeys.md#index) and isn't repeated here. Where one doesn't work, have the script refuse it or send another call. The [command game run sheet](command-probe/drafts/command-game.md) tries most of them in one game.
+The `aoe4ai` library [sends these](../codemap/aoe4ai/gameshim.md#commandscriptwriter) because a similar order works. What the command probe left untried is under "What's missing" in [journeys.md](command-probe/drafts/journeys.md#index) and isn't repeated here. Where one doesn't work, have the script refuse it or send another call. The [command game run sheet](command-probe/drafts/command-game.md) has the steps for those a game can still show.
 
-- **Orders to a mixed group.** When some of the units or buildings are gone or not the player's, do the rest carry out the order?
-- **`Move` to a building or object.** The script sends the units to its position, which for a building is inside it. Do they walk up to it?
-- **Queued orders other than `Move`, `Garrison` and `Gather`.** Do `Attack`, `AttackMove`, `Patrol`, `Stop`, `HoldPosition`, `Repair`, `DropOff`, `UseAbility` (from a building too) and the abilities behind `Garrison` and `Ungarrison` without a target wait their turn? A [queued relic deposit](command-probe/drafts/journeys.md#queued-orders) visibly didn't happen.
-- **A building's `Attack` on a building.** It is sent as `LocalCommand_EntityEntity` with `CMD_AttackForced`; only the form onto a unit has been seen to work.
-- **Several buildings or carriers in one `Attack`, `Ungarrison` or `Delete`.** Does each of them act?
-- **`DropOff` of a relic at a position away from the monk.** Does it walk there first, or drop the relic where it stands?
-- **A patrolling unit's `order`.** Does it read as `move`? `Patrol` is reported as a `move`, so if the unit's `order` is anything else, `pending_orders` keeps the patrol listed or becomes unknown.
+- **A carrier's unload queued behind its move.** `Ungarrison` of a ram to a position sends `SCMD_UnloadSquads` with `queued` `true` behind the move. Does the ram let everyone out at the end?
+- **A direct order to a unit inside.** Does an unqueued order such as a move bring that one unit out? The script leaves such a unit out until this is known ([what is known](command-probe/drafts/journeys.md#direct-orders-to-a-unit-inside)). If it does, remove the check in `unreachable`.
+- **Units let out toward a rally.** The mod gives them the rally's target and the building's `unit_orders` once they are out. Do they gather and follow the list as produced units do?
+- **`Build` with `target=` on siege in the field, queued.** Unqueued it works. Does the queued one wait its turn?
+- **Several buildings in one `Attack`.** Does each of them act?
 - **`UseAbility` from a building with a target.** Do `LocalCommand_EntityTargetSquadAbility`, `LocalCommand_EntityTargetEntityAbility` and `LocalCommand_EntityPosAbility` work?
 - **`PlayerAbility` with an ability's name.** Only an upgrade's has been seen to work. `LocalCommand_PlayerAbility` was sent only with abilities the market owns.
-- **A `Gather` in `SetUnitOrders`.** Do new units gather once they reach the rally point?
-- **A `Rally` onto a unit that dies.** Do new units still walk to where it was, as they do for a [resource that is gone](../codemap/gamemod/aoe4ai2/orders.md#rally-points)?
-- **`Entity_HasProductionQueue` for an unfinished building.** Is it true? If so, the script sends a `Train` there, which the game ignores without an error.
-- **`Train` and `Research` without the resources.** Do `Player_GetSquadBPCost` and `Player_GetUpgradeBPCost` give what the building charges, and does the game really ignore the item?
-- **Resources after a `Cancel` in the same script.** Does `Player_GetResource` include the refund at once? If not, a `Train` that the refund pays for is reported as lacking resources.
-- **A full queue.** Does a building's queue have a limit, and what is it?
-- **A wall with `Build`.** Does `Entity_GetFenceEntityCount` count the bastions? The script checks the resources against it times a segment's cost, so a wrong count refuses a wall the player can pay for, or places one that takes the resources below 0. Does `LocalCommand_PlayerSquadConstructFence` place a stone wall?
-- **Placing without builders.** Does `LocalCommand_PlayerPlaceAndConstructFencePlanned` work with `payOnApply` `false`, and place without charging, as the call for buildings does? Does that one take landmarks, farms and siege?
-- **Siege with `Build`.** Does `Player_CanPlaceStructureOnPosition` allow the site? Does `Player_GetEntityBPCost` give the cost of `unit_ram_3_<civ>`? If it gives none, the script refuses. Does a finished ram come out?
-- **Helping with siege in the field.** Is there an order that sends more units to build it? It is a unit from the start, so `Build` with `target=` refuses it.
-- **Ageing up.** Does a landmark work with the charge? Do the wings of the House of Wisdom, the Golden Tent's upgrades and a Templar commandery finish and give the age? If the Golden Tent takes only its abilities, `age_up_feudal_mon_ha_gol` and its siblings, `AgeUp` has to send those.
-- **What a gate costs.** Does `core_convert_to_palisade_gate` charge the player? Once that is known, `Cancel` can refund a gate instead of refusing it.
-- **`Delete` of an unfinished building.** The script sends the cancel and gives the cost back. Does the building go, with one refund?
+- **A landmark placed without builders.** Does `LocalCommand_PlayerPlaceAndConstructEntitiesPlanned` take one? It takes houses, farms and rams.
+- **Ageing up without a landmark.** Do the wings of the House of Wisdom, the Golden Tent's upgrades and a Templar commandery finish and give the age? If the Golden Tent takes only its abilities, `age_up_feudal_mon_ha_gol` and its siblings, `AgeUp` has to send those.
+- **What the game gives back for a gate made by the ability.** The game charges the gate's cost less the piece's. If a cancel gives all of that back, `Cancel` can refund the rest instead of refusing the gate.

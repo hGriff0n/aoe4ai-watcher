@@ -85,6 +85,36 @@ The likely reason is one of the [three reasons](../readme.md#when-a-translation-
 - **Errors:** none
 - **Likely reason:** wrong command: it needs an explicit target, as `force_dropoff` does. `LocalCommand_SquadSquadAbility` with monk 50075 as its own target, sent on tick 6968 with the nearest villager as far away as before, converted that villager on tick 7019
 
+#### `LocalCommand_SquadAbility(P, longbow, ability("deploy_palings"), false, false)`
+
+- **Sent:** `UseAbility` with `deploy_palings` and no target, game_0095 (English), ticks 3010 and 4445, the second from a fresh longbow
+- **Seen:** the ability fired and went on cooldown, and no palings appeared
+- **Errors:** none
+- **Likely reason:** wrong command: it has no place for the position. With one, on ticks 3252, 3890 and 4449, the palings stood in front of the longbow
+
+#### `LocalCommand_EntityAbility(P, market, ability("core_market_buy_wood"), false, true)`, queued
+
+- **Sent:** the call with `queued` `true`, game_0095 (English), tick 3247
+- **Seen:** no trade. The same call with `false`, on tick 3386, bought 100 wood for 130 gold
+- **Errors:** none
+- **Likely reason:** wrong arguments: a building ignores an ability sent queued
+
+#### `LocalCommand_EntityAbility(P, segment, ability("core_convert_to_palisade_gate"), false, false)`, a finished segment
+
+- **Sent:** the call on finished palisade segments, ticks 2083 and 2566, and the conversion on a finished stone one, tick 2574, game_0095 (English)
+- **Seen:** nothing changed. On unfinished segments, on ticks 2845 and 2862, it made a gate
+- **Errors:** none
+- **Likely reason:** wrong command for a finished piece. `LocalCommand_PlayerSquadConstructSlottedSplineReplacer` puts a gate over one (tick 6945)
+
+## Orders to a unit inside
+
+#### `villager_return_to_work`, `Move` or an unload, with `queued` `true`
+
+- **Sent:** game_0095 (English): returning to work queued for a villager inside, ticks 3247, 3592 and 7272; a queued `Move`, tick 7272; an unload queued right behind the `Garrison`, tick 7167; a `Move` and returning to work queued right behind the unload in the same script, tick 7394
+- **Seen:** none was carried out
+- **Errors:** none
+- **Likely reason:** wrong arguments: the game drops what is queued for a unit that is inside or going in. Returning to work with `false` brought the villager out (tick 3592)
+
 ## Build
 
 #### `LocalCommand_PlayerSquadConstructBuilding(P, builder, building("mining_camp"), site, ...)`
@@ -294,3 +324,17 @@ No longer in `commands.py`: `Build` replaced it.
 - **Seen:** nothing was queued
 - **Errors:** none
 - **Likely reason:** wrong arguments. `unit("spearman")` gave `unit_spearman_2_eng`, the Feudal Age unit, which the barracks can't train yet, and `unit_spearman_1_eng` doesn't exist. The same call with `unit_manatarms_1_eng` queued it on tick 1766
+
+#### `LocalCommand_EntityBuildSquad(P, barracks, unit)`, 20 times in one script
+
+- **Sent:** 20 `Train`s to one building, game_0095 (English), tick 3740
+- **Seen:** 15 were queued and charged
+- **Errors:** none
+- **Likely reason:** wrong arguments: a queue holds 15 items, and the game ignores the rest
+
+#### `LocalCommand_EntityBuildSquad(P, barracks, unit)`, an unfinished barracks
+
+- **Sent:** one `Train`, game_0095, tick 4093, where `Entity_HasProductionQueue` gave true
+- **Seen:** nothing was queued or charged
+- **Errors:** none
+- **Likely reason:** wrong arguments: the building has to be finished

@@ -448,9 +448,8 @@ def _cancel_production(c: CancelProduction) -> Lua:
                [c.building])
 
 
-# Ways to end the game of any player, as a surrender does, best evidence first. Why: ../drafts/journeys.md#surrender
+# Other ways to end the game of any player than the library's `Surrender`. Why: ../drafts/journeys.md#surrender
 SURRENDERS: Dict[str, str] = {
-    'notify': "Surrender_Notify(P)",
     'defeated': "Core_SetPlayerDefeated(P, Surrender_LoserPresentation, WR_SURRENDER)",
     'broadcast': 'if not _surrender.network_registered then Surrender_Start() end\n\t'
                  'Command_PlayerBroadcastMessage(P, P, network_events["Surrender_Notify"], "")',
@@ -461,10 +460,7 @@ SURRENDERS: Dict[str, str] = {
 
 @dataclass
 class SurrenderBy(Aoe4Command):
-    """Ends the seat's game in one of the `SURRENDERS` ways. Can't be undone.
-
-    Here until a game shows which one works for a seat other than the local player's: the library's
-    `Surrender` refuses those."""
+    """Ends the seat's game in one of the `SURRENDERS` ways. Can't be undone."""
     way: str
 
 

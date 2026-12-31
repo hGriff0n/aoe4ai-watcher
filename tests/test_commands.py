@@ -50,6 +50,7 @@ def test_a_buildings_unit_orders_trace_with_their_types() -> None:
     lambda: Build([5], "building_house_eng", 1, 2, target=7), lambda: Build([], "building_house_eng", 1, 2, queued=True),
     lambda: Build([5], "building_house_eng", 1, 2, to=(3, 4)), lambda: Build([5], "building_defense_wall_chi", 1, 2),
     lambda: Build([5], "building_defense_palisade_gate_eng", 1, 2),
+    lambda: Build([], "building_defense_palisade_gate_eng", target=7),
     lambda: AgeUp("upgrade_unit_spearman_2", building=7), lambda: AgeUp("upgrade_age_dark_com_1_tem"),
     lambda: AgeUp("building_landmark_age1_westminster_hall_eng", [5]),
     lambda: AgeUp("building_landmark_age1_westminster_hall_eng", building=7),
@@ -60,7 +61,7 @@ def test_a_building_or_age_up_that_isnt_clear_is_refused_at_once(make) -> None:
 
 
 @pytest.mark.parametrize('orders', [
-    [Stop([])], [Move([5], 1, 2)], [Move([], target=8)], [Garrison([])], [Gather([5], 8)],
+    [Stop([])], [Garrison([], 8), Move([], 1, 2)], [Move([5], 1, 2)], [Move([], target=8)], [Garrison([])], [Gather([5], 8)],
 ], ids=str)
 def test_orders_a_new_unit_cant_have_are_refused_at_once(orders: list) -> None:
     with pytest.raises(ValueError):
@@ -70,8 +71,7 @@ def test_orders_a_new_unit_cant_have_are_refused_at_once(orders: list) -> None:
 @pytest.mark.parametrize('command, args', [
     (Cancel, {'index': -1}), (UseAbility, {'ability': "pickup_relic"}),
     (UseAbility, {'ability': "monk_conversion", 'target': 7}),
-    (Move, {}), (Move, {'x': 100}), (Move, {'x': 1, 'z': 2, 'target': 7}),
-    (Ungarrison, {'x': 1}),
+    (Ungarrison, {'x': 1}), (Move, {}), (Move, {'x': 100}), (Move, {'x': 1, 'z': 2, 'target': 7}),
 ])
 def test_arguments_that_say_nothing_clear_are_refused_at_once(command: type, args: dict) -> None:
     with pytest.raises(ValueError):

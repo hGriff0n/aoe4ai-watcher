@@ -11,6 +11,8 @@ from modtest.world import TICK, Entity, Player, QueueItem
 
 # QueueItem.kind -> the cost/age record's blueprint kind (the same names, kept explicit)
 BLUEPRINT_KIND = {'squad': 'squad', 'upgrade': 'upgrade'}
+# Observed (game_0095): the game ignores an item for a full queue, and charges nothing for it
+CAPACITY = 15
 
 
 def building_of(sim: Simulator, command: Command) -> Entity:
@@ -50,6 +52,8 @@ def enqueue(sim: Simulator, player: Player, building: Entity, kind: str, bp: str
     """Checks, charges and appends. `instant` (the cheat flag of `LocalCommand_*Upgrade`)
     makes the item complete on its first countdown tick."""
     check_producible(sim, player, building, kind, bp)
+    if len(building.queue) >= CAPACITY:
+        raise Refused(f"building {building.id} already has {CAPACITY} items in its queue")
     costs = effects.costs(sim.world, player, kind, bp)
     paid = accounting.charge(sim, player, costs)
     item = QueueItem(kind, bp, remaining=0.0 if instant else float(costs.get('time', 0)), cost=paid)

@@ -64,6 +64,15 @@ def test_a_building_refuses_what_it_cant_produce_and_the_wrong_age(world: World)
     assert ok.refused is None
 
 
+def test_a_full_queue_refuses_an_item_and_charges_nothing(world: World) -> None:
+    world.players[1].resources['food'] = 1000
+    sim = Simulator(world, ["accounting", "production"])
+    commands = [sim.command(1, "train", building=100, squad=VILLAGER) for _ in range(16)]
+    sim.step()
+    assert [c.refused is not None for c in commands] == [False] * 15 + [True]
+    assert world.players[1].resources['food'] == 250
+
+
 def test_foreign_incomplete_and_unknown_buildings_are_refused(world: World) -> None:
     world.add_player(id=2)
     sim = Simulator(world, ["production"])

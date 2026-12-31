@@ -40,6 +40,7 @@ Rejected alternatives:
 - The script takes the cost after checking that the building appeared, so a refusal for any reason costs nothing.
 - A wall is charged per piece, each by its own blueprint's cost.
 - With no builders there is nobody to check the site for: the game's refusal shows as nothing placed. A wall's site isn't checked beforehand either.
+- A gate over a finished piece of a wall is placed by a call too, uncharged, so `Build` charges it the same way. The ability is for an unfinished piece, and the game charges that itself.
 
 [l5]: ../research/command-probe/data/run_report.md#live-session-5-2026-12-26-english-age-i-no-opponent
 [l6]: ../research/command-probe/data/run_report.md#live-session-6-2026-12-26-english-against-an-intermediate-ai

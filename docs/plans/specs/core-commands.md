@@ -1,6 +1,6 @@
 # Core command set
 
-The commands the `aoe4ai` library offers agents. The 46 commands it started from (45 in the live session's `commands.py` and the library's `Move`) became 22, one per purpose, and the library picks the SCAR call from the arguments.
+The commands the `aoe4ai` library offers agents. The 46 commands it started from (45 in the live session's `commands.py` and the library's `Move`) became 23, one per purpose, and the library picks the SCAR call from the arguments.
 
 The commands are for a seat only the agent plays: no human gives orders or places buildings there.
 
@@ -23,7 +23,8 @@ Almost every command also takes `queued=False`, left out of the signatures below
 | `Build(builders, ...)`, `builders` may be empty | `Build`, `BuildTogether`, `JoinBuild`, `Wall`, `PlaceWall` | Any building: a new one, helping with a foundation, walls and gates, and siege that military units build in the field. See [Build](#build) |
 | `Repair(villagers, target)` | `RepairBuilding`, `RepairSquad` | |
 | `Garrison(units, target=None)` | `Garrison`, `GarrisonSquad`, `SeekShelter` | `None` is the nearest building |
-| `Ungarrison(source, ...)` | `Ungarrison`, `UngarrisonSquad`, `ReturnToWork` | `source` is a building or carrier, or villagers to send back to work |
+| `Ungarrison(holders, x=None, z=None)` | `Ungarrison`, `UngarrisonSquad` | `holders` are buildings and carriers. Units let out of a building do what a unit made there does. See [Ungarrison](#ungarrison) |
+| `ReturnToWork(holders)` | `ReturnToWork` | The villagers inside go back to their own earlier targets, whatever the rally |
 | `Train` | unchanged | |
 | `Research` | unchanged | Leaves age-ups to `AgeUp` |
 | `AgeUp(option, ...)` | new | Forwards to `Build` for a landmark or `Research` for an upgrade. Separate because its purpose is distinct |
@@ -33,14 +34,15 @@ Almost every command also takes `queued=False`, left out of the signatures below
 | `UseAbility(actors, ability, target=None)` | `UseAbility`, `BuildingAbility`, `Convert` | |
 | `PlayerAbility(name)` | `ChooseCivUpgrade` | Any civ special not tied to a unit or building |
 | `Delete(targets)` | `DeleteSquads`, `DeleteBuilding` | |
-| `Surrender` | unchanged | |
+| `Surrender` | unchanged | For any seat |
 
 ## Where the library differs
 
 - `Move` takes a target by keyword, `Move(squads, target=...)`: `x` and `z` keep their places, so that calls to the earlier `Move` still work.
 - `DropOff` has no way to send villagers back to work after a chosen building. Going back is known to work only [at the nearest drop-off, with one miner](../../research/command-probe/drafts/journeys.md#force-villagers-to-drop-off).
 - `Garrison` without a target takes villagers only, since [Seek Shelter](../../research/command-probe/drafts/journeys.md#garrison-villagers-in-the-nearest-building) is a villager ability. Open: what it does for other units.
-- `Ungarrison(sources, x, z)` takes several buildings and carriers, and a position. Without a position it takes villagers only. Going back to work is known only [after Seek Shelter](../../research/command-probe/drafts/journeys.md#ungarrison-and-return-to-previous-work).
+- `Ungarrison` takes a position only for carriers: a building's units go by its `Rally`. Going back to work is a command of its own, `ReturnToWork`.
+- `Build` puts a gate over a finished piece of a wall. Unfinished pieces take the conversion abilities.
 - `Train`, `Research`, `UseAbility` and `PlayerAbility` take exact blueprint names only, no short types.
 - `Research` doesn't refuse an age-up upgrade. `AgeUp` is the command for it.
 - `SetUnitOrders` was added to the proposal, for orders behind a rally.
@@ -50,7 +52,7 @@ Almost every command also takes `queued=False`, left out of the signatures below
 ## Decided
 
 - `Train` and `Research` without the resources are sent and reported, not refused.
-- Until a game shows more, `Cancel` and `Delete` refuse an unfinished gate, and `Delete` gives nothing back for siege built in the field.
+- Until a game shows more, `Cancel` and `Delete` refuse an unfinished gate that the ability made, since the game itself charged part of it, and `Delete` gives nothing back for siege built in the field.
 
 ## Design points and open items
 
@@ -62,22 +64,28 @@ The SCAR call depends on whether an ID is a squad, a building or other entity, o
 
 `queued` is an argument on almost every command. `False`, the default, replaces the current order, so the units switch to the new one; `True` follows it. [Some queued orders visibly didn't work](../../research/command-probe/drafts/journeys.md#queued-orders).
 
-These can't take it, because their calls [have no `queued` parameter](../../research/command-probe/drafts/localcommand.md#functions). The first three take exactly 4 arguments and raise with a fifth:
+These can't take it, most because their calls [have no `queued` parameter](../../research/command-probe/drafts/localcommand.md#functions). The first three take exactly 4 arguments and raise with a fifth:
 
 | Command | Call |
 |---|---|
-| `Rally`; `Attack` from a building; `Ungarrison` of a building | `LocalCommand_EntityPos`, `LocalCommand_EntityEntity`, `LocalCommand_EntitySquad` |
+| `Rally`; `Attack` from a building; a building's `Ungarrison` | `LocalCommand_EntityPos`, `LocalCommand_EntityEntity`, `LocalCommand_EntitySquad` |
 | `Cancel` of a foundation; `Delete` of a building | `LocalCommand_Entity` |
 | `Train` | `LocalCommand_EntityBuildSquad`, which always adds to the building's queue |
 | `PlayerAbility` with an ability blueprint | `LocalCommand_PlayerAbility` |
+| `UseAbility` from a building | the calls have the parameter, but the game [ignores an ability sent queued](../../research/command-probe/data/failed_translations.md#useability) |
 | `Surrender` | the game's own function, not a `LocalCommand_*` |
 
 A player can shift-queue a rally and a building's attacks. The agent gets the same result another way:
 
 - **Rally.** The agent sets a building's orders once, after its rally, and the mod [gives them to each unit it makes](../../codemap/gamemod/aoe4ai2/orders.md#unit-orders) as queued orders, so the unit walks to the rally point first and then follows them. Only an unqueued order, given after the unit is produced and before it arrives, replaces that walk.
     - Orders sent by hand prove it works: new units walked to the rally point, then followed two `Move(queued=True)` ([live session 8](../../research/command-probe/data/run_report.md#live-session-8-2026-12-29-english-against-an-idle-ai)).
-    - The mod's side works with `move` and `garrison` ([live session 10](../../research/command-probe/data/run_report.md#live-session-10-2026-12-30-english-against-an-idle-ai)); a `gather` in the list is untested. The library's command for it is `SetUnitOrders`.
+    - The mod's side works with `move` and `garrison` ([live session 10](../../research/command-probe/data/run_report.md#live-session-10-2026-12-30-english-against-an-idle-ai)) and with `gather` ([live session 11](../../research/command-probe/data/run_report.md#live-session-11-2026-12-31-english-against-three-idle-ais)). The library's command for it is `SetUnitOrders`.
 - **Attack from a building.** The agent sends the next attack once the target is dead. Untested.
+
+### Ungarrison
+
+- Units let out get the building's rally and `SetUnitOrders` from the [same code](../../codemap/gamemod/aoe4ai2/orders.md#units-let-out) as units it makes.
+- A unit that is inside takes no other command: `Ungarrison` or `ReturnToWork` on its holder brings it out. Open: [whether a direct order would](../../research/unknown_gameplay.md#uses-of-the-librarys-commands-not-tried-in-a-game).
 
 ### Build
 

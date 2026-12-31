@@ -99,7 +99,7 @@ def mod_player_upgrade(sim: Simulator, player: int, args: tuple) -> Iterable[Tup
     return [("research", {'building': building, 'upgrade': upgrade, 'instant': bool(args[2]) if len(args) > 2 else False})]
 
 
-register(Mechanic(NAME, tick, commands={'research': research, 'cancel': queue.cancel},
+register(Mechanic(NAME, tick, at_once=('research',), commands={'research': research, 'cancel': queue.cancel},
                   mod_commands={'LocalCommand_EntityUpgrade': mod_entity_upgrade,
                                 'LocalCommand_PlayerUpgrade': mod_player_upgrade,
                                 'Entity_CancelProductionQueueItem': queue.mod_cancel}))

@@ -40,6 +40,9 @@ ABILITY_TARGETS: Dict[str, Tuple[str, ...]] = {
     "monk_heal_target": ("squads",),
     "pickup_carcass": ("squads",),
     "villager_repair": ("squads", "entities"),
+    "deploy_palings": ("pos",),
+    "deploy_palings_elite": ("pos",),
+    "deploy_palings_veteran": ("pos",),
     "monk_statetree_drop_relic": ("pos",),
 }
 
@@ -59,7 +62,8 @@ class Aoe4Command:
 
 # `units` are squad IDs. With `queued`, an order follows the ones the units have instead of replacing
 # them. Units and buildings given an order that are gone or not the player's are left out and reported
-# in the tick's errors; the rest still get it. Whatever else only the script can find wrong, such as a
+# in the tick's errors; the rest still get it. So are units inside a building or another unit: `Ungarrison`
+# or `ReturnToWork` on what holds them brings them out. Whatever else only the script can find wrong, such as a
 # target that is gone or of the wrong kind, it reports there too, and nothing of that command is sent.
 # `Train` and `Research` without the resources are reported too, but sent. Units, upgrades and abilities
 # go by their blueprint's full name.
@@ -152,7 +156,7 @@ class Repair(Aoe4Command):
 @dataclass
 class Garrison(Aoe4Command):
     """The units go inside the building or carrier, such as a ram. With no target, villagers go into
-    the nearest buildings that can hold them."""
+    the nearest buildings that can hold them. A unit that goes in drops the orders queued behind this one."""
     units: List[int]
     target: Optional[int] = None
     queued: bool = False
@@ -160,16 +164,23 @@ class Garrison(Aoe4Command):
 
 @dataclass
 class Ungarrison(Aoe4Command):
-    """The buildings and carriers, such as rams, let everyone out toward the position; a building
-    can't take it queued. With no position, `sources` are villagers, who come out and go back to work."""
-    sources: List[int]
+    """Each of these lets everyone out. From a building they do what a unit made there does: go to its
+    `Rally`, then follow its `SetUnitOrders`; with neither, they stand beside it. A unit that holds others,
+    such as a ram, lets them out where it stands, or walks to the position first; a building takes none."""
+    holders: List[int]
     x: Optional[float] = None
     z: Optional[float] = None
-    queued: bool = False
 
     def __post_init__(self) -> None:
         if (self.x is None) != (self.z is None):
             raise ValueError("Ungarrison takes both x and z, or neither")
+
+
+@dataclass
+class ReturnToWork(Aoe4Command):
+    """The villagers inside each of these buildings or units come out, and each goes back to what it
+    gathered before, whatever the rally. Other units stay inside."""
+    holders: List[int]
 
 
 @dataclass
@@ -185,9 +196,12 @@ class Build(Aoe4Command):
     """Places a building at the position, pays for it at once, and sends the builders. With no builders it
     waits for a later `Build` on it. `building` is the blueprint's full name.
 
-    - `to`, for a wall only: the position the wall goes to from `x`, `z`. Each piece is paid for. For a
-      gate, use the ability "core_convert_to_palisade_gate" on a piece.
-    - `target`, instead of a building and a position: the builders help with that foundation, for free.
+    - `to`, for a wall only: the position the wall goes to from `x`, `z`. Each piece is paid for.
+    - `target` with a gate, such as "building_defense_palisade_gate_eng": the finished piece of a wall it
+      goes over, which stands until the gate is done. For an unfinished piece, use the ability
+      "core_convert_to_palisade_gate" or "core_convert_to_gate" on it.
+    - `target` alone: the builders help with that foundation, or that siege of the player's put up in the
+      field, for free.
     - Military units build siege in the field the same way, such as "unit_ram_3_fre".
 
     When the resources are short, the site is blocked or the game places nothing, nothing is paid."""
@@ -201,6 +215,10 @@ class Build(Aoe4Command):
 
     def __post_init__(self) -> None:
         site = (self.building, self.x, self.z)
+        if self.building is not None and _GATE.match(self.building):
+            if not self.builders or self.target is None or (self.x, self.z, self.to) != (None, None, None):
+                raise ValueError("Build takes builders and target=, a finished piece of a wall, for a gate")
+            return
         if self.target is not None and (site != (None, None, None) or self.to is not None):
             raise ValueError("Build takes either a building with x and z, or target=")
         if self.target is None and None in site:
@@ -208,8 +226,6 @@ class Build(Aoe4Command):
         if not self.builders and (self.target is not None or self.queued):
             raise ValueError("Build needs builders to help with a foundation or to queue it")
         if self.building is not None:
-            if _GATE.match(self.building):
-                raise ValueError("A gate is made from a piece of a wall, with UseAbility")
             if bool(_WALL.match(self.building)) != (self.to is not None):
                 raise ValueError("Build takes to= for a wall, and only for one")
 
@@ -244,8 +260,9 @@ class AgeUp(Aoe4Command):
 
 @dataclass
 class Train(Aoe4Command):
-    """The building adds one unit, such as "unit_spearman_2_eng", to its queue. The game ignores one the
-    building can't make now, such as a later age's, and says nothing: it is then missing from `queue`."""
+    """The building adds one unit, such as "unit_spearman_2_eng", to its queue, which holds 15. The game
+    ignores one the building can't make now, such as a variant of another age, and says nothing: it is then
+    missing from `queue`."""
     building: int
     unit: str
 
@@ -267,15 +284,17 @@ class Rally(Aoe4Command):
 
 @dataclass
 class SetUnitOrders(Aoe4Command):
-    """Every unit the building makes from now on gets these orders, queued behind its walk to the rally
-    point. Replaces the ones set before; `[]` clears them, and so does a new rally: set the rally first.
+    """Every unit the building makes or lets out (`Ungarrison`) from now on gets these orders, queued behind
+    its walk to the rally point. Replaces the ones set before; `[]` clears them, and so does a new rally: set the rally first.
 
     Each is a `Move` to a position, or a `Gather` or `Garrison` with a target, naming no units:
-    `Move([], x, z)`. Their `queued` changes nothing."""
+    `Move([], x, z)`. Their `queued` changes nothing. A `Garrison` comes last: what is behind it is dropped."""
     building: int
     orders: List[Union[Move, Gather, Garrison]]
 
     def __post_init__(self) -> None:
+        if any(isinstance(order, Garrison) for order in self.orders[:-1]):
+            raise ValueError("A Garrison in SetUnitOrders comes last: a unit that goes in drops the rest")
         for order in self.orders:
             if not isinstance(order, (Move, Gather, Garrison)):
                 raise ValueError(f"SetUnitOrders takes Move, Gather and Garrison, not {type(order).__name__}")
@@ -306,7 +325,9 @@ class Cancel(Aoe4Command):
 @dataclass
 class UseAbility(Aoe4Command):
     """The units or buildings use an ability, such as "core_market_buy_wood", on the target when it takes
-    one. An ability used on the units themselves, such as "monk_conversion", takes none here.
+    one. An ability used on the units themselves, such as "monk_conversion", takes none here. Buildings have
+    no order queue, so theirs goes out at once. A campfire ("deploy_campfire_eng") goes at the unit's feet,
+    wherever it is aimed.
 
     The game may drop a repeat of the same ability in one batch."""
     actors: List[int]
@@ -329,7 +350,7 @@ class PlayerAbility(Aoe4Command):
 
 @dataclass
 class Surrender(Aoe4Command):
-    """The player gives up, which ends their game. Only for the player of the machine the game runs on."""
+    """The player gives up: they are defeated and lose everything, while the others play on."""
 
 
 ###

@@ -1704,7 +1704,7 @@ end
 local _EVENT_HOOKS = {
 	GE_UpgradeComplete = {on = {_UpgradeComplete}},
 	GE_ConstructionComplete = {on = {_ConstructionComplete}},
-	GE_AbilityExecuted = {on = {_AbilityExecuted}, drop = {_AbilitySpam}},
+	GE_AbilityExecuted = {on = {_AbilityExecuted, AoE4AIOrders_AbilityUsed}, drop = {_AbilitySpam}},
 	GE_BuildItemComplete = {on = {AoE4AIOrders_UnitBuilt}},
 	GE_EntityCommandIssued = {on = {AoE4AIOrders_RallyIssued}},
 	GE_SquadCommandIssued = {on = {AoE4AIOrders_SquadOrdered}},

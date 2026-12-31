@@ -59,7 +59,7 @@ assert cmd.refused is None and events[-1].name == "GE_BuildItemComplete"
 4. Every event emitted on this tick goes to every subscriber, so a subscriber sees the tick's whole state.
 5. Every `after_tick` hook runs. In a `Runner` that is where the mod's due rules fire, so a rule on tick N sees the squads and events of tick N, as the recorder's tick files show an event in the tick of the spawn.
 
-With no mechanic enabled, a tick only advances time (and runs the subscribers and hooks). A command issued between steps lands at the start of the next tick, before any mechanic ticks, and a mod's command call made during a tick's rules (step 5) lands at the start of the following tick. There are two exceptions: `Entity_CancelProductionQueueItem` ([`production`](#production)), which goes through `apply_now`, and a call that makes one of its mechanic's `at_once` commands (`build` and `cancel_construction`), which is applied before the call returns, along with every entry already due on the next tick, in issue order. Durations are `costs.time` in game seconds, counted down `TICK` (0.125 s) per tick, so an item of `t` seconds issued after tick `N` completes on tick `N + 8t`. A squad spawned on tick `N` with a rally point takes its first step on `N + 1`.
+With no mechanic enabled, a tick only advances time (and runs the subscribers and hooks). A command issued between steps lands at the start of the next tick, before any mechanic ticks, and a mod's command call made during a tick's rules (step 5) lands at the start of the following tick. There are two exceptions: `Entity_CancelProductionQueueItem` ([`production`](#production)), which goes through `apply_now`, and a call that makes one of its mechanic's `at_once` commands (`build`, `cancel_construction`, `train` and `research`), which is applied before the call returns, along with every entry already due on the next tick, in issue order. Durations are `costs.time` in game seconds, counted down `TICK` (0.125 s) per tick, so an item of `t` seconds issued after tick `N` completes on tick `N + 8t`. A squad spawned on tick `N` with a rally point takes its first step on `N + 1`.
 
 ### Input stream entries
 
@@ -151,7 +151,7 @@ Mod commands: `LocalCommand_SquadEntity(player, sgroup, SCMD_Gather, egroup, que
 
 | Command | Arguments | Rule |
 |---|---|---|
-| `train` | `building` (entity ID), `squad` (squad blueprint name) | Refused unless the building is the player's, complete and not a squad member, the building's `base_id` is in the squad's `produced_by`, and `Player.age` ≥ the squad's `age`. Civ is not checked. Charges `costs` and appends a `QueueItem` |
+| `train` | `building` (entity ID), `squad` (squad blueprint name) | Refused unless the building is the player's, complete and not a squad member, the building's `base_id` is in the squad's `produced_by`, `Player.age` ≥ the squad's `age`, and its queue holds fewer than 15 items (`queue.CAPACITY`). Civ is not checked. Charges `costs` and appends a `QueueItem` |
 | `cancel` | `building`, `index` | Removes the item at `index` (0 is the one in production, as `Entity_CancelProductionQueueItem` counts) and refunds what it paid; out of range is refused. Shared with `research`; the same handler does both kinds |
 | `rally` | `building`, `target` (position) | Sets `Entity.rally` on any of the player's buildings, complete or not; refused for a foreign one or a squad member |
 
@@ -165,7 +165,7 @@ Mod commands: `LocalCommand_EntityBuildSquad(player, egroup, sbp)` becomes one `
 
 | Command | Arguments | Rule |
 |---|---|---|
-| `research` | `building`, `upgrade` (upgrade blueprint name), `instant=False` | The same building, `produced_by` and age checks as `train`, plus refused when the player already owns the upgrade (`Player.upgrades`) or has it queued in any building. `instant` (the cheat flag of the `LocalCommand_*Upgrade` calls) makes it complete on its first countdown tick. `GE_UpgradeStart` fires as it is queued |
+| `research` | `building`, `upgrade` (upgrade blueprint name), `instant=False` | The same building, `produced_by`, age and queue checks as `train`, plus refused when the player already owns the upgrade (`Player.upgrades`) or has it queued in any building. `instant` (the cheat flag of the `LocalCommand_*Upgrade` calls) makes it complete on its first countdown tick. `GE_UpgradeStart` fires as it is queued |
 | `cancel` | `building`, `index` | As for production; cancelling an upgrade emits `GE_UpgradeCancelled` |
 
 Each tick, for every complete building whose front item is an upgrade, `remaining` drops by `TICK`; at 0 the upgrade is appended to `Player.upgrades`, its `hitpoints` effects raise the max and current HP of the player's live squads it selects, and `GE_UpgradeComplete` then `GE_UpgradeCancelled` fire on that tick, since the game fires both on completion ([Misleading events](../../research/replay-files/recorder-issues.md#misleading-events)).

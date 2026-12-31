@@ -536,3 +536,83 @@ Game `game_0094`, in the Dark Age on Mongolian Heights, seat 1 (player 1001) aga
 | `Train` with `spearman` | 950 | nothing queued: `unit("spearman")` gave `unit_spearman_2_eng`, which a barracks refuses in the Dark Age ([failed translation](failed_translations.md#train)). `unit_manatarms_1_eng` was accepted at 1766 |
 
 Not tried: a `gather` in the list, a target that goes away, and the three ways to clear the list. Two more units stayed in the queues at the population cap.
+
+## Live session 11: 2026-12-31, English, against three idle AIs
+
+Game `game_0095`, the [command game](../drafts/command-game.md): seat 1 (player 1003) from the Castle Age, against a Mongol on seat 2 (player 1006), a Byzantine variant on seat 3 (player 1004) and a Chinese on seat 4 (player 1001), all Easy and all agent seats, so their AIs were off. The library and mod were at 03741ac. Instant build was on for the first minute only, and off before the first command. The recording is in the aoe4-ai repo's `data/runs/2026-12-31/11-21-51/`, and `data/command-game-0095/` has the scratch folder and the logs; neither is committed. The numbers in brackets are the sheet's checks. Everything below is from the recording unless it says otherwise.
+
+**Building and paying**
+
+| What | Tick | Result |
+|---|---|---|
+| `Build`, a house (2.1) | 955 | placed on the same tick, 50 wood taken once |
+| `Build` with no builders: a house (2.2), a farm (2.3) | 1175, 1634 | placed, 50 and 37 wood taken once |
+| `Build` with `target=` on that farm (2.3) | 1732 | built, no charge |
+| `Build` on the town center (2.4) | 1194 | `the site is blocked`, stock unchanged |
+| `Cancel` (2.5) and `Delete` (2.6) of an unfinished house | 1680, 1723 | 50 wood back, once each |
+| `Build`, a palisade, with builders (3.1) and without (3.2) | 1890, 2091 | 2 segments and 2 bastions each, 14 wood: 7 a segment, the bastions free. `Entity_GetFenceEntityCount` gave 2, the segments only |
+| `Build`, a stone wall (3.3) | 1904 | 1 segment and 2 bastions, 75 stone |
+| `Build`, a ram, with builders (3.5) and without (3.6) | 1912, 1919 | 200 wood each. The first took a `Move` on 3731. `Player_GetEntityBPCost` gave 200 wood (3.7, 2075) |
+| `AgeUp`, Whitehall Palace (4) | 1927 | 2400 food and 1200 gold taken; age 3 to 4 on 2832. The game placed no second landmark while it was being built (2049) |
+| `core_convert_to_palisade_gate` on an unfinished segment (3.4) | 2845, 2862 | a gate, for 18 wood: the gate's 25 less the segment's 7. The game charged it |
+| the same on a finished palisade segment, and on a finished stone one | 2083, 2566, 2574 | nothing, and no error |
+| `PlayerSquadConstructSlottedSplineReplacer`, `building_defense_palisade_gate_eng` and `building_defense_wall_gate_eng` on finished segments | 6945 | a foundation on the same tick. The villager built it, and the old segment went when it was done (7067, 7270). Nothing was charged; `Player_GetEntityBPCost` gives 25 wood and 50 stone. The position it faced was 5.5 m along z from an east-west wall |
+| the user's right-click on an unfinished ram | 6197 | `SCMD_BuildStructure` (65) with the ram's squad as target |
+| `SquadSquad(P, sg, SCMD_BuildStructure, ram, false)` | 8000 | worked. The library's `Build` with `target=` had refused the ram (7702) |
+
+**Who gets an order**
+
+| What | Tick | Result |
+|---|---|---|
+| Groups with gone and foreign units (5.1 to 5.3, 5.5, 5.6) | 2334 to 2368 | the rest carried out the order, and the errors named the others. An all-gone or all-foreign command was skipped. 5.5 was run with berries and 5.6 on seat 3's town center |
+| `Gather` on a relic, a monk alone (5.4) | 2854 | picked up on 2861 |
+
+**Queued orders,** each behind a `Move` (6)
+
+| What | Tick | Result |
+|---|---|---|
+| `AttackMove`, `Patrol`, `Attack`, `HoldPosition`, `Repair`, `DropOff` with and without a target, `Garrison` without a target, a relic's `DropOff` at a point, `core_formation_line` | 2854 to 3317 | each ran only after the `Move`. A patrolling unit's `order` reads `move` |
+| `Stop`, then another `Move` | 2854 | the `Move` behind the stop still ran |
+| `Gather` on a relic, then a `Move` | 4266 | picked up on 4325, then walked on. A `DropOff` behind it in the same script was refused: `has nothing to drop off` |
+| `core_market_buy_wood` from a market, queued | 3247 | no trade, no error. Unqueued on 3386: 130 gold for 100 wood |
+| `villager_return_to_work` queued for a villager inside a building | 3247, 3592, 7272 | lost |
+| `villager_return_to_work` unqueued for one of two villagers inside | 3592 | that one was out on 3594, the other stayed |
+| a `Move` queued for a unit inside | 7272 | lost |
+| an `Ungarrison` queued right behind the `Garrison` | 7167 | lost |
+| a `Move`, or returning to work, queued right behind an unload to a point in the same script | 7394 | lost |
+
+**Buildings and production**
+
+| What | Tick | Result |
+|---|---|---|
+| `Move` onto the town center (6.1) | 3247 | stopped outside. The `order` reads `garrison` |
+| Two holders unloaded to a point (6.3) | 3386 | all three units came out |
+| `Delete` of two houses (6.4) | 3731 | both gone |
+| `Train`, 20 in one script (7.1) | 3740 | 15 queued and charged on that tick. The other 5 vanished with no error |
+| `Cancel`, then a read in the same script (7.2) | 3757 | the read has the refund |
+| `Train` without the food (7.3) | 3899 | the error, and nothing in the queue |
+| `Research` (7.4) | 3731 | its cost, 125 gold, taken on the same tick |
+| `Train` at an unfinished barracks (7.5) | 4093 | `Entity_HasProductionQueue` gave true; the `Train` vanished, uncharged, with no error |
+| `Entity_IsBuilding` on unfinished palisade pieces (7.6) | 3899 | true |
+| `Rally`, `SetUnitOrders` with a `Gather`, `Train` (7.7) | 3731 | the villager reached the point, then mined |
+| `Rally` onto a unit, then its `Delete` (7.8) | 3757 | the new unit walked to where it had been. `rally.target` went `null`, the position stayed |
+| `Train` with `unit_manatarms_4_eng`, `_3_` and `_2_` | | vanished with no error; `_1_` was made |
+
+**Abilities**
+
+| What | Tick | Result |
+|---|---|---|
+| `deploy_palings` with no target | 3010, 4445 | it fired and used its cooldown, and placed nothing |
+| `deploy_palings` at a position | 3252, 3890, 4449 | the palings stood in front of the longbow |
+| `deploy_campfire_eng`, a scout and a man-at-arms | 3001, 7394 | at their feet, for 25 wood. Aimed at a position (3019), still at the feet. The user: as intended |
+
+**Surrender** (8)
+
+| What | Tick | Result |
+|---|---|---|
+| `Surrender_Notify(P)`, seat 4 | 6433 | `Core_SetPlayerDefeated() - Player 1 defeated. Reason = 12`, then `killed ... due to [loss]`. Everything of theirs was gone, and the game went on |
+| `World_KillPlayer(P, KPR_Lost)`, seat 3 | 6616 | only the `killed` line. `Surrender_Notify(P)` after it added the `defeated` line |
+
+**The recorder** kept an ability aimed at a position in `pending_orders` after it had fired (longbow 50166 from 3027, 50173 from 4445). The mod's `AoE4AIOrders_AbilityUsed` was added for this afterwards.
+
+Not tried: `defeated`, `broadcast` and `lose` of `SurrenderBy`. The user ended the game.

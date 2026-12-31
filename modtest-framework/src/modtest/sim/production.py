@@ -97,7 +97,7 @@ def mod_entity_pos(sim: Simulator, player: int, args: tuple) -> Iterable[Tuple[s
             if e in sim.world.entities and sim.world.entities[e].owner == player]
 
 
-register(Mechanic(NAME, tick, commands={'train': train, 'cancel': queue.cancel, 'rally': rally},
+register(Mechanic(NAME, tick, at_once=('train',), commands={'train': train, 'cancel': queue.cancel, 'rally': rally},
                   mod_commands={'LocalCommand_EntityBuildSquad': mod_build_squad,
                                 'Entity_CancelProductionQueueItem': queue.mod_cancel,
                                 'LocalCommand_EntityPos': mod_entity_pos}))

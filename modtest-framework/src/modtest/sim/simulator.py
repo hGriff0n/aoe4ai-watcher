@@ -80,7 +80,7 @@ class Mechanic:
     commands: Dict[str, CommandHandler] = field(default_factory=dict)
     mod_commands: Dict[str, ModCommandTranslator] = field(default_factory=dict)
     # the commands a mod's call carries out before it returns: a placed building is there for the recorder
-    # in the same step as the script (game_0091, game_0092)
+    # in the same step as the script (game_0091, game_0092), and an item's cost is gone (game_0095)
     at_once: Tuple[str, ...] = ()
     requires: Tuple[str, ...] = ()  # mechanics enabled along with this one (construction needs movement)
 

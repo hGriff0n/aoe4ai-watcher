@@ -15,8 +15,8 @@ from typing import Any, Callable, Dict, List, Optional
 
 from aoe4ai.gameshim.commands import (
     ABILITY_TARGETS, AgeUp, Aoe4Command, Attack, AttackMove, Build, Cancel, CommandSender, Delete, DropOff,
-    Garrison, Gather, HoldPosition, Move, Patrol, PlayerAbility, Rally, Repair, Research, SetUnitOrders, Stop, Surrender,
-    Target, Train, Ungarrison, UseAbility,
+    Garrison, Gather, HoldPosition, Move, Patrol, PlayerAbility, Rally, Repair, Research, ReturnToWork, SetUnitOrders,
+    Stop, Surrender, Target, Train, Ungarrison, UseAbility,
 )
 from aoe4ai.observability.writers.trace import TraceWriter
 
@@ -36,25 +36,47 @@ local function is_own(id)
 	return not World_OwnsEntity(e) and Player_GetID(Entity_GetPlayerOwner(e)) == Player_GetID(P)
 end
 
--- Runs a command as f(ids), with those of its actors that are still there and the player's. It reports
--- the others, and skips the command when it has actors but none is left, or when a target is gone
-local function run(desc, actors, targets, f)
+-- Why unit id isn't sent an order now, or nil. The game drops one queued for a unit that is inside, or
+-- behind its going in (game_0095); whether an unqueued one brings it out has yet to be seen in a game.
+-- The only place that refuses a unit for being inside
+local function unreachable(id, queued)
+	local s = squads[id]
+	if not s then return end
+	local inside = Squad_IsInHoldEntity(s) and Entity_GetID(Squad_GetHoldEntity(s))
+		or Squad_IsInHoldSquad(s) and Squad_GetID(Squad_GetHoldSquad(s))
+	if inside then return id .. " is inside " .. inside .. ": use Ungarrison or ReturnToWork on that" end
+	if queued and entering[id] then return id .. " is going inside, and drops what is queued behind that" end
+end
+
+-- Runs a command as f(ids), with those of its actors that are still there, the player's and not inside
+-- something. It reports the others, and skips the command when it has actors but none is left, or when a
+-- target is gone. queued is nil for what is no order to units
+local function run(desc, actors, targets, queued, f)
 	for _, id in ipairs(targets) do
 		if not squads[id] and not entities[id] then
 			errors[#errors + 1] = "skipped " .. desc .. ": no squad or entity " .. id
 			return
 		end
 	end
-	local ids, gone, foreign = {}, {}, {}
+	local ids, gone, foreign, out_of_reach = {}, {}, {}, {}
 	for _, id in ipairs(actors) do
 		local list = not squads[id] and not entities[id] and gone or not is_own(id) and foreign or ids
-		list[#list + 1] = id
+		local why = list == ids and unreachable(id, queued)
+		if why then
+			out_of_reach[#out_of_reach + 1] = why
+		else
+			list[#list + 1] = id
+		end
 	end
 	local skipped = #actors > 0 and #ids == 0
 	local start = (skipped and "skipped " or "") .. desc
 	if #gone > 0 then errors[#errors + 1] = start .. ": no squad or entity " .. table.concat(gone, ", ") end
 	if #foreign > 0 then errors[#errors + 1] = start .. ": not the player's: " .. table.concat(foreign, ", ") end
+	for _, why in ipairs(out_of_reach) do errors[#errors + 1] = start .. ": " .. why end
 	if skipped then return end
+	if queued == false then
+		for _, id in ipairs(ids) do entering[id] = nil end
+	end
 	local ok, err = pcall(f, ids)
 	if not ok then errors[#errors + 1] = desc .. ": " .. tostring(err) end
 end
@@ -126,7 +148,13 @@ end
 
 local function producer(id)
 	local eg = building(id)
-	if not Entity_HasProductionQueue(entities[id]) then error("building " .. id .. " makes nothing", 0) end
+	-- One still being built says it has a queue, and ignores what is sent (game_0095). Not judged for the
+	-- Mongols: the game's own scripts don't go by the progress of their movable buildings
+	local e = entities[id]
+	if Entity_GetBuildingProgress(e) < 1 and not BP_GetName(Entity_GetBlueprint(e)):find("_mon") then
+		error("building " .. id .. " is not finished", 0)
+	end
+	if not Entity_HasProductionQueue(e) then error("building " .. id .. " makes nothing", 0) end
 	return eg
 end
 
@@ -138,11 +166,11 @@ end
 
 local RESOURCES = {{"food", RT_Food}, {"wood", RT_Wood}, {"gold", RT_Gold}, {"stone", RT_Stone}}
 
--- The resources P has less of than n times the cost, as text, or nil
-local function shortage(cost, n)
+-- The resources P has less of than the cost, as text, or nil
+local function shortage(cost)
 	local lacking = {}
 	for _, r in ipairs(RESOURCES) do
-		if Player_GetResource(P, r[2]) < (cost[r[1]] or 0) * n then lacking[#lacking + 1] = r[1] end
+		if Player_GetResource(P, r[2]) < (cost[r[1]] or 0) then lacking[#lacking + 1] = r[1] end
 	end
 	return #lacking > 0 and table.concat(lacking, ", ") or nil
 end
@@ -160,11 +188,18 @@ local function blueprint(kind, get, name)
 	return find(get, name) or error("no " .. kind .. " is named " .. name, 0)
 end
 
--- Sends an item to a building's queue. A lack of resources is only reported: some buildings make a
--- unit for less than its cost here
-local function produce(cost, send)
-	local lacking = shortage(cost, 1)
+local QUEUE_CAPACITY = 15  -- read in game_0095: the game ignores a 16th item
+
+-- Sends an item of that name to building id's queue, unless it is full. A lack of resources is only
+-- reported: some buildings make a unit for less than its cost here
+local function produce(id, name, cost, send)
+	local size = queue_sizes[id] or Entity_GetProductionQueueSize(entities[id])
+	if size >= QUEUE_CAPACITY then
+		error(name .. " not queued: building " .. id .. " already has " .. size .. " in its queue", 0)
+	end
+	local lacking = shortage(cost)
 	send()
+	queue_sizes[id] = size + 1
 	if lacking then error("sent, but the game may ignore it: it costs more " .. lacking .. " than there is", 0) end
 end
 
@@ -183,16 +218,27 @@ local function owned(units)
 	return all
 end
 
--- Places up to n pieces of the blueprint with send(), and takes the cost of those that appear. The game
+-- What P pays for a wall of n pieces of bp: those, and an end piece at each end, which the game's count
+-- leaves out and which has a cost of its own (game_0095)
+local function wall_cost(bp, n)
+	local name = BP_GetName(bp)
+	local end_name = name:find("wall_") and name:gsub("wall_", "wall_bastion_") or name:gsub("palisade_", "palisade_bastion_")
+	local end_bp = find(BP_GetEntityBlueprint, end_name)
+	local piece, ends, total = Player_GetEntityBPCost(P, bp), end_bp and Player_GetEntityBPCost(P, end_bp) or {}, {}
+	for _, r in ipairs(RESOURCES) do total[r[1]] = (piece[r[1]] or 0) * n + (ends[r[1]] or 0) * 2 end
+	return total
+end
+
+-- Places the blueprint with send(), for total or else the cost of one, and takes the cost of those that appear. The game
 -- carries a script's order out at once, so they are there when send() returns
-local function place(bp, n, send)
+local function place(bp, total, send)
 	local cost = Player_GetEntityBPCost(P, bp)
 	local siege = not BP_GetName(bp):find("^building_")
-	-- its cost has never been read in a game, so none found isn't taken for free
+	-- none found isn't taken for free
 	if siege and (cost.food or 0) + (cost.wood or 0) + (cost.gold or 0) + (cost.stone or 0) == 0 then
 		error("the game gives no cost for it", 0)
 	end
-	local lacking = shortage(cost, n)
+	local lacking = shortage(total or cost)
 	if lacking then error("not enough " .. lacking, 0) end
 	local before, placed = owned(siege), 0
 	send()
@@ -211,11 +257,58 @@ end
 -- A cancelled building has no health left on the tick it is cancelled, and is gone on the next
 local function is_unfinished(e) return Entity_GetBuildingProgress(e) < 1 and Entity_GetHealth(e) > 0 end
 
+-- A piece of a palisade or stone wall, its gates and end pieces included
+local function is_wall(e)
+	local name = BP_GetName(Entity_GetBlueprint(e))
+	return name:find("^building_defense_palisade") or name:find("^building_defense_.*wall")
+end
+
+local function is_gate(e) return is_wall(e) and BP_GetName(Entity_GetBlueprint(e)):find("_gate") ~= nil end
+
+-- P's piece of a wall nearest to position pos, from least to most away, for which fits(e) holds, or nil
+local function near_piece(pos, least, most, fits)
+	local best, best_d
+	for _, e in pairs(owned(false)) do
+		local p = Entity_GetPosition(e)
+		local d = (p.x - pos.x) ^ 2 + (p.z - pos.z) ^ 2
+		if d >= least ^ 2 and d <= most ^ 2 and (not best or d < best_d) and is_wall(e) and fits(e) then
+			best, best_d = e, d
+		end
+	end
+	return best
+end
+
+-- Whether gate e is being built over a finished piece, which stands until it is done. Its whole cost is then
+-- the gate's; one made by the ability cost what the piece had not
+local function is_over_wall(e)
+	return near_piece(Entity_GetPosition(e), 0, 1, function(piece)
+		return not is_gate(piece) and Entity_GetBuildingProgress(piece) >= 1
+	end) ~= nil
+end
+
+-- The finished piece id of a wall that a gate can go over: its position, and the one the gate faces,
+-- straight across the wall. The wall runs toward the next piece, at most 6 m away in game_0095
+local function gate_site(id)
+	building(id)
+	local e = entities[id]
+	if not is_wall(e) or is_gate(e) or BP_GetName(Entity_GetBlueprint(e)):find("_bastion") then
+		error(id .. " is not a piece of a wall that a gate can go over", 0)
+	end
+	if Entity_GetBuildingProgress(e) < 1 then
+		error("piece " .. id .. " is not finished: use the ability core_convert_to_palisade_gate or core_convert_to_gate", 0)
+	end
+	local p = Entity_GetPosition(e)
+	local beside = near_piece(p, 1, 12, function() return true end)
+	if not beside then error("piece " .. id .. " stands alone, so which way its gate faces isn't known", 0) end
+	local q = Entity_GetPosition(beside)
+	return p, World_Pos(p.x - (q.z - p.z), p.y, p.z + (q.x - p.x))
+end
+
 local function check_cancel(id)
 	local eg, e = building(id), entities[id]
 	if not is_unfinished(e) then error("building " .. id .. " is finished, cancelled or destroyed", 0) end
 	if cancelled[id] then error("building " .. id .. " is already cancelled", 0) end
-	if BP_GetName(Entity_GetBlueprint(e)):find("^building_defense_.*_gate") then
+	if is_gate(e) and not is_over_wall(e) then
 		error("what gate " .. id .. " cost isn't known, so it can't be refunded", 0)
 	end
 	return eg
@@ -254,6 +347,35 @@ end
 local function holder(t)
 	if t.entities and not t.name:find("^building_") then error(t.id .. " is not a building or unit", 0) end
 	return t
+end
+
+-- The ids of P's units inside building or unit id, with villagers_only just those
+local function inside(id, villagers_only)
+	local ids, sg = {}, Player_GetSquads(P)
+	if not squad_of(id) then building(id) end
+	for i = 1, SGroup_CountSpawned(sg) do
+		local s = SGroup_GetSpawnedSquadAt(sg, i)
+		local unit = Squad_GetID(s)
+		local holder = Squad_IsInHoldEntity(s) and Entity_GetID(Squad_GetHoldEntity(s))
+			or Squad_IsInHoldSquad(s) and Squad_GetID(Squad_GetHoldSquad(s))
+		if holder == id then
+			squads[unit] = s
+			if not villagers_only or is_villager(unit) then ids[#ids + 1] = unit end
+		end
+	end
+	return ids
+end
+
+-- Calls f(id, held) for each building or unit id with the ids inside it, and reports those with none
+local function for_each_holder(ids, villagers_only, f)
+	local empty = {}
+	for _, id in ipairs(ids) do
+		local held = inside(id, villagers_only)
+		if #held > 0 then f(id, held) else empty[#empty + 1] = id end
+	end
+	if #empty > 0 then
+		error("no " .. (villagers_only and "villager" or "unit") .. " inside " .. table.concat(empty, ", "), 0)
+	end
 end
 
 -- Tells the recorder of an order just sent, which it can't read when a script gives it
@@ -433,25 +555,45 @@ def _repair(cmd: Repair) -> _Lua:
 
 
 def _garrison(cmd: Garrison) -> _Lua:
+    queued = _bool(cmd.queued)
     if cmd.target is None:
-        return _Lua(f'use(villagers(ids), "villager_town_bell", themselves(ids), '
-                    f'{_bool(cmd.queued)})', cmd.units)
-    return _Lua(f'order(units(ids), SCMD_Load, "garrison", holder(target({_aim(cmd.target)})), '
-                f'{_bool(cmd.queued)})', cmd.units, _target_ids(cmd.target))
+        send = f'use(villagers(ids), "villager_town_bell", themselves(ids), {queued})'
+    else:
+        send = f'order(units(ids), SCMD_Load, "garrison", holder(target({_aim(cmd.target)})), {queued})'
+    return _Lua(f"""{send}
+	for _, id in ipairs(ids) do entering[id] = true end""", cmd.units, _target_ids(cmd.target))
 
 
 def _ungarrison(cmd: Ungarrison) -> _Lua:
-    queued = _bool(cmd.queued)
-    if cmd.x is None:
-        return _Lua(f'use(villagers(ids), "villager_return_to_work", '
-                    f'themselves(ids), {queued})', cmd.sources)
-    return _Lua(f"""local pos = {_pos(cmd.x, cmd.z)}
+    # A unit that holds others has no rally: it goes to the position itself and unloads there
+    pos = "nil" if cmd.x is None else _pos(cmd.x, cmd.z)
+    return _Lua(f"""local pos = {pos}
 	for _, id in ipairs(ids) do
-		if is_villager(id) then error("villager " .. id .. " holds nobody: give no position to send it to work", 0) end
+		if pos and not squad_of(id) then error("building " .. id .. " takes no position: use Rally", 0) end
 	end
-	local carriers, buildings = actors(ids, {queued})
-	if carriers then LocalCommand_SquadPos(P, carriers, SCMD_UnloadSquads, pos, {queued}) end
-	if buildings then LocalCommand_EntityPos(P, buildings, CMD_UnloadSquads, pos) end""", cmd.sources)
+	for_each_holder(ids, false, function(id, held)
+		local us = split("held", held)
+		if squad_of(id) then
+			AoE4AI_NoteUngarrison(us)
+			local carrier = units({{id}})
+			if pos then
+				LocalCommand_SquadMovePos(P, carrier, pos, false, false, false, 0)
+				note(carrier, "move", {{pos = pos}}, false)
+			end
+			LocalCommand_SquadPos(P, carrier, SCMD_UnloadSquads, pos or Squad_GetPosition(squad_of(id)), pos ~= nil)
+		else
+			local toward = AoE4AI_NoteUngarrison(us, entities[id])
+			LocalCommand_EntityPos(P, building(id), CMD_UnloadSquads, toward)
+		end
+	end)""", cmd.holders)
+
+
+def _return_to_work(cmd: ReturnToWork) -> _Lua:
+    return _Lua("""for_each_holder(ids, true, function(_, held)
+		local us = split("held", held)
+		AoE4AI_NoteUngarrison(us)
+		use(us, "villager_return_to_work", themselves(held), false)
+	end)""", cmd.holders)
 
 
 def _delete(cmd: Delete) -> _Lua:
@@ -475,10 +617,25 @@ def _delete(cmd: Delete) -> _Lua:
 
 def _build(cmd: Build) -> _Lua:
     queued = _bool(cmd.queued)
+    if cmd.building is not None and cmd.target is not None:
+        return _Lua(f"""local us, bp = units(ids), blueprint("building", BP_GetEntityBlueprint, {_str(cmd.building)})
+	local site, facing = gate_site({int(cmd.target)})
+	place(bp, nil, function()
+		LocalCommand_PlayerSquadConstructSlottedSplineReplacer(P, us, bp, site, facing, {queued})
+	end)
+	note(us, "build", {{pos = site}}, {queued})""", cmd.builders, _target_ids(cmd.target))
     if cmd.target is not None:
+        # Siege put up in the field is a unit from the start, and only its health tells that it isn't done
         return _Lua(f"""local id = {int(cmd.target)}
-	building(id)
-	if not is_unfinished(entities[id]) then error("building " .. id .. " is finished, cancelled or destroyed", 0) end
+	local s = squad_of(id)
+	if s then
+		if not squads[id] or not is_own(id) then error(id .. " is not the player's", 0) end
+		local e = Squad_GetFirstEntity(s)
+		if Entity_GetHealth(e) >= Entity_GetHealthMax(e) then error(id .. " is finished", 0) end
+	else
+		building(id)
+		if not is_unfinished(entities[id]) then error("building " .. id .. " is finished, cancelled or destroyed", 0) end
+	end
 	order(units(ids), SCMD_BuildStructure, "build", target(id), {queued})""", cmd.builders, _target_ids(cmd.target))
     head = f"""local us = {"units(ids)" if cmd.builders else "nil"}
 	local bp = blueprint("building", BP_GetEntityBlueprint, {_str(cmd.building)})
@@ -488,18 +645,18 @@ def _build(cmd: Build) -> _Lua:
         send = (f"LocalCommand_PlayerSquadConstructFence(P, us, bp, from, to, {queued})" if cmd.builders
                 else "LocalCommand_PlayerPlaceAndConstructFencePlanned(P, bp, from, to, false, false)")
         return _Lua(head + f"""local from, to = {_pos(cmd.x, cmd.z)}, {_pos(*cmd.to)}
-	place(bp, Entity_GetFenceEntityCount(bp, from, to), function() {send} end)
+	place(bp, wall_cost(bp, Entity_GetFenceEntityCount(bp, from, to)), function() {send} end)
 	if us then note(us, "build", {{pos = from}}, {queued}) end""", cmd.builders)
     x, z = _num(cmd.x), _num(cmd.z)
     if not cmd.builders:
         # Nobody to check the site for; one the game refuses is reported by place
         return _Lua(head + f"""local site, facing = World_Pos({x}, 0.0, {z}), World_Pos({x}, 0.0, {z} + 1)
-	place(bp, 1, function() LocalCommand_PlayerPlaceAndConstructEntitiesPlanned(P, bp, site, facing, false, false) end)""")
+	place(bp, nil, function() LocalCommand_PlayerPlaceAndConstructEntitiesPlanned(P, bp, site, facing, false, false) end)""")
     # facing: as far past the site as the first builder is before it, the command probe's choice
     return _Lua(head + f"""local from = Squad_GetPosition(squad_of(ids[1]))
 	local site, facing = World_Pos({x}, from.y, {z}), World_Pos(2 * {x} - from.x, from.y, 2 * {z} - from.z)
 	if from.x == {x} and from.z == {z} then facing = World_Pos({x}, from.y, {z} + 1) end
-	place(bp, 1, function()
+	place(bp, nil, function()
 		if not Player_CanPlaceStructureOnPosition(P, us, bp, site, facing) then error("the site is blocked", 0) end
 		LocalCommand_PlayerSquadConstructBuilding(P, us, bp, site, facing, {queued})
 	end)
@@ -512,15 +669,19 @@ def _age_up(cmd: AgeUp) -> _Lua:
 
 
 def _train(cmd: Train) -> _Lua:
-    return _Lua(f"""local b, bp = producer({int(cmd.building)}), blueprint("unit", BP_GetSquadBlueprint, {_str(cmd.unit)})
-	produce(Player_GetSquadBPCost(P, bp), function() LocalCommand_EntityBuildSquad(P, b, bp) end)""", [cmd.building])
+    id, unit = int(cmd.building), _str(cmd.unit)
+    return _Lua(f"""local b, bp = producer({id}), blueprint("unit", BP_GetSquadBlueprint, {unit})
+	produce({id}, {unit}, Player_GetSquadBPCost(P, bp), function() LocalCommand_EntityBuildSquad(P, b, bp) end)""",
+                [cmd.building])
 
 
 def _research(cmd: Research) -> _Lua:
     # instant, then queued
-    return _Lua(f"""local b = producer({int(cmd.building)})
-	local bp = blueprint("upgrade", BP_GetUpgradeBlueprint, {_str(cmd.upgrade)})
-	produce(Player_GetUpgradeBPCost(P, bp), function() LocalCommand_EntityUpgrade(P, b, bp, false, false) end)""",
+    id, upgrade = int(cmd.building), _str(cmd.upgrade)
+    return _Lua(f"""local b, bp = producer({id}), blueprint("upgrade", BP_GetUpgradeBlueprint, {upgrade})
+	produce({id}, {upgrade}, Player_GetUpgradeBPCost(P, bp), function()
+		LocalCommand_EntityUpgrade(P, b, bp, false, false)
+	end)""",
                 [cmd.building])
 
 
@@ -565,7 +726,8 @@ def _cancel(cmd: Cancel) -> _Lua:
 	producer(id)
 	local size = Entity_GetProductionQueueSize(entities[id])
 	if index >= size then error("building " .. id .. " has " .. size .. " in its queue, none at " .. index, 0) end
-	Entity_CancelProductionQueueItem(entities[id], index)""", [cmd.building])
+	Entity_CancelProductionQueueItem(entities[id], index)
+	if queue_sizes[id] then queue_sizes[id] = queue_sizes[id] - 1 end""", [cmd.building])
 
 
 def _use_ability(cmd: UseAbility) -> _Lua:
@@ -574,10 +736,17 @@ def _use_ability(cmd: UseAbility) -> _Lua:
     if kinds == ():
         return _Lua(f"use(units(ids), {name}, themselves(ids), {queued})", cmd.actors)
     if cmd.target is None:
-        return _Lua(f"""local us, buildings = actors(ids)
+        check = "" if not cmd.ability.startswith("core_convert_to_") else """
+	for _, id in ipairs(ids) do
+		if entities[id] and is_wall(entities[id]) and Entity_GetBuildingProgress(entities[id]) >= 1 then
+			error("piece " .. id .. " is finished: use Build with the gate and target=" .. id, 0)
+		end
+	end"""
+        # Buildings have no order queue, and ignore an ability sent queued
+        return _Lua(f"""local us, buildings = actors(ids){check}
 	local bp = blueprint("ability", BP_GetAbilityBlueprint, {name})
 	if us then LocalCommand_SquadAbility(P, us, bp, false, {queued}) end
-	if buildings then LocalCommand_EntityAbility(P, buildings, bp, false, {queued}) end""", cmd.actors)
+	if buildings then LocalCommand_EntityAbility(P, buildings, bp, false, false) end""", cmd.actors)
     fits = " or ".join(f"t.{kind}" for kind in kinds or ("squads", "entities", "pos"))
     # From a building, an ability takes the target itself, not a group
     return _Lua(f"""local us, buildings = actors(ids)
@@ -589,11 +758,11 @@ def _use_ability(cmd: UseAbility) -> _Lua:
 		note(us, "ability", t, {queued})
 	end
 	if buildings and t.squads then
-		LocalCommand_EntityTargetSquadAbility(P, buildings, squad_of(t.id), bp, false, {queued})
+		LocalCommand_EntityTargetSquadAbility(P, buildings, squad_of(t.id), bp, false, false)
 	elseif buildings and t.entities then
-		LocalCommand_EntityTargetEntityAbility(P, buildings, entities[t.id], bp, false, {queued})
+		LocalCommand_EntityTargetEntityAbility(P, buildings, entities[t.id], bp, false, false)
 	elseif buildings then
-		LocalCommand_EntityPosAbility(P, buildings, t.pos, bp, false, {queued})
+		LocalCommand_EntityPosAbility(P, buildings, t.pos, bp, false, false)
 	end""", cmd.actors, _target_ids(cmd.target))
 
 
@@ -608,12 +777,9 @@ def _player_ability(cmd: PlayerAbility) -> _Lua:
 
 
 def _surrender(cmd: Surrender) -> _Lua:
-    # The game's own function, which names no player: it gives up for whoever plays on this machine.
+    # What the game's surrender button makes every machine run, and it takes any player.
     # PCMD_Surrender only marks the player as surrendered
-    return _Lua("""if Player_GetID(P) ~= Player_GetID(Game_GetLocalPlayer()) then
-		error("only the player of this machine can surrender", 0)
-	end
-	Surrender_OnSurrenderMatchRequested()""")
+    return _Lua("Surrender_Notify(P)")
 
 
 _TRANSLATORS: Dict[type, Callable[[Any], _Lua]] = {
@@ -628,6 +794,7 @@ _TRANSLATORS: Dict[type, Callable[[Any], _Lua]] = {
     Repair: _repair,
     Garrison: _garrison,
     Ungarrison: _ungarrison,
+    ReturnToWork: _return_to_work,
     Delete: _delete,
     Build: _build,
     AgeUp: _age_up,
@@ -651,15 +818,18 @@ def _script(name: str, commands: List[Aoe4Command]) -> Optional[str]:
         if translate is None:
             print(f"[CommandScriptWriter] Skipped command without a translator file={name} type={type(cmd).__name__}")
             continue
-        parts.append((f"#{i} {type(cmd).__name__}", translate(cmd)))
+        queued = getattr(cmd, 'queued', None)
+        parts.append((f"#{i} {type(cmd).__name__}", "nil" if queued is None else _bool(queued), translate(cmd)))
     if not parts:
         return None
-    ids = sorted({int(i) for _, lua in parts for i in [*lua.actors, *lua.targets]})
+    ids = sorted({int(i) for _, _, lua in parts for i in [*lua.actors, *lua.targets]})
     lines = [
         f"-- {name}, written by the harness's CommandScriptWriter",
         "local errors = {}",
         "local squads, entities = {}, {}",
         "local cancelled = {}  -- the buildings this script has cancelled, by ID",
+        "local queue_sizes = {}  -- building ID -> items in its queue, for those this script has added to",
+        "local entering = {}  -- the units whose last order in this script but for queued ones is to go inside, by ID",
         # An id is never both: the game counts squads from 50000 and entities from 1000005000
         f"for _, id in ipairs({_ids(ids)}) do",
         "\tif Squad_IsValid(id) then",
@@ -670,8 +840,8 @@ def _script(name: str, commands: List[Aoe4Command]) -> Optional[str]:
         "end",
         _PRELUDE,
     ]
-    for desc, lua in parts:
-        lines.append(f'run("{desc}", {_ids(lua.actors)}, {_ids(lua.targets)}, function(ids)')
+    for desc, queued, lua in parts:
+        lines.append(f'run("{desc}", {_ids(lua.actors)}, {_ids(lua.targets)}, {queued}, function(ids)')
         lines.append(f"\t{lua.call}")
         lines.append("end)")
     lines.append("return errors")

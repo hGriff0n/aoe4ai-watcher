@@ -9,7 +9,8 @@ import pytest
 from aoe4ai.gameshim.command_scripts import CommandScriptWriter
 from aoe4ai.gameshim.commands import (
     AgeUp, Aoe4Command, Attack, AttackMove, Build, Cancel, Delete, DropOff, Garrison, Gather, HoldPosition,
-    Move, Patrol, PlayerAbility, Rally, Repair, Research, SetUnitOrders, Stop, Surrender, Train, Ungarrison, UseAbility,
+    Move, Patrol, PlayerAbility, Rally, Repair, Research, ReturnToWork, SetUnitOrders, Stop, Surrender, Train, Ungarrison,
+    UseAbility,
 )
 from modtest import Runner, World
 from modtest.sim.simulator import Simulator
@@ -56,15 +57,16 @@ def boar(world: World) -> int:
     return world.add_squad(id=50010, owner=None, bp="gaia_huntable_boar", pos=(20, 0, 20), health=100).entities[0]
 
 
-def send(runner: Runner, tmp_path: Path, *commands: Aoe4Command) -> List[str]:
-    """Runs the batch's script on the next tick and returns the errors it reports."""
+def send(runner: Runner, tmp_path: Path, *commands: Aoe4Command, tick: int = 1) -> List[str]:
+    """Runs the batch's script on `tick`, the first or a later one, and returns the errors it reports."""
+    runner.step(tick - 1)
     with CommandScriptWriter(tmp_path, "1").new_batch() as batch:
         for command in commands:
             batch.add(command)
     runner.scratch[f"{GAME}cmd_0_1.scar"] = (tmp_path / "cmd_0_1.scar").read_text(encoding="utf-8")
     runner.step()
-    assert json.loads(runner.scratch[f"{GAME}tick_001.json"])['executed_script'] == ["cmd_0_1"]
-    return json.loads(runner.scratch.get(f"{GAME}errors_000001.json", "[]"))
+    assert json.loads(runner.scratch[f"{GAME}tick_{tick:03}.json"])['executed_script'] == ["cmd_0_1"]
+    return json.loads(runner.scratch.get(f"{GAME}errors_{tick:06}.json", "[]"))
 
 
 def sent(runner: Runner) -> List[tuple]:
@@ -110,9 +112,6 @@ SPEARMAN, UPGRADE = "unit_spearman_2_eng", "upgrade_unit_spearman_2"  # 60 food,
     (Garrison(V, TOWN_CENTER, queued=True), ("SquadEntity", V, "SCMD_Load", [TOWN_CENTER], True)),
     (Garrison(V, RAM), ("SquadSquad", V, "SCMD_Load", [RAM], False)),
     (Garrison(V), ("SquadSquadAbility", V, V, "villager_town_bell", False, False)),
-    (Ungarrison([TOWN_CENTER], 40, 50), ("EntityPos", [TOWN_CENTER], "CMD_UnloadSquads", POS)),
-    (Ungarrison([RAM], 40, 50, queued=True), ("SquadPos", [RAM], "SCMD_UnloadSquads", POS, True)),
-    (Ungarrison(V), ("SquadSquadAbility", V, V, "villager_return_to_work", False, False)),
     (Delete(V), ("Squad", V, "SCMD_Destroy", False)),
     (Delete([TOWN_CENTER]), ("Entity", [TOWN_CENTER], "CMD_Destroy")),
     (Train(TOWN_CENTER, SPEARMAN), ("EntityBuildSquad", [TOWN_CENTER], SPEARMAN)),
@@ -123,6 +122,10 @@ SPEARMAN, UPGRADE = "unit_spearman_2_eng", "upgrade_unit_spearman_2"  # 60 food,
     (UseAbility(V, "core_formation_line", queued=True), ("SquadAbility", V, "core_formation_line", False, True)),
     (UseAbility([TOWN_CENTER], "core_market_buy_wood"),
      ("EntityAbility", [TOWN_CENTER], "core_market_buy_wood", False, False)),
+    (UseAbility([TOWN_CENTER], "core_market_buy_wood", queued=True),
+     ("EntityAbility", [TOWN_CENTER], "core_market_buy_wood", False, False)),
+    (UseAbility([SCOUT], "deploy_palings", (40, 50)),
+     ("SquadPosAbility", [SCOUT], POS, "deploy_palings", False, False)),
     (UseAbility([MONK], "monk_conversion"),
      ("SquadSquadAbility", [MONK], [MONK], "monk_conversion", False, False)),
     (UseAbility([MONK], "monk_capture_holy_site", HOLY_SITE),
@@ -164,11 +167,11 @@ def test_a_command_sends_its_call(runner: Runner, tmp_path: Path, command: Aoe4C
     (Repair(V, TREE), f"#1 Repair: {TREE} is not a building or unit"),
     (Garrison([VILLAGER, SCOUT]), f"#1 Garrison: {SCOUT} is not a villager"),
     (Garrison(V, TREE), f"#1 Garrison: {TREE} is not a building or unit"),
-    (Ungarrison([RAM, VILLAGER], 40, 50),
-     f"#1 Ungarrison: villager {VILLAGER} holds nobody: give no position to send it to work"),
-    (Ungarrison([TOWN_CENTER]), f"#1 Ungarrison: {TOWN_CENTER} is not a villager"),
-    (Ungarrison([RAM, TOWN_CENTER], 40, 50, queued=True),
-     f"#1 Ungarrison: building {TOWN_CENTER} can't take this order queued"),
+    (Ungarrison([TOWN_CENTER]), f"#1 Ungarrison: no unit inside {TOWN_CENTER}"),
+    (Ungarrison([RAM], 40, 50), f"#1 Ungarrison: no unit inside {RAM}"),
+    (Ungarrison([TOWN_CENTER], 40, 50), f"#1 Ungarrison: building {TOWN_CENTER} takes no position: use Rally"),
+    (ReturnToWork([TOWN_CENTER]), f"#1 ReturnToWork: no villager inside {TOWN_CENTER}"),
+    (Build(V, target=ENEMY), f"#1 Build: {ENEMY} is not the player's"),
     (Train(GONE, SPEARMAN), f"skipped #1 Train: no squad or entity {GONE}"),
     (Train(VILLAGER, SPEARMAN), f"#1 Train: {VILLAGER} is not a building"),
     (Research(TREE, UPGRADE), f"skipped #1 Research: not the player's: {TREE}"),
@@ -210,7 +213,6 @@ LEFT = [f"no squad or entity {GONE}", f"not the player's: {ENEMY}, {ENEMY_HOUSE}
     (lambda ids: Repair(ids, RAM), ("SquadSquadAbility", V, [RAM], "villager_repair", False, False)),
     (lambda ids: Garrison(ids, RAM), ("SquadSquad", V, "SCMD_Load", [RAM], False)),
     (lambda ids: Garrison(ids), ("SquadSquadAbility", V, V, "villager_town_bell", False, False)),
-    (lambda ids: Ungarrison(ids), ("SquadSquadAbility", V, V, "villager_return_to_work", False, False)),
     (lambda ids: Delete(ids), ("Squad", V, "SCMD_Destroy", False)),
     (lambda ids: UseAbility(ids, "core_formation_line"), ("SquadAbility", V, "core_formation_line", False, False)),
     (lambda ids: UseAbility(ids, "villager_repair", RAM),
@@ -271,6 +273,111 @@ def test_a_queued_order_is_recorded(runner: Runner, tmp_path: Path, command: Aoe
     assert entity['pending_orders'] == [order]
 
 
+def put_inside(runner: Runner, holder: int, *units: int) -> None:
+    kind = 'hold_squad' if holder in runner.world.squads else 'hold_entity'
+    for unit in units:
+        setattr(runner.world.squads[unit], kind, holder)
+
+
+def let_out(runner: Runner, *units: int) -> None:
+    for unit in units:
+        runner.world.squads[unit].hold_entity = runner.world.squads[unit].hold_squad = None
+
+
+def test_a_unit_inside_is_left_out_of_an_order(runner: Runner, tmp_path: Path) -> None:
+    put_inside(runner, TOWN_CENTER, VILLAGER)
+    put_inside(runner, RAM, SCOUT)
+    assert send(runner, tmp_path, Move([VILLAGER, VILLAGER_2, SCOUT], 40, 50, queued=True), Stop(V)) == [
+        f"cmd_0_1: #1 Move: {VILLAGER} is inside {TOWN_CENTER}: use Ungarrison or ReturnToWork on that",
+        f"cmd_0_1: #1 Move: {SCOUT} is inside {RAM}: use Ungarrison or ReturnToWork on that",
+        f"cmd_0_1: skipped #2 Stop: {VILLAGER} is inside {TOWN_CENTER}: use Ungarrison or ReturnToWork on that"]
+    assert sent(runner) == [("SquadMovePos", [VILLAGER_2], POS, True, False, False, 0)]
+
+
+def test_an_order_queued_behind_a_garrison_is_refused(runner: Runner, tmp_path: Path) -> None:
+    going = f"{VILLAGER} is going inside, and drops what is queued behind that"
+    assert send(runner, tmp_path, Garrison(V, TOWN_CENTER, queued=True), Move(V, 40, 50, queued=True),
+                Move(V, 40, 50), Move(V, 40, 50, queued=True)) == [f"cmd_0_1: skipped #2 Move: {going}"]
+    assert [c[0] for c in sent(runner)] == ["SquadEntity", "SquadMovePos", "SquadMovePos"]
+
+
+def calls_after(runner: Runner, ticks: int) -> List[tuple]:
+    before = len(runner.commands)
+    for _ in range(ticks):
+        runner.step()
+    return sent(runner)[before:]
+
+
+def test_those_let_out_get_what_a_unit_made_there_gets(runner: Runner, tmp_path: Path) -> None:
+    put_inside(runner, TOWN_CENTER, VILLAGER, SCOUT)
+    assert send(runner, tmp_path, Rally(TOWN_CENTER, TREE), SetUnitOrders(TOWN_CENTER, [Move([], 40, 50)]),
+                Ungarrison([TOWN_CENTER]), tick=2) == []
+    assert sent(runner)[1:] == [("EntityPos", [TOWN_CENTER], "CMD_UnloadSquads", (30, 0, 40))]
+    assert calls_after(runner, 5) == []  # still inside, where it would be dropped
+    let_out(runner, VILLAGER, SCOUT)
+    calls = calls_after(runner, 5)
+    # a group is filled again for each unit, and they take turns in any order, so only the calls show
+    assert sorted((c[0], c[2]) for c in calls) == [
+        ("SquadEntity", "SCMD_Gather"), ("SquadMovePos", (40, 0, 50)), ("SquadMovePos", (40, 0, 50))]
+
+
+def test_those_let_out_follow_a_unit_the_building_rallies_onto(runner: Runner, tmp_path: Path) -> None:
+    put_inside(runner, TOWN_CENTER, VILLAGER)
+    assert send(runner, tmp_path, Rally(TOWN_CENTER, RAM), Ungarrison([TOWN_CENTER]), tick=2) == []
+    let_out(runner, VILLAGER)
+    assert calls_after(runner, 5) == [("SquadSquad", V, "SCMD_Move", [RAM], True)]
+
+
+def test_an_order_to_a_unit_let_out_replaces_what_the_building_gives(runner: Runner, tmp_path: Path) -> None:
+    put_inside(runner, TOWN_CENTER, VILLAGER)
+    assert send(runner, tmp_path, SetUnitOrders(TOWN_CENTER, [Move([], 40, 50)]), Ungarrison([TOWN_CENTER])) == []
+    let_out(runner, VILLAGER)
+    runner.fire_event("GE_SquadCommandIssued", {'squad': ('squad', VILLAGER)})
+    assert calls_after(runner, 5) == []
+
+
+def test_without_a_rally_they_come_out_beside_the_building(runner: Runner, tmp_path: Path) -> None:
+    put_inside(runner, TOWN_CENTER, VILLAGER)
+    assert send(runner, tmp_path, Ungarrison([TOWN_CENTER])) == []
+    assert sent(runner) == [("EntityPos", [TOWN_CENTER], "CMD_UnloadSquads", (30, 0, 40))]
+
+
+@pytest.mark.parametrize('command, calls', [
+    (Ungarrison([RAM]), [("SquadPos", [RAM], "SCMD_UnloadSquads", (12, 0, 12), False)]),
+    (Ungarrison([RAM], 40, 50), [("SquadMovePos", [RAM], POS, False, False, False, 0),
+                                 ("SquadPos", [RAM], "SCMD_UnloadSquads", POS, True)]),
+], ids=str)
+def test_a_ram_unloads_where_it_stands_or_at_the_position(runner: Runner, tmp_path: Path, command: Ungarrison,
+                                                          calls: List[tuple]) -> None:
+    put_inside(runner, RAM, SCOUT)
+    assert send(runner, tmp_path, command) == []
+    assert sent(runner) == calls
+
+
+def test_only_the_villagers_inside_return_to_work(runner: Runner, tmp_path: Path) -> None:
+    put_inside(runner, TOWN_CENTER, VILLAGER, VILLAGER_2, SCOUT)
+    both = [VILLAGER, VILLAGER_2]
+    assert send(runner, tmp_path, Rally(TOWN_CENTER, (40, 50)), ReturnToWork([TOWN_CENTER])) == []
+    assert sent(runner)[1:] == [("SquadSquadAbility", both, both, "villager_return_to_work", False, False)]
+
+
+def test_an_ability_at_a_position_leaves_the_pending_orders_once_it_fires(runner: Runner, tmp_path: Path) -> None:
+    assert send(runner, tmp_path, UseAbility([SCOUT], "deploy_palings", (40, 50)), Move([SCOUT], 60, 70, queued=True)) == []
+    move = {'type': "move", 'position': {'x': 60, 'z': 70}}
+
+    def pending(tick: int) -> Any:
+        state = json.loads(runner.scratch[f"{GAME}tick_{tick:03}.json"])
+        return state.get('entities', {}).get(str(SCOUT), {}).get('pending_orders')
+
+    assert pending(1) == [{'type': "ability", 'position': {'x': 40, 'z': 50}}, move]
+    runner.world.squads[SCOUT].attack_moving = True  # busy with nothing its orders name
+    runner.fire_event("GE_AbilityExecuted", {
+        'ability': ('blueprint', 'ability', "deploy_palings"),
+        'executer': ('entity', runner.world.squads[SCOUT].entities[0]), 'target': {'x': 40, 'y': 0, 'z': 50}})
+    runner.step(9)
+    assert [move] in [pending(tick) for tick in range(2, 11)]
+
+
 def know_no(runner: Runner, get: str) -> None:
     """Makes a blueprint getter raise, as the game's does for an unknown name; the fake makes one up."""
     def unknown(name: str) -> None:
@@ -313,6 +420,23 @@ def test_an_item_without_the_resources_is_sent_and_reported(runner: Runner, tmp_
     assert send(runner, tmp_path, command) == [
         f"cmd_0_1: #1 {type(command).__name__}: sent, but the game may ignore it: it costs more {lacking} than there is"]
     assert len(sent(runner)) == 1
+
+
+def test_a_building_that_isnt_finished_makes_nothing(runner: Runner, tmp_path: Path) -> None:
+    site = foundation(runner)
+    assert send(runner, tmp_path, Train(site, SPEARMAN), Research(site, UPGRADE)) == [
+        f"cmd_0_1: #1 Train: building {site} is not finished", f"cmd_0_1: #2 Research: building {site} is not finished"]
+    assert sent(runner) == []
+
+
+def test_an_item_for_a_full_queue_is_refused(runner: Runner, tmp_path: Path) -> None:
+    for _ in range(13):
+        runner.world.entities[TOWN_CENTER].queue.append(QueueItem('squad', SPEARMAN, remaining=99))
+    full = f"not queued: building {TOWN_CENTER} already has 15 in its queue"
+    assert send(runner, tmp_path, *[Train(TOWN_CENTER, SPEARMAN)] * 3, Research(TOWN_CENTER, UPGRADE),
+                Cancel(TOWN_CENTER, 0), Train(TOWN_CENTER, SPEARMAN)) == [
+        f"cmd_0_1: #3 Train: {SPEARMAN} {full}", f"cmd_0_1: #4 Research: {UPGRADE} {full}"]
+    assert len([c for c in runner.commands if c.name == "LocalCommand_EntityBuildSquad"]) == 3
 
 
 def test_a_queued_item_is_cancelled_by_its_place(runner: Runner, tmp_path: Path) -> None:
@@ -412,6 +536,7 @@ def fences(runner: Runner, pieces: List[str]) -> None:
 @pytest.mark.parametrize('builders', [V, []])
 def test_a_wall_is_paid_for_by_the_piece(runner: Runner, tmp_path: Path, builders: List[int]) -> None:
     fences(runner, [BASTION, WALL, WALL, WALL, BASTION])
+    runner.env.install("Entity_GetFenceEntityCount", lambda bp, start, end: 3)  # the end pieces aren't counted
     assert send(runner, tmp_path, Build(builders, WALL, 60, 70, to=(76, 70))) == []
     assert wealth(runner) == (1000, 979, 1000, 0)
 
@@ -422,6 +547,13 @@ def test_a_wall_the_player_cant_pay_for_isnt_placed(runner: Runner, tmp_path: Pa
     count = len(runner.world.entities)
     assert send(runner, tmp_path, Build(V, WALL, 60, 70, to=(68, 70))) == ["cmd_0_1: #1 Build: not enough wood"]
     assert (len(runner.world.entities), wealth(runner)[1]) == (count, 20)
+
+
+def test_a_walls_end_pieces_count_toward_what_it_costs(runner: Runner, tmp_path: Path) -> None:
+    fences(runner, [WALL])
+    runner.world.blueprints.override('entity', BASTION, costs={'wood': 25})
+    runner.world.players[1].resources['wood'] = 56  # 7 + 2 * 25 are needed
+    assert send(runner, tmp_path, Build(V, WALL, 60, 70, to=(68, 70))) == ["cmd_0_1: #1 Build: not enough wood"]
 
 
 def test_field_siege_is_paid_for_as_the_unit_that_appears(runner: Runner, tmp_path: Path) -> None:
@@ -474,6 +606,67 @@ def test_delete_destroys_the_finished_and_cancels_the_rest(runner: Runner, tmp_p
         ("Squad", "SCMD_Destroy"), ("Entity", "CMD_Destroy"), ("Entity", "CMD_CancelConstruction")]
 
 
+PALISADE_GATE = "building_defense_palisade_gate_eng"  # 25 wood
+
+
+def wall(runner: Runner, toward: tuple, **fields: Any) -> int:
+    """A piece of a wall at (100, 100) with its end piece `toward` from there; the first one's ID."""
+    runner.world.add_entity(owner=1, bp=BASTION, pos=(100 + toward[0], 0, 100 + toward[1]), health=100)
+    return foundation(runner, bp=WALL, **{'complete': True, **fields})
+
+
+def replacer(runner: Runner) -> List[tuple]:
+    """Stands in for the game's call that puts a gate over a wall, which the Simulator doesn't have. The piece
+    stays while the gate is built, and nothing is charged (game_0095). Returns the calls' facing and queued."""
+    calls: List[tuple] = []
+
+    def call(player: Any, squads: Any, bp: Any, pos: Any, facing: Any, queued: bool) -> None:
+        foundation(runner, bp=PALISADE_GATE)
+        calls.append((round(facing.x, 3), round(facing.z, 3), queued))
+
+    runner.env.install("LocalCommand_PlayerSquadConstructSlottedSplineReplacer", call)
+    return calls
+
+
+@pytest.mark.parametrize('toward, facing', [((3, 0), (100, 103)), ((0, 4), (96, 100)), ((4, 3), (97, 104))])
+def test_a_gate_goes_over_a_finished_piece_facing_across_the_wall(runner: Runner, tmp_path: Path, toward: tuple,
+                                                                  facing: tuple) -> None:
+    calls = replacer(runner)
+    assert send(runner, tmp_path, Build(V, PALISADE_GATE, target=wall(runner, toward), queued=True)) == []
+    assert calls == [(*facing, True)]
+    assert wealth(runner) == (1000, 975, 1000, 0)
+
+
+def test_a_gate_over_a_wall_is_refunded(runner: Runner, tmp_path: Path) -> None:
+    wall(runner, (3, 0))
+    assert send(runner, tmp_path, Cancel(foundation(runner, bp=PALISADE_GATE))) == []
+    assert wealth(runner) == (1000, 1025, 1000, 0)
+
+
+def test_a_gate_goes_only_over_a_finished_piece(runner: Runner, tmp_path: Path) -> None:
+    calls, piece, house = replacer(runner), wall(runner, (3, 0), complete=False), foundation(runner, complete=True)
+    assert send(runner, tmp_path, Build(V, PALISADE_GATE, target=piece), Build(V, PALISADE_GATE, target=house)) == [
+        f"cmd_0_1: #1 Build: piece {piece} is not finished: use the ability core_convert_to_palisade_gate or "
+        "core_convert_to_gate",
+        f"cmd_0_1: #2 Build: {house} is not a piece of a wall that a gate can go over"]
+    assert calls == [] and wealth(runner) == (1000, 1000, 1000, 0)
+
+
+def test_the_gate_ability_is_refused_on_a_finished_piece(runner: Runner, tmp_path: Path) -> None:
+    piece = wall(runner, (3, 0))
+    assert send(runner, tmp_path, UseAbility([piece], "core_convert_to_palisade_gate")) == [
+        f"cmd_0_1: #1 UseAbility: piece {piece} is finished: use Build with the gate and target={piece}"]
+    assert sent(runner) == []
+
+
+def test_builders_help_with_siege_put_up_in_the_field(runner: Runner, tmp_path: Path) -> None:
+    ram = runner.world.squads[RAM].entities[0]
+    runner.world.entities[ram].max_health = 410
+    assert send(runner, tmp_path, Build(V, target=RAM), Build(V, target=SCOUT)) == [
+        f"cmd_0_1: #2 Build: {SCOUT} is finished"]
+    assert sent(runner) == [("SquadSquad", V, "SCMD_BuildStructure", [RAM], False)]
+
+
 def test_a_wall_piece_becomes_a_gate_whatever_the_game_calls_it(runner: Runner, tmp_path: Path) -> None:
     piece = foundation(runner, bp=WALL)
     runner.env.install("Entity_IsBuilding", lambda e: False)
@@ -499,25 +692,14 @@ def test_a_buildings_orders_for_its_new_units(runner: Runner, tmp_path: Path, co
     assert entity.get('unit_orders') == recorded
 
 
-def surrenders(runner: Runner) -> List[int]:
-    """Stands in for the game's own function, which isn't in the test's Lua host; one entry per call."""
-    calls: List[int] = []
-    runner.env.install("Surrender_OnSurrenderMatchRequested", lambda: calls.append(1))
-    return calls
-
-
-def test_surrender_calls_the_games_own_function(runner: Runner, tmp_path: Path) -> None:
-    calls = surrenders(runner)
-    assert send(runner, tmp_path, Surrender()) == []
-    assert calls == [1]
-
-
-def test_only_the_local_player_can_surrender(tmp_path: Path) -> None:
+@pytest.mark.parametrize('local', [True, False])
+def test_any_player_can_surrender(tmp_path: Path, local: bool) -> None:
     world = World(width=300, length=400)
-    world.add_player(id=1, name="Bot", race="english", team=1)
-    world.add_player(id=2, name="Me", race="french", team=2, local=True)
+    world.add_player(id=1, name="Me", race="english", team=1, local=local)
+    world.add_player(id=2, name="Bot", race="french", team=2, local=not local)
     runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world)
     runner.start()
-    calls = surrenders(runner)
-    assert send(runner, tmp_path, Surrender()) == ["cmd_0_1: #1 Surrender: only the player of this machine can surrender"]
-    assert calls == []
+    calls: List[int] = []  # the game's function isn't in the test's Lua host
+    runner.env.install("Surrender_Notify", lambda player: calls.append(runner.env.lua.globals().Player_GetID(player)))
+    assert send(runner, tmp_path, Surrender()) == []
+    assert calls == [1]

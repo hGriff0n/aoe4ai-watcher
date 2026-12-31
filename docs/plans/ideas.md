@@ -34,6 +34,10 @@
 - Building footprints and free sites for the agent. The live session's `Build` [checks a site](../research/command-probe/drafts/journeys.md#place-a-building) and reports a blocked one, but only once it is sent, so the agent needs each blueprint's footprint and a way to find a spot it fits
     - What blocks a site is in [find a target](../research/command-probe/drafts/journeys.md#find-a-target)
     - [`AI_FindConstructionLocation`](../research/command-probe/drafts/ai.md#helpers-that-dont-give-orders) may find a legal spot
+- Optimized commands. A base command does what the plain rules say; an optimized version is a faster trick for the same result
+    - First example: ordering units straight out of a ram to a point, without moving the ram
+        - The order goes to all units inside one ram, or to all units of whole unit types in it, never a hand-picked subset. That is what a player can do without earlier control groups
+    - Open: how it is gated, such as by the AI's difficulty level or an actions-per-minute quota
 - Add fuzziness to tick information
     - Basically, the agent can currently track exact units throughout the entire game, something human players can only do if they specifically plan for it
     - Additionally, the ai can read exact values for any structure/entity at a glance

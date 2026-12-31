@@ -1,6 +1,6 @@
 # Other ways to send commands
 
-Everything that isn't [`LocalCommand_*`](localcommand.md) or the [AI functions](ai.md). Five have been tried: [`Surrender_OnSurrenderMatchRequested`](#network-events-and-game-scripts), [`Cmd_Construct`](#cmd_), and among the [direct state functions](#direct-state-functions) `Player_GiftResource`, `Entity_CancelProductionQueueItem` and `EGroup_SetRallyPoint`. Where a behavior is stated without a link, it is inferred from a name or from the `.api`.
+Everything that isn't [`LocalCommand_*`](localcommand.md) or the [AI functions](ai.md). These have been tried: [`Surrender_OnSurrenderMatchRequested` and `Surrender_Notify`](#network-events-and-game-scripts), [`World_KillPlayer`](journeys.md#surrender-for-another-player), [`Cmd_Construct`](#cmd_), and among the [direct state functions](#direct-state-functions) `Player_GiftResource`, `Entity_CancelProductionQueueItem` and `EGroup_SetRallyPoint`. Where a behavior is stated without a link, it is inferred from a name or from the `.api`.
 
 Two questions sort them:
 
@@ -77,13 +77,13 @@ The game's own Lua UI sends some orders as network events: a script calls `Netwo
 |---|---|---|
 | `Diplomacy_SendTribute`, `Diplomacy_SendTributeNtw` | none: tribute is only for team games | `Diplomacy_AddTribute`, `Diplomacy_IncreaseTribute` and `Diplomacy_ClearTribute` look like the window's buttons that set the amount first. `Diplomacy_GetTaxRate` reads the tax. The win condition has to load the diplomacy script: `Diplomacy_TributeEnabled` may tell |
 | `Surrender_OnSurrenderMatchRequested()` | [surrender](journeys.md#surrender) | Called with no arguments, it ended the game as a loss 2 ticks later ([live 2](../data/run_report.md#live-session-2-2026-12-24-french-age-i-to-iii-no-opponent)). `PlayerExt/PCMD_Surrender` had already marked the player as surrendered; the scripts don't need that, but it wasn't tried alone. The game had no opponent. Bound to the local player |
-| `Surrender_Notify` | [surrender](journeys.md#surrender) | The network event's handler, `Surrender_Notify(playerID)`: [how it runs](#how-a-surrender-runs). Takes any player. Not called directly yet |
+| `Surrender_Notify` | [surrender](journeys.md#surrender) | The network event's handler, `Surrender_Notify(playerID)`: [how it runs](#how-a-surrender-runs). Takes any player. Called for an AI's seat, it defeated that player and the game went on ([live 11](../data/run_report.md#live-session-11-2026-12-31-english-against-three-idle-ais)). This is the library's `Surrender` |
 
 None is in the `.api`. Read the game's `diplomacy` script for the arguments before calling one of its functions. Whether a mod can call a handler for another player is part of the [multiplayer question](../../unknown_gameplay.md).
 
 ### How a surrender runs
 
-Read from the game's scripts, `winconditions/surrender.scar`, `core.scar` and `network.scar`, as snippets in the aoe4-mcp index. Not seen in a game for a player other than the local one.
+Read from the game's scripts, `winconditions/surrender.scar`, `core.scar` and `network.scar`, as snippets in the aoe4-mcp index. Steps 2 to 4 were seen in a game, started by calling `Surrender_Notify` for an AI's seat ([live 11](../data/run_report.md#live-session-11-2026-12-31-english-against-three-idle-ais)).
 
 1. `Surrender_OnSurrenderMatchRequested()` calls `Network_CallEvent("Surrender_Notify")`, which sends `Command_PlayerBroadcastMessage(Game_GetLocalPlayer(), Game_GetLocalPlayer(), network_events["Surrender_Notify"], "")`. Only this step is bound to the local player.
 2. Every machine runs `Surrender_Notify(playerID)`. It shows "<name> surrendered" and calls `Core_SetPlayerDefeated(player.id, Surrender_LoserPresentation, WR_SURRENDER)`.
@@ -93,10 +93,11 @@ Read from the game's scripts, `winconditions/surrender.scar`, `core.scar` and `n
     - Otherwise, with no human left: `Core_WinnerlessGameOver`.
     - Otherwise the game goes on. One member's surrender doesn't defeat its team.
 
-What becomes of the player's other units and buildings isn't in the scripts.
+The player's other units and buildings are gone too, which the scripts don't say.
 
 The logs fit this:
 
+- `game_0095`, `Surrender_Notify` for an AI's seat with others still playing: `defeated. Reason = 12`, then `killed ... due to [loss]`, and the game goes on.
 - `game_0086`, a surrender with no opponent: `defeated. Reason = 12`, `Player [..] killed ... due to [loss]`, `Core_WinnerlessGameOver`, `GAME OVER`.
 - AI opponents beaten in ordinary games, such as `LogFiles/AoE4_12_22_09h-48m-45s`: `defeated. Reason = 1`, then `Core_SetPlayerVictorious`, `GAME OVER`.
 

@@ -63,7 +63,7 @@ def test_a_mod_command_becomes_an_entry_and_its_event_reaches_the_mod_before_the
     assert runner.commands[-1].name == "LocalCommand_EntityBuildSquad"
     player, group, blueprint = runner.commands[-1].args
     assert (player, group[0], blueprint) == (('player', 1), 'egroup', ('blueprint', VILLAGER))
-    assert [(c.tick, c.name, c.args) for c in runner.sim.pending] == [(2, "train", {'building': 100, 'squad': VILLAGER})]
+    assert [(c.tick, c.name, c.args) for c in runner.sim.applied] == [(2, "train", {'building': 100, 'squad': VILLAGER})]
     runner.step(4)
     squad = world.player_squads(1)[0]
     assert log(runner) == [

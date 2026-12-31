@@ -187,11 +187,11 @@ def test_find_orders_by_distance_and_knows_the_common_words(mod: FakeMod, capsys
 
 
 def test_a_send_reports_the_tick_and_the_call(mod: FakeMod, capsys) -> None:
-    assert run(mod, "send", "DropOff([50001, 50002])", "SurrenderBy('notify')") == 0
+    assert run(mod, "send", "DropOff([50001, 50002])", "SurrenderBy('kill')") == 0
     out = capsys.readouterr().out
     assert "Ran cmd_0_2 on tick" in out
     assert "- DropOff(units=[50001, 50002], target=None, queued=False) [library]\n    use(villagers(ids), " in out
-    assert "- SurrenderBy(way='notify') [probe]\n    Surrender_Notify(P)" in out
+    assert "- SurrenderBy(way='kill') [probe]\n    World_KillPlayer(P, KPR_Lost)" in out
     assert run(mod, "send", "DropOff([50001])") == 0
     assert "Ran cmd_1_2" in capsys.readouterr().out
     assert len(mod.ran) == 2
@@ -300,7 +300,7 @@ def test_a_game_without_a_recording_says_the_watcher_must_run_first(mod: FakeMod
 
 def test_a_player_level_command_needs_no_ids(mod: FakeMod) -> None:
     assert run(mod, "send", "Surrender()") == 0
-    assert "Surrender_OnSurrenderMatchRequested()" in mod.ran[0]
+    assert "Surrender_Notify(P)" in mod.ran[0]
 
 
 @pytest.mark.parametrize('expression, why', [

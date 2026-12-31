@@ -61,11 +61,11 @@ A journey's status is in the index only and covers the whole journey, so one wit
 | [Place several farms with many villagers](#place-several-farms-with-many-villagers) | Works | By the user's decision: not rerun since `Build` charges. 8 farms around a mill went up |
 | [Add builders to a foundation](#add-builders-to-a-foundation) | Works | While it is being built, and near the end |
 | [Cancel a foundation](#cancel-a-foundation) | Works | With the refund |
-| [Build a wall with a gate](#build-a-wall-with-a-gate) | Partly | Missing: [the charge](#main-gaps). A palisade went up, with a segment converted to a gate before it was finished |
+| [Build a wall with a gate](#build-a-wall-with-a-gate) | Works | Palisade and stone, charged by the piece, and a gate on a finished or an unfinished piece |
 | [Repair a building](#repair-a-building) | Works | One villager on a house |
 | [Repair a ram or siege with villagers](#repair-a-ram-or-siege-with-villagers) | Works | One villager on a ram that stood still. Other siege engines weren't tried |
-| [Build a ram with military units](#build-a-ram-with-military-units) | Works | By the user's decision: not rerun since `Build` charges. One spearman was building it when the user cancelled it |
-| [Age up](#age-up) | Works | By the user's decision: landmarks weren't rerun since `Build` charges. They finished when they were free. A Templar tech age-up started and was charged, and nobody watched it finish |
+| [Build a ram with military units](#build-a-ram-with-military-units) | Works | With the charge. It was finished and took a move, and more units helped |
+| [Age up](#age-up) | Works | A landmark, charged and finished. A Templar tech age-up started and was charged, and nobody watched it finish |
 
 **Movement**
 
@@ -85,14 +85,14 @@ A journey's status is in the index only and covers the whole journey, so one wit
 | [Attack-move](#attack-move) | Works | One unit, which fought an enemy on the way. A large group wasn't tried |
 | [Attack the ground](#attack-the-ground) | Works | A mangonel. Damage to a target wasn't checked |
 | [Garrison units inside a ram](#garrison-units-inside-a-ram) | Works | Spearmen in a French ram built in the field, and a man-at-arms in an English one |
-| [Ungarrison units from a ram](#ungarrison-units-from-a-ram) | Works | Toward a point |
+| [Ungarrison units from a ram](#ungarrison-units-from-a-ram) | Works | Toward a point. An unload queued behind the ram's own move wasn't seen |
 
 **Garrison and religion**
 
 | Journey | Status | What's missing |
 |---|---|---|
 | [Garrison villagers in the nearest building](#garrison-villagers-in-the-nearest-building) | Works | One building, or Seek Shelter, which picks the buildings. A full building wasn't tried |
-| [Ungarrison and return to previous work](#ungarrison-and-return-to-previous-work) | Works | Unloading and gathering again, or `villager_return_to_work` after Seek Shelter. [May need another test](#main-gaps) |
+| [Ungarrison and return to previous work](#ungarrison-and-return-to-previous-work) | Works | Unloading and gathering again, or `villager_return_to_work`, which works for one villager of several too. Whether a [direct order](#direct-orders-to-a-unit-inside) brings a unit out is open |
 | [Pick up and deposit a relic](#pick-up-and-deposit-a-relic) | Works | Dropping it on the ground too |
 | [Capture a holy site, convert or heal](#capture-a-holy-site-convert-or-heal) | Works | A monk moved or rallied onto a holy site captured it, a monk carrying a relic converted an enemy villager, and a monk heals nearby units without an order |
 
@@ -103,20 +103,18 @@ A journey's status is in the index only and covers the whole journey, so one wit
 | [Use a unit or building ability](#use-a-unit-or-building-ability) | Works | With no target, from a unit or a building, and from a unit onto a point, unit, building or object. Those the player owns are [part of the per-civ checks](#main-gaps) |
 | [Use civ-specific buttons and abilities](#use-civ-specific-buttons-and-abilities) | Partly | Two Guild Hall buttons and an Ottoman vizier point were sent. The rest wait on [per-civ checks](#main-gaps) |
 | [Delete my own unit or building](#delete-my-own-unit-or-building) | Works | Both |
-| [Surrender](#surrender) | Works | Confirmed by the user, in a game with no opponent. For another seat, [five calls](#surrender-for-another-player) are ready to try |
+| [Surrender](#surrender) | Works | For the local player with no opponent, and [for another seat](#surrender-for-another-player) with others still playing |
 
 ### Main gaps
 
-The user judges that enough is covered for general gameplay, and the next work is the overseer's design. Two gaps are left:
+The user judges that enough is covered for general gameplay, and the next work is the overseer's design. One gap is left:
 
-1. **Walls and gates that charge.** The library's [`Build`](../../../interface.md#building) charges walls by the piece, but hasn't been [tried in a game](../../unknown_gameplay.md#uses-of-the-librarys-commands-not-tried-in-a-game) ([wall](#build-a-wall-with-a-gate)).
-2. **Civ-specific buttons and the abilities a player owns.** These are one topic, to be checked civ by civ, with an issue for each ([civ-specific](#use-civ-specific-buttons-and-abilities)). `PlayerAbility` was sent only with market abilities, which the market owns, and `PlayerPosAbility` never.
+- **Civ-specific buttons and the abilities a player owns.** These are one topic, to be checked civ by civ, with an issue for each ([civ-specific](#use-civ-specific-buttons-and-abilities)). `PlayerAbility` was sent only with market abilities, which the market owns, and `PlayerPosAbility` never.
 
-Three things that work may still need more testing:
+Two things that work may still need more testing:
 
 - [rallying](#change-a-rally-or-rally-onto-a-friendly-unit) a monastery onto a relic, then back onto the monastery
 - [turning a formation off](#change-formation)
-- [ungarrisoning](#ungarrison-and-return-to-previous-work)
 
 Everything else listed as "Not tried" needs no test of its own, by the user's decision. The library should generalize what was confirmed instead of hardcoding the cases that were tested. For example, villagers can be sent to any resource node or farm, and only real differences, such as a squad or an entity as the target, need their own case.
 
@@ -126,7 +124,7 @@ An order that needs an enemy or damage can be tested against an AI opponent, by 
 
 Calls leave out the `LocalCommand_` prefix. `P` is the player, `sg` and `sg2` are SGroups, `eg` and `eg2` are EGroups, `pos` is a position and `bp` a blueprint. Booleans and other arguments are written as sent; [Arguments](localcommand.md#arguments) says what they mean. Each label links to the section of localcommand.md with the facts behind it. "Next" is what still needs a test or a change. "Not tried" lists variants that [don't need one](#main-gaps); none has been sent in a way that shows a result.
 
-Runs are [run 1][r1], [run 2][r2] and [run 3][r3], and the live sessions [live 1][l1], [live 2][l2], [live 3][l3], [live 4][l4], [live 5][l5], [live 6][l6] and [live 7][l7]. Recorded games go by the names in [localcommand.md](localcommand.md#evidence).
+Runs are [run 1][r1], [run 2][r2] and [run 3][r3], and the live sessions [live 1][l1], [live 2][l2], [live 3][l3], [live 4][l4], [live 5][l5], [live 6][l6], [live 7][l7], [live 8][l8], [live 10][l10] and [live 11][l11]. Recorded games go by the names in [localcommand.md](localcommand.md#evidence).
 
 ## Shared steps
 
@@ -147,15 +145,15 @@ Remember each villager's `gather_target` before moving it, if it has to go back 
 
 ### Find a capable producer
 
-Choose the building by what it can produce, and check it is finished. Don't use the selection, which [sent orders to the wrong building](localcommand.md#entity-functions) in run 3. To check a building took an item, compare `Entity_GetProductionQueueSize` before and after.
+Choose the building by what it can produce, and check it is finished: an unfinished one says it has a queue and ignores what it is sent. A queue holds 15 items, and the game ignores a 16th ([live 11][l11]). Don't use the selection, which [sent orders to the wrong building](localcommand.md#entity-functions) in run 3. To check a building took an item, compare `Entity_GetProductionQueueSize` before and after.
 
 ### Queued orders
 
-A second order after the first, as with shift-click, needs `queued` set to `true`. The recordings don't mark shift-queued orders. In [live 1][l1], a garrison queued after a relic deposit worked. In [live 2][l2], a building and a gather queued after a building both worked, in [live 7][l7] so did two queued moves, and in [live 10][l10] a garrison queued after a move. A deposit queued after a pickup, and a gather queued after `force_dropoff`, didn't visibly happen. The other way is to wait for the first order to finish and then send the next.
+A second order after the first, as with shift-click, needs `queued` set to `true`. The recordings don't mark shift-queued orders. In [live 1][l1], a garrison queued after a relic deposit worked. In [live 2][l2], a building and a gather queued after a building both worked, in [live 7][l7] so did two queued moves, and in [live 10][l10] a garrison queued after a move. In [live 11][l11] an attack, attack-move, patrol, hold, stop, repair, drop-off, garrison, relic pickup, relic drop at a point and formation each waited for a move before it. A deposit queued after a pickup, and a gather queued after `force_dropoff`, didn't visibly happen. Orders queued for a unit that is [inside or going in](#direct-orders-to-a-unit-inside) are lost, and so is a building's queued ability. The other way is to wait for the first order to finish and then send the next.
 
 A building's rally and its attacks can be queued by a player, not by a script. A player's shift-clicks queued three rally points at a town center, and an outpost's attacks on four deer ([live 7][l7]). The script calls take exactly 4 arguments, with none for `queued`, and [raise with a fifth](../data/failed_translations.md#queuerally). What the Agent does instead:
 
-- **Rally:** queued orders for each unit the building makes, once it is made. They come after its walk to the rally point. Works when sent by hand: two new spearmen walked to the rally point, then followed two queued `Move`s ([live 8][l8]). The mod can send them by itself: the library's [`SetUnitOrders`](../../../interface.md#orders-for-new-units) sets a building's list once, [after its rally](../../../codemap/gamemod/aoe4ai2/orders.md#unit-orders), and `[]` clears it. Units of two barracks each followed their own building's list, with moves and a garrison ([live 10][l10]). Untested: a gather in the list, and clearing it.
+- **Rally:** queued orders for each unit the building makes, once it is made. They come after its walk to the rally point. Works when sent by hand: two new spearmen walked to the rally point, then followed two queued `Move`s ([live 8][l8]). The mod can send them by itself: the library's [`SetUnitOrders`](../../../interface.md#orders-for-new-units) sets a building's list once, [after its rally](../../../codemap/gamemod/aoe4ai2/orders.md#unit-orders), and `[]` clears it. Units of two barracks each followed their own building's list, with moves and a garrison ([live 10][l10]), and a villager with a gather ([live 11][l11]). Untested: clearing it.
 - **Attack:** the next attack, sent once the target is dead. Untested.
 
 ### Confirm the result
@@ -491,7 +489,7 @@ Confirm: one foundation per farm, then each villager's `gather_target` names its
 |---|---|
 | `SquadEntity(P, sg, SCMD_BuildStructure, eg, false)` | [Works](localcommand.md#command-types), also as the first builders. For a wall, one villager per piece |
 
-Not tried: more infantry onto a ram's foundation.
+A ram in the field takes [another form](#build-a-ram-with-military-units).
 
 Confirm: the foundation's `hp` rises faster. The new builders' `position` is at the site.
 
@@ -519,21 +517,24 @@ The goal is a wall from a forest edge to the map edge with a gate in it.
 
 | Step | Tried | Status |
 |---|---|---|
-| 2 | `PlayerSquadConstructFence(P, sg, bp, posStart, posEnd, false)` with the civ's palisade, `building_defense_palisade_<civ>` (HRE, French) | [Works](localcommand.md#player-functions), but free, so not usable in a real game: segments and bastions, no gap |
+| 2 | `PlayerSquadConstructFence(P, sg, bp, posStart, posEnd, false)` with the civ's palisade, `building_defense_palisade_<civ>` (HRE, French) | [Works](localcommand.md#player-functions), but free, so the library charges it: segments and bastions, no gap. Stone too |
 | 2 | `PlayerPlaceAndConstructFencePlanned(P, bp, posStart, posEnd, false, true)` with `building_defense_palisade_ott`, then [builders](#add-builders-to-a-foundation) | [Works](localcommand.md#player-functions), but [charged late](#place-a-building) |
 | 2 | `PlayerSquadConstructSlottedSpline(P, sg, bp, posStart, posEnd, false)` with the generic `building_defense_palisade` | [Inconclusive](localcommand.md#player-functions) |
 | 3 | `EntityAbility(P, eg, core_convert_to_palisade_gate, false, false)` on an unfinished segment | [Works](localcommand.md#abilities): the gate opens |
+| 3 | the same on a finished segment | [Failed](localcommand.md#abilities): nothing happens |
+| 3 | `PlayerSquadConstructSlottedSplineReplacer(P, sg, bp, segmentPos, facingPos, false)` with `building_defense_palisade_gate_<civ>` or `building_defense_wall_gate_<civ>`, on a finished segment | [Works](localcommand.md#player-functions), but free. The old segment stands until the gate is done |
 
 Players have built walls with gates. In the solo games `game_0003` and `game_0005` they [converted a wall](../../replay-files/recorder-issues.md#blueprint-changes-in-place-are-not-recorded), which keeps the segment's ID and changes its blueprint, for example from `building_defense_palisade_abb` to `building_defense_palisade_gate_abb`. In `game_0006` a gate was placed directly. An AI built 43 segments and 6 gates in 12-12 Ottoman.
 
-Its cost is per piece. Whether a bastion costs anything depends on the wall:
+Its cost is per piece. Whether a bastion costs anything depends on the wall ([live 11][l11] for both):
 
-- **Stone:** a bastion costs the same as a segment, 25 stone. In the game recorded as 2026-12-12 08-28-16, an AI playing Zhu Xi paid for each wall on the tick its pieces appeared: on 6418 stone went from 130 to -45 for 5 segments and 2 bastions, on 7538 from 135 to 10 for 3 and 2, and on 9106 from 84 to -216 for 11 and 1.
-- **Palisade:** the `Planned` call charged three times for 3 segments and 2 bastions, so its bastions are probably free ([live 4][l4], inferred).
+- **Stone:** a bastion costs the same as a segment, 25 stone: 1 segment and 2 bastions took 75. In the game recorded as 2026-12-12 08-28-16, an AI playing Zhu Xi paid for each wall on the tick its pieces appeared: on 6418 stone went from 130 to -45 for 5 segments and 2 bastions, on 7538 from 135 to 10 for 3 and 2, and on 9106 from 84 to -216 for 11 and 1.
+- **Palisade:** a segment costs 7 wood and the bastions are free.
+- **Gate:** 25 wood, or 50 stone. The ability charges what that is above the piece, 18 wood for a palisade. `SlottedSplineReplacer` charges nothing, so the library takes the cost.
 
-Next: a wall with the library's `Build`, which checks and charges it.
+The library's [`Build`](../../../interface.md#building) places and charges all of these. `Entity_GetFenceEntityCount` gives the segments only (seen for a palisade), so the check before placing adds an end piece at each end.
 
-Not tried: a stone wall, and `core_convert_to_gate` on it; the conversion on a finished segment; `PlayerSquadConstructSlottedSplineReplacer` with `building_defense_palisade_gate_<civ>`; then the other `Planned` variants.
+Not tried: `core_convert_to_gate` on an unfinished stone segment; what the game gives back when a gate made by the ability is cancelled; the other `Planned` variants.
 
 Confirm: a foundation per segment, the gate's blueprint on one of them, no gap between the ends, and the resources fall.
 
@@ -575,11 +576,12 @@ Confirm: the ram's `hp` rises, and a little wood goes.
 | Step | Tried | Status |
 |---|---|---|
 | 1 | `EntityUpgrade(P, eg, upgrade_siege_engineers, false, false)` | [Works](localcommand.md#entity-functions) |
-| 2 | `PlayerSquadConstructBuilding(P, sg, bp, pos, facingPos, false)`, a spearman, the entity blueprint `unit_ram_3_<civ>` | [Works](localcommand.md#player-functions): the spearman was building it when the user cancelled it. Sent before `Build` charged |
+| 2 | `PlayerSquadConstructBuilding(P, sg, bp, pos, facingPos, false)`, a spearman, the entity blueprint `unit_ram_3_<civ>` | [Works](localcommand.md#player-functions): charged by `Build`, it was finished and took a move ([live 11][l11]) |
+| 3 | `SquadSquad(P, sg, SCMD_BuildStructure, sg2, false)`, with the ram as `sg2` | [Works](localcommand.md#command-types). A player's right-click sends the same type |
 
 Players built three rams each in 12-12 English and 12-22 Hard. In the first, archers built them. The solo games `game_0003` and `game_0005` have [field-built rams and mangonels](../../replay-files/recorder-issues.md#misleading-events) too.
 
-Not tried: a ram with the charge; a ram left to finish; step 3 as in [add builders](#add-builders-to-a-foundation).
+Not tried: step 3 with `queued` `true`.
 
 Confirm: a ram squad appears with the foundation, and its `hp` rises to the maximum. It [may come without a `GE_BuildItemComplete`](../../replay-files/recorder-issues.md#misleading-events).
 
@@ -590,7 +592,7 @@ Confirm: a ram squad appears with the foundation, and its `hp` rises to the maxi
 
 | Way | Civs | Order | Status |
 |---|---|---|---|
-| Build a landmark | most | [place a building](#place-a-building) with the landmark's blueprint and many builders | [Works](localcommand.md#player-functions): an HRE and a French landmark took the player to age 2. Sent before `Build` charged |
+| Build a landmark | most | [place a building](#place-a-building) with the landmark's blueprint and many builders | [Works](localcommand.md#player-functions): an HRE and a French landmark took the player to age 2, and an English one, charged, to age 4 ([live 11][l11]) |
 | Choose a commandery | Templar | `EntityUpgrade` with `upgrade_age_<age>_com_<1,2,3>_tem`, at the town center | [Probably](localcommand.md#entity-functions): `upgrade_age_dark_com_1_tem` started and was charged. The user ended the game before it finished |
 | Research a wing | Abbasid, Ayyubid | `EntityUpgrade` on the House of Wisdom | Player only |
 | Upgrade the Golden Tent | Golden Horde | `EntityUpgrade` with `upgrade_tent_<age>_<1,2>`, or `EntityAbility` with `age_up_feudal_mon_ha_gol` and its siblings | Untested |
@@ -599,7 +601,9 @@ The user says the wings and the tent are the same function as the Templar age-up
 
 The [recorder's notes](../../replay-files/recorder-issues.md) have the player's age-ups for the civs that were run.
 
-Not tried: a landmark with the charge; a commandery watched until it finishes; a wing; the Golden Tent.
+The game places no second landmark while one is being built.
+
+Not tried: a commandery watched until it finishes; a wing; the Golden Tent.
 
 Confirm: `GE_UpgradeStart`, then `GE_UpgradeComplete` for `feudal_age`, `castle_age` or `imperial_age`.
 
@@ -736,7 +740,7 @@ Confirm: the units' `garrison` names the ram, and the ram's `contents` lists the
 |---|---|
 | `SquadPos(P, sg, SCMD_UnloadSquads, pos, false)`, with the ram as `sg` | [Works](localcommand.md#command-types) |
 
-Not tried: one of several units inside.
+Not tried: the same with `queued` `true` behind the ram's move, as the library's `Ungarrison` sends it with a position; one of several units inside.
 
 Confirm: the units' `garrison` goes away.
 
@@ -770,9 +774,21 @@ Confirm: `garrison` names the building.
 | 2 | `SquadEntity(P, sg, SCMD_Gather, eg, false)`, one call per villager | [Works](localcommand.md#command-types) (recording) |
 | 2 | `Entity(P, eg, CMD_Unload)` | [Inconclusive](localcommand.md#command-types): nothing came out |
 
-Next: `villager_return_to_work` after an ordinary garrison.
+After an ordinary garrison `villager_return_to_work` works too. Sent unqueued to one of two villagers inside, it brought out just that one ([live 11][l11]).
+
+A player's own ungarrison button, `EntityCommandType(20)` with no target, sends the units to the building's rally: at a town center rallied onto a tree, the villager went there and gathered (the game recorded as 2026-12-12 08-28-16, ticks 3107 to 3164). The library's [`Ungarrison`](../../../interface.md#letting-units-out) is made to give the same result, which is [yet to be seen in a game](../../unknown_gameplay.md#uses-of-the-librarys-commands-not-tried-in-a-game).
 
 Confirm: `garrison` is gone, then `gather_target` equals the remembered one.
+
+#### Direct orders to a unit inside
+
+Whether a plain unqueued order, such as a move, brings a unit out by itself is open. The library leaves out a unit that is inside until a game shows it.
+
+- `villager_return_to_work`, unqueued, does bring out the one villager it is sent to. Queued orders are [dropped](../data/failed_translations.md#orders-to-a-unit-inside).
+- No recording has a `GE_SquadCommandIssued` for a unit inside, and no script of ours sent one a plain unqueued order.
+- AI villagers leave a town center one at a time while others stay: 2026-12-12 13-51-58, ticks 5482 and 5650; 2026-12-22 09-50-30, ticks 3228 and 3676; 2026-12-23 10-10-02, ticks 5202 and 5300. AI orders fire no event, so which order did it isn't known.
+
+Next: [part 3 of the command game](command-game.md#3-direct-orders-to-units-inside).
 
 ### Pick up and deposit a relic
 
@@ -843,8 +859,8 @@ By type:
 | Type | Examples | Send with |
 |---|---|---|
 | Toggle or mode | Chinese automatic tax, Zhu Xi's Temple of the Sun, Golden Horde edicts, Byzantine shield wall and cistern | `SquadAbility` or `EntityAbility`; see [switching production](#switch-what-a-building-produces) |
-| Burst with no target | English palings and campfire, leader rallies, Rus Gallop, Malian festivals, Byzantine Triumph | `SquadAbility` or `EntityAbility` |
-| Aimed at a point | Mongol signal arrows and falcon, Shinobi Shunshin | `SquadPosAbility` |
+| Burst with no target | English campfire, leader rallies, Rus Gallop, Malian festivals, Byzantine Triumph | `SquadAbility` or `EntityAbility` |
+| Aimed at a point | English palings, Mongol signal arrows and falcon, Shinobi Shunshin | `SquadPosAbility` |
 | Aimed at a unit or building | Chinese Supervise and Collect Tax, HRE Holy Inspiration, Jin Bribe | `SquadEntityAbility` or `SquadSquadAbility` |
 | Buy or hire | Ayyubid trade wing, Templar pilgrim loans, Rus tributes | `EntityAbility` |
 | Pack, unpack, transform | Mongol buildings, Golden Horde carts, Sengoku yatai, Ayyubid villager and trader swaps | `EntityAbility` or `SquadAbility` |
@@ -927,19 +943,17 @@ Confirm: the game ends with a loss. `Player_IsSurrendered` only shows that the p
 
 #### Surrender for another player
 
-`Surrender_OnSurrenderMatchRequested()` works only for the local player, and so does the library's `Surrender`. None of these has been tried. They are ranked by what the [game's scripts](other-channels.md#how-a-surrender-runs) say, and `SurrenderBy(way)` in [`commands.py`](../code/commands.py) sends them:
+`Surrender_OnSurrenderMatchRequested()` works only for the local player. The library's `Surrender` sends `Surrender_Notify(P)`, which works for any. `SurrenderBy(way)` in [`commands.py`](../code/commands.py) sends the others, whose expected results are from the [game's scripts](other-channels.md#how-a-surrender-runs):
 
-| # | `way` | Call | Expected |
-|---|---|---|---|
-| 1 | `notify` | `Surrender_Notify(P)` | The game's whole path from the network event on, and all the log lines the Watcher reads |
-| 2 | `defeated` | `Core_SetPlayerDefeated(P, Surrender_LoserPresentation, WR_SURRENDER)` | The same, without the "surrendered" message |
-| 3 | `broadcast` | `Command_PlayerBroadcastMessage(P, P, network_events["Surrender_Notify"], "")` | The same as 1, and the only one that would reach every machine in multiplayer, if the game accepts a message for another player |
-| 4 | `lose` | `World_SetPlayerLose(P)` | The `.api` says it sets the lose state and kills the player. No `Core_` lines, so the player is missing from the Watcher's `losers`, and the scripts still count it as active, so nobody wins |
-| 5 | `kill` | `World_KillPlayer(P, KPR_Lost)` | Only the `killed` line, with the same gaps as 4 |
+| # | `way` | Call | Status | Seen or expected |
+|---|---|---|---|---|
+| 1 | none: `Surrender` | `Surrender_Notify(P)` | Works | The player is defeated and loses everything, with all the log lines the Watcher reads, and the others play on ([live 11][l11]) |
+| 2 | `defeated` | `Core_SetPlayerDefeated(P, Surrender_LoserPresentation, WR_SURRENDER)` | Untested | The same, without the "surrendered" message |
+| 3 | `broadcast` | `Command_PlayerBroadcastMessage(P, P, network_events["Surrender_Notify"], "")` | Untested | The same as 1, and the only one that would reach every machine in multiplayer, if the game accepts a message for another player |
+| 4 | `lose` | `World_SetPlayerLose(P)` | Untested | The `.api` says it sets the lose state and kills the player. No `Core_` lines, so the player is missing from the Watcher's `losers`, and the scripts still count it as active, so nobody wins |
+| 5 | `kill` | `World_KillPlayer(P, KPR_Lost)` | Works, with gaps | Only the `killed` line, with the same gaps as 4. `Surrender_Notify(P)` after it adds the `defeated` line ([live 11][l11]) |
 
 In multiplayer, 1, 2, 4 and 5 run on one machine only, which would probably desync the game. `PCMD_Surrender` isn't a candidate: it only marks the player.
-
-Next: [part 8 of the command game](command-game.md#8-surrender).
 
 [r1]: ../data/run_report.md#run-1-2026-11-23-hre-age-ii-no-opponent
 [r2]: ../data/run_report.md#run-2-2026-11-24-japanese-monitor-only
@@ -953,3 +967,4 @@ Next: [part 8 of the command game](command-game.md#8-surrender).
 [l7]: ../data/run_report.md#live-session-7-2026-12-28-english-no-opponent
 [l8]: ../data/run_report.md#live-session-8-2026-12-29-english-against-an-idle-ai
 [l10]: ../data/run_report.md#live-session-10-2026-12-30-english-against-an-idle-ai
+[l11]: ../data/run_report.md#live-session-11-2026-12-31-english-against-three-idle-ais
