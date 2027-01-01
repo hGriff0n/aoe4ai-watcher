@@ -44,7 +44,7 @@ def send(squad: Squad, target: Vec3, reason: str) -> None:
     """Starts the squad walking to `target`. `reason` names the order that sent it ("move
     order", "rally point of building 100"), so a missing `movement.speed` names it too. Moves queued behind the last order go."""
     squad.destination = target
-    squad.queued_moves = []
+    squad.queued_moves, squad.queued_garrison = [], None
     squad.move_reason = reason
 
 
@@ -54,16 +54,19 @@ WALK_OUT = "walk out"  # of something it was inside
 def stop(squad: Squad) -> None:
     """Ends whatever the squad does, with what is queued behind it. What it carries stays."""
     squad.destination = squad.building = squad.gathering = squad.dropoff = squad.entering = None
-    squad.queued_moves, squad.move_reason = [], ""
+    squad.queued_moves, squad.queued_garrison, squad.move_reason = [], None, ""
 
 
 def order(squad: Squad, target: Vec3, reason: str, queued: bool) -> None:
     """Sends the squad to `target`, in place of what it does or, with `queued`, behind its walk. A walk out gives
-    way to both (game_0096)."""
+    way to both (game_0096). A garrison waiting last is skipped once something is queued behind it (game_0097)."""
     if queued and squad.move_reason != WALK_OUT:
         if squad.building is not None or squad.gathering is not None:
             raise Refused(f"squad {squad.id} builds or gathers, and a move queued behind that isn't modelled")
         if squad.destination is not None:
+            if squad.queued_garrison is not None:
+                squad.queued_moves.pop()
+                squad.queued_garrison = None
             squad.queued_moves.append(target)
             return
     stop(squad)
@@ -105,9 +108,12 @@ def tick(sim: Simulator) -> None:
             squad.destination = None
             squad.move_reason = ""
             if squad.queued_moves:
-                target, *later = squad.queued_moves
+                (target, *later), holder = squad.queued_moves, squad.queued_garrison
                 send(squad, target, "queued move order")
-                squad.queued_moves = later
+                if later:
+                    squad.queued_moves, squad.queued_garrison = later, holder
+                else:
+                    squad.entering = holder
             continue
         place(sim, squad, tuple(p + (t - p) * step / left for p, t in zip(squad.pos, squad.destination)))
 

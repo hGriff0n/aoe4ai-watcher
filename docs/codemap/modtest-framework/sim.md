@@ -123,9 +123,9 @@ Requires `movement`.
 
 | Command | Arguments | Rule |
 |---|---|---|
-| `garrison` | `squad`, `holder` (a building's or squad's ID), `queued=False` | Sends the squad there as a `move` does; it goes in once it stands within reach (`REACH` 1, plus half a building's footprint). Refused for an unknown holder or a squad that is inside something |
+| `garrison` | `squad`, `holder` (a building's or squad's ID), `queued=False` | Sends the squad there as a `move` does; it goes in once it stands within reach (`REACH` 1, plus half a building's footprint). With `queued` behind a walk it waits in `Squad.queued_garrison`, and is skipped once something is queued behind it in turn. Refused for an unknown holder or a squad that is inside something |
 | `ungarrison` | `holder` | Lets everyone out, 5.5 units (`EXIT`) toward positive x. They walk to the building's `rally`, or stand there without one. Refused unless the holder is the player's |
-| `return_to_work` | `squad` | Lets that squad out. It walks back to where it was when it was sent in (`Squad.sent_from`) and stands there. Refused when it isn't inside anything |
+| `return_to_work` | `squad` | Lets that squad out. `BACK` (8) ticks after it came out it walks back to where it was when it was sent in (`Squad.sent_from`) and stands there. Until then its `COMMITTED_ABILITY` slot is filled, and an order from the second tick on, queued or not, replaces the way back. Refused when it isn't inside anything |
 
 What is queued behind going in is never done, whatever lets the squad out. An order given on the first tick outside is lost to the game's own walk out; one given on the next replaces the walk, queued or not. `World.destroy_entity` and `destroy_squad` let those inside out alive on that tick, with no walk of their own. No event tells of a squad that went in or came out.
 

@@ -702,3 +702,52 @@ The user's return-to-work button fires the building's `hold_return_to_work`, the
 - Villagers can't be rallied to a trade post, only a market's traders.
 
 Not played: the market's rally set by hand, and villagers sent into the outpost by hand from their work.
+
+## Live session 13: 2027-01-01, English, against an idle French AI
+
+Game `game_0097`, the third command game, to confirm the fixes from session 12. Seat 1 is the user (player 1006), English, age II; seat 2 (player 1007) French, Intermediate, its AI switched off. Mod and library were at af81e8f, unpatched. The recording is in the aoe4-ai repo's `data/runs/2027-01-01/17-54-41/`, which isn't committed.
+
+**The fixes, all passed**
+
+| What | Tick | Result |
+|---|---|---|
+| `Ungarrison` with a `Move` for the villagers only | 5125 | the villagers went to the spot, the spearman to the gold |
+| Rally, then a queued `Move` for the villagers | 5489 | both in turn. The spearman stopped at the rally |
+| Let out with the rally on an enemy unit | 5689 | a plain move to the flag, no attack order |
+| Let out with the rally on a neutral trade post, a `Move` queued | 5701, 5883 | walked there, then did the move. No error |
+| A scout that carries the deer it killed, a `Move` queued | 3828 to 4162 | `pending_orders` kept the move through the delivery |
+| The "won't be done" warning, same and later batch | 5711, 5735 | given once each. The first was wrong: that garrison was skipped (below) |
+| `Delete` of an outpost with units inside and their `Move`, in one batch | 7535 | outpost gone and units out on 7536, ordered on 7537, done |
+| An outpost destroyed by the enemy, with an order kept | 8633 | both units alive, the move done |
+| A ram the same, after driving | 8963 | both alive, the move done |
+
+**A garrison with orders before and behind it**
+
+| What | Tick | Result |
+|---|---|---|
+| Villagers ordered together | 5741, 6293, 6526, 6539 | skipped, and the order behind it done. Town center and outpost |
+| Two villagers, a garrison or a first move each, the rest shared | 6734, 6958 | skipped |
+| One unit per order, also two villagers side by side | 6035, 6076, 6541, 7717, 9190 | went in |
+| Shared garrison and move behind, but arriving apart | 6755, 7227, 9197 | went in |
+| Nothing behind it, two villagers together | 6739 | went in |
+
+The user's rule, from session 12 and again here: a garrison is taken only as the first or the last order of a chain, and skipped in the middle. The exceptions were seen by script only.
+
+**An order behind a return to work**
+
+| What | Tick | Result |
+|---|---|---|
+| Start of the walk back | 1005, 1109, 1306, 7337, 8069 | 5 to 10 ticks after the villagers came out. `order` is `ability` until then |
+| A `Move` queued in the same batch | 6947 | ordered on 6949, it replaced the way back |
+| A `Move` queued while the villager walks back | 7353, by hand 1328 | waited |
+
+**Also found**
+
+| What | Tick | Result |
+|---|---|---|
+| A house queued behind a first garrison | by hand 1061 to 1155, by script 7877, 8069 | placed and paid for at once, not built, after return to work or (script only) ungarrison |
+| A villager that doesn't fit in a full building, by hand | 956 | went on to the next order, and built the house |
+| An outpost deleted by hand | 2448 | `core_building_scuttle`, gone on 2452. The units came out idle and didn't do the orders queued behind going in |
+| `Move` onto an own landmark | 7399 | recorded as a `garrison` order on it |
+
+Not played: a house queued behind a garrison by hand, with the villagers let out by ungarrison.

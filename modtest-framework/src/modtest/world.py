@@ -110,9 +110,11 @@ class Squad:
     hold_entity: Optional[int] = None  # the building it is garrisoned in
     hold_squad: Optional[int] = None  # the squad (a ram, a ship) it is loaded in
     entering: Optional[int] = None  # the building or squad it is to go into (sim.garrison)
+    queued_garrison: Optional[int] = None  # the one it goes into at the end of `queued_moves`
     sent_from: Optional[Vec3] = None  # where it was when sent in, and goes back to when it returns to work
-    out_ticks: Optional[int] = None  # ticks since it came out of something, None once its walk out is under way
+    out_ticks: Optional[int] = None  # ticks since it came out of something, None once its walk out is under way or replaced
     walk_out: Optional[Vec3] = None  # where that walk goes; None to stand there
+    works: bool = False  # whether that walk is the way back to work, which starts later
     population: int = 0  # population the squad takes, freed when it's destroyed (sim.accounting)
     destination: Optional[Vec3] = None  # where the squad is walking to (sim.movement); None when still
     queued_moves: List[Vec3] = field(default_factory=list)  # where it goes after `destination`, in turn
@@ -124,10 +126,11 @@ class Squad:
     targets: Dict[str, int] = field(default_factory=dict)  # entity IDs in state-tree slots no mechanic fills, such as ATTACK_COMMAND_TARGET
     attack_moving: bool = False  # whether its walk is an attack-move
 
-    def release(self, toward: Optional[Vec3] = None) -> None:
-        """Takes the squad out of what holds it. With the garrison mechanic on it walks `toward` there."""
+    def release(self, toward: Optional[Vec3] = None, works: bool = False) -> None:
+        """Takes the squad out of what holds it. With the garrison mechanic on it walks `toward` there, with `works` after
+        a while."""
         self.hold_entity = self.hold_squad = None
-        self.out_ticks, self.walk_out = 0, toward
+        self.out_ticks, self.walk_out, self.works = 0, toward, works
 
 
 @dataclass

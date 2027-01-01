@@ -292,6 +292,55 @@ def wont(script: str, command: str, *units: int) -> str:
     return f"{script}: warning: {command}: won't be done, as it is queued behind going inside: {', '.join(map(str, units))}"
 
 
+def skipped(start: str, *units: int) -> str:
+    """The warning about a garrison between other orders. `start` ends before the "is" of one from an earlier batch."""
+    return f"{start} probably skipped, as it is between other orders: {', '.join(map(str, units))}"
+
+
+EARLIER = "cmd_{}_1: warning: #1 Move: the garrison before it is"
+
+
+def test_a_garrison_between_other_orders_is_warned_about_once(runner: Runner, tmp_path: Path) -> None:
+    walk, garrison = Move(BOTH, 40, 50, queued=True), Garrison(BOTH, TOWN_CENTER, queued=True)
+    # VILLAGER_2 is idle, so the garrison is its first order
+    assert send(runner, tmp_path, Move(V, 40, 50), garrison, walk, walk) == [
+        wont("cmd_0_1", "#3 Move", VILLAGER_2), skipped("cmd_0_1: warning: #2 Garrison:", VILLAGER),
+        wont("cmd_0_1", "#4 Move", VILLAGER_2)]
+    assert len(sent(runner)) == 4
+
+
+@pytest.mark.parametrize('ticks', [True, False])
+def test_a_later_batch_that_puts_a_garrison_between_orders_warns_too(world: World, ticks: bool) -> None:
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world)
+    runner.datastores["aoe4ai_recorder"] = {'enable_tick_export': ticks}
+    runner.start()
+    runner.step()
+    next_script(runner, 0, Move(V, 40, 50), Garrison(V, TOWN_CENTER, queued=True))
+    runner.sim.set_targets(VILLAGER, {}, POS)
+    runner.step(2)
+    if ticks:
+        assert pending(runner, 3) == [{'type': "garrison", 'target': str(TOWN_CENTER)}]
+    for seq in 1, 2:
+        next_script(runner, seq, Move(V, 60, 70, queued=True))
+    assert errors(runner) == ([skipped(EARLIER.format(1), VILLAGER)] if ticks else [])
+    assert len(sent(runner)) == 4
+    runner.sim.set_targets(VILLAGER, {}, (60, 0, 70))  # the game skipped it
+    runner.step(2)
+    if ticks:
+        assert pending(runner, 7) == [{'type': "move", 'position': {'x': 60, 'z': 70}}]
+
+
+def test_orders_for_units_inside_are_warned_about_by_what_is_before_them(runner: Runner, tmp_path: Path) -> None:
+    """What that is shows only once they are out, unless an order of the batch replaces it."""
+    put_inside(runner, TOWN_CENTER, VILLAGER, SCOUT)
+    assert send(runner, tmp_path, Rally(TOWN_CENTER, (60, 70)), Move([SCOUT], 40, 50),
+                Garrison([VILLAGER, SCOUT], RAM, queued=True), Move([VILLAGER, SCOUT], 40, 50, queued=True)) == [
+        skipped("cmd_0_1: warning: #3 Garrison:", SCOUT)]
+    let_out(runner, VILLAGER, SCOUT)
+    assert len(calls_after(runner, 5)) == 6
+    assert errors(runner)[1:] == [skipped("cmd_0_1: warning: #4 Move: the garrison before it is", VILLAGER)]
+
+
 def test_an_order_queued_behind_a_garrison_is_sent_with_a_warning(runner: Runner, tmp_path: Path) -> None:
     assert send(runner, tmp_path, Garrison(V, TOWN_CENTER, queued=True), Move([*V, SCOUT], 40, 50, queued=True),
                 Move(V, 40, 50), Move(V, 40, 50, queued=True)) == [wont("cmd_0_1", "#2 Move", VILLAGER)]
@@ -946,6 +995,52 @@ def test_returning_to_work_skips_what_was_kept_before(runner: Runner, tmp_path: 
     assert calls_after(runner, 5) == calls and errors(runner) == []
 
 
+def back_to_work(runner: Runner, *units: int) -> None:
+    """They are out, and have yet to start on the way back (game_0097)."""
+    let_out(runner, *units)
+    for unit in units:
+        runner.sim.set_targets(unit, {'COMMITTED_ABILITY': runner.world.squads[units[0]].entities[0]})
+
+
+@pytest.mark.parametrize('ticks', [True, False])
+@pytest.mark.parametrize('later', [False, True])
+def test_an_order_behind_a_return_to_work_waits_for_the_way_back(world: World, ticks: bool, later: bool) -> None:
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world)
+    runner.datastores["aoe4ai_recorder"] = {'enable_tick_export': ticks}
+    runner.start()
+    put_inside(runner, TOWN_CENTER, *BOTH)
+    order = Move(BOTH, 40, 50, queued=True)
+    next_script(runner, 0, ReturnToWork([TOWN_CENTER]), *[] if later else [order])
+    back_to_work(runner, *BOTH)
+    runner.step(3)
+    if later:
+        next_script(runner, 1, order)
+    assert calls_after(runner, 3) == []
+    runner.sim.set_targets(VILLAGER, {}, (60, 0, 70))  # each starts on its own tick
+    assert calls_after(runner, 3) == [moved(V, True)]
+    assert calls_after(runner, 30) == [moved([VILLAGER_2], True)]  # at the latest
+    assert errors(runner) == []
+
+
+def test_the_wait_for_the_way_back_has_a_limit(runner: Runner, tmp_path: Path) -> None:
+    put_inside(runner, TOWN_CENTER, VILLAGER)
+    assert send(runner, tmp_path, ReturnToWork([TOWN_CENTER]), Move(V, 40, 50, queued=True)) == []
+    back_to_work(runner, VILLAGER)
+    assert calls_after(runner, 16) == []
+    assert calls_after(runner, 1) == [moved(V, True)]
+
+
+def test_an_order_that_isnt_queued_replaces_the_way_back_at_once(runner: Runner, tmp_path: Path) -> None:
+    put_inside(runner, TOWN_CENTER, VILLAGER)
+    assert send(runner, tmp_path, ReturnToWork([TOWN_CENTER]), Stop(V, queued=True)) == []
+    back_to_work(runner, VILLAGER)
+    runner.step(3)
+    before = len(sent(runner))
+    next_script(runner, 1, Move(V, 40, 50), Move(V, 60, 70, queued=True))
+    assert sent(runner)[before:] == [moved(V), ("SquadMovePos", V, (60, 0, 70), True, False, False, 0)]
+    assert calls_after(runner, 30) == [] and errors(runner) == []
+
+
 @pytest.mark.parametrize('holder, target', [(TOWN_CENTER, TOWN_CENTER), (RAM, RAM), (TOWN_CENTER, None), (RAM, None)])
 @pytest.mark.parametrize('queued', [False, True])
 def test_garrison_again_changes_nothing_for_those_inside(runner: Runner, tmp_path: Path, holder: int,
@@ -1173,6 +1268,27 @@ def test_the_game_carries_out_what_was_kept(world: World, tmp_path: Path, holder
     next_script(runner, 1, Ungarrison([holder]), Move(V, 40, 50))
     runner.step(20)
     assert world.squads[VILLAGER].pos == POS
+
+
+@pytest.mark.parametrize('later', [None, 5, 12])
+def test_the_game_lets_them_go_back_before_what_is_queued(world: World, tmp_path: Path, later: Optional[int]) -> None:
+    world.blueprints.override('squad', "unit_villager_1_eng", movement={'speed': 24})
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, simulator=Simulator(world, ["garrison"]))
+    runner.start()
+    start = world.squads[VILLAGER].pos
+    assert send(runner, tmp_path, Garrison(V, TOWN_CENTER)) == []
+    runner.step(30)
+    assert world.held_by(TOWN_CENTER) == V
+    order = Move(V, 40, 50, queued=True)
+    next_script(runner, 1, ReturnToWork([TOWN_CENTER]), *[order] if later is None else [])
+    if later is not None:
+        runner.step(later)
+        next_script(runner, 2, order)
+    passed = []
+    for _ in range(60):
+        runner.step()
+        passed.append(world.squads[VILLAGER].pos)
+    assert start in passed and passed[-1] == POS and errors(runner) == []
 
 
 def test_what_places_something_cant_wait_for_its_builders(runner: Runner, tmp_path: Path) -> None:

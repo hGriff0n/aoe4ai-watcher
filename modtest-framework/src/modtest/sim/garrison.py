@@ -1,11 +1,13 @@
 """Garrisoning: squads go inside a building or another squad, and come out.
 
 `garrison(squad, holder)` sends a squad there; it goes in once it is within reach. What is queued behind
-that is never done, whatever lets the squad out. `ungarrison(holder)` lets everyone out, and
+that is never done, whatever lets the squad out. One queued behind a walk is skipped when something is queued behind it
+in turn: the game takes a garrison only as the first or the last order. `ungarrison(holder)` lets everyone out, and
 `return_to_work(squad)` one squad. So does the destruction of the holder (`World.destroy_*`), which they survive.
-On the first tick a squad is outside, the game's own walk out begins: to the building's rally, back to where the
-squad was when it was sent in, or none. An order given on that tick is lost to it, one given on the next isn't.
-All of it was seen in game_0096, which also shows that no event tells of a squad that came out.
+On the first tick a squad is outside, the game's own walk out begins: to the building's rally or none. An order given on
+that tick is lost to it, one given on the next isn't. The way back to work, to where the squad was when it was sent in,
+begins `BACK` ticks after it came out. Until then its ability slot is filled, and an order, queued or not, replaces it.
+All of it was seen in game_0096 and game_0097, which also show that no event tells of a squad that came out.
 """
 
 from __future__ import annotations
@@ -18,6 +20,8 @@ from modtest.sim.simulator import Command, Mechanic, Refused, Simulator, registe
 from modtest.world import Squad, Vec3
 
 NAME = "garrison"
+BACK = 8  # the game took 5 to 10 (game_0097)
+_ABILITY = "COMMITTED_ABILITY"
 
 
 def holder_position(sim: Simulator, holder: int) -> Optional[Vec3]:
@@ -45,7 +49,11 @@ def garrison(sim: Simulator, command: Command) -> None:
     if squad.hold_entity is not None or squad.hold_squad is not None:
         raise Refused(f"squad {squad.id} is inside something")
     movement.order(squad, target, "garrison order", bool(command.args.get('queued')))
-    squad.entering, squad.sent_from = holder, squad.pos
+    squad.sent_from = squad.pos
+    if squad.queued_moves and not squad.entering:
+        squad.queued_garrison = holder
+    elif not squad.queued_moves:
+        squad.entering = holder
 
 
 def ungarrison(sim: Simulator, command: Command) -> None:
@@ -62,13 +70,14 @@ def return_to_work(sim: Simulator, command: Command) -> None:
     holder = squad.hold_entity if squad.hold_entity is not None else squad.hold_squad
     if holder is None:
         raise Refused(f"squad {squad.id} is not inside anything")
-    let_out(sim, squad, holder_position(sim, holder), squad.sent_from)
+    let_out(sim, squad, holder_position(sim, holder), squad.sent_from, works=True)
+    squad.targets[_ABILITY] = squad.entities[0]
 
 
-def let_out(sim: Simulator, squad: Squad, from_: Vec3, toward: Optional[Vec3]) -> None:
+def let_out(sim: Simulator, squad: Squad, from_: Vec3, toward: Optional[Vec3], works: bool = False) -> None:
     x, y, z = from_
     movement.place(sim, squad, (x + EXIT, y, z))
-    squad.release(toward)
+    squad.release(toward, works)
 
 
 ###
@@ -80,7 +89,7 @@ def tick(sim: Simulator) -> None:
     for id in sorted(sim.world.squads):
         squad = sim.world.squads[id]
         if squad.out_ticks is not None:
-            walk_out(squad)
+            (start_back if squad.works else walk_out)(squad)
         elif squad.entering is not None:
             go_in(sim, squad)
 
@@ -93,6 +102,19 @@ def walk_out(squad: Squad) -> None:
     squad.out_ticks += 1
     if squad.out_ticks == 2:
         squad.out_ticks = squad.walk_out = None
+
+
+def start_back(squad: Squad) -> None:
+    """The wait before the way back to work, which any order from the second tick outside on ends."""
+    if squad.out_ticks < 1:
+        movement.stop(squad)
+    replaced = squad.destination is not None or squad.building is not None or squad.gathering is not None
+    squad.out_ticks += 1
+    if replaced or squad.out_ticks == BACK:
+        if not replaced and squad.walk_out is not None:
+            movement.send(squad, squad.walk_out, "way back to work")
+        squad.targets.pop(_ABILITY, None)
+        squad.out_ticks, squad.walk_out, squad.works = None, None, False
 
 
 def go_in(sim: Simulator, squad: Squad) -> None:

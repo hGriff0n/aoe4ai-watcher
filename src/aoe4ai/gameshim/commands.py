@@ -64,7 +64,8 @@ class Aoe4Command:
 # them. Units and buildings given an order that are gone or not the player's are left out and reported
 # in the tick's errors; the rest still get it. An order to units inside a building or another unit is kept there
 # until they are out, and has to name every unit of a blueprint in there; a `Build` that places something can't wait.
-# What is queued behind going inside is sent with a `warning: `, as the game never does it.
+# The game takes a `Garrison` only as the first or the last order of a unit. One with orders before and behind it is
+# skipped, and what is queued behind the first is dropped. Both are sent, with a `warning: `.
 # Whatever else only the script can find wrong, such as a target that is gone, inside something or of the wrong kind,
 # it reports there too, and nothing of that command is sent.
 # `Train` and `Research` without the resources are reported too, but sent. Units, upgrades and abilities
@@ -163,7 +164,8 @@ class Repair(Aoe4Command):
 @dataclass
 class Garrison(Aoe4Command):
     """The units go inside the building or carrier, such as a ram. With no target, villagers go into
-    the nearest buildings that can hold them. A unit that goes in drops the orders queued behind this one."""
+    the nearest buildings that can hold them. The game takes it only as a unit's first or last order: as the first, what
+    is queued behind it is dropped, and between other orders it is skipped itself."""
     units: List[int]
     target: Optional[int] = None
     queued: bool = False
@@ -186,7 +188,8 @@ class Ungarrison(Aoe4Command):
 @dataclass
 class ReturnToWork(Aoe4Command):
     """The villagers inside each of these buildings or units come out, and each goes back to what it
-    gathered before, whatever the rally. Other units stay inside."""
+    gathered before, whatever the rally. Other units stay inside. An order queued behind it waits until they are on
+    their way back; one that isn't queued replaces that."""
     holders: List[int]
 
 
@@ -296,13 +299,13 @@ class SetUnitOrders(Aoe4Command):
 
     Each is a `Move` to a position, or a `Gather`, `Attack` or `Garrison` with a target, naming no units:
     `Move([], x, z)`. A `Gather` of a relic is for monks. Their `queued` changes nothing. A `Garrison` comes last:
-    what is behind it is dropped."""
+    the game skips one with orders behind it."""
     building: int
     orders: List[Union[Move, Gather, Attack, Garrison]]
 
     def __post_init__(self) -> None:
         if any(isinstance(order, Garrison) for order in self.orders[:-1]):
-            raise ValueError("A Garrison in SetUnitOrders comes last: a unit that goes in drops the rest")
+            raise ValueError("A Garrison in SetUnitOrders comes last: the game skips one with orders behind it")
         for order in self.orders:
             if not isinstance(order, (Move, Gather, Attack, Garrison)):
                 raise ValueError(f"SetUnitOrders takes Move, Gather, Attack and Garrison, not {type(order).__name__}")

@@ -6,6 +6,7 @@ import pytest
 
 from modtest import World
 from modtest.sim import Simulator
+from modtest.sim.garrison import BACK
 
 VILLAGER, RAM, HOUSE = 5, 6, 100
 RALLY, FIRST, SECOND = (30, 0, 0), (-10, 0, 0), (0, 0, 20)
@@ -40,6 +41,32 @@ def test_orders_queued_behind_going_in_are_never_done(world: World, command: Any
     sim.command(1, command[0], **command[1])
     sim.step(60)
     assert world.held_by(HOUSE) == [] and world.squads[VILLAGER].pos == ends_at
+
+
+@pytest.mark.parametrize('behind, ends_at', [([], HOUSE), ([FIRST], FIRST)], ids=["last", "between"])
+def test_a_garrison_behind_a_move_is_taken_only_as_the_last_order(world: World, behind: List[tuple], ends_at: Any) -> None:
+    sim = Simulator(world, ["garrison"])
+    sim.command(1, "move", squad=VILLAGER, target=SECOND)
+    sim.command(1, "garrison", squad=VILLAGER, holder=HOUSE, queued=True)
+    for spot in behind:
+        sim.command(1, "move", squad=VILLAGER, target=spot, queued=True)
+    sim.step(100)
+    assert world.held_by(HOUSE) == ([VILLAGER] if ends_at == HOUSE else [])
+    assert ends_at == HOUSE or world.squads[VILLAGER].pos == ends_at
+
+
+@pytest.mark.parametrize('wait, goes_back', [(4, False), (BACK, True)])
+def test_the_way_back_starts_late_and_an_order_before_it_replaces_it(world: World, wait: int, goes_back: bool) -> None:
+    sim = inside(world, HOUSE)
+    sim.command(1, "return_to_work", squad=VILLAGER)
+    sim.step(wait)
+    villager = world.squads[VILLAGER]
+    assert (villager.destination is not None, 'COMMITTED_ABILITY' in villager.targets) == (goes_back, not goes_back)
+    sim.command(1, "move", squad=VILLAGER, target=FIRST, queued=True)
+    sim.step()
+    assert villager.destination == ((10, 0, 0) if goes_back else FIRST)
+    sim.step(60)
+    assert villager.pos == FIRST and not villager.targets
 
 
 @pytest.mark.parametrize('queued', [False, True])

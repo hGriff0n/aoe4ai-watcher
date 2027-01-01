@@ -124,7 +124,7 @@ An order that needs an enemy or damage can be tested against an AI opponent, by 
 
 Calls leave out the `LocalCommand_` prefix. `P` is the player, `sg` and `sg2` are SGroups, `eg` and `eg2` are EGroups, `pos` is a position and `bp` a blueprint. Booleans and other arguments are written as sent; [Arguments](localcommand.md#arguments) says what they mean. Each label links to the section of localcommand.md with the facts behind it. "Next" is what still needs a test or a change. "Not tried" lists variants that [don't need one](#main-gaps); none has been sent in a way that shows a result.
 
-Runs are [run 1][r1], [run 2][r2] and [run 3][r3], and the live sessions [live 1][l1], [live 2][l2], [live 3][l3], [live 4][l4], [live 5][l5], [live 6][l6], [live 7][l7], [live 8][l8], [live 10][l10], [live 11][l11] and [live 12][l12]. Recorded games go by the names in [localcommand.md](localcommand.md#evidence).
+Runs are [run 1][r1], [run 2][r2] and [run 3][r3], and the live sessions [live 1][l1], [live 2][l2], [live 3][l3], [live 4][l4], [live 5][l5], [live 6][l6], [live 7][l7], [live 8][l8], [live 10][l10], [live 11][l11], [live 12][l12] and [live 13][l13]. Recorded games go by the names in [localcommand.md](localcommand.md#evidence).
 
 ## Shared steps
 
@@ -149,7 +149,7 @@ Choose the building by what it can produce, and check it is finished: an unfinis
 
 ### Queued orders
 
-A second order after the first, as with shift-click, needs `queued` set to `true`. The recordings don't mark shift-queued orders. In [live 1][l1], a garrison queued after a relic deposit worked. In [live 2][l2], a building and a gather queued after a building both worked, in [live 7][l7] so did two queued moves, and in [live 10][l10] a garrison queued after a move. In [live 11][l11] an attack, attack-move, patrol, hold, stop, repair, drop-off, garrison, relic pickup, relic drop at a point and formation each waited for a move before it. A deposit queued after a pickup, and a gather queued after `force_dropoff`, didn't visibly happen. Orders queued for a unit that is [inside or going in](#direct-orders-to-a-unit-inside) are lost, and so is a building's queued ability. A scripted garrison in the middle of a queue is done and the rest dropped, while the user's shift-clicked one was skipped ([live 12][l12]). The other way is to wait for the first order to finish and then send the next.
+A second order after the first, as with shift-click, needs `queued` set to `true`. The recordings don't mark shift-queued orders. In [live 1][l1], a garrison queued after a relic deposit worked. In [live 2][l2], a building and a gather queued after a building both worked, in [live 7][l7] so did two queued moves, and in [live 10][l10] a garrison queued after a move. In [live 11][l11] an attack, attack-move, patrol, hold, stop, repair, drop-off, garrison, relic pickup, relic drop at a point and formation each waited for a move before it. A deposit queued after a pickup, and a gather queued after `force_dropoff`, didn't visibly happen. Orders queued for a unit that is [inside](#direct-orders-to-a-unit-inside) are lost, and so is a building's queued ability. A garrison is taken only as the first or the last order of a chain. Behind a first one the rest is dropped; one in the middle is skipped and the rest done, except that units ordered one at a time by script, or arriving apart, went in ([live 12][l12], [live 13][l13]). The other way is to wait for the first order to finish and then send the next.
 
 A building's rally and its attacks can be queued by a player, not by a script. A player's shift-clicks queued three rally points at a town center, and an outpost's attacks on four deer ([live 7][l7]). The script calls take exactly 4 arguments, with none for `queued`, and [raise with a fifth](../data/failed_translations.md#queuerally). What the Agent does instead:
 
@@ -784,11 +784,11 @@ Confirm: `garrison` names the building.
 | 2 | `Entity(P, eg, CMD_UnloadSquads)`, what the player's button sends | [Works](localcommand.md#command-types) |
 | 2 | `Entity(P, eg, CMD_Unload)` | [Inconclusive](localcommand.md#command-types): nothing came out |
 
-After an ordinary garrison `villager_return_to_work` works too. Sent unqueued to one of two villagers inside, it brought out just that one ([live 11][l11]). Villagers that weren't gathering go back to where they were sent in from and stand there ([live 12][l12]).
+After an ordinary garrison `villager_return_to_work` works too. Sent unqueued to one of two villagers inside, it brought out just that one ([live 11][l11]). Villagers that weren't gathering go back to where they were sent in from and stand there ([live 12][l12]). The walk back starts 5 to 10 ticks after they come out. An order before that replaces it, also a queued one; queued later, it waits ([live 13][l13]).
 
 A player's own ungarrison button, `EntityCommandType(20)` with no target, sends the units to the building's rally: at a town center rallied onto a tree, the villager went there and gathered (the game recorded as 2026-12-12 08-28-16, ticks 3107 to 3164). The library's [`Ungarrison`](../../../interface.md#letting-units-out) is made to give the same result.
 
-Without a rally, units let out stand beside the building. Moves and gathers queued behind going in aren't done, whether the units are let out or return to work, and neither does a return to work follow the rally ([live 12][l12]).
+Without a rally, units let out stand beside the building. Orders queued behind a garrison that came first aren't done, whether the units are let out or return to work, and neither does a return to work follow the rally ([live 12][l12]). A house queued so is placed and paid for, and not built ([live 13][l13]).
 
 Confirm: `garrison` is gone, then `gather_target` equals the remembered one.
 
@@ -981,3 +981,4 @@ In multiplayer, 1, 2, 4 and 5 run on one machine only, which would probably desy
 [l10]: ../data/run_report.md#live-session-10-2026-12-30-english-against-an-idle-ai
 [l11]: ../data/run_report.md#live-session-11-2026-12-31-english-against-three-idle-ais
 [l12]: ../data/run_report.md#live-session-12-2027-01-01-english-against-an-idle-ai
+[l13]: ../data/run_report.md#live-session-13-2027-01-01-english-against-an-idle-french-ai

@@ -31,7 +31,8 @@ AOE4AI_SCRIPT_HELPERS = 4
 --   groups: the groups it has made, each {its destroy function, the group}.
 --   cancelled: the buildings it has cancelled, by ID.
 --   queue_sizes: building ID -> items in its queue, for those it has added to.
---   entering: unit ID -> whether its orders in it send it inside, nil before the first that tells. Used in setup only.
+--   chains: unit ID -> {place = where a garrison is among its orders so far (AoE4AIOrders_GarrisonPlace), desc = the
+--     command that is that garrison, when it is the last and the script's own}. Used in setup only.
 local _M = {}
 -- The recorder's, set by AoE4AIScript_Init
 local _HANDLES, _GarrisonedIn, _NULL
@@ -438,14 +439,51 @@ local function _Resolved(c, queued, spec)
 	elseif spec.themselves then
 		c.target = {squads = _Fill(c.ids)}
 	end
-	if queued == false and not spec.keeps then
-		for _, id in ipairs(c.ids) do
-			_M.run.entering[id] = false
+end
+
+-- Takes command c, whose setup is done, into the chains of its units, and warns about the garrison the game skips or
+-- the order it drops for it, but for the units the agent has been told of. Returns those and the ones told of now, a set.
+-- Units inside something have no chain before an order that isn't queued: what comes before is only known once they are
+-- out, when c is set up again
+local function _Chain(c)
+	local chains, spec = _M.run.chains, c.spec
+	local told = spec.warned or {}
+	if c.queued == nil or spec.keeps and not c.queued then
+		return told
+	end
+	local lost, skipped, order = {}, {}, {}
+	for _, ids in ipairs({c.ids, c.later}) do
+		for _, id in ipairs(ids) do
+			local chain = chains[id] or ids == c.ids and c.queued and {place = AoE4AIOrders_GarrisonPlace(id)}
+			if not c.queued then
+				chains[id] = {place = spec.enters and "first" or "none"}
+			elseif chain and chain.place == "first" then
+				chains[id] = chain
+				lost[#lost + 1] = not told[id] and id or nil
+				told[id] = true
+			elseif chain then
+				if chain.place == "last" and not told[id] then
+					told[id] = true
+					local garrison = chain.desc or ""
+					if not skipped[garrison] then
+						skipped[garrison] = {}
+						order[#order + 1] = garrison
+					end
+					table.insert(skipped[garrison], id)
+				end
+				chains[id] = spec.enters and {place = chain.place == "idle" and "first" or "last", desc = c.desc}
+					or {place = "none"}
+			end
 		end
 	end
-	for _, id in ipairs(spec.enters and c.ids or {}) do
-		_M.run.entering[id] = true
+	if #lost > 0 then
+		AoE4AIScript_Warn(c.desc .. ": won't be done, as it is queued behind going inside: " .. table.concat(lost, ", "))
 	end
+	for _, garrison in ipairs(order) do
+		AoE4AIScript_Warn((garrison == "" and c.desc .. ": the garrison before it is" or garrison .. ":")
+			.. " probably skipped, as it is between other orders: " .. table.concat(skipped[garrison], ", "))
+	end
+	return told
 end
 
 -- The first of the ids that is gone, or nil
@@ -497,7 +535,7 @@ end
 
 -- Starts script name, which acts for player, with nothing left of the one before. Returns the list its errors go to
 function AoE4AIScript_Start(player, name)
-	_M.run = {name = name, player = player, errors = {}, reported = {}, groups = {}, cancelled = {}, queue_sizes = {}, entering = {}}
+	_M.run = {name = name, player = player, errors = {}, reported = {}, groups = {}, cancelled = {}, queue_sizes = {}, chains = {}}
 	return _M.run.errors
 end
 
@@ -533,11 +571,13 @@ function AoE4AIScript_Warn(text) _AddError("warning: " .. text) end
 --     left out without a report.
 --   keeps: the order leaves the one its units have in place, though it isn't queued.
 --   at_once: the order can't wait for a unit to come out, as it places and charges something.
---   warned: the agent has been told that its units won't do it. Only set for an order that was kept.
+--   warned: the units for which the agent has been told what the game drops or skips, a set. Only for an order that was
+--     kept.
 -- The order to units inside something, or outside for the first step, waits until they can take it: AoE4AIScript_Run has
 -- the recorder keep it, and it is then prepared and run anew for them, with queued as it is by then: f goes by c.queued.
 -- It has to be for every unit of a blueprint in there.
--- The game never does an order queued for one that is going in (game_0096): it is sent, with a warning.
+-- The game drops an order queued for one that is going in, and skips a garrison between other orders: all are sent, with
+-- a warning (_Chain).
 function AoE4AIScript_Prepare(desc, queued, spec)
 	local c = {desc = desc, ids = {}, later = {}, targets = {}, queued = queued, spec = spec}
 	for _, id in ipairs(spec.others or {}) do
@@ -561,24 +601,19 @@ function AoE4AIScript_Prepare(desc, queued, spec)
 		actors = spec[who] or actors
 	end
 	local at_once = spec.at_once or spec.holders ~= nil
-	local gone, foreign, out_of_reach, dropped = {}, {}, {}, {}
+	local gone, foreign, out_of_reach = {}, {}, {}
 	for _, id in ipairs(actors) do
 		local list = not _HandleOf(id) and gone or not _IsOwn(id) and foreign or c.ids
 		local inside = list == c.ids and _HolderOf(id)
-		local waits_in = inside or list == c.ids and AoE4AIOrders_Leaving(id)
+		local waits_in = inside or list == c.ids and AoE4AIOrders_Leaving(id, queued and not _M.run.chains[id])
 		if inside and spec.enters and (not spec.target or inside == tostring(spec.target)) then
 			list = nil  -- it is where the order sends it
 		elseif waits_in and at_once then
-			out_of_reach[#out_of_reach + 1] = id .. " is still inside " .. waits_in
+			out_of_reach[#out_of_reach + 1] = id .. (inside and " is still inside " or " is only just out of ") .. waits_in
 				.. ", and this can't wait for it: send it in a batch once it is out"
 		else
 			list = waits_in and c.later or list
 			list[#list + 1] = id
-			local enters = _M.run.entering[id]
-			if enters == nil then
-				enters = list == c.ids and AoE4AIOrders_GoingIn(id)
-			end
-			dropped[id] = enters
 		end
 	end
 	local partly
@@ -610,16 +645,7 @@ function AoE4AIScript_Prepare(desc, queued, spec)
 		_AddError(desc .. ": " .. tostring(err))
 		return nil
 	end
-	local wont = {}
-	for _, ids in ipairs(queued and not spec.warned and {c.ids, c.later} or {}) do
-		for _, id in ipairs(ids) do
-			wont[#wont + 1] = dropped[id] and id or nil
-		end
-	end
-	if #wont > 0 then
-		AoE4AIScript_Warn(desc .. ": won't be done, as it is queued behind going inside: " .. table.concat(wont, ", "))
-	end
-	c.warned = spec.warned or #wont > 0
+	c.warned = _Chain(c)
 	return c
 end
 

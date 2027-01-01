@@ -80,11 +80,13 @@ A squad is `count` member entities sharing its `bp` and `pos`; `add_squad(health
 | `spawned` | bool | Copied onto members created by `add_squad` |
 | `entities` | [int] | Member entity IDs in creation order; `Squad_Count`, `Squad_GetFirstEntity` |
 | `hold_entity` | int or None | The building the squad is garrisoned in; `Squad_IsInHoldEntity`, `Squad_GetHoldEntity`. The test sets it, or the `garrison` mechanic, which also puts the squad at the holder's `pos` |
-| `hold_squad` | int or None | The squad, such as a ram or a ship, it is loaded in; `Squad_IsInHoldSquad`, `Squad_GetHoldSquad`. Set as `hold_entity` is, and independent of it: clear one when setting the other. `Squad.release(toward=None)` clears both and, with `garrison` on, starts the walk out |
+| `hold_squad` | int or None | The squad, such as a ram or a ship, it is loaded in; `Squad_IsInHoldSquad`, `Squad_GetHoldSquad`. Set as `hold_entity` is, and independent of it: clear one when setting the other. `Squad.release(toward=None, works=False)` clears both and, with `garrison` on, starts the walk out, with `works` after a while |
 | `entering` | int or None | The building or squad it is to go into |
+| `queued_garrison` | int or None | The one it goes into at the end of its `queued_moves` |
 | `sent_from` | (x, y, z) or None | Where it was when it was sent in, and goes back to when it returns to work |
-| `out_ticks` | int or None | Ticks since it came out of something; `None` once its walk out is under way |
+| `out_ticks` | int or None | Ticks since it came out of something; `None` once its walk out is under way or replaced |
 | `walk_out` | (x, y, z) or None | Where that walk goes; `None` to stand there |
+| `works` | bool | Whether that walk is the way back to work, which starts later |
 | `population` | int | Population the squad takes, set from `costs.popcap` when it spawns through `sim.ops.spawn_squad` with `accounting` on (production, `Squad_CreateAndSpawnToward`) and freed from its owner when it's destroyed. Declared squads keep 0: their population is in the declared `Player.population` |
 | `destination` | (x, y, z) or None | Where the squad is walking to; `None` when still. Only `movement` moves a squad toward it; `construction`, `gathering` and a rally point set it through `movement.send`, as does a test arranging a declared squad that starts out walking |
 | `queued_moves` | [(x, y, z)] | Where the squad goes after `destination`, in turn: the `move`s given with `queued` while it walked |

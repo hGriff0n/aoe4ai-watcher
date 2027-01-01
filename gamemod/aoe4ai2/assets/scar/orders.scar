@@ -42,6 +42,7 @@ AOE4AI_ORDERS = {}
 --   leaving: those seen outside for the first time on this step, in groups {holder = its ID, player, ids, list = what
 --     they are to do}, in the shape of lists, where a "rally" has its orders. They are sent on the next step. With an
 --     empty list nothing was kept, and nothing is sent: the game's own walk, or a player's order, goes on.
+--     Units sent back to work stay until they walk there (_BACK_WAIT): steps counts since they came out.
 --   gone: the entries of unit_orders already reported because their target is gone.
 local _M = {inside = {}, holders = {}, leaving = {}, centres = {}, listed = {}, sizes = {}, new = {}, gone = setmetatable({}, {__mode = "k"})}
 -- The recorder's helpers, set by AoE4AIOrders_Init
@@ -89,6 +90,10 @@ local _RALLY_SLACK = 5
 -- Ticks a new unit's orders wait: its walk to the rally point shows only on the tick after the one it appears
 -- on (game_0092), and orders queued before the walk might be replaced by it
 local _WALK = 2
+-- Steps after coming out that what is queued behind a return to work waits at most for the way back to start. Until then
+-- the unit's order reads as an ability, and a queued order replaces the way back. In game_0097 the walk started 5 to 10
+-- ticks after they were out
+local _BACK_WAIT = 16
 -- The command that sends each type of order onto a unit or an entity. A move to a position and an ability have
 -- calls of their own (_Give). Behind another order, onto an entity: a gather and a garrison were seen to work in the
 -- live sessions 1 and 2, an attack onto a unit in 11, as was picking up a relic
@@ -547,6 +552,16 @@ local function _ForUnits(player, ids, f, ...)
 	return ok and result or nil
 end
 
+-- Whether squad s of group g of leaving is being sent back to work and has yet to start on the way. Read from the game,
+-- as there is no recorded order with the tick export off
+local function _StartsBack(g, s)
+	if not g.list[1] or g.list[1].start ~= "work" or g.steps >= _BACK_WAIT then
+		return false
+	end
+	local order = _Try("way back", _Order, s, Squad_GetFirstEntity(s), nil, {})
+	return order ~= nil and order.type == "ability"
+end
+
 -- Puts the squads ids, seen outside holder h for the first time, in leaving, with their own copy of its list. What the
 -- rally gives is read now: a destroyed holder's is gone by the next step
 local function _Leave(h, ids, list)
@@ -555,7 +570,7 @@ local function _Leave(h, ids, list)
 		own[i] = entry.start ~= "rally" and entry
 			or {start = "rally", orders = _ForUnits(h.player, ids, _FirstOrders, h, Squad_FromID(ids[1])) or {}}
 	end
-	table.insert(_M.leaving, {holder = h.id, player = h.player, ids = ids, list = own})
+	table.insert(_M.leaving, {holder = h.id, player = h.player, ids = ids, list = own, steps = 0})
 end
 
 -- Puts those that were inside on the last look and are out now in leaving. Units come out alive when their holder is
@@ -586,6 +601,14 @@ local function _LeavingGroup(id)
 				return g, i
 			end
 		end
+	end
+end
+
+-- Takes unit id out of leaving, with what it was to do
+local function _StopLeaving(id)
+	local g, i = _LeavingGroup(id)
+	if g then
+		table.remove(g.ids, i)
 	end
 end
 
@@ -688,25 +711,41 @@ function AoE4AIOrders_Inside(holder, player)
 end
 
 -- The ID of what unit id, a number that is outside, has just come out of, or nil. What is sent to it on this step
--- is lost: the game's own walk out replaces it (game_0096)
-function AoE4AIOrders_Leaving(id)
+-- is lost: the game's own walk out replaces it (game_0096). With queued also one yet to start on its way back to work
+function AoE4AIOrders_Leaving(id, queued)
 	local g, was = _LeavingGroup(id), _M.inside[id]
-	return g and g.holder or was and was.id
+	if g then
+		return (queued or g.steps == 0) and g.holder or nil
+	end
+	return was and was.id
 end
 
--- Whether unit id, a number, outside, is on its way into something by the orders known. The game drops what is queued
--- behind that (game_0096)
-function AoE4AIOrders_GoingIn(id)
-	local o, u = AOE4AI_ORDERS[_Sid(id)] or _NONE, _M.rec.units[_Sid(id)] or _NONE
-	if not _M.rec.ticks_on then
-		return false  -- nothing would tell that it has been in since
+-- Where a garrison is among the orders known of unit id, a number, outside. The game takes one only as the first or the
+-- last (game_0096, game_0097):
+--   "first": it goes in now or next, and the game drops what is queued behind.
+--   "last": it goes in after other orders, and the game skips it once one is queued behind it.
+--   "none": neither, and "idle": it has no orders at all, so that one queued now comes first.
+-- With the tick export off only the last two, as nothing would tell that it has been in since
+function AoE4AIOrders_GarrisonPlace(id)
+	local s = _HANDLES.squad.from(id)
+	if not s then
+		return "none"
 	end
-	for _, order in ipairs(o.pending or _NONE) do
-		if order.type == "garrison" then
-			return true
-		end
+	local o, u = _NONE, _NONE
+	if _M.rec.ticks_on then
+		o, u = AOE4AI_ORDERS[_Sid(id)] or _NONE, _M.rec.units[_Sid(id)] or _NONE
 	end
-	return not o.over and u.order ~= nil and u.order.type == "garrison"
+	local now = u.order or {type = Squad_IsIdle(s) and "idle" or nil}
+	local pending = o.pending or _NONE
+	if o.over and not pending[1] then
+		now = _NONE  -- replaced by an order that isn't noted
+	elseif pending[1] and (o.over or now.type == "idle") then
+		now = pending[1]
+	end
+	if now.type == "garrison" then
+		return "first"
+	end
+	return pending[1] and pending[#pending].type == "garrison" and "last" or now.type == "idle" and "idle" or "none"
 end
 
 -- Keeps an order for the units ids, each inside something or leaving it, until it can be sent. A holder keeps one list
@@ -721,7 +760,7 @@ function AoE4AIOrders_Keep(ids, entry, replaces)
 		if g then
 			-- those the order is for get a list of their own
 			if not parts[g] then
-				parts[g] = {holder = g.holder, player = g.player, ids = {},
+				parts[g] = {holder = g.holder, player = g.player, ids = {}, steps = g.steps,
 					list = replaces and {} or table.move(g.list, 1, #g.list, 1, {})}
 				table.insert(parts[g].list, entry)
 			end
@@ -743,19 +782,24 @@ end
 
 -- Hands the units that came out on the step before what was kept for them, if anything: on the first step outside the
 -- game's own walk out would replace it, and on the next it replaces that walk, queued or not (game_0096). Call it on
--- every step, before the command scripts: an order a script queues has to come behind these.
+-- every step, before the command scripts: an order a script queues has to come behind these. Each unit sent back to work
+-- waits until it is on its way.
 -- A list goes once no unit of its blueprint is inside.
 -- ponytail: asks every player's squads on every step whether they are inside something, two calls for each
 function AoE4AIOrders_LetOut()
 	local leaving = _M.leaving
 	_M.leaving = {}
 	for _, g in ipairs(leaving) do
-		local ids = {}
+		local ids, waiting = {}, {}
+		g.steps = g.steps + 1
 		for _, id in ipairs(g.ids) do
 			local s = _HANDLES.squad.from(id)
 			if s and _GarrisonedIn(s) == _NULL then
-				ids[#ids + 1] = id
+				table.insert(_StartsBack(g, s) and waiting or ids, id)
 			end
+		end
+		if #waiting > 0 then
+			table.insert(_M.leaving, {holder = g.holder, player = g.player, ids = waiting, list = g.list, steps = g.steps})
 		end
 		if #ids > 0 and #g.list > 0 then
 			_ForUnits(g.player, ids, _HandOver, g.player, ids, g.list)
@@ -789,11 +833,13 @@ function AoE4AIOrders_LetOut()
 	end
 end
 
--- Drops what new unit id was to get from its building, and its way into something, as an order that isn't queued has
--- replaced both. Some of those aren't noted, such as a stop. enters is set when the order sends it inside itself
+-- Drops what unit id was to get, new or back to work, and its way into something, as an order that isn't queued has
+-- replaced them. Some of those aren't noted, such as a stop. enters is set when the order sends it inside itself
 function AoE4AIOrders_Drop(id, enters)
 	_M.new[_Sid(id)] = nil
-	if not enters and AoE4AIOrders_GoingIn(id) then
+	_StopLeaving(id)
+	local place = AoE4AIOrders_GarrisonPlace(id)
+	if not enters and (place == "first" or place == "last") then
 		local o, u = _OrdersOf(_Sid(id)), _M.rec.units[_Sid(id)] or _NONE
 		o.pending, o.active, o.given, o.over = _List({}), u.order, _M.rec.tick, true
 	end
@@ -885,10 +931,7 @@ function AoE4AIOrders_SquadOrdered(ctx)
 	end
 	local id = _Sid(squad)
 	_M.new[id] = nil
-	local g, i = _LeavingGroup(squad)
-	if g then
-		table.remove(g.ids, i)
-	end
+	_StopLeaving(squad)
 	if AOE4AI_ORDERS[id] then
 		AOE4AI_ORDERS[id].pending, AOE4AI_ORDERS[id].over = nil, nil
 	end
