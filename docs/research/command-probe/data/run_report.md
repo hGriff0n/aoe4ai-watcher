@@ -737,7 +737,7 @@ The user's rule, from session 12 and again here: a garrison is taken only as the
 
 | What | Tick | Result |
 |---|---|---|
-| Start of the walk back | 1005, 1109, 1306, 7337, 8069 | 5 to 10 ticks after the villagers came out. `order` is `ability` until then |
+| Start of the walk back | 1005, 1109, 1306, 7337, 8069 | 5 to 12 ticks after the villagers came out, with up to five let out together. They mostly start one after another, a tick apart: let out on 1005, started on 1011, 1013, 1014, 1015 and 1016; those of 1109 after 6 to 11 ticks, of 1306 after 5 to 12. `order` is `ability` until then |
 | A `Move` queued in the same batch | 6947 | ordered on 6949, it replaced the way back |
 | A `Move` queued while the villager walks back | 7353, by hand 1328 | waited |
 

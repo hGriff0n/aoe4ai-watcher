@@ -455,8 +455,9 @@ local function _Chain(c)
 	for _, ids in ipairs({c.ids, c.later}) do
 		for _, id in ipairs(ids) do
 			local chain = chains[id] or ids == c.ids and c.queued and {place = AoE4AIOrders_GarrisonPlace(id)}
+			local enters = spec.enters and (not spec.target or AoE4AIOrders_CanHold(spec.target, id))
 			if not c.queued then
-				chains[id] = {place = spec.enters and "first" or "none"}
+				chains[id] = {place = enters and "first" or "none"}
 			elseif chain and chain.place == "first" then
 				chains[id] = chain
 				lost[#lost + 1] = not told[id] and id or nil
@@ -471,7 +472,7 @@ local function _Chain(c)
 					end
 					table.insert(skipped[garrison], id)
 				end
-				chains[id] = spec.enters and {place = chain.place == "idle" and "first" or "last", desc = c.desc}
+				chains[id] = enters and {place = chain.place == "idle" and "first" or "last", desc = c.desc}
 					or {place = "none"}
 			end
 		end

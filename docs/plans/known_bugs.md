@@ -6,8 +6,6 @@ Bugs and gaps in this repo's shipped code that research turned up and nobody has
 
 - **A state-model target that is cleared keeps its old ID.** The getter reads nil for a target key with no target, which the recorder takes as "not read", so it sends nothing and the reader keeps the last target.
     - Evidence: `_ReadKeys` in `recorder.scar`, and [the diff rules](../codemap/gamemod/aoe4ai2/recorder.md#diff-rules)
-- **A `Move` to the exact middle of an own building is recorded as a `garrison` on it.** It shows in the state as a garrison order does. The library then warns that what is queued behind the move won't be done, which is false if the units don't go in.
-    - Evidence: `_Order` in `orders.scar`, and finding "`Move` onto an own landmark" in [live session 13](../research/command-probe/data/run_report.md#live-session-13-2027-01-01-english-against-an-idle-french-ai)
 
 ## Gameshim
 

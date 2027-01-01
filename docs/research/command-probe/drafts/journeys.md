@@ -784,7 +784,7 @@ Confirm: `garrison` names the building.
 | 2 | `Entity(P, eg, CMD_UnloadSquads)`, what the player's button sends | [Works](localcommand.md#command-types) |
 | 2 | `Entity(P, eg, CMD_Unload)` | [Inconclusive](localcommand.md#command-types): nothing came out |
 
-After an ordinary garrison `villager_return_to_work` works too. Sent unqueued to one of two villagers inside, it brought out just that one ([live 11][l11]). Villagers that weren't gathering go back to where they were sent in from and stand there ([live 12][l12]). The walk back starts 5 to 10 ticks after they come out. An order before that replaces it, also a queued one; queued later, it waits ([live 13][l13]).
+After an ordinary garrison `villager_return_to_work` works too. Sent unqueued to one of two villagers inside, it brought out just that one ([live 11][l11]). Villagers that weren't gathering go back to where they were sent in from and stand there ([live 12][l12]). The walk back starts 5 to 12 ticks after they come out, later for each further one of up to five let out together; more weren't recorded. An order before that replaces it, also a queued one; queued later, it waits ([live 13][l13]).
 
 A player's own ungarrison button, `EntityCommandType(20)` with no target, sends the units to the building's rally: at a town center rallied onto a tree, the villager went there and gathered (the game recorded as 2026-12-12 08-28-16, ticks 3107 to 3164). The library's [`Ungarrison`](../../../interface.md#letting-units-out) is made to give the same result.
 

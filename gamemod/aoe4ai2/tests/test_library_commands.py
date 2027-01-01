@@ -1018,16 +1018,10 @@ def test_an_order_behind_a_return_to_work_waits_for_the_way_back(world: World, t
     assert calls_after(runner, 3) == []
     runner.sim.set_targets(VILLAGER, {}, (60, 0, 70))  # each starts on its own tick
     assert calls_after(runner, 3) == [moved(V, True)]
-    assert calls_after(runner, 30) == [moved([VILLAGER_2], True)]  # at the latest
+    assert calls_after(runner, 60) == []  # however long it takes
+    runner.sim.set_targets(VILLAGER_2, {})  # one with nowhere to go back to isn't held
+    assert calls_after(runner, 3) == [moved([VILLAGER_2], True)]
     assert errors(runner) == []
-
-
-def test_the_wait_for_the_way_back_has_a_limit(runner: Runner, tmp_path: Path) -> None:
-    put_inside(runner, TOWN_CENTER, VILLAGER)
-    assert send(runner, tmp_path, ReturnToWork([TOWN_CENTER]), Move(V, 40, 50, queued=True)) == []
-    back_to_work(runner, VILLAGER)
-    assert calls_after(runner, 16) == []
-    assert calls_after(runner, 1) == [moved(V, True)]
 
 
 def test_an_order_that_isnt_queued_replaces_the_way_back_at_once(runner: Runner, tmp_path: Path) -> None:
@@ -1289,6 +1283,41 @@ def test_the_game_lets_them_go_back_before_what_is_queued(world: World, tmp_path
         runner.step()
         passed.append(world.squads[VILLAGER].pos)
     assert start in passed and passed[-1] == POS and errors(runner) == []
+
+
+def test_a_full_building_sends_everyone_back_before_what_is_queued(world: World) -> None:
+    """20 villagers, who start one tick after another."""
+    world.blueprints.override('squad', "unit_villager_1_eng", movement={'speed': 24})
+    crowd = list(range(50101, 50121))
+    for id in crowd:
+        world.add_squad(id=id, owner=1, bp="unit_villager_1_eng", pos=(12, 0, 12), health=50)
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, simulator=Simulator(world, ["garrison"]))
+    runner.start()
+    next_script(runner, 0, Garrison(crowd, TOWN_CENTER))
+    runner.step(30)
+    assert sorted(world.held_by(TOWN_CENTER)) == crowd
+    next_script(runner, 1, ReturnToWork([TOWN_CENTER]), Move(crowd, 40, 50, queued=True))
+    went_back = set()
+    for _ in range(100):
+        runner.step()
+        went_back |= {id for id in crowd if world.squads[id].pos == (12, 0, 12)}
+    assert went_back == set(crowd) and {world.squads[id].pos for id in crowd} == {POS}
+    assert errors(runner) == []
+
+
+@pytest.mark.parametrize('holds', [True, False])
+@pytest.mark.parametrize('command', [Move(V, 30, 40), Garrison(V, TOWN_CENTER)], ids=str)
+def test_only_a_building_that_can_hold_the_unit_counts_as_going_in(runner: Runner, tmp_path: Path, command: Aoe4Command,
+                                                                   holds: bool) -> None:
+    """As Westminster Hall can't, which villagers were moved onto (game_0097)."""
+    runner.env.install("Entity_CanLoadSquad", lambda e, s, empty, visible: holds and empty)
+    assert send(runner, tmp_path, command, tick=2) == []
+    runner.sim.set_targets(VILLAGER, {}, (30, 0, 40))  # the town center's middle
+    runner.step(2)
+    order = json.loads(runner.scratch[f"{GAME}tick_003.json"])['entities'][str(VILLAGER)]['order']
+    assert order['type'] == ("garrison" if holds else "move")
+    next_script(runner, 1, Move(V, 40, 50, queued=True))
+    assert errors(runner) == ([wont("cmd_1_1", "#1 Move", VILLAGER)] if holds else [])
 
 
 def test_what_places_something_cant_wait_for_its_builders(runner: Runner, tmp_path: Path) -> None:
