@@ -25,7 +25,7 @@ The probe notes were copied from aoe4-ai's unmerged `claude/command-probe` branc
 | [`drafts/ai.md`](drafts/ai.md) | the engine's AI functions: what might serve a journey, and what to establish first |
 | [`drafts/other-channels.md`](drafts/other-channels.md) | every other way to send a command: script wrappers, state functions, network events, UI, OS input, RPC |
 | [`drafts/probe-game.md`](drafts/probe-game.md) | the run sheet for what live sessions 8 to 10 left to check in a game: the first ticks' write times, `pending_orders` after a rally by hand, the untested cases of a building's `unit_orders`, and what an opponent sees of a ram or ship |
-| [`drafts/command-game.md`](drafts/command-game.md) | the run sheet for what live session 12 left to try of the library's commands: units let out of a building, a destroyed building or ram, an order queued behind a return to work, a market's rally set by hand, and other civs' age-ups |
+| [`drafts/command-game.md`](drafts/command-game.md) | the run sheet for the next game with the library's commands: the fixes from live session 12, orders queued behind a return to work, a `Build` queued behind a garrison, and destroyed or deleted holders |
 | [`drafts/command-probe.md`](drafts/command-probe.md) | the probe module: console functions, keys, commands and what its checks read |
 
 ## Live session
