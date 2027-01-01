@@ -49,6 +49,19 @@ The mod hands units their orders one tick after the first one they are seen outs
 | 1 | `Gather([V1, V2], <gold>)`. Once both work: `Garrison([V1, V2], TC)`, with the town center some way from the gold. Once they are in, in one send: `ReturnToWork([TC])`, `Move([V1, V2], x, z, queued=True)`, with `x, z` on the other side | Whether they go to the gold first, or straight to `x, z`. Since mining has no end, also send it with two villagers that were sent in while idle: they go back to where they stood, then to `x, z`, or straight there |
 | 2 | **You:** set MK's rally onto the trade post by hand, and train a trader from its panel | MK's `rally` names POST as `target`. A bare `position` instead means its point is over 5 m from the post's middle (`_RALLY_SLACK`). The trader goes back and forth, its `pending_orders` is absent or `null`, and the mod sends it nothing |
 
+### Build behind a garrison
+
+What the game does with a `Build` queued behind a garrison, by hand and then by the agent. Before row 1, `Rally(TC, (rx, rz))`. `x, z` is a free spot for a move and `hx, hz` one for a house, both apart from the rally. Do each row twice, with another `hx, hz`: let the villagers out with ungarrison the first time, and with return to work the second. In rows 1 and 2 use the building's buttons, in rows 3 and 4 `Ungarrison([TC])` and `ReturnToWork([TC])`.
+
+Look for, in each row: whether and on which tick the foundation is placed and paid for; whether the villagers go in, or skip the garrison as a shift-clicked one in the middle of a queue was in `game_0096`; whether they build the house, before going in or once they are out.
+
+| # | Do | Expected |
+|---|---|---|
+| 1 | **You,** with V1 and V2 selected: right-click the town center, then with shift place a house at `hx, hz` | Open. The mod sends nothing |
+| 2 | **You,** with V1 and V2 selected: right-click `x, z`, then with shift right-click the town center, and with shift place a house at `hx, hz` | Open. The mod sends nothing |
+| 3 | One send: `Garrison([V1, V2], TC)`, `Build([V1, V2], 'building_house_control_eng', hx, hz, queued=True)` | The house is placed and paid for at once, with one line, `warning: #2 Build: won't be done, as it is queued behind going inside: <V1>, <V2>`. They go in. Open: whether they build it once out |
+| 4 | One send: `Move([V1, V2], x, z)`, `Garrison([V1, V2], TC, queued=True)`, `Build([V1, V2], 'building_house_control_eng', hx, hz, queued=True)` | As row 3, with `#3 Build` in the warning, and they walk to `x, z` first |
+
 ## 4. Destroyed holders
 
 After the checks above, as it loses units. The opponent's spearmen destroy a building and a ram with units inside. `find spearman --seat N` gives them, G1 to G10, shown as `mine`. Keep your other units away, and the ram out of range of the town center's arrows, so that they live long enough.

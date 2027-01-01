@@ -27,19 +27,19 @@ A check that depends on what earlier commands of the script did belongs in the c
 ## Checks and errors
 
 - **Units inside.** `AoE4AIScript_Prepare` sorts out units that are inside something: [their order is kept](#orders-for-units-inside), and `_WholeKinds` refuses one that names only some of a blueprint in a holder. A command that sends units inside sets `enters` in its `spec`, as `Garrison` does. Units already inside its target, or without a target inside anything, are then left out without an error, before `_WholeKinds` looks.
-- **Behind going inside.** The game never does an order queued behind one that sends the unit inside. Such an order is sent with a warning, `won't be done, as it is queued behind going inside`, once per order, also when it was kept for units inside. The setup knows it from the script's earlier commands (`_M.run.entering`), else from `AoE4AIOrders_GoingIn`, which needs the tick export.
+- **Behind going inside.** The game drops a `Move` or `Gather` queued behind an order that sends the unit inside, and the mod takes it to drop [any other](../../../research/unknown_gameplay.md#uses-of-the-librarys-commands-not-tried-in-a-game). Such an order is sent with a warning, `won't be done, as it is queued behind going inside`, once per order, also when it was kept for units inside. The setup knows it from the script's earlier commands (`_M.run.entering`), else from `AoE4AIOrders_GoingIn`, which needs the tick export.
 - **Targets inside.** A `target` that is inside something refuses the command. `AoE4AIScript_NewUnitTarget` does the same for the orders of new units.
 - **Errors.** Raise one meant for the agent with level 0. `AoE4AIScript_Report` adds one while the command goes on, each text once per command. `AoE4AIScript_Warn` adds a `warning: `, for an order sent otherwise than it was asked for. All errors of the setup come before those of the commands.
 - **Reported orders.** `AoE4AIScript_Order` also reports the order to the recorder. After `AoE4AIScript_Use` or a direct `LocalCommand_*`, call `AoE4AIScript_Note`, or `pending_orders` misses the order ([commands.md](commands.md#reporting-orders)). Its type has to be one of `$defs/pendingOrder` in `schemas/tick.schema.json`, which has none for a patrol, so `Patrol` reports a `move`.
 
 ## Orders for units inside
 
-An order to units inside a building or carrier waits until they are out, whether or not a command lets them out. One to units seen outside for the first time on this step (`AoE4AIOrders_Leaving`) waits one step more, and needn't name all of a blueprint.
+An order to units inside a building or carrier waits until they are out, whether or not a command lets them out. One to units seen outside for the first time on this step (`AoE4AIOrders_Leaving`) waits one step more, also when nothing was kept for them, and needn't name all of a blueprint.
 
 - **Setup** puts such units in the command's `later` instead of its `ids`, and checks them too, so that what is already wrong is refused at once. `at_once` in the `spec` refuses them instead: set it on a command that places and pays for something. Commands for `holders` count as `at_once`.
 - **Running.** `AoE4AIScript_Run` sends the order to the `ids` and passes one for the `later` units to [`AoE4AIOrders_Keep`](orders.md#orders-for-units-inside).
 - **Once they are out,** `_Kept` prepares and runs the command anew, as a script of its own, for the units of a holder that are handed their orders on that step. So the `f` of `AoE4AIScript_Run` can run several times and long after its script: it uses only `c` and values, never a group or handle from the script around it. It sends with `c.queued`, never the command's own `queued`: which of the kept orders goes first, unqueued, is known only then. Its errors go to that tick, each text once per command.
-- **`keeps`** in the `spec` marks an order that leaves the unit's current one in place, so it joins the kept orders without replacing them. Any other unqueued order replaces them, and one sent at once drops what a new unit was still to get from its building.
+- **`keeps`** in the `spec` marks an order that leaves the unit's current one in place, so it joins the kept orders without replacing them. Any other unqueued order replaces them, and one sent at once ends the unit's way into something and drops what a new unit was still to get from its building ([`AoE4AIOrders_Drop`](orders.md#orders-for-units-inside)).
 
 ## What an ID names
 

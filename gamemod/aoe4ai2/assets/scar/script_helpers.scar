@@ -650,7 +650,7 @@ function AoE4AIScript_Run(c, f)
 		_AddError(c.desc .. ": " .. tostring(err))
 	elseif c.queued == false and not c.spec.keeps then
 		for _, id in ipairs(c.ids) do
-			AoE4AIOrders_Drop(id)
+			AoE4AIOrders_Drop(id, c.spec.enters)
 		end
 	end
 	return ok

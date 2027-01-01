@@ -10,7 +10,7 @@ import json
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, Iterable, List
 
-from aoe4ai.gameshim.command_scripts import _TRANSLATORS, _bool, _ids, _Lua, _num, _pos
+from aoe4ai.gameshim.command_scripts import _TRANSLATORS, _ids, _Lua, _num
 from aoe4ai.gameshim.commands import Aoe4Command
 
 
@@ -164,15 +164,6 @@ HELPERS = """\
 		table.insert(all[kind], string.format("%.3f s tick %s ", World_GetGameTime(), last and show(last + 1) or "?") .. text)
 		if #all[kind] > 30 then table.remove(all[kind], 1) end
 	end
-	-- The squads an event's payload names, each by a handle or a table with its ID, its own or a member's
-	local function squads_in(ctx)
-		local out = {}
-		for _, v in pairs(ctx) do
-			local id = field(v, "SquadID") or field(v, "EntityID")
-			out[#out + 1] = id and AoE4AIOrders_SquadOf(id)
-		end
-		return out
-	end
 	-- Sends squad s, also one that is inside, an order past the library's checks. A position is moved to; an ID is what cmd, SCMD_Attack or SCMD_Gather, is aimed at
 	local function order(s, cmd, target, queued)
 		local g = SGroup_CreateIfNotFound("aoe4ai_cmd_order")
@@ -306,7 +297,7 @@ READS: Dict[str, List[str]] = {
 # GE_BuildItemCancelled with only pbg and player. The other payloads aren't known
 WATCHED = [
     "GE_StrategicPointChanged", "GE_EntityOwnerChange", "GE_SquadItemPickup", "GE_SquadItemDeposit",
-    "GE_BuildItemStart", "GE_BuildItemCancelled", "GE_Garrison", "GE_GarrisonSquad", "GE_SquadUnloaded",
+    "GE_BuildItemStart", "GE_BuildItemCancelled",
     "GE_CommandStatusUpdate", "GE_CommandReceiverStatusUpdate", "GE_ResourceGathererAtCapacity",
 ]
 
@@ -365,39 +356,18 @@ def _read_entity(c: ReadEntity) -> Lua:
 
 @dataclass
 class Watch(Aoe4Command):
-    """Starts keeping the last 30 of each event in `WATCHED`, for `Watched`. Once per game. Each `GE_SquadUnloaded` also
-    says, as read in the handler, whether each squad it names is still inside, where it is and whether it is idle."""
+    """Starts keeping the last 30 of each event in `WATCHED`, for `Watched`. Once per game."""
 
 
 @translates(Watch)
 def _watch(c: Watch) -> Lua:
     # _G outlives the script, and a listener has to be a named global
     return Lua(f"""{KEEP_EVENTS}
-	local function on_unloaded(ctx, text)
-		local ok, squads = pcall(squads_in, ctx)
-		squads = ok and squads or {{}}
-		for _, s in ipairs(squads) do
-			text = text .. "; " .. show(s) .. " in entity " .. try(Squad_IsInHoldEntity, s) .. ", in squad "
-				.. try(Squad_IsInHoldSquad, s) .. ", at " .. try(Squad_GetPosition, s) .. ", idle " .. try(Squad_IsIdle, s)
-		end
-		note("GE_SquadUnloaded", text .. (#squads == 0 and "; no squad found" or ""))
-		local armed = _G.aoe4ai_probe_armed
-		for _, s in ipairs(squads) do
-			if armed and Squad_GetID(s) == armed.id then
-				_G.aoe4ai_probe_armed = nil
-				note("MoveOnUnload", show(s) .. (armed.queued and " queued" or " unqueued") .. " move: " .. try(function()
-					order(s, SCMD_Move, armed.pos, armed.queued)
-					return "sent"
-				end))
-				return
-			end
-		end
-	end
 	for _, kind in ipairs({{{', '.join(map(json.dumps, WATCHED))}}}) do
 		local name = "AoE4AIProbe_On" .. kind
 		if not _G[name] then
 			_G[name] = function(ctx)
-				pcall(kind == "GE_SquadUnloaded" and on_unloaded or function(_, text) note(kind, text) end, ctx, show(ctx))
+				pcall(function() note(kind, show(ctx)) end)
 			end
 			pcall(Rule_AddGlobalEvent, _G[name], _G[kind])
 		end
@@ -414,26 +384,7 @@ def _watched(c: Watched) -> Lua:
     return Lua(report("""for kind, list in pairs(_G.aoe4ai_probe_events or {not_started = {}}) do
 		out[#out + 1] = kind .. ": " .. table.concat(list, " | ")
 	end
-	if _G.aoe4ai_probe_armed then out[#out + 1] = "MoveOnUnload still waits for squad " .. show(_G.aoe4ai_probe_armed.id) end
 	_G.aoe4ai_probe_events = {}"""))
-
-
-@dataclass
-class MoveOnUnload(Aoe4Command):
-    """The next `GE_SquadUnloaded` that names the squad sends it this move, once, from the event's own handler. `Watched`
-    shows whether it did. Needs `Watch` first; sent again, it replaces the squad that waits."""
-    squad: int
-    x: float
-    z: float
-    queued: bool = False
-
-
-@translates(MoveOnUnload)
-def _move_on_unload(c: MoveOnUnload) -> Lua:
-    return Lua(f"""if not _G.AoE4AIProbe_OnGE_SquadUnloaded then
-		error("send Watch first", 0)
-	end
-	_G.aoe4ai_probe_armed = {{id = {int(c.squad)}, pos = {_pos(c.x, c.z)}, queued = {_bool(c.queued)}}}""", [c.squad])
 
 
 @dataclass

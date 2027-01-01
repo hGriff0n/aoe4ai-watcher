@@ -788,7 +788,7 @@ After an ordinary garrison `villager_return_to_work` works too. Sent unqueued to
 
 A player's own ungarrison button, `EntityCommandType(20)` with no target, sends the units to the building's rally: at a town center rallied onto a tree, the villager went there and gathered (the game recorded as 2026-12-12 08-28-16, ticks 3107 to 3164). The library's [`Ungarrison`](../../../interface.md#letting-units-out) is made to give the same result.
 
-Without a rally, units let out stand beside the building. Orders queued behind going in are never done, whether the units are let out or return to work, and neither does a return to work follow the rally ([live 12][l12]).
+Without a rally, units let out stand beside the building. Moves and gathers queued behind going in aren't done, whether the units are let out or return to work, and neither does a return to work follow the rally ([live 12][l12]).
 
 Confirm: `garrison` is gone, then `gather_target` equals the remembered one.
 

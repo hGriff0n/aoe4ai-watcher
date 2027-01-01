@@ -311,6 +311,23 @@ def test_so_is_one_from_a_later_batch_until_an_order_replaces_the_garrison(runne
     assert len(sent(runner)) == 5
 
 
+@pytest.mark.parametrize('replaces, command', [
+    (True, Stop(V)), (True, HoldPosition(V)), (True, DropOff(V)), (False, Stop(V, queued=True)),
+    (False, UseAbility(V, "core_formation_line")), (False, Garrison(V, RAM)), (False, Garrison(V)),
+], ids=str)
+@pytest.mark.parametrize('walking', [False, True])
+def test_an_order_that_isnt_recorded_replaces_the_garrison_too(runner: Runner, tmp_path: Path, replaces: bool,
+                                                               command: Aoe4Command, walking: bool) -> None:
+    assert send(runner, tmp_path, Garrison(V, TOWN_CENTER), tick=2) == []
+    if walking:
+        runner.sim.set_targets(VILLAGER, {}, (30, 0, 40))  # the town center's middle
+        runner.step(2)
+    next_script(runner, 1, command)
+    before = len(errors(runner))  # a queued stop has a warning itself
+    next_script(runner, 2, Move(V, 40, 50, queued=True))
+    assert errors(runner)[before:] == ([] if replaces else [wont("cmd_2_1", "#1 Move", VILLAGER)])
+
+
 def test_what_waits_behind_going_inside_is_no_longer_pending_once_inside(runner: Runner, tmp_path: Path) -> None:
     send(runner, tmp_path, Garrison(V, TOWN_CENTER), Move(V, 40, 50, queued=True), tick=2)
     put_inside(runner, TOWN_CENTER, VILLAGER)
@@ -1097,6 +1114,42 @@ def test_an_order_on_the_first_tick_outside_joins_the_kept_ones(runner: Runner, 
     next_script(runner, 1, command)
     assert sent(runner) == []
     assert sorted(calls_after(runner, 5), key=lambda c: c[1]) == calls and errors(runner) == []
+
+
+@pytest.mark.parametrize('how', ["click", "destroyed", "deleted in the batch", "other blueprint"])
+def test_so_does_one_when_nothing_was_kept(runner: Runner, tmp_path: Path, how: str) -> None:
+    """VILLAGER_2, which gets no order, is left to the game's walk."""
+    put_inside(runner, RAM, *BOTH, SCOUT)
+    first = [Move([SCOUT], 40, 50)] if how == "other blueprint" else [Stop([MONK])]
+    assert send(runner, tmp_path, *first, tick=2) == []
+    before = len(sent(runner))
+    if how == "deleted in the batch":
+        runner.env.install("LocalCommand_Squad", lambda *args: runner.world.destroy_squad(RAM))
+        next_script(runner, 1, Delete([RAM]), Move(BOTH, 40, 50))
+        runner.env.install("LocalCommand_Squad", lambda *args: None)
+        assert calls_after(runner, 5) == [moved(BOTH)] and errors(runner) == []
+        return
+    runner.world.destroy_squad(RAM) if how == "destroyed" else let_out(runner, *BOTH)
+    next_script(runner, 1, Move(V, 40, 50))
+    assert len(sent(runner)) == before
+    assert calls_after(runner, 5) == [moved(V)] and errors(runner) == []
+
+
+@pytest.mark.parametrize('script', [[], [Move(V, 40, 50)]], ids=["nothing", "move"])
+def test_the_game_lets_them_walk_or_carries_out_the_first_order(world: World, tmp_path: Path,
+                                                                script: List[Aoe4Command]) -> None:
+    """Let out by the game, with nothing kept: the rally goes on unless an order comes, which isn't lost."""
+    world.entities[TOWN_CENTER].rally = (60, 0, 70)
+    world.blueprints.override('squad', "unit_villager_1_eng", movement={'speed': 80})
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, simulator=Simulator(world, ["garrison"]))
+    runner.start()
+    assert send(runner, tmp_path, Garrison(V, TOWN_CENTER), tick=2) == []
+    runner.step(8)
+    assert world.held_by(TOWN_CENTER) == V
+    runner.sim.command(1, "ungarrison", holder=TOWN_CENTER)
+    next_script(runner, 1, *script)
+    runner.step(20)
+    assert world.squads[VILLAGER].pos == (POS if script else (60, 0, 70))
 
 
 def test_a_players_order_on_the_first_tick_outside_replaces_the_kept_ones(runner: Runner, tmp_path: Path) -> None:

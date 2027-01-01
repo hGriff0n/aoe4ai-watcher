@@ -31,17 +31,19 @@ AOE4AI_ORDERS = {}
 --   listed: the IDs of the buildings with unit_orders, and sizes building ID -> length of its queue at the last
 --     step, kept only while some are listed.
 --   new: squad ID -> {orders = what to give it, owner = its player, tick = when it was made}, for a unit just made.
---   holders: "<holder ID> <player ID>" -> {id = the building's or unit's ID, player = whose units these are, inside =
---     squad ID -> blueprint name of those inside at the last step, lists = blueprint name -> what those units do
---     once out}, only while there are lists. A list's entries, in turn, are one of:
+--   inside: squad ID -> {id = what it is inside, a building's or unit's ID, player = whose it is, bp = its blueprint
+--     name}, for every player's unit that was inside something at the last step.
+--   holders: "<holder ID> <player ID>" -> {id = the building's or unit's ID, player = whose units these are, lists =
+--     blueprint name -> what those units do once out}, only while there are lists. A list's entries, in turn, are one of:
 --       {start = "rally"}: what a unit made there does, the holder's rally and unit_orders as they are by then.
 --       {start = "work"}: nothing to send, as they return to work already.
 --       {start = "move", orders = {a move, as in pending}}: the spot a carrier lets them out at.
 --       {send = f(ids, queued), keeps}: a command's order (AoE4AIOrders_Keep).
 --   leaving: those seen outside for the first time on this step, in groups {holder = its ID, player, ids, list = what
---     they are to do}, in the shape of lists, where a "rally" has its orders. They are sent on the next step.
+--     they are to do}, in the shape of lists, where a "rally" has its orders. They are sent on the next step. With an
+--     empty list nothing was kept, and nothing is sent: the game's own walk, or a player's order, goes on.
 --   gone: the entries of unit_orders already reported because their target is gone.
-local _M = {holders = {}, leaving = {}, centres = {}, listed = {}, sizes = {}, new = {}, gone = setmetatable({}, {__mode = "k"})}
+local _M = {inside = {}, holders = {}, leaving = {}, centres = {}, listed = {}, sizes = {}, new = {}, gone = setmetatable({}, {__mode = "k"})}
 -- The recorder's helpers, set by AoE4AIOrders_Init
 local _Try, _Sid, _Pos2, _List, _Complete, _AsHandle, _TargetId, _HANDLES, _NULL, _GarrisonedIn
 local _NONE = {}
@@ -525,11 +527,14 @@ local function _HandOver(player, ids, list)
 	end
 end
 
+-- The key in _M.holders of what holds units of player
+local function _HolderKey(holder, player) return holder .. " " .. Player_GetID(player) end
+
 -- The holder squad s is inside, its entry in _M.holders, made when it has none, and the squad's blueprint name
 local function _HolderOf(s)
 	local id, player = _GarrisonedIn(s), Squad_GetPlayerOwner(s)
-	local key = id .. " " .. Player_GetID(player)
-	_M.holders[key] = _M.holders[key] or {id = id, player = player, inside = AoE4AIOrders_Inside(id, player), lists = {}}
+	local key = _HolderKey(id, player)
+	_M.holders[key] = _M.holders[key] or {id = id, player = player, lists = {}}
 	return _M.holders[key], BP_GetName(Squad_GetBlueprint(s))
 end
 
@@ -551,6 +556,26 @@ local function _Leave(h, ids, list)
 			or {start = "rally", orders = _ForUnits(h.player, ids, _FirstOrders, h, Squad_FromID(ids[1])) or {}}
 	end
 	table.insert(_M.leaving, {holder = h.id, player = h.player, ids = ids, list = own})
+end
+
+-- Puts those that were inside on the last look and are out now in leaving. Units come out alive when their holder is
+-- destroyed
+local function _CameOut()
+	local out = {}
+	for id, was in pairs(_M.inside) do
+		local s = _HANDLES.squad.from(id)
+		if s and _GarrisonedIn(s) == _NULL then
+			_M.inside[id] = nil
+			local key = _HolderKey(was.id, was.player)
+			local group = key .. " " .. was.bp
+			out[group] = out[group] or {was = was, ids = {}, list = _M.holders[key] and _M.holders[key].lists[was.bp] or {}}
+			table.insert(out[group].ids, id)
+		end
+	end
+	for _, o in pairs(out) do
+		table.sort(o.ids)
+		_Leave(o.was, o.ids, o.list)
+	end
 end
 
 -- The group of leaving that unit id is in and its place there, or nil
@@ -662,11 +687,11 @@ function AoE4AIOrders_Inside(holder, player)
 	return inside
 end
 
--- The ID of what unit id, a number, has just come out of, or nil. What is sent to it on this step is lost: the game's
--- own walk out replaces it (game_0096)
+-- The ID of what unit id, a number that is outside, has just come out of, or nil. What is sent to it on this step
+-- is lost: the game's own walk out replaces it (game_0096)
 function AoE4AIOrders_Leaving(id)
-	local g = _LeavingGroup(id)
-	return g and g.holder
+	local g, was = _LeavingGroup(id), _M.inside[id]
+	return g and g.holder or was and was.id
 end
 
 -- Whether unit id, a number, outside, is on its way into something by the orders known. The game drops what is queued
@@ -689,6 +714,7 @@ end
 -- send(ids, queued), which sends it to those that are out and returns whether it could, and keeps, set when it leaves
 -- the units' orders in place. With replaces it is the only one left, without it the last
 function AoE4AIOrders_Keep(ids, entry, replaces)
+	_CameOut()  -- an earlier command may have emptied the holder at once
 	local seen, parts = {}, {}
 	for _, id in ipairs(ids) do
 		local g, i = _LeavingGroup(id)
@@ -715,10 +741,11 @@ function AoE4AIOrders_Keep(ids, entry, replaces)
 	end
 end
 
--- Hands the units that came out on the step before what their holder kept for them: on the first step outside the
+-- Hands the units that came out on the step before what was kept for them, if anything: on the first step outside the
 -- game's own walk out would replace it, and on the next it replaces that walk, queued or not (game_0096). Call it on
 -- every step, before the command scripts: an order a script queues has to come behind these.
--- A list goes once no unit of its blueprint is inside. Units come out alive when their holder is destroyed
+-- A list goes once no unit of its blueprint is inside.
+-- ponytail: asks every player's squads on every step whether they are inside something, two calls for each
 function AoE4AIOrders_LetOut()
 	local leaving = _M.leaving
 	_M.leaving = {}
@@ -730,38 +757,47 @@ function AoE4AIOrders_LetOut()
 				ids[#ids + 1] = id
 			end
 		end
-		if #ids > 0 then
+		if #ids > 0 and #g.list > 0 then
 			_ForUnits(g.player, ids, _HandOver, g.player, ids, g.list)
 		end
 	end
-	for key, h in pairs(_M.holders) do
-		local now, out, left = AoE4AIOrders_Inside(h.id, h.player), {}, {}
-		for id, bp in pairs(h.inside) do
-			local s = not now[id] and _HANDLES.squad.from(id)
-			if now[id] and now[id] ~= bp then
-				h.lists[now[id]] = h.lists[now[id]] or h.lists[bp]  -- an upgrade gave it another blueprint
-			elseif s and h.lists[bp] and _GarrisonedIn(s) == _NULL then
-				out[bp] = out[bp] or {}
-				table.insert(out[bp], id)
+	_CameOut()
+	local inside, left = {}, {}
+	for i = 1, World_GetPlayerCount() do
+		local player = World_GetPlayerAt(i)
+		local g = Player_GetSquads(player)
+		for j = 1, SGroup_CountSpawned(g) do
+			local s = SGroup_GetSpawnedSquadAt(g, j)
+			local holder = _GarrisonedIn(s)
+			if holder ~= _NULL then
+				local id, bp, key = Squad_GetID(s), BP_GetName(Squad_GetBlueprint(s)), _HolderKey(holder, player)
+				local was, h = _M.inside[id], _M.holders[key]
+				if h and was and was.id == holder and was.bp ~= bp then
+					h.lists[bp] = h.lists[bp] or h.lists[was.bp]  -- an upgrade gave it another blueprint
+				end
+				inside[id] = {id = holder, player = player, bp = bp}
+				left[key .. " " .. bp] = true
 			end
 		end
-		h.inside = now
-		for bp, ids in pairs(out) do
-			table.sort(ids)
-			_Leave(h, ids, h.lists[bp])
-		end
-		for _, bp in pairs(now) do
-			left[bp] = true
-		end
+	end
+	_M.inside = inside
+	for key, h in pairs(_M.holders) do
 		for bp in pairs(h.lists) do
-			h.lists[bp] = left[bp] and h.lists[bp] or nil
+			h.lists[bp] = left[key .. " " .. bp] and h.lists[bp] or nil
 		end
 		_M.holders[key] = next(h.lists) and h or nil
 	end
 end
 
--- Drops what new unit id was to get from its building
-function AoE4AIOrders_Drop(id) _M.new[_Sid(id)] = nil end
+-- Drops what new unit id was to get from its building, and its way into something, as an order that isn't queued has
+-- replaced both. Some of those aren't noted, such as a stop. enters is set when the order sends it inside itself
+function AoE4AIOrders_Drop(id, enters)
+	_M.new[_Sid(id)] = nil
+	if not enters and AoE4AIOrders_GoingIn(id) then
+		local o, u = _OrdersOf(_Sid(id)), _M.rec.units[_Sid(id)] or _NONE
+		o.pending, o.active, o.given, o.over = _List({}), u.order, _M.rec.tick, true
+	end
+end
 
 -- Gives the new units their building's orders, and looks at the queues. Call it on every step, after the
 -- command scripts

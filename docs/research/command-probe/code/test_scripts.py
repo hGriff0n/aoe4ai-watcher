@@ -20,7 +20,7 @@ SQUAD, BUILDING = 5, 100
 READS = [cmdlib.ReadSquad(SQUAD, what) for what in ("held", "carried", "orders", "inside", "holds")]
 READS += [cmdlib.ReadEntity(BUILDING, what) for what in ("queue", "rally", "aim", "site", "holds")]
 READS += [cmdlib.ReadLine(SQUAD, 0, 0, 5, 5), cmdlib.ReadMap(0, 2), cmdlib.Watched()]
-SENDS = [cmdlib.Watch(), cmdlib.MoveOnUnload(SQUAD, 1, 2), cmdlib.CancelProduction(BUILDING, 1),
+SENDS = [cmdlib.Watch(), cmdlib.CancelProduction(BUILDING, 1),
          cmdlib.WatchBuilds([BUILDING]), *map(cmdlib.SurrenderBy, cmdlib.SURRENDERS)]
 
 
@@ -115,38 +115,6 @@ def send(runner: Any, seq: int, *commands: Aoe4Command) -> List[str]:
     runner.scratch[f"{GAME}cmd_{seq}_1.scar"] = _script(f"cmd_{seq}_1", list(commands))
     runner.step()
     return [error for path in set(runner.scratch) - before if "/errors_" in path for error in json.loads(runner.scratch[path])]
-
-
-@pytest.mark.parametrize('queued', [False, True])
-@pytest.mark.parametrize('payload', [{'squad': ('squad', SQUAD)}, {'unit': {'SquadID': SQUAD}}], ids=["handle", "ID table"])
-def test_an_unload_sends_the_waiting_move_once(runner: Any, payload: Any, queued: bool) -> None:
-    runner.world.squads[SQUAD].hold_entity = BUILDING
-    runner.step()  # the recorder's first tick has no player to pass its number for
-    assert send(runner, 0, cmdlib.Watch(), cmdlib.MoveOnUnload(SQUAD, 1, 2, queued=queued)) == []
-    runner.fire_event("GE_SquadUnloaded", {'other': 3})
-    assert not runner.commands
-    runner.fire_event("GE_SquadUnloaded", payload)
-    runner.fire_event("GE_SquadUnloaded", payload)
-    [call] = runner.commands
-    assert call.name == "LocalCommand_SquadMovePos"
-    assert call.args[2:4] == ((1, 0, 2), queued) and [*call.members.values()] == [(SQUAD,)]
-    [report] = send(runner, 1, cmdlib.Watched())
-    assert " tick 3 {other=3}; no squad found" in report
-    assert ("; squad 5 unit_villager_1_eng in entity true, in squad false, at (12.00, 0.00, 12.00), idle true") in report
-    assert f"squad 5 unit_villager_1_eng {'queued' if queued else 'unqueued'} move: sent" in report
-
-
-def test_a_move_that_raises_or_still_waits_is_reported(runner: Any) -> None:
-    def refuse(*args: Any) -> None:
-        raise RuntimeError("not from an event")
-
-    assert "send Watch first" in send(runner, 0, cmdlib.MoveOnUnload(SQUAD, 1, 2))[0]
-    send(runner, 1, cmdlib.Watch(), cmdlib.MoveOnUnload(SQUAD, 1, 2))
-    assert "MoveOnUnload still waits for squad 5" in send(runner, 2, cmdlib.Watched())[0]
-    runner.env.install("LocalCommand_SquadMovePos", refuse)
-    runner.fire_event("GE_SquadUnloaded", {'squad': ('squad', SQUAD)})
-    [report] = send(runner, 3, cmdlib.Watched())
-    assert "unqueued move: failed: " in report and "still waits" not in report
 
 
 @pytest.mark.parametrize('expression, name, target', [
