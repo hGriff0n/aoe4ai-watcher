@@ -435,7 +435,7 @@
                     ]
                 },
                 "rally": {
-                    "description": "building-only: where the building's units go, the first point when more are shifted behind it. position is always set; target is the ID of the node, tree, building or squad the rally names, removed (null) once that target is gone. Null once cleared",
+                    "description": "building-only: where the building's units go, the first point when more are shifted behind it. position is always set: where the rally was placed, also when its target has moved since; target is the ID of the node, tree, building or squad the rally names, removed (null) once that target is gone. Null once cleared",
                     "anyOf": [
                         {
                             "type": "null"

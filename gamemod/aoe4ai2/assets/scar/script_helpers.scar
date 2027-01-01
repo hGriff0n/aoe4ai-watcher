@@ -31,7 +31,7 @@ AOE4AI_SCRIPT_HELPERS = 4
 --   groups: the groups it has made, each {its destroy function, the group}.
 --   cancelled: the buildings it has cancelled, by ID.
 --   queue_sizes: building ID -> items in its queue, for those it has added to.
---   entering: the units whose last order in it but for queued ones is to go inside, by ID. Used in setup only.
+--   entering: unit ID -> whether its orders in it send it inside, nil before the first that tells. Used in setup only.
 local _M = {}
 -- The recorder's, set by AoE4AIScript_Init
 local _HANDLES, _GarrisonedIn, _NULL
@@ -82,7 +82,7 @@ local function _WholeKinds(ids)
 	end
 	for _, id in ipairs(ids) do
 		local holder, others = _HolderOf(id), {}
-		local inside = AoE4AIOrders_Inside(holder, _M.run.player)
+		local inside = holder and AoE4AIOrders_Inside(holder, _M.run.player) or {}  -- one leaving has its own list
 		for other, bp in pairs(inside) do
 			if bp == inside[id] and not named[other] then
 				others[#others + 1] = other
@@ -440,7 +440,7 @@ local function _Resolved(c, queued, spec)
 	end
 	if queued == false and not spec.keeps then
 		for _, id in ipairs(c.ids) do
-			_M.run.entering[id] = nil
+			_M.run.entering[id] = false
 		end
 	end
 	for _, id in ipairs(spec.enters and c.ids or {}) do
@@ -457,7 +457,7 @@ local function _FirstGone(ids)
 	end
 end
 
--- Command c, prepared, and its f for the units that are inside something, as AoE4AIOrders_Keep takes it
+-- Command c, prepared, and its f for the units that can't take it yet, as AoE4AIOrders_Keep takes it
 local function _Kept(c, f)
 	local name, player, seen = _M.run.name, _M.run.player, {}
 	return {
@@ -467,6 +467,7 @@ local function _Kept(c, f)
 			for k, v in pairs(c.spec) do
 				spec[k] = _WHO[k] and ids or v
 			end
+			spec.warned = c.warned
 			local errors = AoE4AIScript_Start(player, name)
 			local ok, sent = pcall(function() return AoE4AIScript_Run(AoE4AIScript_Prepare(c.desc, queued, spec), f) end)
 			AoE4AIScript_Finish()
@@ -532,9 +533,11 @@ function AoE4AIScript_Warn(text) _AddError("warning: " .. text) end
 --     left out without a report.
 --   keeps: the order leaves the one its units have in place, though it isn't queued.
 --   at_once: the order can't wait for a unit to come out, as it places and charges something.
--- The order to units inside something waits until they are out: AoE4AIScript_Run has the recorder keep it, and it is
--- then prepared and run anew for them, with queued as it is by then: f goes by c.queued. It has to be for every unit of
--- a blueprint in there. The game drops an order queued for one that is inside or going in (game_0095).
+--   warned: the agent has been told that its units won't do it. Only set for an order that was kept.
+-- The order to units inside something, or outside for the first step, waits until they can take it: AoE4AIScript_Run has
+-- the recorder keep it, and it is then prepared and run anew for them, with queued as it is by then: f goes by c.queued.
+-- It has to be for every unit of a blueprint in there.
+-- The game never does an order queued for one that is going in (game_0096): it is sent, with a warning.
 function AoE4AIScript_Prepare(desc, queued, spec)
 	local c = {desc = desc, ids = {}, later = {}, targets = {}, queued = queued, spec = spec}
 	for _, id in ipairs(spec.others or {}) do
@@ -558,20 +561,24 @@ function AoE4AIScript_Prepare(desc, queued, spec)
 		actors = spec[who] or actors
 	end
 	local at_once = spec.at_once or spec.holders ~= nil
-	local gone, foreign, out_of_reach = {}, {}, {}
+	local gone, foreign, out_of_reach, dropped = {}, {}, {}, {}
 	for _, id in ipairs(actors) do
 		local list = not _HandleOf(id) and gone or not _IsOwn(id) and foreign or c.ids
 		local inside = list == c.ids and _HolderOf(id)
+		local waits_in = inside or list == c.ids and AoE4AIOrders_Leaving(id)
 		if inside and spec.enters and (not spec.target or inside == tostring(spec.target)) then
 			list = nil  -- it is where the order sends it
-		elseif list == c.ids and queued and _M.run.entering[id] then
-			out_of_reach[#out_of_reach + 1] = id .. " is going inside, and drops what is queued behind that"
-		elseif inside and at_once then
-			out_of_reach[#out_of_reach + 1] = id .. " is still inside " .. inside
+		elseif waits_in and at_once then
+			out_of_reach[#out_of_reach + 1] = id .. " is still inside " .. waits_in
 				.. ", and this can't wait for it: send it in a batch once it is out"
 		else
-			list = inside and c.later or list
+			list = waits_in and c.later or list
 			list[#list + 1] = id
+			local enters = _M.run.entering[id]
+			if enters == nil then
+				enters = list == c.ids and AoE4AIOrders_GoingIn(id)
+			end
+			dropped[id] = enters
 		end
 	end
 	local partly
@@ -603,6 +610,16 @@ function AoE4AIScript_Prepare(desc, queued, spec)
 		_AddError(desc .. ": " .. tostring(err))
 		return nil
 	end
+	local wont = {}
+	for _, ids in ipairs(queued and not spec.warned and {c.ids, c.later} or {}) do
+		for _, id in ipairs(ids) do
+			wont[#wont + 1] = dropped[id] and id or nil
+		end
+	end
+	if #wont > 0 then
+		AoE4AIScript_Warn(desc .. ": won't be done, as it is queued behind going inside: " .. table.concat(wont, ", "))
+	end
+	c.warned = spec.warned or #wont > 0
 	return c
 end
 

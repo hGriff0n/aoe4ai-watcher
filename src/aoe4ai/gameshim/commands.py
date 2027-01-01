@@ -64,6 +64,7 @@ class Aoe4Command:
 # them. Units and buildings given an order that are gone or not the player's are left out and reported
 # in the tick's errors; the rest still get it. An order to units inside a building or another unit is kept there
 # until they are out, and has to name every unit of a blueprint in there; a `Build` that places something can't wait.
+# What is queued behind going inside is sent with a `warning: `, as the game never does it.
 # Whatever else only the script can find wrong, such as a target that is gone, inside something or of the wrong kind,
 # it reports there too, and nothing of that command is sent.
 # `Train` and `Research` without the resources are reported too, but sent. Units, upgrades and abilities

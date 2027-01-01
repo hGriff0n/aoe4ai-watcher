@@ -108,7 +108,7 @@ def site_event(sim: Simulator, name: str, site: Entity) -> None:
 def assign(squad: Squad, site: Entity) -> None:
     """Makes the squad a builder of the site; the last order wins, so a gatherer drops its
     node (what it carries stays with it)."""
-    squad.building = site.id
+    squad.building, squad.entering = site.id, None
     squad.gathering = None
     squad.dropoff = None
     movement.send(squad, site.pos, f"build order for site {site.id}")

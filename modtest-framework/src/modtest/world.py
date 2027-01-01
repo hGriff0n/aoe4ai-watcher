@@ -109,6 +109,10 @@ class Squad:
     entities: List[int] = field(default_factory=list)
     hold_entity: Optional[int] = None  # the building it is garrisoned in
     hold_squad: Optional[int] = None  # the squad (a ram, a ship) it is loaded in
+    entering: Optional[int] = None  # the building or squad it is to go into (sim.garrison)
+    sent_from: Optional[Vec3] = None  # where it was when sent in, and goes back to when it returns to work
+    out_ticks: Optional[int] = None  # ticks since it came out of something, None once its walk out is under way
+    walk_out: Optional[Vec3] = None  # where that walk goes; None to stand there
     population: int = 0  # population the squad takes, freed when it's destroyed (sim.accounting)
     destination: Optional[Vec3] = None  # where the squad is walking to (sim.movement); None when still
     queued_moves: List[Vec3] = field(default_factory=list)  # where it goes after `destination`, in turn
@@ -119,6 +123,11 @@ class Squad:
     dropoff: Optional[int] = None  # the drop-off building it's walking to with a full load; None on the way out
     targets: Dict[str, int] = field(default_factory=dict)  # entity IDs in state-tree slots no mechanic fills, such as ATTACK_COMMAND_TARGET
     attack_moving: bool = False  # whether its walk is an attack-move
+
+    def release(self, toward: Optional[Vec3] = None) -> None:
+        """Takes the squad out of what holds it. With the garrison mechanic on it walks `toward` there."""
+        self.hold_entity = self.hold_squad = None
+        self.out_ticks, self.walk_out = 0, toward
 
 
 @dataclass
@@ -230,6 +239,7 @@ class World:
 
     def destroy_entity(self, id: int) -> None:
         entity = self.entities.pop(id)
+        self._release(id)
         self.destroyed_entities.add(id)
         if entity.squad in self.squads:
             self.squads[entity.squad].entities.remove(id)
@@ -237,8 +247,14 @@ class World:
             if group.kind == 'egroup' and id in group.members:
                 group.members.remove(id)
 
+    def _release(self, holder: int) -> None:
+        """Those inside what is destroyed come out alive, at once (game_0096)."""
+        for id in self.held_by(holder):
+            self.squads[id].release()
+
     def destroy_squad(self, id: int) -> None:
         squad = self.squads.pop(id)
+        self._release(id)
         self.destroyed_squads[id] = squad
         for member in list(squad.entities):
             self.destroy_entity(member)
@@ -252,6 +268,10 @@ class World:
 
     def group_named(self, kind: str, name: str) -> Optional[Group]:
         return next((g for g in self.groups.values() if g.kind == kind and g.name == name), None)
+
+    def held_by(self, holder: int) -> List[int]:
+        """The squads inside a building or squad."""
+        return [s.id for s in self.squads.values() if holder in (s.hold_entity, s.hold_squad)]
 
     def player_squads(self, player: int) -> List[int]:
         return [s.id for s in self.squads.values() if s.owner == player]

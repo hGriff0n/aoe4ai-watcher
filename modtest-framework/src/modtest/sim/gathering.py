@@ -85,7 +85,7 @@ def gather(sim: Simulator, command: Command) -> None:
         raise Refused(f"entity {node.id} ({node.bp}) holds no resources")
     squad.gathering = node.id
     squad.dropoff = None
-    squad.building = None  # the last order wins
+    squad.building = squad.entering = None  # the last order wins
     movement.send(squad, node.pos, f"gather order on node {node.id}")
 
 

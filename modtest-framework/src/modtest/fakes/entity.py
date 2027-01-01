@@ -128,7 +128,8 @@ def fakes(ctx: Context) -> Dict[str, Callable]:
 
     def Entity_IsBuilding(e: Any) -> bool:
         entity = ctx.entity("Entity_IsBuilding", e)
-        return entity.squad is None and entity.owner is not None
+        # a neutral trade post is one too (game_0096)
+        return entity.squad is None and (entity.owner is not None or entity.bp.startswith("building_"))
 
     def Entity_HasProductionQueue(e: Any) -> bool:
         return Entity_IsBuilding(e)

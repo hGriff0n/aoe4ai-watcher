@@ -408,15 +408,15 @@ def test_a_rally_names_its_target_and_drops_it_for_a_position(runner: Runner) ->
     assert "entities" not in tick(runner, 4)
 
 
-def test_a_rally_onto_a_squad_member_names_the_squad_and_follows_it(runner: Runner) -> None:
+def test_a_rally_onto_a_squad_member_names_the_squad_and_stays_where_it_was_placed(runner: Runner) -> None:
     runner.start()
     runner.step()
     rally_order(runner, ('entity', runner.world.squads[5].entities[0]))
     runner.step()
     assert entities(runner, 2)["101"]["rally"] == {"target": "5", "position": {"x": 12, "z": 12}}
     runner.world.squads[5].pos = (40, 0, 40)
-    runner.step(2)  # the squad's move goes out first
-    assert entities(runner, 4)["101"]["rally"] == {"position": {"x": 40, "z": 40}}
+    runner.step(12)  # the flag doesn't move (game_0096)
+    assert sent_values(runner, "101", "rally", 3, 15) == []
 
 
 def test_a_rally_onto_a_world_owned_squad_names_its_entity(runner: Runner) -> None:
@@ -504,7 +504,7 @@ def test_a_rally_onto_a_unit_keeps_it_as_it_walks_off(runner: Runner) -> None:
     runner.world.squads[5].pos = (60, 0, 12)
     runner.step(12)
     assert [entities(runner, n)["101"] for n in range(2, 14) if "101" in entities(runner, n)] == [
-        {"rally": {"target": "5", "position": {"x": 12, "z": 12}}}, {"rally": {"position": {"x": 60}}}]
+        {"rally": {"target": "5", "position": {"x": 12, "z": 12}}}]
 
 
 def test_a_buildings_queue_is_sent_in_order_whoever_queued_it(runner: Runner, world: World) -> None:
@@ -1435,6 +1435,28 @@ AoE4AI_NoteOrder(units(5), "garrison", things(100), true)""")
     assert sent_values(runner, "5", "pending_orders", 36, 60) == [[]]
 
 
+def test_a_scouts_queued_orders_stay_known_while_it_brings_in_its_deer(runner: Runner, world: World) -> None:
+    """Shapes from game_0096, 50094 from 9477 to 9902: the kill, the delivery nobody ordered, and the queued move."""
+    world.add_entity(id=302, owner=None, bp="gaia_huntable_deer_corpse", pos=(25, 0, 25), health=0)
+    world.squads[5].bp = "unit_scout_1_eng"
+    member = world.squads[5].entities[0]
+    runner.start()
+    runner.step()
+    script(runner, 0, """AoE4AI_NoteOrder(units(5), "attack", things(302), false)
+AoE4AI_NoteOrder(units(5), "move", World_Pos(30, 0, -100), true)""")
+    runner.sim.set_targets(5, {"ATTACK_COMMAND_TARGET": 302})
+    runner.step(16)
+    runner.sim.set_entity_state_model(member, "is_carrying_entity", 1)
+    runner.sim.set_targets(5, {"COMMITTED_ABILITY": 302}, (31, 0, -129))
+    runner.step(16)
+    move = [{"type": "move", "position": {"x": 30, "z": -100}}]
+    assert sent_values(runner, "5", "pending_orders", 3, 35) == [move]
+    runner.sim.set_entity_state_model(member, "is_carrying_entity", 0)
+    runner.sim.set_targets(5, {}, (30, 0, -100))
+    runner.step(16)
+    assert sent_values(runner, "5", "pending_orders", 35, 51) == [[]]
+
+
 def test_a_garrison_order_shows_as_one_and_is_taken_up(runner: Runner, world: World) -> None:
     """Shapes from game_0092: 50076's order at 6902, its walk to the town center's middle, and inside at 6916."""
     runner.start()
@@ -1450,7 +1472,7 @@ AoE4AI_NoteOrder(units(5), "move", World_Pos(40, 0, 50), true)""")
     world.squads[5].hold_entity = 100
     runner.sim.set_targets(5, {})
     runner.step(24)
-    assert sent_values(runner, "5", "pending_orders", 11, 35) == []
+    assert sent_values(runner, "5", "pending_orders", 11, 35) == [[]]  # the game never does the move (game_0096)
     # sent in from a list that ends with it, and inside before any read of the walk
     world.squads[5].hold_entity = None
     script(runner, 1, 'AoE4AI_NoteOrder(units(5), "garrison", things(100), false)')

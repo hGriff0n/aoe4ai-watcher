@@ -48,21 +48,34 @@ def send(squad: Squad, target: Vec3, reason: str) -> None:
     squad.move_reason = reason
 
 
-def move(sim: Simulator, command: Command) -> None:
-    """A plain move: the last order wins, so it also ends a build or gather task. With `queued`, a
-    walking squad goes there afterwards (seen in game_0091)."""
-    squad = squad_of(sim, command)
-    target = position(command.args.get('target'), "move")
-    if command.args.get('queued'):
+WALK_OUT = "walk out"  # of something it was inside
+
+
+def stop(squad: Squad) -> None:
+    """Ends whatever the squad does, with what is queued behind it. What it carries stays."""
+    squad.destination = squad.building = squad.gathering = squad.dropoff = squad.entering = None
+    squad.queued_moves, squad.move_reason = [], ""
+
+
+def order(squad: Squad, target: Vec3, reason: str, queued: bool) -> None:
+    """Sends the squad to `target`, in place of what it does or, with `queued`, behind its walk. A walk out gives
+    way to both (game_0096)."""
+    if queued and squad.move_reason != WALK_OUT:
         if squad.building is not None or squad.gathering is not None:
             raise Refused(f"squad {squad.id} builds or gathers, and a move queued behind that isn't modelled")
         if squad.destination is not None:
             squad.queued_moves.append(target)
             return
-    send(squad, target, "move order")
-    squad.building = None
-    squad.gathering = None
-    squad.dropoff = None
+    stop(squad)
+    send(squad, target, reason)
+
+
+def move(sim: Simulator, command: Command) -> None:
+    """A plain move: the last order wins, so it also ends a build or gather task. With `queued`, a
+    walking squad goes there afterwards (seen in game_0091)."""
+    squad = squad_of(sim, command)
+    target = position(command.args.get('target'), "move")
+    order(squad, target, "move order", bool(command.args.get('queued')))
 
 
 def place(sim: Simulator, squad: Squad, pos: Vec3) -> None:

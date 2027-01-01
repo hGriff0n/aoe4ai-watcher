@@ -198,14 +198,18 @@ class Simulator:
         capture records them) into Input stream entries, if an enabled mechanic handles that
         SCAR function; otherwise none. The player is the call's `('player', id)` argument,
         else the owner of its first `('entity', id)` argument."""
+        tried = []  # two mechanics may share a translator, and one that acts by itself returns nothing
         for mechanic in self.mechanics:
             translate = mechanic.mod_commands.get(scar_name)
-            if translate is None:
+            if translate is None or translate in tried:
                 continue
+            tried.append(translate)
             player = self._player_of(args)
             if player is None:
                 return []
             entries = [self.command(player, name, **cmd_args) for name, cmd_args in translate(self, player, args)]
+            if not entries:
+                continue
             if any(entry.name in mechanic.at_once for entry in entries):
                 self._apply_pending()  # with those before it, so a unit's last order still wins
             return entries
