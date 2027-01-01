@@ -34,7 +34,7 @@ A journey's status is in the index only and covers the whole journey, so one wit
 |---|---|---|
 | [Reassign villagers to a resource](#reassign-villagers-to-a-resource) | Works | Idle and busy villagers, farms included. Every node type takes the same order |
 | [Force villagers to drop off](#force-villagers-to-drop-off) | Works | `force_dropoff`, on one miner, who then went back to work. Several at once weren't tried |
-| [Hunt deer, or eat sheep and carcasses](#hunt-deer-or-eat-sheep-and-carcasses) | Works | Sheep, a sheep's carcass and a boar. No villager was sent to a deer. A scout picked up a deer's carcass |
+| [Hunt deer, or eat sheep and carcasses](#hunt-deer-or-eat-sheep-and-carcasses) | Works | Sheep, a sheep's carcass and a boar. No villager was sent to a deer. A scout hunts one and delivers the carcass |
 | [Move or stop sheep by hand](#move-or-stop-sheep-by-hand) | Works | A sheep that is following a scout wasn't tried |
 | [Drop off the scout's sheep at a town center](#drop-off-the-scouts-sheep-at-a-town-center) | Works | With 4 and 5 sheep. A mill or another scout as the target wasn't tried |
 | [Buy or sell at the market](#buy-or-sell-at-the-market) | Works | A sale and a purchase in one script both went through. The `_bulk` abilities weren't tried |
@@ -45,8 +45,8 @@ A journey's status is in the index only and covers the whole journey, so one wit
 | Journey | Status | What's missing |
 |---|---|---|
 | [Queue villagers and rally them to a resource](#queue-villagers-and-rally-them-to-a-resource) | Works | Onto gold, trees and a sheep's carcass |
-| [Queue military units and rally them to a point](#queue-military-units-and-rally-them-to-a-point) | Works | A rally into the fog or onto an enemy building wasn't tried |
-| [Change a rally, or rally onto a friendly unit](#change-a-rally-or-rally-onto-a-friendly-unit) | Works | A point, a unit, a resource, a holy site and a trade post. A relic, then the monastery again, [may need a test](#main-gaps) |
+| [Queue military units and rally them to a point](#queue-military-units-and-rally-them-to-a-point) | Works | Onto an enemy building they attack it, onto an enemy unit they only walk. A rally into the fog wasn't tried |
+| [Change a rally, or rally onto a friendly unit](#change-a-rally-or-rally-onto-a-friendly-unit) | Works | A point, a unit, a resource, a holy site, a relic, an own building and a trade post. Back onto the building itself [may need a test](#main-gaps) |
 | [Keep buildings producing without a break](#keep-buildings-producing-without-a-break) | Works | One town center without a gap. Several buildings at once weren't tried |
 | [Cancel a queued unit or research](#cancel-a-queued-unit-or-research) | Works | Units by place in the queue or by order number, and an upgrade by order number |
 | [Research a technology](#research-a-technology) | Works | At a barracks and a blacksmith |
@@ -85,14 +85,14 @@ A journey's status is in the index only and covers the whole journey, so one wit
 | [Attack-move](#attack-move) | Works | One unit, which fought an enemy on the way. A large group wasn't tried |
 | [Attack the ground](#attack-the-ground) | Works | A mangonel. Damage to a target wasn't checked |
 | [Garrison units inside a ram](#garrison-units-inside-a-ram) | Works | Spearmen in a French ram built in the field, and a man-at-arms in an English one |
-| [Ungarrison units from a ram](#ungarrison-units-from-a-ram) | Works | Toward a point. An unload queued behind the ram's own move wasn't seen |
+| [Ungarrison units from a ram](#ungarrison-units-from-a-ram) | Works | Toward a point, also queued behind the ram's own move |
 
 **Garrison and religion**
 
 | Journey | Status | What's missing |
 |---|---|---|
 | [Garrison villagers in the nearest building](#garrison-villagers-in-the-nearest-building) | Works | One building, or Seek Shelter, which picks the buildings. A full building wasn't tried |
-| [Ungarrison and return to previous work](#ungarrison-and-return-to-previous-work) | Works | Unloading and gathering again, or `villager_return_to_work`, which works for one villager of several too. Whether a [direct order](#direct-orders-to-a-unit-inside) brings a unit out is open |
+| [Ungarrison and return to previous work](#ungarrison-and-return-to-previous-work) | Works | Unloading and gathering again, or `villager_return_to_work`, which works for one villager of several too. No other [direct order](#direct-orders-to-a-unit-inside) brings a unit out |
 | [Pick up and deposit a relic](#pick-up-and-deposit-a-relic) | Works | Dropping it on the ground too |
 | [Capture a holy site, convert or heal](#capture-a-holy-site-convert-or-heal) | Works | A monk moved or rallied onto a holy site captured it, a monk carrying a relic converted an enemy villager, and a monk heals nearby units without an order |
 
@@ -113,7 +113,7 @@ The user judges that enough is covered for general gameplay, and the next work i
 
 Two things that work may still need more testing:
 
-- [rallying](#change-a-rally-or-rally-onto-a-friendly-unit) a monastery onto a relic, then back onto the monastery
+- [rallying](#change-a-rally-or-rally-onto-a-friendly-unit) a monastery back onto itself, after a relic
 - [turning a formation off](#change-formation)
 
 Everything else listed as "Not tried" needs no test of its own, by the user's decision. The library should generalize what was confirmed instead of hardcoding the cases that were tested. For example, villagers can be sent to any resource node or farm, and only real differences, such as a squad or an entity as the target, need their own case.
@@ -124,7 +124,7 @@ An order that needs an enemy or damage can be tested against an AI opponent, by 
 
 Calls leave out the `LocalCommand_` prefix. `P` is the player, `sg` and `sg2` are SGroups, `eg` and `eg2` are EGroups, `pos` is a position and `bp` a blueprint. Booleans and other arguments are written as sent; [Arguments](localcommand.md#arguments) says what they mean. Each label links to the section of localcommand.md with the facts behind it. "Next" is what still needs a test or a change. "Not tried" lists variants that [don't need one](#main-gaps); none has been sent in a way that shows a result.
 
-Runs are [run 1][r1], [run 2][r2] and [run 3][r3], and the live sessions [live 1][l1], [live 2][l2], [live 3][l3], [live 4][l4], [live 5][l5], [live 6][l6], [live 7][l7], [live 8][l8], [live 10][l10] and [live 11][l11]. Recorded games go by the names in [localcommand.md](localcommand.md#evidence).
+Runs are [run 1][r1], [run 2][r2] and [run 3][r3], and the live sessions [live 1][l1], [live 2][l2], [live 3][l3], [live 4][l4], [live 5][l5], [live 6][l6], [live 7][l7], [live 8][l8], [live 10][l10], [live 11][l11] and [live 12][l12]. Recorded games go by the names in [localcommand.md](localcommand.md#evidence).
 
 ## Shared steps
 
@@ -149,7 +149,7 @@ Choose the building by what it can produce, and check it is finished: an unfinis
 
 ### Queued orders
 
-A second order after the first, as with shift-click, needs `queued` set to `true`. The recordings don't mark shift-queued orders. In [live 1][l1], a garrison queued after a relic deposit worked. In [live 2][l2], a building and a gather queued after a building both worked, in [live 7][l7] so did two queued moves, and in [live 10][l10] a garrison queued after a move. In [live 11][l11] an attack, attack-move, patrol, hold, stop, repair, drop-off, garrison, relic pickup, relic drop at a point and formation each waited for a move before it. A deposit queued after a pickup, and a gather queued after `force_dropoff`, didn't visibly happen. Orders queued for a unit that is [inside or going in](#direct-orders-to-a-unit-inside) are lost, and so is a building's queued ability. The other way is to wait for the first order to finish and then send the next.
+A second order after the first, as with shift-click, needs `queued` set to `true`. The recordings don't mark shift-queued orders. In [live 1][l1], a garrison queued after a relic deposit worked. In [live 2][l2], a building and a gather queued after a building both worked, in [live 7][l7] so did two queued moves, and in [live 10][l10] a garrison queued after a move. In [live 11][l11] an attack, attack-move, patrol, hold, stop, repair, drop-off, garrison, relic pickup, relic drop at a point and formation each waited for a move before it. A deposit queued after a pickup, and a gather queued after `force_dropoff`, didn't visibly happen. Orders queued for a unit that is [inside or going in](#direct-orders-to-a-unit-inside) are lost, and so is a building's queued ability. A scripted garrison in the middle of a queue is done and the rest dropped, while the user's shift-clicked one was skipped ([live 12][l12]). The other way is to wait for the first order to finish and then send the next.
 
 A building's rally and its attacks can be queued by a player, not by a script. A player's shift-clicks queued three rally points at a town center, and an outpost's attacks on four deer ([live 7][l7]). The script calls take exactly 4 arguments, with none for `queued`, and [raise with a fifth](../data/failed_translations.md#queuerally). What the Agent does instead:
 
@@ -225,10 +225,11 @@ Confirm: `carried_resources` goes away before it reached a full load, and the pl
 | Own sheep (a squad) | `SquadSquad(P, sg, SCMD_Gather, sg2, false)` | [Works](localcommand.md#command-types) |
 | Carcass of a sheep | same | [Works](localcommand.md#command-types) (recording) |
 | Boar | `SquadSquad(P, sg, SCMD_Attack, sg2, false)`, onto its squad | [Works](localcommand.md#command-types): 5 villagers killed it and lost one. The user steered two of them during the fight. The rest then gathered the carcass, with no gather order noted from script |
-| Deer | not tried | [Player only](localcommand.md#command-types) |
+| Deer, by villagers | not tried | [Player only](localcommand.md#command-types) |
+| Deer, by a scout or soldier | `SquadSquad(P, sg, SCMD_Attack, sg2, false)`, onto its squad, or a rally onto it | Works: a scout and a spearman killed it ([live 12][l12]) |
 | Carcass of a deer, by a scout | `SquadSquadAbility(P, sg, sg2, pickup_carcass, false, false)`, onto the carcass's squad | [Works](localcommand.md#abilities), once Professional Scouts is researched |
 
-A scout that has picked up a carcass takes it to a drop-off by itself. Only the drop command, a mill or the town center makes it let go, not a move (the user's statement).
+A scout that kills a deer picks up the carcass with no order for it, and takes it to a drop-off by itself. An order queued behind comes after that ([live 12][l12]). Only the drop command, a mill or the town center makes it let go, not a move (the user's statement).
 
 Not tried: the gather call on a deer and on a wild animal's carcass; a scout's `drop_attached_entity` and `scout_set_dropoff_target` abilities.
 
@@ -323,7 +324,9 @@ Confirm: the queue size grows by `X`, food falls, and the new villagers get a `g
 | 2 | `EntityBuildSquad(P, eg, bp)`: a spearman at a barracks, a mangonel at a siege workshop | [Works](localcommand.md#entity-functions) |
 | 3 | `EntityPos(P, eg, CMD_RallyPoint, pos)` | [Works](localcommand.md#command-types) |
 
-Not tried: a rally to a point in the fog; a rally onto an enemy building with `EntityEntity`, which [a player did](localcommand.md#command-types).
+New units attack an enemy building they are rallied onto. Onto an enemy unit, they walk to where it stood when the rally was set and stop there, also when a player sets the rally ([live 12][l12]).
+
+Not tried: a rally to a point in the fog.
 
 Confirm: queue size, resources, then the new units' `position`.
 
@@ -336,12 +339,14 @@ Confirm: queue size, resources, then the new units' `position`.
 |---|---|---|
 | Point | `EntityPos(P, eg, CMD_RallyPoint, pos)` | [Works](localcommand.md#command-types) |
 | Own unit, sheep | `EntitySquad(P, eg, CMD_RallyPoint, sg)` | [Works](localcommand.md#command-types) |
-| Resource, holy site, trade post | `EntityEntity(P, eg, CMD_RallyPoint, eg2)` | [Works](localcommand.md#command-types) |
-| Relic, own building, the building itself | same | [Player only](localcommand.md#command-types) |
+| Resource, holy site, relic, own building, trade post | `EntityEntity(P, eg, CMD_RallyPoint, eg2)` | [Works](localcommand.md#command-types) |
+| The building itself | same | [Player only](localcommand.md#command-types) |
 
-New units rallied onto a ram walk to it but don't get in.
+New units rallied onto a ram walk to it but don't get in. Onto an own building that holds units they go inside, and a monk picks up a relic ([live 12][l12]). A trade post is for a market's traders only (the user's statement).
 
-Next: a monastery rallied onto a relic, then back to the monastery. `EntityEntity(P, eg, CMD_RallyPoint, eg)`, with the building as its own target, may do the second.
+The rally point stays where it was placed when its target moves ([live 12][l12]).
+
+Next: a monastery rallied back onto itself, with `EntityEntity(P, eg, CMD_RallyPoint, eg)`.
 
 Not tried: `EntitySquad` onto a scout that then moves.
 
@@ -727,6 +732,8 @@ Confirm: the player sees shots land, or something at the point loses `hp`.
 |---|---|
 | `SquadSquad(P, sg, SCMD_Load, sg2, false)` | [Works](localcommand.md#command-types) |
 
+Units can go into an unfinished ram, which lets nobody out until it is finished ([live 12][l12]).
+
 Not tried: a ram that is already full.
 
 Confirm: the units' `garrison` names the ram, and the ram's `contents` lists them.
@@ -740,7 +747,9 @@ Confirm: the units' `garrison` names the ram, and the ram's `contents` lists the
 |---|---|
 | `SquadPos(P, sg, SCMD_UnloadSquads, pos, false)`, with the ram as `sg` | [Works](localcommand.md#command-types) |
 
-Not tried: the same with `queued` `true` behind the ram's move, as the library's `Ungarrison` sends it with a position; one of several units inside.
+With `queued` `true` behind the ram's move, as the library's `Ungarrison` sends it with a position, everyone comes out on arrival ([live 12][l12]).
+
+Not tried: one of several units inside.
 
 Confirm: the units' `garrison` goes away.
 
@@ -772,23 +781,26 @@ Confirm: `garrison` names the building.
 | 1 | `SquadSquadAbility(P, sg, sg, villager_return_to_work, false, false)`, the villagers as their own target | [Works](localcommand.md#abilities) (recording): all 8 went back to their own farms |
 | 2 | `EntityPos(P, eg, CMD_UnloadSquads, pos)` | [Works](localcommand.md#command-types) |
 | 2 | `SquadEntity(P, sg, SCMD_Gather, eg, false)`, one call per villager | [Works](localcommand.md#command-types) (recording) |
+| 2 | `Entity(P, eg, CMD_UnloadSquads)`, what the player's button sends | [Works](localcommand.md#command-types) |
 | 2 | `Entity(P, eg, CMD_Unload)` | [Inconclusive](localcommand.md#command-types): nothing came out |
 
-After an ordinary garrison `villager_return_to_work` works too. Sent unqueued to one of two villagers inside, it brought out just that one ([live 11][l11]).
+After an ordinary garrison `villager_return_to_work` works too. Sent unqueued to one of two villagers inside, it brought out just that one ([live 11][l11]). Villagers that weren't gathering go back to where they were sent in from and stand there ([live 12][l12]).
 
-A player's own ungarrison button, `EntityCommandType(20)` with no target, sends the units to the building's rally: at a town center rallied onto a tree, the villager went there and gathered (the game recorded as 2026-12-12 08-28-16, ticks 3107 to 3164). The library's [`Ungarrison`](../../../interface.md#letting-units-out) is made to give the same result, which is [yet to be seen in a game](../../unknown_gameplay.md#uses-of-the-librarys-commands-not-tried-in-a-game).
+A player's own ungarrison button, `EntityCommandType(20)` with no target, sends the units to the building's rally: at a town center rallied onto a tree, the villager went there and gathered (the game recorded as 2026-12-12 08-28-16, ticks 3107 to 3164). The library's [`Ungarrison`](../../../interface.md#letting-units-out) is made to give the same result.
+
+Without a rally, units let out stand beside the building. Orders queued behind going in are never done, whether the units are let out or return to work, and neither does a return to work follow the rally ([live 12][l12]).
 
 Confirm: `garrison` is gone, then `gather_target` equals the remembered one.
 
 #### Direct orders to a unit inside
 
-Whether a plain unqueued order, such as a move, brings a unit out by itself is open. The mod [keeps the library's orders](../../../interface.md#letting-units-out) to units inside until they are out.
+A plain unqueued order, such as a move, doesn't bring a unit out, and is lost ([live 12][l12]). The mod [keeps the library's orders](../../../interface.md#letting-units-out) to units inside until they are out.
+
+An order takes effect from the second tick outside. On the first, the game's own walk out replaces it; on the second, the order replaces the walk, queued or not. Units inside a building or ram that is destroyed come out alive on that tick. No event tells of a unit that came out (`GE_SquadUnloaded` never fires), so poll for it ([live 12][l12]).
 
 - `villager_return_to_work`, unqueued, does bring out the one villager it is sent to. Queued orders are [dropped](../data/failed_translations.md#orders-to-a-unit-inside).
-- No recording has a `GE_SquadCommandIssued` for a unit inside, and no script of ours sent one a plain unqueued order.
+- No recording has a `GE_SquadCommandIssued` for a unit inside.
 - AI villagers leave a town center one at a time while others stay: 2026-12-12 13-51-58, ticks 5482 and 5650; 2026-12-22 09-50-30, ticks 3228 and 3676; 2026-12-23 10-10-02, ticks 5202 and 5300. AI orders fire no event, so which order did it isn't known.
-
-Next: [rows b and c of the command game](command-game.md#2-units-let-out).
 
 ### Pick up and deposit a relic
 
@@ -968,3 +980,4 @@ In multiplayer, 1, 2, 4 and 5 run on one machine only, which would probably desy
 [l8]: ../data/run_report.md#live-session-8-2026-12-29-english-against-an-idle-ai
 [l10]: ../data/run_report.md#live-session-10-2026-12-30-english-against-an-idle-ai
 [l11]: ../data/run_report.md#live-session-11-2026-12-31-english-against-three-idle-ais
+[l12]: ../data/run_report.md#live-session-12-2027-01-01-english-against-an-idle-ai

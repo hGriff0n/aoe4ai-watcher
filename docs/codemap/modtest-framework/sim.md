@@ -23,6 +23,7 @@ assert cmd.refused is None and events[-1].name == "GE_BuildItemComplete"
 | `data.py` | `attribute(world, kind, name, field, *path)`: a blueprint attribute, or `MissingAttribute`; `has_attribute` |
 | `accounting.py` | The one place resources and population change |
 | `movement.py` | Walking squads to `Squad.destination`; `send`, `distance`, `position` and `squad_of`, which the other mechanics use |
+| `garrison.py` | Squads going inside a building or another squad, and coming out |
 | `construction.py` | Placing buildings, building them up, cancelling; `footprint` and `REACH`, which gathering shares |
 | `gathering.py` | Workers taking resources from nodes to drop-offs |
 | `queue.py` | What production and research share: the building's queue, its checks, charging, the countdown, cancel, and the group-order helpers for mod commands (`group_entities`, `group_squads`, `blueprint_name`) |
@@ -39,7 +40,7 @@ assert cmd.refused is None and events[-1].name == "GE_BuildItemComplete"
 | `Simulator(world, mechanics=())` | Enables each named mechanic and the ones it `requires` (`construction` brings `movement`; `gathering` brings `movement` and `accounting`); an unknown name raises `SimError` |
 | `enable(name)`, `enabled(name)` | Turn a mechanic on after construction, with what it requires; ask whether one is on |
 | `command(player, name, **args)` | Issues one command from a test and returns its `Command`; it is applied at the start of the next tick |
-| `mod_command(scar_name, args)` | Turns one captured command call (the capture's plain arguments) into entries, through the enabled mechanics' `mod_commands`; the Runner wires `Capture.on_command` to it. A function no enabled mechanic translates makes no entry |
+| `mod_command(scar_name, args)` | Turns one captured command call (the capture's plain arguments) into entries, through the enabled mechanics' `mod_commands`; the Runner wires `Capture.on_command` to it. When several mechanics translate the function, the first in tick order that makes an entry gets it. A function no enabled mechanic translates makes no entry |
 | `apply_now(player, name, **args)` | Applies one command at once, between ticks, and delivers its events; returns its `Command`. For a call the game acts on immediately. In `applied` it counts as the next tick's, which is when a `replay` applies it |
 | `step(ticks=1)` | Runs `ticks` ticks (below); returns the events emitted during them. The only thing that advances `world.game_time`; `runner.step()` is this same call |
 | `subscribe(subscriber)`, `subscribers` | `subscriber(event)` is called with every event, emitted or fired, in subscription order. The Runner subscribes the mod's listeners |
@@ -55,7 +56,7 @@ assert cmd.refused is None and events[-1].name == "GE_BuildItemComplete"
 
 1. `world.game_time` advances by `TICK` and `tick` by 1.
 2. Every pending entry stamped with this tick or earlier is applied, in issue order. The first enabled mechanic (in tick order) whose `commands` has the entry's name handles it; none raises `SimError`, since that is a test's mistake, not something the game would do.
-3. Each enabled mechanic's `tick` runs, in **registration order** (`MECHANICS`: accounting, movement, construction, gathering, production, research, age_up), whatever order they were enabled in. Accounting goes first so the population a destroy freed is seen by the population check of the same tick. Movement goes before construction and gathering so a squad that arrives on a tick is counted as on site, and gathers or deposits, on that same tick. Age-up goes last and reads the previous tick's events, so the age lands the tick after the landmark completes.
+3. Each enabled mechanic's `tick` runs, in **registration order** (`MECHANICS`: accounting, garrison, movement, construction, gathering, production, research, age_up), whatever order they were enabled in. Accounting goes first so the population a destroy freed is seen by the population check of the same tick. Garrison goes before movement so that no step is walked on an order that is lost. Movement goes before construction and gathering so a squad that arrives on a tick is counted as on site, and gathers or deposits, on that same tick. Age-up goes last and reads the previous tick's events, so the age lands the tick after the landmark completes.
 4. Every event emitted on this tick goes to every subscriber, so a subscriber sees the tick's whole state.
 5. Every `after_tick` hook runs. In a `Runner` that is where the mod's due rules fire, so a rule on tick N sees the squads and events of tick N, as the recorder's tick files show an event in the tick of the spawn.
 
@@ -89,7 +90,7 @@ With no mechanic enabled, a tick only advances time (and runs the subscribers an
 
 A `Mechanic(name, tick, commands={name: handler}, mod_commands={scar_name: translate}, at_once=(), requires=())`: `tick(sim)` runs once per tick; `handler(sim, command)` applies an entry; `translate(sim, player, args)` turns one captured SCAR call into `(name, args)` pairs, or applies it itself through `sim.apply_now` and returns none; `at_once` names the commands that a mod's call carries out before it returns, but `sim.command` doesn't; `requires` names the mechanics enabled along with this one. A test enables mechanics by name; with none, a tick only advances time and a command raises `SimError`.
 
-A squad has one task at a time, kept in `Squad.destination`, `building`, `gathering` and `dropoff` ([world.md](world.md#squad)): the **last order wins**, so a `move`, `build` or `gather` clears the other two tasks (what a gatherer carries stays with it). Mod commands to a group name only the player's own live squads or entities in it; a group argument may also be a single `('squad', id)`/`('entity', id)`.
+A squad has one task at a time, kept in `Squad.destination`, `building`, `gathering`, `dropoff` and `entering` ([world.md](world.md#squad)): the **last order wins**, so a `move`, `build`, `gather` or `garrison` clears the other tasks (what a gatherer carries stays with it). Mod commands to a group name only the player's own live squads or entities in it; a group argument may also be a single `('squad', id)`/`('entity', id)`.
 
 ### `accounting`
 
@@ -108,13 +109,29 @@ With accounting off, `charge` takes nothing and population is unlimited, so a te
 
 | Command | Arguments | Rule |
 |---|---|---|
-| `move` | `squad` (squad ID), `target` (position), `queued=False` | Refused unless the squad is live and the player's. Sets `Squad.destination`; a new order replaces the old one and its queued moves. With `queued`, a walking squad goes there after the moves it has (`Squad.queued_moves`) and a still one at once; one that builds or gathers refuses it, since that isn't modelled |
+| `move` | `squad` (squad ID), `target` (position), `queued=False` | Refused unless the squad is live and the player's. Sets `Squad.destination`; a new order replaces the old one and its queued moves. With `queued`, a walking squad goes there after the moves it has (`Squad.queued_moves`) and a still one at once; one that builds or gathers refuses it, since that isn't modelled. A walk out of something gives way to a queued one too ([garrison](#garrison)) |
 
-Each tick, every squad with a `destination` (in squad-ID order) advances `movement.speed` × `TICK` toward it along the straight 3D line, members moved with it; no pathfinding, collision or terrain. On the tick the rest of the way fits in one step the squad is put exactly on the target and `destination` and `move_reason` cleared, so a reach check in a later mechanic can compare positions, not distances. The next queued move, if any, starts from there on the next tick. Every order that sets a destination goes through `movement.send(squad, target, reason)`, which also sets `Squad.move_reason`. A squad sent walking whose blueprint has no `movement.speed` raises `MissingAttribute` on that tick, naming the squad and that order ("move order", "queued move order", "build order for site N", "gather order on node N", "trip to drop-off N with its load", "trip back to node N", "rally point of building N"), since several of them are orders the test never gave directly. A squad already standing on its destination arrives without reading `movement.speed`.
+Each tick, every squad with a `destination` (in squad-ID order) advances `movement.speed` × `TICK` toward it along the straight 3D line, members moved with it; no pathfinding, collision or terrain. On the tick the rest of the way fits in one step the squad is put exactly on the target and `destination` and `move_reason` cleared, so a reach check in a later mechanic can compare positions, not distances. The next queued move, if any, starts from there on the next tick. Every order that sets a destination goes through `movement.send(squad, target, reason)`, which also sets `Squad.move_reason`. `movement.stop(squad)` ends whatever the squad does, and `movement.order(squad, target, reason, queued)` is `move`'s rule for another mechanic's orders. A squad sent walking whose blueprint has no `movement.speed` raises `MissingAttribute` on that tick, naming the squad and that order ("move order", "queued move order", "build order for site N", "gather order on node N", "trip to drop-off N with its load", "trip back to node N", "rally point of building N"), since several of them are orders the test never gave directly. A squad already standing on its destination arrives without reading `movement.speed`.
 
 Reads: squad `movement.speed` (World units per game second).
 
 Mod commands: `LocalCommand_SquadMovePos(player, sgroup, target, queued, reverseMove, split, acceptableProximity)` becomes one `move` per own squad in the group, `queued` when that flag is set; the flags after it are ignored.
+
+### `garrison`
+
+Requires `movement`.
+
+| Command | Arguments | Rule |
+|---|---|---|
+| `garrison` | `squad`, `holder` (a building's or squad's ID), `queued=False` | Sends the squad there as a `move` does; it goes in once it stands within reach (`REACH` 1, plus half a building's footprint). Refused for an unknown holder or a squad that is inside something |
+| `ungarrison` | `holder` | Lets everyone out, 5.5 units (`EXIT`) toward positive x. They walk to the building's `rally`, or stand there without one. Refused unless the holder is the player's |
+| `return_to_work` | `squad` | Lets that squad out. It walks back to where it was when it was sent in (`Squad.sent_from`) and stands there. Refused when it isn't inside anything |
+
+What is queued behind going in is never done, whatever lets the squad out. An order given on the first tick outside is lost to the game's own walk out; one given on the next replaces the walk, queued or not. `World.destroy_entity` and `destroy_squad` let those inside out alive on that tick, with no walk of their own. No event tells of a squad that went in or came out.
+
+Not modelled: the room in a holder, which squads it takes, going back to gather, and an unload queued behind a carrier's move.
+
+Mod commands, one entry per own squad or holder in the group: `LocalCommand_SquadEntity` and `LocalCommand_SquadSquad` with `SCMD_Load` become `garrison`; `LocalCommand_Entity` and `LocalCommand_EntityPos` with `CMD_UnloadSquads`, and an unqueued `LocalCommand_SquadPos` with `SCMD_UnloadSquads`, `ungarrison`; `LocalCommand_SquadSquadAbility` with `villager_return_to_work`, `return_to_work`.
 
 ### `construction`
 

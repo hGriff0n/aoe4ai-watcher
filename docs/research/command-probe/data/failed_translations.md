@@ -67,7 +67,7 @@ The likely reason is one of the [three reasons](../readme.md#when-a-translation-
 - **Sent:** `LocalCommand_Entity(P, egroup("building", {1000005913}), CMD_Unload)`, game_0085, tick 23292, the Aachen Chapel holding one prelate
 - **Seen:** the recording still had the prelate garrisoned in the chapel about 6 s later
 - **Errors:** none
-- **Likely reason:** unclear. The building and its occupant check out. The call may need the unload position the other form takes, or the chapel may not support a plain unload
+- **Likely reason:** unclear. The building and its occupant check out. The chapel may not support a plain unload, or `CMD_Unload` is the wrong command: `CMD_UnloadSquads`, which the player's button sends, emptied an outpost with no position (game_0096, tick 6347)
 
 ## UseAbility
 
@@ -114,6 +114,13 @@ The likely reason is one of the [three reasons](../readme.md#when-a-translation-
 - **Seen:** none was carried out
 - **Errors:** none
 - **Likely reason:** wrong arguments: the game drops what is queued for a unit that is inside or going in. Returning to work with `false` brought the villager out (tick 3592)
+
+#### `Move` or `Gather`, with `queued` `false`
+
+- **Sent:** game_0096 (English): a `Move` to two units inside, tick 5902; a `Move` and a `Gather` right behind an unload in the same script, tick 6221; a `Move` on the first tick outside, ticks 4528, 5325 and 5648, and from a ram 6360
+- **Seen:** none was carried out. The `Move` at 5902 brought nobody out
+- **Errors:** none
+- **Likely reason:** wrong arguments, the time: the game's own walk out replaces an order given on the first tick outside. One tick later it held, 8 of 8, and a queued one replaced the walk too (tick 6705)
 
 ## Build
 

@@ -6,7 +6,7 @@
 
 - **`AoE4AIOrders_Init(state, helpers)`** comes before any other. `state` is the recorder's own `_M`, not a copy: `orders.scar` reads its `tick`, `ticks_on`, `sent`, `units`, `queues` and `trees`, sets `due` in a unit's entry to have it read sooner, and adds to its `command_errors`. Renaming one of these in `recorder.scar` breaks it here.
 - **`_ReadUnit`, `_Pending` and `_ReadBuilding`** fill the fields while the recorder reads its items. `_Pending` runs every tick and `_ReadUnit` only when the unit is due.
-- **`_LetOut`** hands units that came out of something the [orders kept for them](#orders-for-units-inside). `AoE4AI_Step` calls it before the command scripts, so that an order a script queues on that step comes behind these.
+- **`_LetOut`** hands units that came out of something on the step before the [orders kept for them](#orders-for-units-inside). `AoE4AI_Step` calls it before the command scripts, so that an order a script queues on that step comes behind these.
 - **`_Step`** gives new units their building's [unit orders](#unit-orders). `AoE4AI_Step` calls it on every step, after the command scripts, so that a script's changes count on the same step.
 - **`_Forget`** drops the orders of items gone from the game, after each poll.
 - **`_RallyIssued`, `_UnitBuilt`, `_SquadOrdered` and `_AbilityUsed`** listen to `GE_EntityCommandIssued`, `GE_BuildItemComplete`, `GE_SquadCommandIssued` and `GE_AbilityExecuted`, before the spam rules. These events must stay in the recorder's `_EVENTS`.
@@ -26,10 +26,10 @@ A garrison order fills no slot of its own: the unit shows a move to the building
 No getter shows a shifted order and no event marks one. Don't work it out from whether the unit's current order changes after the event: that is a race, as the order can finish or lag between the event and the read. Instead, command scripts report the orders they give through `AoE4AI_NoteOrder` ([commands.md](commands.md#reporting-orders)), and `orders.scar` keeps them.
 
 - **Joining.** An order that isn't queued replaces the unit's list, and stays in it until the unit gets to it. A queued one joins the list when it is known, and starts one when the unit is idle; otherwise the list stays unknown.
-- **Leaving.** An entry goes, with those before it, when the unit's current `order` is that one or a later one: the same target, or the same type within `_SPREAD` (5 units) of the spot. A `garrison` goes once the unit is on its way in or inside. An `ability` aimed at a position goes when `GE_AbilityExecuted` fires within `_SPREAD` of the spot (`_AbilityUsed`), since the unit's ability slot names only a target that is a unit or an entity. The list empties when the unit is idle at two reads in a row; one isn't enough, since an order takes a moment to start. It goes with the unit.
+- **Leaving.** An entry goes, with those before it, when the unit's current `order` is that one or a later one: the same target, or the same type within `_SPREAD` (5 units) of the spot. A `garrison` goes once the unit is on its way in. Once it is inside the whole list goes, since the game does nothing that was queued behind going in. An `ability` aimed at a position goes when `GE_AbilityExecuted` fires within `_SPREAD` of the spot (`_AbilityUsed`), since the unit's ability slot names only a target that is a unit or an entity. The list empties when the unit is idle at two reads in a row; one isn't enough, since an order takes a moment to start. It goes with the unit.
 - **A new unit.** Its list starts empty, so orders a script queues behind its walk to the rally point join it. After a rally by hand it stays unknown, since the player may have shifted points onto the rally that no getter gives; a rally no order explains counts as by hand. With no rally, a script's or a cleared one, it is known. `AoE4AIOrders_UnitBuilt` does this at `GE_BuildItemComplete`.
 - **Its building.** The event doesn't name it, so `_Maker` takes the owner's building whose queue is shorter than at the last look, and the nearest one when there are several. A unit queued since that look hides the building, and the list stays unknown. While any building has `unit_orders`, `_Step` looks at every queue, so only a unit queued on the very step another finishes hides it. Otherwise the last look is the recorder's read, up to 1 s old.
-- **Unknown again.** A player's order to the unit (`GE_SquadCommandIssued`) makes the list unknown, since the order may or may not have been shifted. The event of a group order names only one of its units. So the list also becomes unknown when the unit does something that is not in the list, not its last order and not what it goes on to by itself (`_Strange`, with `_OWN` listing the last, such as `drop_off` after `gather`). The first 8 ticks after an order (`_GRACE`) aren't judged.
+- **Unknown again.** A player's order to the unit (`GE_SquadCommandIssued`) makes the list unknown, since the order may or may not have been shifted. The event of a group order names only one of its units. So the list also becomes unknown when the unit does something that is not in the list, not its last order and not what it goes on to by itself (`_Strange`, with `_OWN` listing the last, such as `drop_off` after `gather`). A unit that carries something after an `attack` isn't judged, since a scout delivers the deer it was sent to kill by itself. The first 8 ticks after an order (`_GRACE`) aren't judged.
 
 The list can be wrong in these cases:
 
@@ -54,7 +54,7 @@ The list can be wrong in these cases:
 
 ## Units let out
 
-A unit a script lets out does what one made in that building does. A produced unit goes to the rally's target by itself, so for one let out `_AtRally` picks the order that a right-click on the target gives:
+A unit a script lets out does what one made in that building does. A produced unit goes to the rally's target by itself, so for one let out `_AtRally` picks the order that does the same:
 
 | Rally's target | Order |
 |---|---|
@@ -63,23 +63,25 @@ A unit a script lets out does what one made in that building does. A produced un
 | Herdable, for another unit | `move`, which follows it |
 | Carcass, for a scout | `ability`, `pickup_carcass`, which needs Professional Scouts |
 | Relic, for a monk | `ability`, `pickup_relic` |
-| Enemy unit or building | `attack` |
+| Enemy building | `attack` |
 | Own or allied unit | `move`, which follows it |
 | Own, finished building that can hold the unit, other than the one it came out of | `garrison` |
-| Anything else, or a target inside something | None: it walks to the rally's position |
+| Anything else, such as an enemy unit or a neutral trade post, or a target inside something | None: it walks to where the rally was placed |
 
-The `garrison` is a [guess](../../../research/unknown_gameplay.md#uses-of-the-librarys-commands-not-tried-in-a-game): no recording shows what produced units do there. `Entity_CanLoadSquad` says whether the building can hold the unit. It is asked for one unit of each blueprint, not for how many fit, and a failed read means the walk. The game probably drops `unit_orders` queued behind it, as it does those behind [any garrison](script_helpers.md#checks-and-errors).
+`Entity_CanLoadSquad` says whether the building can hold the unit. It is asked for one unit of each blueprint, not for how many fit, and a failed read means the walk. The `unit_orders` queued behind a `garrison` are sent, and the game never does them, as with [any garrison](script_helpers.md#checks-and-errors). No warning says so.
 
 The building's `unit_orders` come after it. The last rally order counts (`_LastRally`), though the building's own point has yet to confirm it, so one sent earlier in the same script does. A carrier has no rally.
 
 ## Orders for units inside
 
-`_M.holders` keeps, for each building or carrier with a player's units inside, one list of orders per unit blueprint. Its comment gives the shape. The game drops an order queued for a unit that is inside, so they wait there, with no time limit. This needs no recorder reads, so it works with the tick export off.
+`_M.holders` keeps, for each building or carrier with a player's units inside, one list of orders per unit blueprint. Its comment gives the shape. The game drops an order sent to a unit that is inside, so they wait there, with no time limit. This needs no recorder reads, so it works with the tick export off.
 
-- **`AoE4AIOrders_Keep(ids, entry, replaces)`** adds a command's order to the lists of its units ([script helpers](script_helpers.md#orders-for-units-inside)), or makes it the only one. A new list starts with the rally. `ids` has to hold every unit of a blueprint in the holder, since the list can't tell them apart.
+- **`AoE4AIOrders_Keep(ids, entry, replaces)`** adds a command's order to the lists of its units ([script helpers](script_helpers.md#orders-for-units-inside)), or makes it the only one. A new list starts with the rally. `ids` has to hold every unit of a blueprint in the holder, since the list can't tell them apart. Units in `_M.leaving` are the exception: those named get a copy of their group's list for themselves.
 - **`AoE4AI_NoteUngarrison`** ([commands.md](commands.md#reporting-orders)) sets the list's first entry, its `start`: the rally, a position, or the return to work. A list whose rally was replaced has no `start` and stays as it is, except that a return to work replaces the whole list, whatever is in it. A later rally or position doesn't replace a return to work.
-- **`AoE4AIOrders_LetOut()`** compares who is inside with the last step, so it doesn't matter what brought a unit out: a script or a player's click. The rally and `unit_orders` are read then. Units with no list are left alone. The lists of a holder that is gone are forgotten, so units thrown out of it [would get nothing](../../../research/unknown_gameplay.md#uses-of-the-librarys-commands-not-tried-in-a-game).
-- **`_HandOver`** sends the list on the first step the units are outside. The first order isn't queued, so that it replaces the walk out, and the rest are. From there they are ordinary orders in `pending_orders`. Behind a return to work even the first is queued.
+- **`AoE4AIOrders_LetOut()`** compares who is inside with the last step, so it doesn't matter what brought a unit out: a script, a player's click, or the destruction of the holder, which its units survive. It puts those that came out in `_M.leaving`, with their list, and hands over on the next step. Don't hand over on the first step outside: the game's own walk out replaces any order given then, and one step later an order replaces the walk, queued or not. The rally and `unit_orders` are read on the first step, as a destroyed holder's are gone by the next. Units with no list are left alone, and a player's own order in between takes the unit out of `_M.leaving`.
+- **`AoE4AIOrders_Leaving(id)`** gives the holder of a unit in `_M.leaving`, so that the script helpers keep an order to it as for one inside.
+- **`AoE4AIOrders_GoingIn(id)`** tells whether a unit outside is on its way in, by its `pending_orders` or its `order`, so also when a player sent it. Always false with the tick export off.
+- **`_HandOver`** sends the list. The first order isn't queued, so that it replaces the walk out, and the rest are. From there they are ordinary orders in `pending_orders`. Behind a return to work even the first is queued.
 - **Whose list.** It goes once no unit of its blueprint is left inside, so a unit that enters before that gets it too. A unit whose blueprint changes inside takes its list along, unless its new blueprint has one.
 - **`AoE4AIOrders_AddError(text)`** adds to the tick's errors, for a command whose script has ended.
 
@@ -99,6 +101,6 @@ When the getter gives no point, the last order that waited out `_RALLY_SETTLE` i
 - **The rally's target is gone** (game_0038), where the rally must stay.
 - **The building is a town center,** always, though its rally works. So the last order wins there after about a second, a shifted click can't be told from a new rally, and a script's rally that isn't reported is missed.
 
-`position` is always set: the order's position, or the target's, followed while the state holds the target. `target` is the ID the state reports it by (a deer's squad becomes its entity). It is removed once the target is gone, from the state (a felled tree, a used-up node) or from the game (`Entity_IsValid` and `Squad_IsValid` both false), and `position` stays where the target was last. Villagers produced after that walk to the spot and gather from a node of the same resource nearby, or idle if there is none.
+`position` is always set: where the order put the rally, which stays there when the target moves, as the units' walk does. The target's own position is followed only to confirm the order. `target` is the ID the state reports it by (a deer's squad becomes its entity). It is removed once the target is gone, from the state (a felled tree, a used-up node) or from the game (`Entity_IsValid` and `Squad_IsValid` both false), and `position` stays. Villagers produced after that walk to the spot and gather from a node of the same resource nearby, or idle if there is none.
 
 A script sets a rally with `LocalCommand_EntityPos(player, egroup, CMD_RallyPoint, pos)`, `LocalCommand_EntityEntity(player, egroup, CMD_RallyPoint, target_egroup)` or `EGroup_SetRallyPoint(egroup, pos)`, a wrapper that takes a position only.

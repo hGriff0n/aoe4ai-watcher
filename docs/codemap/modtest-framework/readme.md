@@ -11,7 +11,7 @@
 | `fakes/` | [fakes.md](fakes.md) | SCAR API fakes over the World, one module per family, and how to add one |
 | `fakes/`, `driver.py`, `sim/` | [api/](api/readme.md) | Reference for every faked SCAR function and `Rule_*` fake (arguments, returns, errors, effects) and every `GE_*` event the Simulator emits, with its payload |
 | `driver.py`, `capture.py`, `runner.py` | [driver.md](driver.md) | The Lua host: startup hooks, `Rule_*` scheduling, event delivery into Lua, capture of scratch files, prints and commands, and the `Runner`, which builds all of it on a Simulator |
-| `sim/` | [sim.md](sim.md) | The Simulator, the engine every run is built on: game time and the tick loop, mechanics (accounting, movement, construction, gathering, production, research, age-up) that advance the World from Input stream entries, the `GE_*` events they emit, and the state primitives (`ops.py`) that mechanics, fakes and tests change a running game through |
+| `sim/` | [sim.md](sim.md) | The Simulator, the engine every run is built on: game time and the tick loop, mechanics (accounting, garrison, movement, construction, gathering, production, research, age-up) that advance the World from Input stream entries, the `GE_*` events they emit, and the state primitives (`ops.py`) that mechanics, fakes and tests change a running game through |
 | | [assumed-behaviors.md](assumed-behaviors.md) | Every faked behavior that was inferred rather than seen in the game, with what to probe in-game |
 
 ## What the modules share

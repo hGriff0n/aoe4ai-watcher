@@ -616,3 +616,89 @@ Game `game_0095`, the [command game](../drafts/command-game.md): seat 1 (player 
 **The recorder** kept an ability aimed at a position in `pending_orders` after it had fired (longbow 50166 from 3027, 50173 from 4445). The mod's `AoE4AIOrders_AbilityUsed` was added for this afterwards.
 
 Not tried: `defeated`, `broadcast` and `lose` of `SurrenderBy`. The user ended the game.
+
+## Live session 12: 2027-01-01, English, against an idle AI
+
+Game `game_0096`, the command game again, now about garrisons and rallies. Seat 1 is the user (player 1006), English, in the Castle Age for the checks; seat 2 (player 1001) an Order of the Dragon, Intermediate, its AI switched off. The mod was at a079ac3 and the library at 0288abf. The recording is in the aoe4-ai repo's `data/runs/2027-01-01/09-33-52/`, which isn't committed. Everything below is from the recording unless it says otherwise.
+
+**From tick 7016 on the mod was patched in the running game**: it handed units let out their orders one step later than the shipped mod did, because of the first table below. What is said of units let out after that tick is with the patch. The mod now ships this.
+
+**When a unit that comes out takes an order**
+
+| What | Tick | Result |
+|---|---|---|
+| An order on the first tick outside, from a building | 4528, 5325, 5648 | lost: the game's own walk out replaced it |
+| the same, from a ram | 6360 | lost |
+| An order one tick later | | held, 8 of 8. Two and three ticks later too |
+| A queued order one tick later | 6705 | replaced the walk out |
+| An unqueued `Move` to two units inside, with nobody let out | 5902 | nobody came out, and it was lost |
+| A `Move` and a `Gather` right behind the unload, in the same script | 6221 | lost |
+| `GE_SquadUnloaded`, `GE_Garrison`, `GE_GarrisonSquad` | | never fired |
+
+**Checks passed**
+
+| What | Tick | Result |
+|---|---|---|
+| Groups destroyed right after the order | 3890, 3962 | the move, gather, wall and attack were all carried out |
+| `Build` of a gate over a finished palisade piece | 4314 to 4408 | built. The charge wasn't read |
+| `Ungarrison` of a ram to a position | 5298 to 5359 | it drove there, and everyone came out on arrival |
+| `Ungarrison` of the town center, toward the rally and with an order of the units' own | 7121 | both right, with the patch. Without it both tries failed |
+| `ReturnToWork` of two villagers that had mined gold | 7510 | both back at the gold |
+| `HoldPosition` overlapping a `Move` | 7318 | one left out of the `Move`, with the warning |
+| An order to part of a blueprint inside | 7706 | refused, and nobody came out |
+| A `Move` kept inside, then `Ungarrison` | 7718 to 7790 | they did the move, not the rally. With the patch |
+
+**Rallies**
+
+| Rally onto | Trained unit | Unit let out |
+|---|---|---|
+| Deer | a scout kills it, and carries and delivers the carcass by itself. A move queued behind comes after the delivery (8193, 9477) | a scout and a spearman attacked it, and the scout picked the carcass up with no order for it (8960 to 9081) |
+| Enemy building | a spearman attacks it (8557) | attacks it (11170) |
+| Enemy unit | a spearman walks to the flag and stands (8971, 10518), also with the enemy standing still, in sight and 0.7 m from the flag (15223, 15380). By the user's own right-click on the enemy too (15562, 15588) | the mod sent an attack (9462), unlike the game |
+| Relic | a monk picks it up (8678) | a monk goes for it (8739) |
+| Own building | goes inside (8129) | goes inside (10036) |
+| Neutral trade post | a market's trader goes back and forth. Its `order` is a `move` with the post and the market as `target` in turn (8249) | `Entity_GetPlayerOwner` raised in `_AtRally`, and all their orders were lost (9703) |
+
+The flag stays where the rally was placed: with the enemy unit gone from 30.5, -40.5 to 40.0, -50.0, `Entity_GetRallyPointPositions` still gave 30.5, -40.5 (15213). The recorder's `rally.position` followed the unit.
+
+**A garrison in a queue**
+
+| What | Tick | Result |
+|---|---|---|
+| `Move`, `Garrison`, `Move`, `Gather`, by script, past the library's refusal | 6654 | they went in, and the rest was dropped |
+| the same into the White Tower and the town center | 14023 to 14055 | the same, 4 of 4 |
+| A garrison in the middle of a queue, by the user's shift-clicks | 3550 | skipped. The user: one that is the first of a chain isn't |
+| The rest sent in a second batch, while they walk in | 10863 | sent with no error and listed in `pending_orders` while inside, and never done |
+| The rest sent once they are inside | 11068 | kept, and done in turn after the walk to the rally |
+| Let out of a building without a rally, by the button's raw command and by `Ungarrison` | 6347, 6725 | they stand outside. What was queued behind going in isn't done |
+| `ReturnToWork`, and `hold_return_to_work` on the building, with orders queued behind going in | 17984, 18482 | villagers went back to where they were when they were sent in, and stood idle. The queued move and gather weren't done, 4 of 4, nor the rally |
+| the same by the user's hand | after 18600 | the same, the user says |
+
+The user's return-to-work button fires the building's `hold_return_to_work`, then `villager_return_to_work` on each villager with the building as target (3806).
+
+**Destroyed holders**
+
+| What | Tick | Result |
+|---|---|---|
+| An outpost with two spearmen inside, destroyed by the opponent | 14245 | they came out alive on the tick it was gone, and did the `Move` kept for them |
+| A ram with three units inside | 14560 | they came out alive on that tick. Their kept order was lost |
+| Units going into an unfinished ram | 4336 | they went in. It let nobody out until it was finished (4525, 4772) |
+
+**Abilities**
+
+| What | Tick | Result |
+|---|---|---|
+| `monk_conversion` by a monk that walks with a relic | 13746 | the walk stopped for good. It kept the relic |
+| `deploy_campfire_eng` by a scout that walks: by hand with a carcass, and by script without a target | 16285, 18408 | it walked on |
+| the same aimed at a position | 13999 | it stood idle afterwards, with its carcass. One sample |
+
+**The recorder** gave a scout's `pending_orders` as `null` once it carried the carcass, though it still did the queued move (9630, 9902).
+
+**The user's notes**
+
+- A unit takes only one unqueued action a tick.
+- Some of a scout's abilities let it walk on, and some of a longbow's stop it. Formations don't stop spearmen, stand ground does.
+- The ungarrison button always ends the earlier orders and sends the units to the rally.
+- Villagers can't be rallied to a trade post, only a market's traders.
+
+Not played: the market's rally set by hand, and villagers sent into the outpost by hand from their work.

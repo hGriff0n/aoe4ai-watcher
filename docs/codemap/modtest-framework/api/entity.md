@@ -30,7 +30,7 @@
 | `Entity_Create(blueprint, player, pos, snap?: any)` | entity | Adds an unspawned entity owned by `player` through `ops.create_entity`; `snap` is ignored |
 | `Entity_Spawn(entity)`, `Entity_DeSpawn(entity)` | nil | Set `Entity.spawned` through `ops.set_spawned`; the entity stays valid either way |
 | `Entity_Destroy(entity)` | nil | Removes the entity at once through `ops.destroy_entity`, out of its squad and every egroup. No event fires |
-| `Entity_IsBuilding(entity)` | boolean | True for a player-owned entity that is not a squad member |
+| `Entity_IsBuilding(entity)` | boolean | True for an entity that is not a squad member and is player-owned or named `building_*`, such as a neutral trade post |
 | `Entity_HasProductionQueue(entity)` | boolean | The same answer as `Entity_IsBuilding` |
 | `Entity_GetProductionQueueSize(entity)` | integer | The number of items in `Entity.queue`, the one in production included |
 | `Entity_GetProductionQueueItem(entity, index: integer)` | blueprint | The squad or upgrade blueprint of the item at `index`, 0 being the one in production. Out of range raises `<fn>: entity <id> has no queue item <index>` |

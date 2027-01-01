@@ -33,7 +33,7 @@ Every `Runner` is built on a Simulator (`runner.sim`). Without `simulator=`, it 
 
 ### With mechanics
 
-Passing `simulator=` a `Simulator` ([sim.md](sim.md)) over the same World makes its enabled mechanics run between ticks: movement, construction, gathering, training (with rally points), research, the age a landmark grants, and the resources and population these move. Everything else (combat, vision, pathfinding) is still declared, not simulated. `modtest-framework/tests/test_sim_play.py` plays a game from a town center and three villagers to a trained unit and is the model for a test over several mechanics.
+Passing `simulator=` a `Simulator` ([sim.md](sim.md)) over the same World makes its enabled mechanics run between ticks: movement, garrisoning, construction, gathering, training (with rally points), research, the age a landmark grants, and the resources and population these move. Everything else (combat, vision, pathfinding) is still declared, not simulated. `modtest-framework/tests/test_sim_play.py` plays a game from a town center and three villagers to a trained unit and is the model for a test over several mechanics.
 
 ```python
 from modtest.sim import Simulator

@@ -79,8 +79,12 @@ A squad is `count` member entities sharing its `bp` and `pos`; `add_squad(health
 | `pos` | (x, y, z) | `Squad_GetPosition` returns this, not a member average; `Squad_SetPosition` moves the members along |
 | `spawned` | bool | Copied onto members created by `add_squad` |
 | `entities` | [int] | Member entity IDs in creation order; `Squad_Count`, `Squad_GetFirstEntity` |
-| `hold_entity` | int or None | The building the squad is garrisoned in; `Squad_IsInHoldEntity`, `Squad_GetHoldEntity`. Only the test sets it, and the squad's `pos` stays its own |
-| `hold_squad` | int or None | The squad, such as a ram or a ship, it is loaded in; `Squad_IsInHoldSquad`, `Squad_GetHoldSquad`. Set as `hold_entity` is, and independent of it: clear one when setting the other |
+| `hold_entity` | int or None | The building the squad is garrisoned in; `Squad_IsInHoldEntity`, `Squad_GetHoldEntity`. The test sets it, or the `garrison` mechanic, which also puts the squad at the holder's `pos` |
+| `hold_squad` | int or None | The squad, such as a ram or a ship, it is loaded in; `Squad_IsInHoldSquad`, `Squad_GetHoldSquad`. Set as `hold_entity` is, and independent of it: clear one when setting the other. `Squad.release(toward=None)` clears both and, with `garrison` on, starts the walk out |
+| `entering` | int or None | The building or squad it is to go into |
+| `sent_from` | (x, y, z) or None | Where it was when it was sent in, and goes back to when it returns to work |
+| `out_ticks` | int or None | Ticks since it came out of something; `None` once its walk out is under way |
+| `walk_out` | (x, y, z) or None | Where that walk goes; `None` to stand there |
 | `population` | int | Population the squad takes, set from `costs.popcap` when it spawns through `sim.ops.spawn_squad` with `accounting` on (production, `Squad_CreateAndSpawnToward`) and freed from its owner when it's destroyed. Declared squads keep 0: their population is in the declared `Player.population` |
 | `destination` | (x, y, z) or None | Where the squad is walking to; `None` when still. Only `movement` moves a squad toward it; `construction`, `gathering` and a rally point set it through `movement.send`, as does a test arranging a declared squad that starts out walking |
 | `queued_moves` | [(x, y, z)] | Where the squad goes after `destination`, in turn: the `move`s given with `queued` while it walked |
@@ -92,7 +96,7 @@ A squad is `count` member entities sharing its `bp` and `pos`; `add_squad(health
 | `targets` | {str: int} | Entity IDs by [state-tree slot](api/entity.md#state-tree-slots) name, for what no mechanic fills, such as `ATTACK_COMMAND_TARGET`. Only the test sets it (`sim.set_targets`) |
 | `attack_moving` | bool | Whether the squad's walk is an attack-move, for `Squad_IsAttackMoving`. Only the test sets it (`sim.set_targets`) |
 
-`destination`, `building`, `gathering` and `dropoff` together are the squad's one task: each of the Simulator's orders clears the others ([sim.md](sim.md#mechanics)).
+`destination`, `building`, `gathering`, `dropoff` and `entering` together are the squad's one task: each of the Simulator's orders clears the others ([sim.md](sim.md#mechanics)).
 
 #### Wild animals
 
@@ -118,7 +122,7 @@ A named `SGroup` or `EGroup`. `add_group(kind, name, members)` with `kind` `'sgr
 
 ### Destroying
 
-`destroy_entity(id)` removes the entity, takes it out of its squad and every `EGroup`; `destroy_squad(id)` destroys its members too and takes it out of every `SGroup`. Both remember the ID so `Entity_IsValid`/`Squad_IsValid` answer false for a handle the mod kept: `destroyed_entities` is a set of IDs, `destroyed_squads` a `{id: Squad}` dict keeping the record, so the `accounting` mechanic can read the owner and `population` to free. `sim.ops.destroy_entity`/`destroy_squad` call these, and `Entity_Destroy`/`Squad_Destroy` call those.
+`destroy_entity(id)` removes the entity, takes it out of its squad and every `EGroup`; `destroy_squad(id)` destroys its members too and takes it out of every `SGroup`. Both let the squads inside out alive, with no event; `held_by(id)` lists them. Both remember the ID so `Entity_IsValid`/`Squad_IsValid` answer false for a handle the mod kept: `destroyed_entities` is a set of IDs, `destroyed_squads` a `{id: Squad}` dict keeping the record, so the `accounting` mechanic can read the owner and `population` to free. `sim.ops.destroy_entity`/`destroy_squad` call these, and `Entity_Destroy`/`Squad_Destroy` call those.
 
 ## Blueprint catalogue
 
