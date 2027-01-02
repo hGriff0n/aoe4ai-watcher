@@ -335,9 +335,8 @@ def parse_commands(expressions: List[str]) -> List[Aoe4Command]:
             _script("check", [cmd])
         except Exception as exc:
             raise InjectError(f"Not sent: {text!r} doesn't translate: {exc}") from exc
-        # An order to nobody is a mistake, but a building can be placed without builders, and SetUnitOrders
-        # clears a building's orders with an empty list
-        empty = [name for name, value in vars(cmd).items() if value == [] and name not in ('orders', 'builders')]
+        # An order to nobody is a mistake, but a building can be placed without builders
+        empty = [name for name, value in vars(cmd).items() if value == [] and name != 'builders']
         if empty:
             raise InjectError(f"Not sent: {text!r} has an empty {empty[0]}")
         parsed.append(cmd)

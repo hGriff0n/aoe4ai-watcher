@@ -20,7 +20,7 @@ local _next_seq = {}  -- seat -> seq of that seat's next script
 
 -- P is the script's player. Its other globals read through to _G, and the ones it sets stay in
 -- this table, so one script can't leave state behind for the next. What must outlive a script goes
--- through a global function, as an order does through AoE4AI_NoteOrder (orders.scar).
+-- through a global function, as an order does through AoE4AI_NoteRally (orders.scar).
 local function _Env(player)
 	return setmetatable({P = player}, {__index = _G})
 end
@@ -33,7 +33,7 @@ local function _Run(name, text, player, errors)
 		errors[#errors + 1] = name .. ": " .. tostring(err)
 		return
 	end
-	local noted = AoE4AIScript_Start(player, name)
+	local noted = AoE4AIScript_Start(player)
 	local ok, result = pcall(chunk)
 	AoE4AIScript_Finish()
 	for _, e in ipairs(noted) do

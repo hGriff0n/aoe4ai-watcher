@@ -390,8 +390,7 @@ def _watched(c: Watched) -> Lua:
 @dataclass
 class WatchBuilds(Aoe4Command):
     """From now on each unit made adds a `built` line for `Watched`: where the unit stands and, for each of these
-    buildings, how far away it is, its queue and its entry in the recorder's `AOE4AI_ORDERS`, all read as
-    `GE_BuildItemComplete` arrives. Sent again, it reads the new buildings instead."""
+    buildings, how far away it is and its queue, all read as `GE_BuildItemComplete` arrives. Sent again, it reads the new buildings instead."""
     buildings: List[int]
 
 
@@ -406,9 +405,7 @@ def _watch_builds(c: WatchBuilds) -> Lua:
 				line[#line + 1] = show(b) .. " away " .. try(function()
 					local at, from = Squad_GetPosition(ctx.spawnedSquad), Entity_GetPosition(b)
 					return math.sqrt((at.x - from.x) ^ 2 + (at.z - from.z) ^ 2)
-				end) .. " queue " .. try(queue, b) .. " orders " .. try(function()
-					return AOE4AI_ORDERS[tostring(Entity_GetID(b))]
-				end)
+				end) .. " queue " .. try(queue, b)
 			end
 			note("built", table.concat(line, ", "))
 		end

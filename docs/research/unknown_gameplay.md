@@ -50,28 +50,21 @@ Game interactions we don't know the answer to yet, including guesses shipped cod
   - What to try: with each civ that ages up by research, look at the opponent's building after the age-up, and list the other places that show a finished choice.
   - If it holds: record the choice on the building, so that it follows sight as the building's other fields do. Take it up together with civ-specific hooks, since what is shown differs by civ.
 
-- **Does a new unit's walk to the rally point replace orders queued before it?** The walk [shows one tick after the unit appears](command-probe/data/run_report.md#live-session-8-2026-12-29-english-against-an-idle-ai). Orders queued later, during the walk, follow it. With the mod's wait of 2 ticks, new units [walk to the rally point first](command-probe/data/run_report.md#live-session-10-2026-12-30-english-against-an-idle-ai).
-  - Why: the mod waits those 2 ticks before it gives a new unit its building's `unit_orders`, as a guess that it does.
-  - If it doesn't: drop the wait, `_WALK` in `orders.scar`.
-
 ## Uses of the library's commands not tried in a game
 
 The `aoe4ai` library [sends these](../codemap/aoe4ai/gameshim.md#commandscriptwriter) because a similar order works. What the command probe left untried is under "What's missing" in [journeys.md](command-probe/drafts/journeys.md#index) and isn't repeated here. Where one doesn't work, have the script refuse it or send another call.
 
-- **Why do units ordered one at a time take a garrison from the middle of a queue?** Ordered together they [skip it](command-probe/data/run_report.md#live-session-13-2027-01-01-english-against-an-idle-french-ai) and do what is behind it. Ordered one by one, or arriving apart, they went in, by script only. The library warns that it is "probably skipped" in both cases.
-- **`SetUnitOrders` for units let out.** Do they walk to the rally point and then follow the building's list, as units made there do?
 - **A market's rally onto a trade post, set by hand.** Does the recorder's `rally` name the post as `target`? If not, its point is farther than `_RALLY_SLACK` from the post's middle.
-- **What `Entity_CanLoadSquad` says of a full building, and of walls and gates.** Asked as if empty, it says yes for a town center and no for a house, with villagers ([game_0098](command-probe/data/run_report.md#live-session-14-2027-01-02-english-against-an-ai)). The mod also asks `Entity_CanLoadSquad(building, squad, false, false)`, to send a `Move` onto a building or a unit let out inside only when there is room. If it says yes for a full one, they get a garrison order, are turned away, and go on to what is held behind it.
-- **What does a unit turned away with nothing queued read as?** The mod and the Simulator take it to stand idle outside. Seen only with [an order behind](command-probe/data/run_report.md#live-session-14-2027-01-02-english-against-an-ai).
-- **What does a unit on its way into a ram read as?** The mod counts anything but idle as on its way. If it can be idle for a moment, or stays busy after it was turned away, what is held behind the garrison is sent too early or not at all: see `_IsGoingIn` in `orders.scar`.
+- **What `Entity_CanLoadSquad` says of a full building, and of walls and gates.** Asked as if empty, it says yes for a town center and no for a house, with villagers ([game_0098](command-probe/data/run_report.md#live-session-14-2027-01-02-english-against-an-ai)). The mod also asks `Entity_CanLoadSquad(building, squad, false, false)`, to send a `Move` onto a building or a unit let out inside only when there is room. If it says yes for a full one, they get a garrison order and are turned away.
+- **What does a unit turned away from a full building read as?** The mod and the Simulator take it to stand idle outside. Until it reads idle, `before_garrison` keeps what the unit did before that garrison order.
+- **What does a unit on its way into a ram, or by the town bell, read as?** `before_garrison` takes the last order read that isn't a `garrison`. So for a player's or an AI's order that reads as something else, it gives the way in instead of what the unit did before. For a script's order it is read before sending, but an idle moment on the way in loses it.
+- **`before_garrison`, and the refusals of an order to a unit inside or on its first tick outside.** No game has shown them work.
 - **Does `Squad_CanTargetEntity(squad, building, false)` tell which units can attack a building?** The mod asks it before it turns a `Move` onto an enemy building into an attack. No game has shown an answer yet.
-- **Queued orders never sent.** Do `pickup_carcass`, an `SCMD_Load` into a ram and an `SCMD_Attack` onto a building work queued? `SetUnitOrders` and rallies of units let out can send them so.
-- **Which abilities interrupt a unit's order?** The library takes only formations not to. To be investigated ability by ability, and perhaps kept as data per ability; `_KEEPS_ORDER` in `command_scripts.py` holds the exceptions until then. What was seen, too little for a rule ([game_0096](command-probe/data/run_report.md#live-session-12-2027-01-01-english-against-an-idle-ai) and the user's notes there):
+- **Which abilities interrupt a unit's order?** The library takes only the formations and a scout's camp not to. To be investigated ability by ability, and perhaps kept as data per ability; `_KEEPS_ORDER` in `command_scripts.py` holds the exceptions until then. What was seen, too little for a rule ([game_0096](command-probe/data/run_report.md#live-session-12-2027-01-01-english-against-an-idle-ai) and the user's notes there):
   - `monk_conversion` while carrying a relic stops the walk for good, and the relic is kept (tick 13746).
-  - `deploy_campfire_eng` doesn't stop a scout, by hand with a carcass (16285) or by script without a target (18408). Aimed at a position it did (13999, one sample).
+  - `deploy_campfire_eng` doesn't stop a scout, by hand with a carcass (16285) or by script without a target (18408). Aimed at a position, the scout stood idle afterwards (13999, one sample).
   - Spearmen's formations don't stop movement, stand ground does. Palings stop a longbow.
-- **How much of choosing the right units is the agent's own responsibility?** The library splits an order between the units inside and outside for now, and refuses one for some of a blueprint inside. To be investigated in games an agent plays.
-- **`Build` with `target=` on siege in the field, queued.** Unqueued it works. Does the queued one wait its turn?
+- **How much of choosing the right units is the agent's own responsibility?** The mod sends an order to the units that can take it, and refuses it for those inside something. To be investigated in games an agent plays.
 - **`Garrison` without a target for other units.** It uses Seek Shelter, a villager ability, and is refused for others. What does it do for them?
 - **Walls by Delhi's troops.** Do they build one with `Build`?
 - **`UseAbility` from a building with a target.** Do `LocalCommand_EntityTargetSquadAbility`, `LocalCommand_EntityTargetEntityAbility` and `LocalCommand_EntityPosAbility` work?

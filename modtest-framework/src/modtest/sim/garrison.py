@@ -1,14 +1,12 @@
 """Garrisoning: squads go inside a building or another squad, and come out.
 
-`garrison(squad, holder)` sends a squad there; it goes in once it is within reach. What is queued behind
-that is never done, whatever lets the squad out, and skips the garrison when it comes within a tick of it
-(`movement.SKIPPED`). A squad for which a building has no `Entity.room`, or whose holder is gone, goes on to what is
-queued behind, or stands there idle: that last is assumed, no game has shown it. One queued behind a walk is skipped when something is queued behind it
-in turn: the game takes a garrison only as the first or the last order. `ungarrison(holder)` lets everyone out, and
+`garrison(squad, holder)` sends a squad there; it goes in once it is within reach. A squad for which a building has no
+`Entity.room`, or whose holder is gone, stands there idle: that is assumed, no game has shown it. `ungarrison(holder)`
+lets everyone out, and
 `return_to_work(squad)` one squad. So does the destruction of the holder (`World.destroy_*`), which they survive.
 On the first tick a squad is outside, the game's own walk out begins: to the building's rally or none. An order given on
 that tick is lost to it, one given on the next isn't. The way back to work, to where the squad was when it was sent in,
-begins `BACK` ticks after it came out, and a tick later for each other one let out with it. Until then its ability slot is filled, and an order, queued or not, replaces it.
+begins `BACK` ticks after it came out, and a tick later for each other one let out with it. Until then its ability slot is filled, and an order replaces it.
 The rest was seen in game_0096, game_0097 and game_0098, which also show that no event tells of a squad that came out.
 """
 
@@ -50,12 +48,9 @@ def garrison(sim: Simulator, command: Command) -> None:
         raise Refused(f"no holder {holder}")
     if squad.hold_entity is not None or squad.hold_squad is not None:
         raise Refused(f"squad {squad.id} is inside something")
-    movement.order(squad, target, "garrison order", bool(command.args.get('queued')))
-    squad.sent_from = squad.pos
-    if squad.queued_moves and not squad.entering:
-        squad.queued_garrison = holder
-    elif not squad.queued_moves:
-        squad.entering, squad.entering_ticks = holder, 0
+    movement.stop(squad)
+    movement.send(squad, target, "garrison order")
+    squad.sent_from, squad.entering = squad.pos, holder
 
 
 def ungarrison(sim: Simulator, command: Command) -> None:
@@ -101,7 +96,7 @@ def walk_out(squad: Squad) -> None:
     """The walk out on the squad's first two ticks outside: the second time it replaces what was ordered on the first."""
     movement.stop(squad)
     if squad.walk_out is not None:
-        movement.send(squad, squad.walk_out, movement.WALK_OUT)
+        movement.send(squad, squad.walk_out, "walk out")
     squad.out_ticks += 1
     if squad.out_ticks == 2:
         squad.out_ticks = squad.walk_out = None
@@ -122,18 +117,14 @@ def start_back(squad: Squad) -> None:
 
 def go_in(sim: Simulator, squad: Squad) -> None:
     target = holder_position(sim, squad.entering)
-    squad.entering_ticks += 1
     if target is None:
-        squad.entering = None
-        movement.go_on(squad)
+        movement.stop(squad)
     elif squad.destination in (None, target) and movement.distance(squad.pos, target) <= reach(sim, squad.entering) + 1e-9:
         holder = squad.entering
         building = sim.world.entities.get(holder)
-        if building and building.room is not None and len(sim.world.held_by(holder)) >= building.room:
-            squad.entering = None
-            movement.go_on(squad)
-            return
         movement.stop(squad)
+        if building and building.room is not None and len(sim.world.held_by(holder)) >= building.room:
+            return
         movement.place(sim, squad, target)
         if building:
             squad.hold_entity = holder
@@ -147,11 +138,11 @@ def go_in(sim: Simulator, squad: Squad) -> None:
 
 
 def mod_load(sim: Simulator, player: int, args: tuple) -> Iterable[Tuple[str, dict]]:
-    """`LocalCommand_SquadEntity` and `LocalCommand_SquadSquad(player, sgroup, SCMD_Load, target, queued)`."""
-    if len(args) < 5 or args[2] != "SCMD_Load":
+    """`LocalCommand_SquadEntity` and `LocalCommand_SquadSquad(player, sgroup, SCMD_Load, target, queued)`. `queued` is ignored."""
+    if len(args) < 4 or args[2] != "SCMD_Load":
         return []
     holders = queue.group_entities(sim, args[3]) or queue.group_squads(sim, args[3], player)
-    return [("garrison", {'squad': s, 'holder': holders[0], 'queued': bool(args[4])})
+    return [("garrison", {'squad': s, 'holder': holders[0]})
             for s in queue.group_squads(sim, args[1], player)] if holders else []
 
 

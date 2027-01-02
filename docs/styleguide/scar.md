@@ -57,7 +57,7 @@ When a project has several modules with the same shape, keep a template file wit
 | Constants | `local _UPPER_SNAKE` |
 | Variable | `local snake_case` |
 | Module state | `_M.snake_case`, in the file's `local _M = {}` |
-| Global variable | `AOE4AI_<UPPER_SNAKE>`, for example `AOE4AI_ORDERS` |
+| Global variable | `AOE4AI_<UPPER_SNAKE>`, for example `AOE4AI_SCRIPT_HELPERS` |
 
 Lua has no namespaces, so the prefix is the namespace. A global needs two things: something outside the file uses it, and its prefix makes the name sure to be unique, `AOE4AI_` for data and `AoE4AI_` or the module's own, such as `AoE4AIOrders_`, for functions. Don't use bare globals such as `STATE` or `CACHE`, and don't make every helper a global.
 

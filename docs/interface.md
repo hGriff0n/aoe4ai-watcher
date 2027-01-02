@@ -118,7 +118,7 @@ While an agent is disconnected the Watcher queues its messages and sends them in
 | `tick_NNN.json` | Mod, every 0.125 s of game time | One tick: a JSON merge patch (RFC 7396) onto the state built from every earlier tick, applied in `tick` order. Tick `n` goes to `tick_<n % ring>.json` (zero-padded to three digits), so a file is overwritten once the ring laps it; with ring 0, `tick_<n>.json`. Identify a tick by its `tick` field, never the file name. `events` and `executed_script` are delivered once, not merged |
 | `errors_NNNNNN.json` | Mod | A string array: tick `NNNNNN`'s errors (its number padded to six digits, not its ring slot), written before its tick file and only when there are any. `TickFileReader` attaches it as that tick's `errors`. `errors_lobby.json` holds the error when building `lobby.json` failed |
 | `agent_<seat>.json` | Agent | The ready file: `{"agent": <agent id>}`. The mod only checks it is non-empty; with every agent seat's there, the game runs on |
-| `cmd_<seq>_<seat>.scar` | Agent | A command script. `seq` counts from 0 per seat, per game; the mod runs only the next `seq`, at most one per seat per tick. It runs as a Lua chunk with `P` the seat's player, then is deleted and its name, `cmd_<seq>_<seat>`, reported in the tick's `executed_script`. What failed or was skipped arrives in that tick's errors as `cmd_<seq>_<seat>: <message>`: what the mod's [script helpers](codemap/gamemod/aoe4ai2/script_helpers.md#checks-and-errors) noted, then the strings of the list the script returns, if it returns one, or the error that ended it. No event tells the mod of a script's orders, so the script reports each one through the functions in [Reporting orders](codemap/gamemod/aoe4ai2/commands.md#reporting-orders). One of them sets a building's `unit_orders` |
+| `cmd_<seq>_<seat>.scar` | Agent | A command script. `seq` counts from 0 per seat, per game; the mod runs only the next `seq`, at most one per seat per tick. It runs as a Lua chunk with `P` the seat's player, then is deleted and its name, `cmd_<seq>_<seat>`, reported in the tick's `executed_script`. What failed or was skipped arrives in that tick's errors as `cmd_<seq>_<seat>: <message>`: what the mod's [script helpers](codemap/gamemod/aoe4ai2/script_helpers.md#checks-and-errors) noted, then the strings of the list the script returns, if it returns one, or the error that ended it. No event tells the mod of a script's orders, so the script reports its rallies and who it lets out through the functions in [Reporting orders](codemap/gamemod/aoe4ai2/commands.md#reporting-orders) |
 
 ## Library
 
@@ -182,7 +182,7 @@ The batch is sent when the block closes. An empty block, or one that raises, sen
 | `new_batch(hold=False)` | Context manager yielding a `CommandBatch` with `add(command)`. With `hold`, the batch is traced, not sent, as `disable_command_send` would; a `Gameshim` passes it in `send_disabled` mode |
 | `disable_command_send` | Constructor argument and settable property. While set, a closed batch is traced but never reaches the game: for when the mod won't run command scripts. Separate from a `Gameshim`'s `mode` |
 
-Every command is a dataclass subclassing `Aoe4Command`, whose `to_dict()` gives its class name as `type`, then its fields, those left at their default too: a `Move` to `x` and `z` has `"target": null`. The orders to units, `Build`, `AgeUp` with a landmark and `UseAbility` also take `queued=False`, left out below; `Train`, `Research`, `Rally`, `SetUnitOrders`, `Ungarrison`, `ReturnToWork`, `Cancel`, `PlayerAbility` and `Surrender` don't.
+Every command is a dataclass subclassing `Aoe4Command`, whose `to_dict()` gives its class name as `type`, then its fields, those left at their default too: a `Move` to `x` and `z` has `"target": null`.
 
 | Command | Meaning |
 |---|---|
@@ -196,10 +196,10 @@ Every command is a dataclass subclassing `Aoe4Command`, whose `to_dict()` gives 
 | `DropOff(units, target)` | Leave what they carry or lead at a building: villagers their resources, monks a relic, scouts the sheep that follow them. Villagers stand idle there afterwards. A `target` position is only for monks, who put the relic on the ground |
 | `DropOff(units)` | Villagers go to the nearest drop-off, then back to what they gathered |
 | `Repair(villagers, target)` | Repair a building or a siege engine, which should stand still |
-| `Garrison(units, target)` | Go inside a building or a carrier, such as a ram. Units already inside it are left as they are, with the orders kept for them, so repeating it is safe |
+| `Garrison(units, target)` | Go inside a building or a carrier, such as a ram. Units already inside it are left as they are, so repeating it is safe |
 | `Garrison(units)` | Villagers go into the nearest buildings that can hold them. Those already inside anything are left as they are |
 | `Ungarrison(holders, x=None, z=None)` | Each building or carrier lets everyone out ([below](#letting-units-out)) |
-| `ReturnToWork(holders)` | The villagers inside each building or carrier come out, and each goes back to what it gathered before, whatever the rally or the [orders kept for it](#letting-units-out) before. One that wasn't gathering goes back to where it was sent in from. Other units stay inside |
+| `ReturnToWork(holders)` | The villagers inside each building or carrier come out, and each goes back to what it gathered before, whatever the rally. One that wasn't gathering goes back to where it was sent in from. Other units stay inside |
 | `Delete(targets)` | Destroy the player's own units and buildings. A building still being built is cancelled instead, with the refund |
 | `Build(builders, building, x, z, to=None)` | Place a building and pay for it at once, and send the builders ([below](#building)) |
 | `Build(builders, target=id)` | Help with a building still being built, or with the player's own siege put up in the field, for free |
@@ -208,8 +208,7 @@ Every command is a dataclass subclassing `Aoe4Command`, whose `to_dict()` gives 
 | `AgeUp(option, building=id)` | Age up with an upgrade, at the building that offers it: the same as its `Research`. For Templar commanderies, the wings of the House of Wisdom and the Golden Tent's upgrades |
 | `Train(building, unit)` | Add one unit to the building's queue, which holds 15 items |
 | `Research(building, upgrade)` | Add an upgrade to the building's queue. An age-up upgrade goes out like any other |
-| `Rally(building, target)` | Send the building's new units to the target: they gather a resource and follow a unit. Clears the building's `SetUnitOrders` |
-| `SetUnitOrders(building, orders)` | Give these orders to every unit the building makes or lets out from now on ([below](#orders-for-new-units)) |
+| `Rally(building, target)` | Send the building's new units to the target: they gather a resource and follow a unit |
 | `Cancel(building)` | Give up a building still being built, and get its cost back ([below](#building)) |
 | `Cancel(building, index)` | Drop the item at that place in the building's `queue`, 0 being the one in production. The whole cost comes back. It would probably desync a multiplayer game |
 | `UseAbility(actors, ability, target=None)` | Units or buildings use an ability, such as `core_market_buy_wood` ([below](#abilities)) |
@@ -218,61 +217,49 @@ Every command is a dataclass subclassing `Aoe4Command`, whose `to_dict()` gives 
 
 - **Targets.** A `target` is an ID from the ticks or a position `(x, z)`; `Gather`, `Repair` and `Garrison` take only an ID. The agent never says what kind of thing an ID is. Units and buildings are given by ID too, as integers.
 - **Names.** Units, upgrades and abilities go by the exact blueprint name, as in the ticks: `unit_spearman_2_eng`. A short type such as `spearman` is refused.
-- **Queued.** An order replaces what its units are doing; with `queued=True` it follows the orders they have. When a batch gives one unit several orders, [only one replaces](#overlapping-orders). Buildings have no order queue: a queued `Attack` or `Delete` with a building among those ordered is refused, and a building's `UseAbility` goes out at once whatever `queued` says. Orders to units already inside [wait until they are out](#letting-units-out).
+- **One order at a time.** A unit has one order, and a new one replaces what it does. To have it do one thing after another, send the next order once its `order` shows the first is done. Only the formations (`core_formation_*`, `naval_formation_*`) and a scout's camp (`deploy_campfire*`) leave its order in place. Every other ability [is taken to interrupt it](research/unknown_gameplay.md#uses-of-the-librarys-commands-not-tried-in-a-game).
 - **A `Move` onto a building,** as `target` or by its exact `position` from the ticks, has each unit do what a player's click there does:
-    - Go inside an own, finished building that has room for it. This is a `Garrison` in every respect, also in the rules below.
+    - Go inside an own, finished building that has room for it, as a `Garrison` does.
     - Build an own unfinished one, for villagers.
     - Attack an enemy's, for units that can attack a building.
     - Walk there in every other case, such as to a full building, an ally's, or a house.
 
-    `order` and `pending_orders` show what it became. A position counts only with the tick export on, so not with the Watcher's `--disable-tick-export`.
-- **A `Garrison` in a queue.** The game takes one only as a unit's first or last order.
-    - **Orders behind a first `Garrison`,** also a queued one given to idle units, are held by the mod until the unit is inside, which drops them, or is turned away, such as from a full or destroyed building, which sends them in turn. The game itself drops what is queued once the unit is inside, and skips the `Garrison` when the next order follows within a few ticks. So send the queued orders in the same batch or any later one: the mod keeps them from cancelling the `Garrison`.
-    - **Which orders may never be done:** `errors` say `warning: #<i> <Type>: done only by units that don't get in, as it is queued behind going inside: <id>, <id>`, and `pending_orders` has the held orders last, each with `may_drop` set to `true`. An order without the key is an ordinary one, as held ones are once they are sent.
-    - **What replaces it.** An unqueued order other than a formation replaces the `Garrison` and drops what is held.
-    - **A `Build` that places something** is placed and paid for at once, and only the building of it is held. So the foundation may stay unbuilt. A gate over a wall can't be placed without its builders, so it is sent at once. The game then probably skips the `Garrison`, and the warning is the one below.
-    - **A `Garrison` between other orders** is sent and skipped, and those behind it are done: `warning: #<i> Garrison: probably skipped, as it is between other orders: <id>, <id>`, or, when a later batch queues the order behind it, `warning: #<i> <Type>: the garrison before it is probably skipped, as it is between other orders: <id>, <id>`. The second needs the tick export. Probably, as units ordered one at a time [may go in](research/unknown_gameplay.md#uses-of-the-librarys-commands-not-tried-in-a-game).
-    - For units inside something, a warning can come once they are out. A `Garrison` in a building that can't hold the unit doesn't count.
-- **Wrong arguments.** These raise `ValueError` when the command is made: `Move` without exactly one of `x` and `z` or `target`, `Ungarrison` with only one of `x` and `z`, `Cancel` with a negative `index`, `UseAbility` with or without a target against [`ABILITY_TARGETS`](#abilities), `SetUnitOrders` with an order it [can't give](#orders-for-new-units), `Build` with [arguments that don't go together](#building), and `AgeUp` with an option that is no landmark or age-up upgrade, a landmark without `x` and `z` or with `building`, or an upgrade with anything but `building`.
-- **Refused in the game.** Anything else wrong comes back in the `errors` of the tick that reports the script, after its `cmd_<seq>_<seat>: ` prefix; for an order to [units inside something](#letting-units-out) or held behind a `Garrison`, it can be a later tick's. Nothing of that command is sent, and the batch's other commands still are. Two kinds send what they can and then report: a `Train`, a `Research` or an `AgeUp` by upgrade that costs too much, and an `Ungarrison` or a `ReturnToWork` with [nobody inside some of its holders](#letting-units-out). `<i>` is the command's place in the batch, from 1:
+    Room is checked for each unit alone. So when more are sent than fit, the rest are turned away at the building. A position counts only with the tick export on, so not with the Watcher's `--disable-tick-export`.
+- **Wrong arguments.** These raise `ValueError` when the command is made: `Move` without exactly one of `x` and `z` or `target`, `Ungarrison` with only one of `x` and `z`, `Cancel` with a negative `index`, `UseAbility` with or without a target against [`ABILITY_TARGETS`](#abilities), `Build` with [arguments that don't go together](#building), and `AgeUp` with an option that is no landmark or age-up upgrade, a landmark without `x` and `z` or with `building`, or an upgrade with anything but `building`.
+- **Refused in the game.** Anything else wrong comes back in the `errors` of the tick that reports the script, after its `cmd_<seq>_<seat>: ` prefix. Nothing of that command is sent, and the batch's other commands still are. Two kinds send what they can and then report: a `Train`, a `Research` or an `AgeUp` by upgrade that costs too much, and an `Ungarrison` or a `ReturnToWork` with [nobody inside some of its holders](#letting-units-out). `<i>` is the command's place in the batch, from 1:
     - `#<i> <Type>: no squad or entity <id>, <id>` and `#<i> <Type>: not the player's: <id>, <id>`: units or buildings given the order that are gone, or are another player's or nobody's. They are left out, and the rest still get the order. When none is left, these errors start with `skipped ` and nothing is sent.
-    - `#<i> <Type>: <id> is inside <holder>, where an order is for every <blueprint>: add <id>, <id>`: the order names [only some of the units](#letting-units-out) of that blueprint in there. Those are left out in the same way. An [overlap](#overlapping-orders) in the batch can cause it.
+    - `#<i> <Type>: inside <holder>, where units take no orders: <id>, <id>` and `#<i> <Type>: only just out of <holder>, so the game's own walk out would replace this: <id>, <id>`, each with what to do instead: the units [can't take an order now](#letting-units-out). They are left out in the same way.
     - `skipped #<i> <Type>: no squad or entity <id>`: the target is gone, so the whole command is skipped. A target can be anyone's or nobody's, such as an enemy building, a sheep or a relic, where the command allows it. One inside something is refused too: `skipped #<i> <Type>: target <id> is inside <holder>`.
-    - `#<i> <Type>: <why>`: the command doesn't fit what it names, such as a scout sent to repair, or a building told to attack the ground. One unit of the wrong kind refuses the whole command. A monk not yet carrying a relic can't be given a `DropOff`, so it can't be queued behind the pickup.
+    - `#<i> <Type>: <why>`: the command doesn't fit what it names, such as a scout sent to repair, or a building told to attack the ground. One unit of the wrong kind refuses the whole command. A monk not yet carrying a relic can't be given a `DropOff`.
     - `#<i> Train: sent, but the game may ignore it: it costs more <resources> than there is`, and the same for `Research` and an `AgeUp` by upgrade: the item was sent all the same, since some buildings may charge less than the usual cost this compares with. What earlier commands of the batch spend isn't counted.
     - `#<i> Train: <unit> not queued: building <id> already has 15 in its queue` and `#<i> Train: building <id> is not finished`, and the same for `Research` and an `AgeUp` by upgrade. The first counts what the batch has queued. The second isn't checked for Mongol buildings.
     - `nothing was sent: the installed aoe4ai2 mod is older than the aoe4ai library, so update the mod`: none of the batch's commands ran. Every batch gives this until the mod is updated.
 - **Ignored without an error.** The game ignores a `Train`, `Research` or `AgeUp` by upgrade the building can't take now, such as a unit's variant of another age. The agent sees it only as the item missing from the building's `queue`, which can lag by up to 1 s. A unit over the population cap isn't ignored: it waits in the queue.
 - **Several `Cancel`s in a batch.** The items behind a cancelled one move up at once, so the next `Cancel` counts from the shortened queue.
-- **In `pending_orders`.** `Patrol` shows as a `move`. `Stop`, `HoldPosition`, `DropOff`, `Garrison` and `UseAbility` without a target don't show, so a queued one is missing from the list. Nor does the unloading of a carrier that `Ungarrison` sends to a position. Orders held behind a `Garrison` come last, with `may_drop`. The list empties once the unit is inside something, and orders for units inside show once they are out.
 - **Unproven uses.** Some uses have never been tried in a game: [the list](research/unknown_gameplay.md#uses-of-the-librarys-commands-not-tried-in-a-game).
 
 `CommandScriptWriter(game_dir, seat: str, trace=None, tick=..., disable_command_send=False)` (`aoe4ai.gameshim.command_scripts`) is the sender for the recorder mod: each batch becomes one SCAR script in the game folder that the mod runs on its next tick. `trace` is a [`TraceWriter`](#observabilitymanager-aoe4aiobservabilitymanager) from `get_trace_writer`, which its manager opens and stops. `FileBasedGameShim` builds and confirms one; a script uses it directly only without the shim.
 
 #### Overlapping orders
 
-In one batch, a unit gets only one of the orders that would replace each other:
-
-- An order to that unit alone wins over a group's, whichever comes first. Otherwise the later one wins.
-- The rest of a group still get their order. An order left with nobody is skipped.
-- Queued orders all go out, in batch order. One behind an order the unit lost follows the order it kept, when that comes earlier in the batch. A kept order that comes later replaces the queued one too.
+When orders of one batch name the same unit, it gets only the last of them. The rest of a group still get theirs, and an order left with nobody is skipped.
 
 ```python
 with shim.new_batch() as cmds:
-    cmds.add(HoldPosition([a]))
-    cmds.add(Move([a, b, c], x, z))  # b and c walk, a holds
+    cmds.add(Move([a, b, c], x, z))  # b and c walk
+    cmds.add(HoldPosition([a]))  # a holds
 ```
 
-These count, without `queued`: `Move`, `Attack`, `AttackMove`, `Patrol`, `Stop`, `HoldPosition`, `Gather`, `DropOff`, `Repair`, `Garrison`, `Build` and `AgeUp` with builders, `Ungarrison` with a position (for the carrier), and `UseAbility`, with a target or without. Everything else goes out as given: `Delete`, `Ungarrison` without a position, `ReturnToWork`, every order to a building, and the abilities that leave a unit's order in place. Those are the formations (`core_formation_*`, `naval_formation_*`): a unit keeps walking through one. Every other ability [counts as interrupting](research/unknown_gameplay.md#uses-of-the-librarys-commands-not-tried-in-a-game).
+These count: `Move`, `Attack`, `AttackMove`, `Patrol`, `Stop`, `HoldPosition`, `Gather`, `DropOff`, `Repair`, `Garrison`, `Build` and `AgeUp` with builders, `Ungarrison` with a position (for the carrier), and `UseAbility`. Everything else goes out as given: `Delete`, `Ungarrison` without a position, `ReturnToWork`, every order to a building, and the abilities that leave a unit's order in place.
 
 A unit left out is reported in the tick's errors: `cmd_0_1: warning: #1 Move: left out, for #2 Stop: 50001`, or `cmd_0_1: warning: skipped #1 Move: left out, for ...` when nobody was left. `commands.jsonl` holds the batch as the agent gave it.
 
-Overlaps are settled from the IDs and `queued` alone, before the game is asked. So when the order a unit keeps is refused in the game, the unit gets none of them.
+Overlaps are settled from the IDs alone, before the game is asked. So when the order a unit keeps is refused in the game, the unit gets none of them.
 
 #### Building
 
 - **Paying.** `Build` takes the cost of what really appears, at once. When it is refused, nothing is paid: too few resources (`not enough wood`), a blocked site, or `the game placed nothing`, such as for a building of a later age. A later `Build` in the batch sees what is left. Only food, wood, gold and stone are charged, not a civ's own currency.
-- **Builders.** With `[]`, the building waits for a later `Build(builders, target=id)`. That one, and a queued `Build`, need builders.
+- **Builders.** With `[]`, the building waits for a later `Build(builders, target=id)`. That one needs builders.
 - **Walls.** A wall goes from `x`, `z` to the position `to`, which only walls take, and which they need. Each piece is paid for.
 - **Gates.** `Build(builders, "building_defense_palisade_gate_eng", target=piece)` puts a gate over a finished piece, which stands until the gate is done. It needs builders, and another piece of the wall nearby to face across it; it takes no bastion. An unfinished piece takes an ability instead: `UseAbility([piece], "core_convert_to_palisade_gate")`, or `core_convert_to_gate` for stone. Each is refused for the other kind of piece.
 - **Siege in the field.** Military units build it the same way, by the unit's name: `Build(units, "unit_ram_3_fre", x, z)`. It is refused when the game gives no cost for it. More units can help with `Build(units, target=id)` while its health is below full. It is a unit from the start, so `Cancel` doesn't take it, and `Delete` gives nothing back for it.
@@ -282,40 +269,12 @@ Overlaps are settled from the IDs and `queued` alone, before the game is asked. 
 
 #### Letting units out
 
-- **From a building.** `Ungarrison([building])` sends them where the units it makes go: to its `Rally`, then through its `SetUnitOrders`. With neither set, they come out beside the building. A `Rally` or `SetUnitOrders` earlier in the batch counts. A position with a building is refused: use `Rally`.
-- **At a rally with a target,** villagers gather a resource, field or animal. Other units attack a wild animal and follow a sheep, a monk picks up a relic, and a scout picks up a carcass, which needs Professional Scouts. Any unit follows an own or allied unit. At a building units let out do what a `Move` onto it has them do. What is queued behind going in, such as `SetUnitOrders`, is held as behind a first `Garrison`, and no warning says so for `SetUnitOrders`. For units the building makes it isn't held: they may skip going in, or go in and never do it. An unqueued order to the units replaces the rally. Anything else they only walk to, which is how a monk captures a holy site. At an enemy unit that is the spot where it stood when the rally was set. Only a market's traders make use of a rally onto a neutral trade post.
+- **From a building.** `Ungarrison([building])` sends them where the units it makes go: to its `Rally`, one from earlier in the batch included. Without one they come out beside the building. A position with a building is refused: use `Rally`.
+- **At a rally with a target,** villagers gather a resource, field or animal. Other units attack a wild animal and follow a sheep, a monk picks up a relic, and a scout picks up a carcass, which needs Professional Scouts. Any unit follows an own or allied unit. At a building they do what a `Move` onto it has them do. Anything else they only walk to, which is how a monk captures a holy site. At an enemy unit that is the spot where it stood when the rally was set. Only a market's traders make use of a rally onto a neutral trade post.
 - **From a carrier,** such as a ram. They come out where it stands, or with `x` and `z` it moves there first and lets them out at the end.
-- **Orders to units inside** are kept until the units are out, with no time limit and whatever brings them out: an `Ungarrison` before or after the order, in any batch, a `ReturnToWork` before it, a player's click, or the holder's destruction, which the units survive.
-
-    ```python
-    with shim.new_batch() as cmds:
-        cmds.add(Ungarrison([town_center]))
-        cmds.add(Attack([s1, s2], target))
-    ```
-
-    - **All of a blueprint.** An order has to name every unit of a blueprint in that holder, which keeps one list of orders per blueprint. A unit that goes in while others of its blueprint are inside gets the list too.
-    - **What replaces what.** An unqueued order replaces the blueprint's list, the rally and `SetUnitOrders` included. With `queued=True` it joins the end, behind those. A formation joins the list and replaces nothing.
-    - **`Ungarrison` with a position** takes the rally's place, with the queued orders behind. After an unqueued order it changes nothing.
-    - **`ReturnToWork`** drops what was kept for the villagers before it, the rally included, also from earlier in the batch. A later `Ungarrison` doesn't bring the rally back. An unqueued order after it replaces going back to work. A queued one waits until the villager is on its way back, and follows that, also when a later batch sends it during the wait. Gathering has no end, so a villager that gathers again doesn't get to it.
-    - **Once out,** the units get the list one tick after the first one they are seen outside: the first order replaces their walk out and the rest are queued behind it. An order sent in between joins the list as if they were still inside, but may name only some of them. When nothing was kept, the units go on with their own walk out, and an order sent in between, other than a formation, replaces it one tick later, also with `queued=True`. A player's own order in between drops the list. An order whose target is gone by then is reported in that tick's `errors`, and the rest still go out.
-    - Units outside get a group's order at once.
-    - A `Build` or `AgeUp` that places something can't wait, and leaves out the units inside or on their first tick outside: `<id> is still inside <holder>, and this can't wait for it: send it in a batch once it is out`, or `<id> is only just out of <holder>, and ...` on that first tick and, for a queued one, while the villager waits to go back to work. Helping with an unfinished building or siege can.
-- Units a player lets out get nothing from the mod when no orders are kept for them.
+- **Orders to units inside** are refused, also in the batch of their `Ungarrison` or `ReturnToWork`. So is one on the first tick they are outside, whatever brought them out, since the game's own walk out would replace it. To say where they go, set the building's `Rally` before `Ungarrison`. To order them, wait until their `garrison` is `null`, and send again when the order is refused for units only just out. An order then replaces the rally, or the way back to work.
+- **What they did before.** While a unit is inside, its `before_garrison` in the ticks has the `order` it had before it was sent in, and the `position` where it stood. Nothing acts on it: use it to send each unit back to what it did. `order` is absent when it couldn't be read, and the whole field when nothing is known, such as for a unit that was inside when the recording began.
 - A holder with nobody to let out is reported, and the others still let theirs out: `no unit inside <id>`, or `no villager inside <id>` for `ReturnToWork`.
-
-#### Orders for new units
-
-`SetUnitOrders` orders are `Move([], x, z)`, `Gather([], id)`, `Attack([], id)` and `Garrison([], id)`: they name no units, and their `queued` changes nothing. A `Gather` of a relic is for monks, and shows as an `ability` in `unit_orders`. Each new unit, and each one `Ungarrison` lets out, gets them queued behind its walk to the rally point.
-
-```python
-with shim.new_batch() as cmds:
-    cmds.add(Rally(building, (x, z)))
-    cmds.add(SetUnitOrders(building, [Gather([], tree)]))
-```
-
-- Every call replaces the building's list, `[]` clears it, and so does a new rally. So send the `Rally` first; both can go in one batch.
-- A `Move` takes a position only, an `Attack` a unit, animal or building, and a `Garrison` a building or carrier. A `Garrison` has to be last, since the game skips one with orders behind it. Another kind of command, or an order that names units, raises `ValueError`. A target inside something is refused in the game.
-- It needs the recorder's tick export: with the Watcher's `--disable-tick-export` it is refused.
 
 #### Abilities
 
@@ -355,8 +314,8 @@ For every seat but 0, each snapshot is narrowed to the seat's view; `gamestate.j
 - **Seat's player.** The one the lobby's `seats` gives for the seat. Another player is on its team when their last reported `team`s match, so only once both have been reported. With a lobby that lacks the seat (a mod build that doesn't write `seats`, or `errors_lobby.json`) it logs `[VisibilityFilter] No player ID in the lobby for seat=<n>; dropping every item`. When the lobby's `seat_numbering` isn't `lobby_slot`, it logs `[VisibilityFilter] The lobby's seats aren't lobby slots: the game runs an older mod build.`, and the mod has to be rebuilt from the same version of this repo as the library. In both cases the seat gets no items, no `view` and only the public fields of every player.
 - **Players.** The changes of the seat's player and its team in full; the others' public fields, `name`, `race`, `team`, `alive` and `age`, so never another team's `explored`.
 - **Sight.** The seat sees an item while its `visible` is `true` under the seat's key. A squad inside a building, ram or ship is visible to whoever sees its holder, as the game's panel shows an opponent's garrison. The recorder sends nothing for an item that didn't change, so an item missing from a delta keeps its place.
-- **Items.** While the seat sees an item, its patch is kept, with or without a `visible` key, with `visible`, `selected` and `on_screen` cut to the seat's key; a removal (`null`) is kept too. Another team's item comes without `queue`, `unit_orders`, `rally`, `order`, `pending_orders` and `carried_resources`, in sight or not. Its `contents` comes whole, and the squads inside are ordinary items in sight, with their `blueprint` and `garrison`. When it leaves sight only `{"visible": {"<seat's player>": false}}` is sent. Nothing is sent for an item the seat doesn't see: one first reported unseen, a patch that leaves it unseen, or a removal out of sight.
-- **Rest.** The lobby passes through, and [`terrain()`](#terrain-aoe4aigameshimterrain) gives only what the seat's team has explored. `view` only when the seat's player is the lobby's `local_player`; `executed_script` only the seat's scripts. `errors` starting with `unknown ` are dropped, since an unknown landmark or upgrade may be an opponent's, and those starting with `unit_orders of player <player id>: ` come only to the seat whose own player that is. A command script's, starting with `cmd_<seq>_<seat>: `, come only to that seat.
+- **Items.** While the seat sees an item, its patch is kept, with or without a `visible` key, with `visible`, `selected` and `on_screen` cut to the seat's key; a removal (`null`) is kept too. Another team's item comes without `queue`, `rally`, `order`, `before_garrison` and `carried_resources`, in sight or not. Its `contents` comes whole, and the squads inside are ordinary items in sight, with their `blueprint` and `garrison`. When it leaves sight only `{"visible": {"<seat's player>": false}}` is sent. Nothing is sent for an item the seat doesn't see: one first reported unseen, a patch that leaves it unseen, or a removal out of sight.
+- **Rest.** The lobby passes through, and [`terrain()`](#terrain-aoe4aigameshimterrain) gives only what the seat's team has explored. `view` only when the seat's player is the lobby's `local_player`; `executed_script` only the seat's scripts. `errors` starting with `unknown ` are dropped, since an unknown landmark or upgrade may be an opponent's. A command script's, starting with `cmd_<seq>_<seat>: `, come only to that seat.
 - **Events.** The seat's team's come whole. Of the others':
 
     | Event | The seat gets it |

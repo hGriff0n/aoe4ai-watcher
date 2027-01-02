@@ -9,7 +9,7 @@ import pytest
 
 import commands as cmdlib
 from aoe4ai.gameshim.command_scripts import _script
-from aoe4ai.gameshim.commands import Aoe4Command, Move, Rally, SetUnitOrders
+from aoe4ai.gameshim.commands import Aoe4Command, Move, Rally
 
 modtest = pytest.importorskip("modtest")
 
@@ -97,16 +97,14 @@ def test_watched_reports_an_event_once(runner: Any) -> None:
 
 
 def test_a_built_unit_is_reported_with_each_building_watched(runner: Any) -> None:
-    for seq, command in enumerate([SetUnitOrders(BUILDING, [Move([], 1, 2)]), cmdlib.WatchBuilds([BUILDING])]):
-        runner.scratch[f"{GAME}cmd_{seq}_1.scar"] = _script(f"cmd_{seq}_1", [command])
-        runner.step()
-    runner.fire_event("GE_BuildItemComplete", {'spawnedSquad': ('squad', SQUAD)})
-    runner.scratch[f"{GAME}cmd_2_1.scar"] = _script("cmd_2_1", [cmdlib.Watched()])
+    runner.scratch[f"{GAME}cmd_0_1.scar"] = _script("cmd_0_1", [cmdlib.WatchBuilds([BUILDING])])
     runner.step()
-    [report] = json.loads(runner.scratch[f"{GAME}errors_000003.json"])
+    runner.fire_event("GE_BuildItemComplete", {'spawnedSquad': ('squad', SQUAD)})
+    runner.scratch[f"{GAME}cmd_1_1.scar"] = _script("cmd_1_1", [cmdlib.Watched()])
+    runner.step()
+    [report] = json.loads(runner.scratch[f"{GAME}errors_000002.json"])
     assert "squad 5 unit_villager_1_eng" in report and "at (12.00, 0.00, 12.00)" in report
-    assert "entity 100 building_town_center_eng away 2.828427125 queue {} orders {unit_orders=" in report
-    assert "type=move" in report
+    assert "entity 100 building_town_center_eng away 2.828427125 queue {}" in report
 
 
 def send(runner: Any, seq: int, *commands: Aoe4Command) -> List[str]:

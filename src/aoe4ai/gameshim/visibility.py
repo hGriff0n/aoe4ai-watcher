@@ -13,7 +13,7 @@ PUBLIC_PLAYER_FIELDS = ('name', 'race', 'team', 'alive', 'age')
 # Per-player maps on an item, narrowed to the seat's own key
 PER_PLAYER_FIELDS = ('visible', 'selected', 'on_screen')
 # What a player sees only of their team's items
-TEAM_ITEM_FIELDS = ('queue', 'unit_orders', 'rally', 'order', 'pending_orders', 'carried_resources')
+TEAM_ITEM_FIELDS = ('queue', 'rally', 'order', 'before_garrison', 'carried_resources')
 # The item fields that decide whether the seat sees it, and what of it
 _SIGHT_FIELDS = {'visible', 'owner'}
 # Events only an item's or player's own team gets, as they tell what TEAM_ITEM_FIELDS and a player's
@@ -36,8 +36,7 @@ SIGHT_EVENTS = {
 # user's statement). TEAM_EVENTS drops that upgrade's event even in sight, and no field tells it either.
 AGE_UPS = {"feudal_age", "castle_age", "imperial_age"}
 
-# Errors of one player's -> the player ID, and of one seat's command script -> the seat
-_UNIT_ORDERS_ERROR = re.compile(r"unit_orders of player (\w+): ")
+# Errors of one seat's command script -> the seat
 _SCRIPT_ERROR = re.compile(r"cmd_\d+_(\d+): ")
 
 
@@ -112,8 +111,6 @@ class VisibilityFilter:
     def _gets_error(self, error: str) -> bool:
         if error.startswith("unknown "):  # a landmark or upgrade that may be another team's; for the mod's developers
             return False
-        if m := _UNIT_ORDERS_ERROR.match(error):
-            return m[1] == self._player
         if m := _SCRIPT_ERROR.match(error):
             return m[1] == str(self._seat)
         return True

@@ -7,7 +7,7 @@ import pytest
 
 from aoe4ai.gameshim.command_scripts import CommandScriptWriter, _script
 from aoe4ai.gameshim.commands import (
-    AgeUp, Aoe4Command, Attack, Build, Cancel, Garrison, Gather, Move, SetUnitOrders, Stop, Ungarrison, UseAbility,
+    AgeUp, Aoe4Command, Attack, Build, Cancel, Garrison, Gather, Move, Stop, Ungarrison, UseAbility,
 )
 from aoe4ai.observability.writers.trace import TraceWriter
 
@@ -28,27 +28,19 @@ def stop(trace: TraceWriter) -> list:
 
 
 def test_a_command_traces_as_its_type_and_fields() -> None:
-    assert Move([5, 6], 1.5, 2).to_dict() == {'type': "Move", 'squads': [5, 6], 'x': 1.5, 'z': 2, 'y': 0.0, 'queued': False,
-                                             'target': None}
+    assert Move([5, 6], 1.5, 2).to_dict() == {'type': "Move", 'squads': [5, 6], 'x': 1.5, 'z': 2, 'y': 0.0, 'target': None}
 
 
 def test_move_takes_every_call_of_the_move_it_replaces() -> None:
     move = Move([5], 1, 2, 3.0)
-    assert (move.squads, move.x, move.z, move.y, move.queued) == ([5], 1, 2, 3.0, False)
+    assert (move.squads, move.x, move.z, move.y) == ([5], 1, 2, 3.0)
     assert move == Move([5], 1, 2, y=3.0) == Move([5], x=1, z=2, y=3.0) == Move(squads=[5], x=1, z=2, y=3.0)
-    assert Move([5], 1, 2) == Move([5], z=2, x=1) == Move([5], 1, 2, 0.0, False)
-    assert Move([5], 1, 2, queued=True) == Move([5], 1, 2, 0.0, True)
-
-
-def test_a_buildings_unit_orders_trace_with_their_types() -> None:
-    assert SetUnitOrders(7, [Gather([], 8)]).to_dict() == {
-        'type': "SetUnitOrders", 'building': 7,
-        'orders': [{'type': "Gather", 'units': [], 'target': 8, 'queued': False}]}
+    assert Move([5], 1, 2) == Move([5], z=2, x=1) == Move([5], 1, 2, 0.0)
 
 
 @pytest.mark.parametrize('make', [
     lambda: Build([5]), lambda: Build([5], "building_house_eng", 1), lambda: Build([], target=7),
-    lambda: Build([5], "building_house_eng", 1, 2, target=7), lambda: Build([], "building_house_eng", 1, 2, queued=True),
+    lambda: Build([5], "building_house_eng", 1, 2, target=7),
     lambda: Build([5], "building_house_eng", 1, 2, to=(3, 4)), lambda: Build([5], "building_defense_wall_chi", 1, 2),
     lambda: Build([5], "building_defense_palisade_gate_eng", 1, 2),
     lambda: Build([], "building_defense_palisade_gate_eng", target=7),
@@ -59,14 +51,6 @@ def test_a_buildings_unit_orders_trace_with_their_types() -> None:
 def test_a_building_or_age_up_that_isnt_clear_is_refused_at_once(make) -> None:
     with pytest.raises(ValueError):
         make()
-
-
-@pytest.mark.parametrize('orders', [
-    [Stop([])], [Garrison([], 8), Move([], 1, 2)], [Move([5], 1, 2)], [Move([], target=8)], [Garrison([])], [Gather([5], 8)],
-], ids=str)
-def test_orders_a_new_unit_cant_have_are_refused_at_once(orders: list) -> None:
-    with pytest.raises(ValueError):
-        SetUnitOrders(7, orders)
 
 
 @pytest.mark.parametrize('command, args', [
@@ -94,17 +78,9 @@ def test_a_batch_is_written_as_the_players_next_script_and_traced(tmp_path: Path
     ]
 
 
-def test_a_queued_move_is_sent_and_reported_as_queued(tmp_path: Path) -> None:
-    with CommandScriptWriter(tmp_path, "1").new_batch() as cmds:
-        cmds.add(Move([5], 40, 50, queued=True))
-    script = (tmp_path / "cmd_0_1.scar").read_text(encoding="utf-8")
-    assert 'c[1] = AoE4AIScript_Prepare("#1 Move", true, ' in script
-    assert "AoE4AIScript_Walk(c.units, c.target.pos or Entity_GetPosition(c.target.handle), c.queued)" in script
-
-
 def test_the_same_batch_always_gives_the_same_script() -> None:
     def batch() -> List[Aoe4Command]:
-        return [Move([5, 6, 7, 8], 1, 2), Attack([8, 7], 9), Stop([6]), Move([5], 3, 4, queued=True), Stop([6])]
+        return [Move([5, 6, 7, 8], 1, 2), Attack([8, 7], 9), Stop([6]), Move([5], 3, 4), Stop([6])]
 
     script = _script("cmd_0_1", batch())
     assert "AoE4AIScript_Warn(" in script and script == _script("cmd_0_1", batch())

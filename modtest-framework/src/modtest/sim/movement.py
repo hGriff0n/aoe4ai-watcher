@@ -42,46 +42,23 @@ def position(value: object, what: str) -> Vec3:
 
 def send(squad: Squad, target: Vec3, reason: str) -> None:
     """Starts the squad walking to `target`. `reason` names the order that sent it ("move
-    order", "rally point of building 100"), so a missing `movement.speed` names it too. Moves queued behind the last order go."""
+    order", "rally point of building 100"), so a missing `movement.speed` names it too."""
     squad.destination = target
-    squad.queued_moves, squad.queued_garrison = [], None
     squad.move_reason = reason
 
 
-WALK_OUT = "walk out"  # of something it was inside
-SKIPPED = 1  # beside the building it sometimes was up to 3 (game_0098)
-
-
 def stop(squad: Squad) -> None:
-    """Ends whatever the squad does, with what is queued behind it. What it carries stays."""
+    """Ends whatever the squad does. What it carries stays."""
     squad.destination = squad.building = squad.gathering = squad.dropoff = squad.entering = None
-    squad.queued_moves, squad.queued_garrison, squad.move_reason = [], None, ""
-
-
-def order(squad: Squad, target: Vec3, reason: str, queued: bool) -> None:
-    """Sends the squad to `target`, in place of what it does or, with `queued`, behind its walk. A walk out gives
-    way to both (game_0096). A garrison waiting last is skipped once something is queued behind it (game_0097), and so is
-    the one it is at when that comes within `SKIPPED` ticks (game_0098)."""
-    skipped = squad.entering is not None and squad.entering_ticks <= SKIPPED
-    if queued and squad.move_reason != WALK_OUT and not skipped:
-        if squad.building is not None or squad.gathering is not None:
-            raise Refused(f"squad {squad.id} builds or gathers, and a move queued behind that isn't modelled")
-        if squad.destination is not None:
-            if squad.queued_garrison is not None:
-                squad.queued_moves.pop()
-                squad.queued_garrison = None
-            squad.queued_moves.append(target)
-            return
-    stop(squad)
-    send(squad, target, reason)
+    squad.move_reason = ""
 
 
 def move(sim: Simulator, command: Command) -> None:
-    """A plain move: the last order wins, so it also ends a build or gather task. With `queued`, a
-    walking squad goes there afterwards (seen in game_0091)."""
+    """A plain move: the last order wins, so it also ends a build or gather task."""
     squad = squad_of(sim, command)
     target = position(command.args.get('target'), "move")
-    order(squad, target, "move order", bool(command.args.get('queued')))
+    stop(squad)
+    send(squad, target, "move order")
 
 
 def place(sim: Simulator, squad: Squad, pos: Vec3) -> None:
@@ -98,18 +75,6 @@ def speed(sim: Simulator, squad: Squad) -> float:
         raise data.MissingAttribute(f"squad {squad.id} can't walk for its {squad.move_reason or 'order'}: {missing}") from missing
 
 
-def go_on(squad: Squad) -> None:
-    """Starts the order queued behind the one the squad is done with, or leaves it still."""
-    squad.destination, squad.move_reason = None, ""
-    if squad.queued_moves:
-        (target, *later), holder = squad.queued_moves, squad.queued_garrison
-        send(squad, target, "queued move order")
-        if later:
-            squad.queued_moves, squad.queued_garrison = later, holder
-        else:
-            squad.entering, squad.entering_ticks = holder, 0
-
-
 def tick(sim: Simulator) -> None:
     for id in sorted(sim.world.squads):
         squad = sim.world.squads[id]
@@ -120,19 +85,19 @@ def tick(sim: Simulator) -> None:
         step = speed(sim, squad) * TICK if left > 1e-9 else 0.0
         if left <= step + 1e-9:
             place(sim, squad, squad.destination)
-            go_on(squad)
+            squad.destination = None
+            squad.move_reason = ""
             continue
         place(sim, squad, tuple(p + (t - p) * step / left for p, t in zip(squad.pos, squad.destination)))
 
 
 def mod_move_pos(sim: Simulator, player: int, args: tuple) -> Iterable[Tuple[str, dict]]:
     """`LocalCommand_SquadMovePos(player, sgroup, target, queued, reverseMove, split,
-    acceptableProximity)`: one move per squad of the player's in the group; the flags after
-    `queued` are ignored."""
+    acceptableProximity)`: one move per squad of the player's in the group; the flags are
+    ignored, `queued` too: a squad has one order at a time."""
     if len(args) < 3 or not isinstance(args[2], tuple):
         return []
-    queued = {'queued': True} if len(args) > 3 and args[3] else {}
-    return [("move", {'squad': squad, 'target': args[2]} | queued) for squad in queue.group_squads(sim, args[1], player)]
+    return [("move", {'squad': squad, 'target': args[2]}) for squad in queue.group_squads(sim, args[1], player)]
 
 
 register(Mechanic(NAME, tick, commands={'move': move}, mod_commands={'LocalCommand_SquadMovePos': mod_move_pos}))

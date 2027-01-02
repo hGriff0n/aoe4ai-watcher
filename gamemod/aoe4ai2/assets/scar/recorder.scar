@@ -223,8 +223,6 @@ copy = function(v, seen)
 	return out
 end
 
-local _LIST = {}  -- the metatable of a list, which can be empty (_List)
-
 local function _Json(v)
 	local t = type(v)
 	if t == "string" then
@@ -246,8 +244,7 @@ local function _Json(v)
 		return "null"
 	elseif t == "table" then
 		local parts, n = {}, #v
-		-- an empty table is {} unless it's a _List
-		local is_array = n > 0 or getmetatable(v) == _LIST
+		local is_array = n > 0
 		for k in pairs(v) do
 			if math.type(k) ~= "integer" or k < 1 or k > n then
 				is_array = false
@@ -471,16 +468,9 @@ local _NONE = {}
 local _COMPLETE = {}
 local function _Complete(t) return setmetatable(t, _COMPLETE) end
 -- A list is sent whole when it differs, as a merge patch can't change part of an array. The
--- recorder holds the one it sent as its text, so a list's values are strings with no comma, or orders.
+-- recorder holds the one it sent as its text, so a list's values are strings with no comma.
+local _LIST = {}
 local function _List(t) return setmetatable(t, _LIST) end
-local function _ListText(t)
-	local out = {}
-	for i, v in ipairs(t) do
-		local p = type(v) == "table" and (v.position or _NONE)
-		out[i] = p and table.concat({v.type, tostring(v.target), tostring(p.x), tostring(p.z)}, " ") or v
-	end
-	return table.concat(out, ",")
-end
 
 -- The merge patch that turns known into cur, or nil when they match. A key missing from cur is
 -- not read and leaves the reader's value alone; _NULL means none.
@@ -494,7 +484,7 @@ local function _Changed(known, cur)
 				dv = _NULL
 			end
 		elseif getmetatable(v) == _LIST then
-			if kv ~= _ListText(v) then
+			if kv ~= table.concat(v, ",") then
 				dv = v
 			end
 		elseif type(v) == "table" then
@@ -527,7 +517,7 @@ local function _Commit(known, patch)
 		if v == _NULL then
 			known[k] = nil
 		elseif getmetatable(v) == _LIST then
-			known[k] = _ListText(v)
+			known[k] = table.concat(v, ",")
 		elseif type(v) == "table" then
 			if type(known[k]) ~= "table" then
 				known[k] = {}
@@ -788,7 +778,8 @@ end
 -- player's order and an ability, such as a pickup, are read sooner.
 local _UNIT_TICKS = 8
 -- squad ID (string) -> {item = ID of the item it carries, gathers = true once it has gathered, due = tick
--- of the read after an order, order = its order at the last read, nil when not known}
+-- of the read after an order, before = what it did when its order was last read, before one to go inside something,
+-- {order, position}, going_in = true from a script's order to go inside until it is in or turned away}
 _M.units = {}
 local _ReadUnit
 do
@@ -833,12 +824,12 @@ do
 	end
 
 	_ReadUnit = function(f, s, e, id, known, P)
-		f.pending_orders = AoE4AIOrders_Pending(id)
 		local u = _M.units[id]
 		if not u then
 			u = {}
 			_M.units[id] = u
 		end
+		f.before_garrison = AoE4AIOrders_BeforeGarrison(u, f.garrison)
 		if type(f.gather_target) == "string" then
 			u.gathers = true
 		end
@@ -846,7 +837,7 @@ do
 			return
 		end
 		u.item = _Item(e, id, u.item)
-		AoE4AIOrders_ReadUnit(f, s, e, id, u, P)
+		AoE4AIOrders_ReadUnit(f, s, e, u, P)
 		if u.gathers then
 			f.carried_resources = _Try("carried_resources", _Load, e, P.carried_resources)
 		end
@@ -1705,8 +1696,7 @@ end
 local _EVENT_HOOKS = {
 	GE_UpgradeComplete = {on = {_UpgradeComplete}},
 	GE_ConstructionComplete = {on = {_ConstructionComplete}},
-	GE_AbilityExecuted = {on = {_AbilityExecuted, AoE4AIOrders_AbilityUsed}, drop = {_AbilitySpam}},
-	GE_BuildItemComplete = {on = {AoE4AIOrders_UnitBuilt}},
+	GE_AbilityExecuted = {on = {_AbilityExecuted}, drop = {_AbilitySpam}},
 	GE_EntityCommandIssued = {on = {AoE4AIOrders_RallyIssued}},
 	GE_SquadCommandIssued = {on = {AoE4AIOrders_SquadOrdered}},
 	GE_PlayerAddResource = {drop = {_NoIncome}},
@@ -1830,10 +1820,10 @@ end
 -- rules their order would be the engine's.
 function AoE4AI_Step()
 	if _M.commands_on then
-		_Try("let out", AoE4AIOrders_LetOut)
+		_Try("look inside", AoE4AIOrders_Look)
 		_RunCommands()
+		_Try("give rally", AoE4AIOrders_GiveRally)
 	end
-	_Try("orders step", AoE4AIOrders_Step)
 	if _M.ticks_on then
 		_Try("terrain", AoE4AITerrain_Step, _M.game_dir)
 		_RecordTick()
@@ -1884,7 +1874,7 @@ function AoE4AI_Start()
 	_Try("read_settings", _ReadSettings)
 	_Log("enable_tick_export=" .. tostring(_M.ticks_on) .. " process_command_scripts=" .. tostring(_M.commands_on))
 	-- before any script runs, with ticks off too
-	AoE4AIOrders_Init(_M, {try = _Try, sid = _Sid, pos2 = _Pos2, list = _List, complete = _Complete,
+	AoE4AIOrders_Init(_M, {try = _Try, sid = _Sid, pos2 = _Pos2, complete = _Complete,
 		as_handle = _AsHandle, handles = _HANDLES, target_id = _TargetId, null = _NULL,
 		garrisoned_in = _GarrisonedIn})
 	AoE4AIScript_Init({handles = _HANDLES, garrisoned_in = _GarrisonedIn, null = _NULL})

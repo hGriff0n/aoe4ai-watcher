@@ -9,7 +9,7 @@ from modtest.sim import Simulator
 from modtest.sim.garrison import BACK
 
 VILLAGER, RAM, HOUSE = 5, 6, 100
-RALLY, FIRST, SECOND = (30, 0, 0), (-10, 0, 0), (0, 0, 20)
+RALLY, SPOT = (30, 0, 0), (-10, 0, 0)
 
 
 @pytest.fixture
@@ -23,12 +23,9 @@ def world() -> World:
     return world
 
 
-def inside(world: World, holder: int, *behind: tuple) -> Simulator:
+def inside(world: World, holder: int) -> Simulator:
     sim = Simulator(world, ["garrison"])
     sim.command(1, "garrison", squad=VILLAGER, holder=holder)
-    sim.step(2)  # or the garrison is skipped
-    for spot in behind:
-        sim.command(1, "move", squad=VILLAGER, target=spot, queued=True)
     sim.step(40)
     assert world.held_by(holder) == [VILLAGER]
     return sim
@@ -36,35 +33,12 @@ def inside(world: World, holder: int, *behind: tuple) -> Simulator:
 
 @pytest.mark.parametrize('command, ends_at', [
     (("ungarrison", {'holder': HOUSE}), RALLY), (("return_to_work", {'squad': VILLAGER}), (10, 0, 0))])
-def test_orders_queued_behind_going_in_are_never_done(world: World, command: Any, ends_at: tuple) -> None:
+def test_they_come_out_to_the_rally_or_go_back_to_work(world: World, command: Any, ends_at: tuple) -> None:
     world.entities[HOUSE].rally = RALLY
-    sim = inside(world, HOUSE, FIRST, SECOND)
+    sim = inside(world, HOUSE)
     sim.command(1, command[0], **command[1])
     sim.step(60)
     assert world.held_by(HOUSE) == [] and world.squads[VILLAGER].pos == ends_at
-
-
-@pytest.mark.parametrize('behind, ends_at', [([], HOUSE), ([FIRST], FIRST)], ids=["last", "between"])
-def test_a_garrison_behind_a_move_is_taken_only_as_the_last_order(world: World, behind: List[tuple], ends_at: Any) -> None:
-    sim = Simulator(world, ["garrison"])
-    sim.command(1, "move", squad=VILLAGER, target=SECOND)
-    sim.command(1, "garrison", squad=VILLAGER, holder=HOUSE, queued=True)
-    for spot in behind:
-        sim.command(1, "move", squad=VILLAGER, target=spot, queued=True)
-    sim.step(100)
-    assert world.held_by(HOUSE) == ([VILLAGER] if ends_at == HOUSE else [])
-    assert ends_at == HOUSE or world.squads[VILLAGER].pos == ends_at
-
-
-@pytest.mark.parametrize('wait', [0, 1, 2])
-def test_an_order_right_behind_a_first_garrison_skips_it(world: World, wait: int) -> None:
-    sim = Simulator(world, ["garrison"])
-    sim.command(1, "garrison", squad=VILLAGER, holder=HOUSE)
-    sim.step(wait)
-    sim.command(1, "move", squad=VILLAGER, target=FIRST, queued=True)
-    sim.step(60)
-    assert world.held_by(HOUSE) == ([VILLAGER] if wait == 2 else [])
-    assert wait == 2 or world.squads[VILLAGER].pos == FIRST
 
 
 def test_a_move_onto_a_building_doesnt_go_in(world: World) -> None:
@@ -74,51 +48,42 @@ def test_a_move_onto_a_building_doesnt_go_in(world: World) -> None:
     assert world.held_by(HOUSE) == []
 
 
-@pytest.mark.parametrize('behind', [[], [FIRST]])
-def test_a_full_building_turns_them_away(world: World, behind: List[tuple]) -> None:
+def test_a_full_building_turns_them_away(world: World) -> None:
     world.entities[HOUSE].room = 0
-    world.squads[VILLAGER].pos = (20, 0, 0)
     sim = Simulator(world, ["garrison"])
     sim.command(1, "garrison", squad=VILLAGER, holder=HOUSE)
-    sim.step(2)
-    for spot in behind:
-        sim.command(1, "move", squad=VILLAGER, target=spot, queued=True)
     sim.step(60)
     villager = world.squads[VILLAGER]
     assert world.held_by(HOUSE) == [] and villager.destination is None and villager.entering is None
-    assert villager.pos == FIRST or not behind
 
 
 @pytest.mark.parametrize('wait, goes_back', [(4, False), (BACK, True)])
-def test_the_way_back_starts_late_and_an_order_before_it_replaces_it(world: World, wait: int, goes_back: bool) -> None:
+def test_the_way_back_starts_late_and_an_order_replaces_it(world: World, wait: int, goes_back: bool) -> None:
     sim = inside(world, HOUSE)
     sim.command(1, "return_to_work", squad=VILLAGER)
     sim.step(wait)
     villager = world.squads[VILLAGER]
     assert (villager.destination is not None, 'COMMITTED_ABILITY' in villager.targets) == (goes_back, not goes_back)
-    sim.command(1, "move", squad=VILLAGER, target=FIRST, queued=True)
-    sim.step()
-    assert villager.destination == ((10, 0, 0) if goes_back else FIRST)
+    sim.command(1, "move", squad=VILLAGER, target=SPOT)
     sim.step(60)
-    assert villager.pos == FIRST and not villager.targets
+    assert villager.pos == SPOT and not villager.targets
 
 
-@pytest.mark.parametrize('queued', [False, True])
-def test_an_order_on_the_first_tick_outside_is_lost_and_one_on_the_next_isnt(world: World, queued: bool) -> None:
+def test_an_order_on_the_first_tick_outside_is_lost_and_one_on_the_next_isnt(world: World) -> None:
     world.entities[HOUSE].rally = RALLY
     sim = inside(world, HOUSE)
     sim.command(1, "ungarrison", holder=HOUSE)
     sim.step()
     assert world.held_by(HOUSE) == []
-    sim.command(1, "move", squad=VILLAGER, target=FIRST)
+    sim.command(1, "move", squad=VILLAGER, target=SPOT)
     sim.step(60)
     assert world.squads[VILLAGER].pos == RALLY
     sim = inside(world, HOUSE)
     sim.command(1, "ungarrison", holder=HOUSE)
     sim.step(2)
-    sim.command(1, "move", squad=VILLAGER, target=FIRST, queued=queued)
+    sim.command(1, "move", squad=VILLAGER, target=SPOT)
     sim.step(20)  # too few to go by the rally
-    assert world.squads[VILLAGER].pos == FIRST
+    assert world.squads[VILLAGER].pos == SPOT
 
 
 @pytest.mark.parametrize('holder', [RAM, HOUSE])

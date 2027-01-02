@@ -149,11 +149,11 @@ Choose the building by what it can produce, and check it is finished: an unfinis
 
 ### Queued orders
 
-A second order after the first, as with shift-click, needs `queued` set to `true`. The recordings don't mark shift-queued orders. In [live 1][l1], a garrison queued after a relic deposit worked. In [live 2][l2], a building and a gather queued after a building both worked, in [live 7][l7] so did two queued moves, and in [live 10][l10] a garrison queued after a move. In [live 11][l11] an attack, attack-move, patrol, hold, stop, repair, drop-off, garrison, relic pickup, relic drop at a point and formation each waited for a move before it. A deposit queued after a pickup, and a gather queued after `force_dropoff`, didn't visibly happen. Orders queued for a unit that is [inside](#direct-orders-to-a-unit-inside) are lost, and so is a building's queued ability. A garrison is taken only as the first or the last order of a chain. Behind a first one the rest is dropped once the unit is in, and sent within 3 ticks it can make the game skip the garrison: wait 4 ticks or more ([live 14][l14]). Units a full building turns away go on to the rest. One in the middle is skipped and the rest done, except that units ordered one at a time by script, or arriving apart, went in ([live 12][l12], [live 13][l13]). The other way is to wait for the first order to finish and then send the next.
+A second order after the first, as with shift-click, needs `queued` set to `true`. The recordings don't mark shift-queued orders. In [live 1][l1], a garrison queued after a relic deposit worked. In [live 2][l2], a building and a gather queued after a building both worked, in [live 7][l7] so did two queued moves, and in [live 10][l10] a garrison queued after a move. In [live 11][l11] an attack, attack-move, patrol, hold, stop, repair, drop-off, garrison, relic pickup, relic drop at a point and formation each waited for a move before it. A deposit queued after a pickup, and a gather queued after `force_dropoff`, didn't visibly happen. Orders queued for a unit that is [inside](#direct-orders-to-a-unit-inside) are lost, and so is a building's queued ability. A garrison is taken only as the first or the last order of a chain. Behind a first one the rest is dropped once the unit is in, and sent within 3 ticks it can make the game skip the garrison: wait 4 ticks or more ([live 14][l14]). Units a full building turns away go on to the rest. One in the middle is skipped and the rest done, except that units ordered one at a time by script, or arriving apart, went in ([live 12][l12], [live 13][l13]). The library sends nothing queued ([why](../../order-queuing/readme.md)): the agent waits for the first order to finish and then sends the next.
 
 A building's rally and its attacks can be queued by a player, not by a script. A player's shift-clicks queued three rally points at a town center, and an outpost's attacks on four deer ([live 7][l7]). The script calls take exactly 4 arguments, with none for `queued`, and [raise with a fifth](../data/failed_translations.md#queuerally). What the Agent does instead:
 
-- **Rally:** queued orders for each unit the building makes, once it is made. They come after its walk to the rally point. Works when sent by hand: two new spearmen walked to the rally point, then followed two queued `Move`s ([live 8][l8]). The mod can send them by itself: the library's [`SetUnitOrders`](../../../interface.md#orders-for-new-units) sets a building's list once, [after its rally](../../../codemap/gamemod/aoe4ai2/orders.md#unit-orders), and `[]` clears it. Units of two barracks each followed their own building's list, with moves and a garrison ([live 10][l10]), and a villager with a gather ([live 11][l11]). Untested: clearing it.
+- **Rally:** orders for each unit the building makes, once it is made. Queued, they come after its walk to the rally point: two new spearmen walked there, then followed two queued `Move`s ([live 8][l8]). Units of two barracks did so with moves and a garrison ([live 10][l10]), and a villager with a gather ([live 11][l11]).
 - **Attack:** the next attack, sent once the target is dead. Untested.
 
 ### Confirm the result
@@ -164,10 +164,9 @@ A building's rally and its attacks can be queued by a player, not by a script. A
 | `position` | movement, and garrisoning: a garrisoned squad sits at the building's centre |
 | `garrison` | which building or ram a squad is inside ([live 8][l8] and [live 7][l7]) |
 | `order` | what a unit is doing, and its target. The type is `idle` for an idle unit, and `garrison` for one walking into a building |
-| `pending_orders` | the queued orders a unit still has to get to, when the script that sent them reported them |
+| `before_garrison` | what a unit inside something did before, and where it stood |
 | `carried_resources` | what a villager carries |
 | `rally` | a building's rally: its first point, and the target when the order named one |
-| `unit_orders` | the orders the mod gives each new unit of a building |
 | `queue` | what a building has in production and waiting, up to 1 s late |
 | `contents` | what is inside a building or ram, and the relic a monk or the carcass a scout [carries](../../../codemap/gamemod/aoe4ai2/recorder.md#orders-and-loads). `held_item` stays 0 for both |
 | `owner` and `capture` of a holy site | who holds it, and how far a capture is |
@@ -794,7 +793,7 @@ Confirm: `garrison` is gone, then `gather_target` equals the remembered one.
 
 #### Direct orders to a unit inside
 
-A plain unqueued order, such as a move, doesn't bring a unit out, and is lost ([live 12][l12]). The mod [keeps the library's orders](../../../interface.md#letting-units-out) to units inside until they are out.
+A plain unqueued order, such as a move, doesn't bring a unit out, and is lost ([live 12][l12]). The mod [refuses the library's orders](../../../interface.md#letting-units-out) to units inside.
 
 An order takes effect from the second tick outside. On the first, the game's own walk out replaces it; on the second, the order replaces the walk, queued or not. Units inside a building or ram that is destroyed come out alive on that tick. No event tells of a unit that came out (`GE_SquadUnloaded` never fires), so poll for it ([live 12][l12]).
 

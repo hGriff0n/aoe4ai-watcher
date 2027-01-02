@@ -105,9 +105,9 @@ def test_nothing_of_a_script_is_left_for_another_seat_or_the_next_script(runner:
     runner.world.add_entity(id=100, owner=1, bp="building_town_center_eng", pos=(30, 0, 40), health=100)
     runner.world.players[1].resources.update(food=1000, wood=1000)
     train = Train(100, "unit_spearman_2_eng")
-    # Seat 1's script leaves a unit on its way in, a full queue, and an error
+    # Seat 1's script leaves a full queue and an error
     runner.scratch[f"{GAME}cmd_0_1.scar"] = _script("cmd_0_1", [Garrison([5], 100), *[train] * 16, Move([6], 40, 50)])
-    runner.scratch[f"{GAME}cmd_0_2.scar"] = _script("cmd_0_2", [Move([5, 6], 40, 50, queued=True), train])
+    runner.scratch[f"{GAME}cmd_0_2.scar"] = _script("cmd_0_2", [Move([5, 6], 40, 50), train])
     runner.step()
     assert tick(runner, 1)["executed_script"] == ["cmd_0_1", "cmd_0_2"]
     assert errors(runner, 1) == [
@@ -117,10 +117,9 @@ def test_nothing_of_a_script_is_left_for_another_seat_or_the_next_script(runner:
         "cmd_0_2: skipped #2 Train: not the player's: 100"]
     assert runner.commands[-1].args[0] == ('player', 2)
     runner.world.entities[100].queue.clear()
-    runner.scratch[f"{GAME}cmd_1_1.scar"] = _script("cmd_1_1", [Move([5], 40, 50, queued=True), train])
+    runner.scratch[f"{GAME}cmd_1_1.scar"] = _script("cmd_1_1", [Move([5], 40, 50), train])
     runner.step()
-    assert errors(runner, 2) == [  # known from the orders, not from the script before
-        "cmd_1_1: warning: #1 Move: done only by units that don't get in, as it is queued behind going inside: 5"]
+    assert errors(runner, 2) == []
     assert runner.commands[-1].args[0] == ('player', 1)
 
 
@@ -134,10 +133,10 @@ def test_a_script_that_breaks_off_keeps_the_errors_before_it(runner: Runner) -> 
 def test_a_scripts_groups_are_gone_after_it(runner: Runner, ending: str) -> None:
     before = {g.name for g in runner.world.groups.values()}
     runner.world.add_entity(id=100, owner=1, bp="building_town_center_eng", pos=(30, 0, 40), health=100)
-    batch = [Garrison([5], 100), Move([5], 40, 50, queued=True), Train(100, "unit_spearman_2_eng")]
+    batch = [Garrison([5], 100), Train(100, "unit_spearman_2_eng")]
     runner.scratch[f"{GAME}cmd_0_1.scar"] = _script("cmd_0_1", batch) + ending
     runner.step()
-    assert len(runner.commands) == 2  # the move is held
+    assert len(runner.commands) == 2
     assert not [g.name for g in runner.world.groups.values() if g.name not in before and "script" in g.name]
 
 
@@ -150,13 +149,3 @@ def test_a_mod_older_than_the_library_says_so(runner: Runner) -> None:
     assert errors(runner, 1) == [
         "cmd_0_1: nothing was sent: the installed aoe4ai2 mod is older than the aoe4ai library, so update the mod"]
     assert runner.commands == []
-
-
-def test_queued_moves_are_recorded_until_they_are_walked(runner: Runner) -> None:
-    """The library's own scripts, walked by the Simulator."""
-    for seq, x in enumerate((20.0, 30.0, 40.0)):
-        runner.scratch[f"{GAME}cmd_{seq}_1.scar"] = _script(f"cmd_{seq}_1", [Move([5], x, 12, queued=seq > 0)])
-    runner.step(120)
-    lists = [e["5"]["pending_orders"] for e in (tick(runner, n).get("entities", {}) for n in range(1, 121)) if "pending_orders" in e.get("5", {})]
-    assert [[o["position"]["x"] for o in orders] for orders in lists][-3:] == [[30, 40], [40], []]
-    assert runner.world.squads[5].pos == (40, 0, 12)

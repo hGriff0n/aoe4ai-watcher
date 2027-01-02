@@ -7,8 +7,7 @@
     - Doesn't seem to be possible currently (observer mods are not for replay)
     - Could probably create a "TAS" agent that just replays a sequence of commands from the replay file
     - Or, without the game: `.rec` files are a command stream, so a replay-file TickProvider could feed recorded games through the same Agent for reviews and evals
-- Record a player's shifted orders in `pending_orders`, which holds only what [command scripts report](../codemap/gamemod/aoe4ai2/orders.md#pending-orders)
-    - Matters when a human shares the agent's seat. Nothing found so far marks a shifted order
+- Queue unit orders: [what was tried and what is open](../research/order-queuing/readme.md)
 
 ### Watcher / Library
 

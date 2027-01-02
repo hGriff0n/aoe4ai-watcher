@@ -83,15 +83,12 @@ A squad is `count` member entities sharing its `bp` and `pos`; `add_squad(health
 | `hold_entity` | int or None | The building the squad is garrisoned in; `Squad_IsInHoldEntity`, `Squad_GetHoldEntity`. The test sets it, or the `garrison` mechanic, which also puts the squad at the holder's `pos` |
 | `hold_squad` | int or None | The squad, such as a ram or a ship, it is loaded in; `Squad_IsInHoldSquad`, `Squad_GetHoldSquad`. Set as `hold_entity` is, and independent of it: clear one when setting the other. `Squad.release(toward=None, back_in=None)` clears both and, with `garrison` on, starts the walk out, with `back_in` after that many ticks |
 | `entering` | int or None | The building or squad it is to go into |
-| `entering_ticks` | int | Ticks since that became its order |
-| `queued_garrison` | int or None | The one it goes into at the end of its `queued_moves` |
 | `sent_from` | (x, y, z) or None | Where it was when it was sent in, and goes back to when it returns to work |
 | `out_ticks` | int or None | Ticks since it came out of something; `None` once its walk out is under way or replaced |
 | `walk_out` | (x, y, z) or None | Where that walk goes; `None` to stand there |
 | `back_in` | int or None | Ticks outside after which that walk starts, when it is the way back to work |
 | `population` | int | Population the squad takes, set from `costs.popcap` when it spawns through `sim.ops.spawn_squad` with `accounting` on (production, `Squad_CreateAndSpawnToward`) and freed from its owner when it's destroyed. Declared squads keep 0: their population is in the declared `Player.population` |
 | `destination` | (x, y, z) or None | Where the squad is walking to; `None` when still. Only `movement` moves a squad toward it; `construction`, `gathering` and a rally point set it through `movement.send`, as does a test arranging a declared squad that starts out walking |
-| `queued_moves` | [(x, y, z)] | Where the squad goes after `destination`, in turn: the `move`s given with `queued` while it walked |
 | `move_reason` | str | The order that sent the squad walking ("rally point of building 100", "trip to drop-off 100 with its load"), set with `destination` by `movement.send`; a missing `movement.speed` error names it, to tell which order walked a squad the test never moved. Empty when still |
 | `building` | int or None | The construction site this squad is assigned to; `construction` counts it as a builder while it is in reach and clears this on completion or cancel |
 | `gathering` | int or None | The resource node this squad works; cleared when the node is gone and the load is home |

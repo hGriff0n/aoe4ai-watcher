@@ -90,21 +90,3 @@ def test_a_mod_move_order_becomes_one_move_per_own_squad_in_the_group(world: Wor
     assert world.squads[5].pos == pytest.approx((0, 0, 1.125)) and world.squads[8].pos == world.squads[5].pos
     assert world.squads[6].pos == (50, 0, 50)
     assert sim.mod_command("LocalCommand_SquadMovePos", (('player', 1), ('sgroup', 99), (0, 0, 10))) == []
-
-
-def test_a_queued_move_is_walked_after_the_one_before_it_and_a_plain_one_replaces_both(world: World) -> None:
-    group = world.add_group('sgroup', "sg", [5])
-    sim = Simulator(world, ["movement"])
-
-    def order(target: tuple, queued: bool) -> None:
-        sim.mod_command("LocalCommand_SquadMovePos", (('player', 1), ('sgroup', group.id), target, queued, False, False, 0))
-
-    order((0, 0, 1), True)  # nothing to wait for
-    order((1, 0, 1), True)
-    sim.step(40)
-    assert world.squads[5].pos == (1, 0, 1) and world.squads[5].destination is None
-    order((0, 0, 1), False)
-    order((5, 0, 5), True)
-    order((1, 0, 2), False)
-    sim.step(40)
-    assert world.squads[5].pos == (1, 0, 2)

@@ -111,15 +111,12 @@ class Squad:
     hold_entity: Optional[int] = None  # the building it is garrisoned in
     hold_squad: Optional[int] = None  # the squad (a ram, a ship) it is loaded in
     entering: Optional[int] = None  # the building or squad it is to go into (sim.garrison)
-    entering_ticks: int = 0  # ticks since that became its order
-    queued_garrison: Optional[int] = None  # the one it goes into at the end of `queued_moves`
     sent_from: Optional[Vec3] = None  # where it was when sent in, and goes back to when it returns to work
     out_ticks: Optional[int] = None  # ticks since it came out of something, None once its walk out is under way or replaced
     walk_out: Optional[Vec3] = None  # where that walk goes; None to stand there
     back_in: Optional[int] = None  # ticks outside after which the way back to work starts, when that is its walk
     population: int = 0  # population the squad takes, freed when it's destroyed (sim.accounting)
     destination: Optional[Vec3] = None  # where the squad is walking to (sim.movement); None when still
-    queued_moves: List[Vec3] = field(default_factory=list)  # where it goes after `destination`, in turn
     move_reason: str = ""  # the order that sent it there, for error messages (sim.movement.send)
     building: Optional[int] = None  # the construction site this squad is assigned to (sim.construction)
     gathering: Optional[int] = None  # the resource node this squad works (sim.gathering)

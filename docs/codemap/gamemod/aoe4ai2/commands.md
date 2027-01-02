@@ -20,20 +20,12 @@ So each player runs at most one script per tick, and a run script counts as exec
 
 ## Reporting orders
 
-The recorder can't read a script's queued orders or its rallies' targets, and no event tells of any script order, so a script reports them through these global functions of `orders.scar`. Without a report the unit's `pending_orders` and the rally's `target` miss the order. What becomes of one is in [orders.md](orders.md#pending-orders).
+The recorder can't read a rally's target, and no event tells of a script's order, so a script reports these through global functions of `orders.scar`:
 
 | Function | Meaning |
 |---|---|
-| `AoE4AI_NoteOrder(holders, type, target, queued, may_drop)` | Call it right after sending an order. `holders` is the sgroup that got it, or the egroup of buildings for a `"rally"`, which is never queued. `type` is `"rally"` or one of `$defs/pendingOrder` in `schemas/tick.schema.json`. `queued` is what the order was sent with. `may_drop` is set for an order that isn't sent but [held](orders.md#orders-behind-a-garrison), and left out otherwise. A target that is gone reports nothing |
-| `AoE4AI_SetUnitOrders(buildings, orders)` | Call it once: from then on the mod gives these orders, each `{type, target}`, in turn, to every unit the egroup's buildings produce or let out ([Unit orders](orders.md#unit-orders)). It replaces the list set before; `{}` clears it, and so does a new rally, so send and report the rally first. `type` is `move` to a position, or `gather`, `attack` or `garrison` at a unit, animal or entity. A `gather` at a relic picks it up. Any other type or target, or one that is gone, raises, and nothing changes. So does any call with `enable_tick_export` off |
-| `AoE4AI_NoteUngarrison(units, from, pos)` | Call it before letting the sgroup's units out. `from` is the building or carrier that holds them: once out they do what [a unit made there does](orders.md#units-let-out). `pos` instead is the spot a carrier is sent to: they go there. [Orders kept for them](orders.md#orders-for-units-inside) come behind that, or in place of it. With neither, they are being sent back to work: what was kept is dropped, and only later orders follow that or replace it. Returns the position to let them out toward: the rally, or `from` itself without one; nil without `from` |
-
-A `target` is a position, a squad, an entity, or a group, which stands for its first member.
-
-```lua
-LocalCommand_SquadMovePos(P, walkers, pos, true, false, false, 0)
-AoE4AI_NoteOrder(walkers, "move", pos, true)
-```
+| `AoE4AI_NoteRally(buildings, target)` | Call it right after sending the egroup's buildings a rally. `target` is a position, a squad, an entity, or a group, which stands for its first member. Without it the building's [`rally`](orders.md#rally-points) misses the target |
+| `AoE4AI_NoteUngarrison(units, from)` | Call it before letting the sgroup's units out of building `from`: they then [follow its rally](orders.md#units-let-out). Returns the position to let them out toward: the rally, or the building without one. Without `from` they follow no rally: call it so before sending them back to work |
 
 ## Errors
 

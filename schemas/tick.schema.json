@@ -420,16 +420,65 @@
                         }
                     ]
                 },
-                "pending_orders": {
-                    "description": "squad-only: the orders command scripts gave the unit that it hasn't got to yet, in turn, sent whole when they change. [] is none; null is not known: no script has ordered it, or a player has since, whose orders don't say whether they were shifted",
+                "before_garrison": {
+                    "description": "squad-only: what the unit did before it was told to go inside something, and where it stood, while it is inside. Null outside, and absent when it isn't known, such as when it was inside already as the recording began. order is as in order, absent when nothing told what it did then",
                     "anyOf": [
                         {
                             "type": "null"
                         },
                         {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/$defs/pendingOrder"
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                                "order": {
+                                    "anyOf": [
+                                        {
+                                            "type": "null"
+                                        },
+                                        {
+                                            "type": "object",
+                                            "additionalProperties": false,
+                                            "properties": {
+                                                "type": {
+                                                    "enum": [
+                                                        "idle",
+                                                        "move",
+                                                        "attack_move",
+                                                        "attack",
+                                                        "gather",
+                                                        "drop_off",
+                                                        "build",
+                                                        "garrison",
+                                                        "ability"
+                                                    ]
+                                                },
+                                                "target": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "null"
+                                                        },
+                                                        {
+                                                            "$ref": "#/$defs/idKey"
+                                                        }
+                                                    ]
+                                                },
+                                                "position": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "null"
+                                                        },
+                                                        {
+                                                            "$ref": "#/$defs/pos2"
+                                                        }
+                                                    ]
+                                                }
+                                            }
+                                        }
+                                    ]
+                                },
+                                "position": {
+                                    "$ref": "#/$defs/pos2"
+                                }
                             }
                         }
                     ]
@@ -464,20 +513,6 @@
                                         }
                                     ]
                                 }
-                            }
-                        }
-                    ]
-                },
-                "unit_orders": {
-                    "description": "building-only: the orders a command script set for each unit the building produces, in turn, apart from its rally, sent whole when they change. Null for none. The mod gives them to each new unit, queued",
-                    "anyOf": [
-                        {
-                            "type": "null"
-                        },
-                        {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/$defs/pendingOrder"
                             }
                         }
                     ]
@@ -538,37 +573,6 @@
                             }
                         ]
                     }
-                }
-            }
-        },
-        "pendingOrder": {
-            "description": "An order that waits its turn: target is the ID of what it is aimed at, position the spot when it is aimed at none. may_drop is set, to true, only on an order the mod holds behind a garrison the unit is on its way to: it is dropped if the unit gets inside, and sent if it is turned away",
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-                "type"
-            ],
-            "properties": {
-                "type": {
-                    "enum": [
-                        "move",
-                        "attack_move",
-                        "attack",
-                        "gather",
-                        "drop_off",
-                        "build",
-                        "garrison",
-                        "ability"
-                    ]
-                },
-                "target": {
-                    "$ref": "#/$defs/idKey"
-                },
-                "position": {
-                    "$ref": "#/$defs/pos2"
-                },
-                "may_drop": {
-                    "const": true
                 }
             }
         },
