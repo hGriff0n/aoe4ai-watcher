@@ -28,7 +28,7 @@ _EXECUTED = re.compile(r"cmd_(\d+)_(\d+)")
 
 # The helpers the scripts call are the mod's (`gamemod/aoe4ai2/assets/scar/script_helpers.scar`), in every
 # build whose AOE4AI_SCRIPT_HELPERS is at least this. Raise both when a helper is added or its use changes
-_HELPERS_VERSION = 6
+_HELPERS_VERSION = 7
 
 # The abilities that leave a unit's order in place: the formations and a scout's camp. Any other is taken to
 # interrupt it until a game shows otherwise.
@@ -80,7 +80,7 @@ def _move(cmd: Move) -> _Lua:
 		return
 	end
 	AoE4AIScript_Walk(c.units, c.target.pos or Entity_GetPosition(c.target.handle))""",
-                f"units = {_ids(cmd.squads)}, target = {aim}, onto = true")
+                f"units = {_ids(cmd.squads)}, target = {aim}, onto = true, order = {_str('move')}")
 
 
 def _attack(cmd: Attack) -> _Lua:
@@ -94,27 +94,27 @@ def _attack(cmd: Attack) -> _Lua:
 		LocalCommand_EntitySquad(P, c.buildings, CMD_AttackForced, c.target.squads)
 	elseif c.buildings then
 		LocalCommand_EntityEntity(P, c.buildings, CMD_AttackForced, c.target.entities)
-	end""", f"actors = {_ids(cmd.attackers)}, target = {_aim(cmd.target)}")
+	end""", f'actors = {_ids(cmd.attackers)}, target = {_aim(cmd.target)}, order = "attack"')
 
 
 def _attack_move(cmd: AttackMove) -> _Lua:
     return _Lua('AoE4AIScript_Order(c.units, SCMD_AttackMove, c.target)',
-                f"units = {_ids(cmd.units)}, target = {_pos(cmd.x, cmd.z)}")
+                f'units = {_ids(cmd.units)}, target = {_pos(cmd.x, cmd.z)}, order = "attack_move"')
 
 
 def _patrol(cmd: Patrol) -> _Lua:
     return _Lua('AoE4AIScript_Order(c.units, SCMD_AddPatrolPoint, c.target)',
-                f"units = {_ids(cmd.units)}, target = {_pos(cmd.x, cmd.z)}")
+                f'units = {_ids(cmd.units)}, target = {_pos(cmd.x, cmd.z)}, order = "patrol"')
 
 
 def _stop(cmd: Stop) -> _Lua:
-    return _Lua("LocalCommand_Squad(P, c.units, SCMD_Stop, false)", f"units = {_ids(cmd.units)}")
+    return _Lua("LocalCommand_Squad(P, c.units, SCMD_Stop, false)", f'units = {_ids(cmd.units)}, order = "idle"')
 
 
 def _hold_position(cmd: HoldPosition) -> _Lua:
     # 1 turns hold on
     return _Lua("LocalCommand_SquadExt(P, c.units, SCMD_HoldPosition, 1, false)",
-                f"units = {_ids(cmd.units)}")
+                f'units = {_ids(cmd.units)}, order = "idle"')
 
 
 def _gather(cmd: Gather) -> _Lua:
@@ -122,13 +122,13 @@ def _gather(cmd: Gather) -> _Lua:
 		AoE4AIScript_Use(c.units, "pickup_relic", c.target)
 	else
 		AoE4AIScript_Order(c.units, SCMD_Gather, c.target)
-	end""", f'units = {_ids(cmd.units)}, target = {_aim(cmd.target)}, fits = "gather"')
+	end""", f'units = {_ids(cmd.units)}, target = {_aim(cmd.target)}, fits = "gather", order = "gather"')
 
 
 def _drop_off(cmd: DropOff) -> _Lua:
     if cmd.target is None:
         return _Lua('AoE4AIScript_Use(c.units, "force_dropoff", c.target)',
-                    f"villagers = {_ids(cmd.units)}, themselves = true")
+                    f'villagers = {_ids(cmd.units)}, themselves = true, order = "drop_off"')
     return _Lua("""if c.relics then
 		local ability = c.target.pos and "monk_statetree_drop_relic" or "monk_statetree_deposit_relic"
 		AoE4AIScript_Use(c.relics, ability, c.target)
@@ -138,20 +138,20 @@ def _drop_off(cmd: DropOff) -> _Lua:
 	end
 	if c.loaded then
 		AoE4AIScript_Order(c.loaded, SCMD_Gather, c.target)
-	end""", f'loads = {_ids(cmd.units)}, target = {_aim(cmd.target)}, fits = "drop_off"')
+	end""", f'loads = {_ids(cmd.units)}, target = {_aim(cmd.target)}, fits = "drop_off", order = "drop_off"')
 
 
 def _repair(cmd: Repair) -> _Lua:
     return _Lua("""AoE4AIScript_Use(c.units, "villager_repair", c.target)""",
-                f'villagers = {_ids(cmd.villagers)}, target = {_aim(cmd.target)}, fits = "hold"')
+                f'villagers = {_ids(cmd.villagers)}, target = {_aim(cmd.target)}, fits = "hold", order = "repair"')
 
 
 def _garrison(cmd: Garrison) -> _Lua:
     if cmd.target is None:
         return _Lua('AoE4AIScript_Use(c.units, "villager_town_bell", c.target)',
-                    f"villagers = {_ids(cmd.units)}, themselves = true, enters = true")
+                    f'villagers = {_ids(cmd.units)}, themselves = true, order = "garrison"')
     return _Lua('AoE4AIScript_Order(c.units, SCMD_Load, c.target)',
-                f'units = {_ids(cmd.units)}, target = {_aim(cmd.target)}, fits = "hold", enters = true')
+                f'units = {_ids(cmd.units)}, target = {_aim(cmd.target)}, fits = "hold", order = "garrison"')
 
 
 def _ungarrison(cmd: Ungarrison) -> _Lua:
@@ -176,7 +176,7 @@ def _return_to_work(cmd: ReturnToWork) -> _Lua:
     return _Lua("""for _, h in ipairs(c.holders) do
 		AoE4AI_NoteUngarrison(h.held)
 		AoE4AIScript_Use(h.held, "villager_return_to_work", {squads = h.held_too})
-	end""", f"holders = {_ids(cmd.holders)}, villagers_only = true")
+	end""", f"holders = {_ids(cmd.holders)}, villagers_only = true, keeps = true")
 
 
 def _delete(cmd: Delete) -> _Lua:
@@ -195,7 +195,7 @@ def _delete(cmd: Delete) -> _Lua:
 
 def _build(cmd: Build) -> _Lua:
     # With no builders the command is for nobody
-    builders = f"units = {_ids(cmd.builders)}" if cmd.builders else ""
+    builders = f'units = {_ids(cmd.builders)}, order = "build"' if cmd.builders else ""
     if cmd.building is None:
         return _Lua("""AoE4AIScript_CheckUnfinished(c.target)
 	AoE4AIScript_Order(c.units, SCMD_BuildStructure, c.target)""",
@@ -314,7 +314,7 @@ def _use_ability(cmd: UseAbility) -> _Lua:
 		LocalCommand_EntityTargetEntityAbility(P, c.buildings, t.handle, bp, false, false)
 	elseif c.buildings then
 		LocalCommand_EntityPosAbility(P, c.buildings, t.pos, bp, false, false)
-	end""", f"{who}, target = {_aim(cmd.target)}")
+	end""", f"{who}, target = {_aim(cmd.target)}, order = {_str('ability')}")
 
 
 def _player_ability(cmd: PlayerAbility) -> _Lua:

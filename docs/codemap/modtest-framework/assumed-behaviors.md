@@ -24,7 +24,7 @@ Every row is something a fake or a Simulator mechanic does that was taken from t
 | `Player_CanSeePosition` | What the test's `World.sees_ground` says, every position in sight by default; it has no tie to the fog on objects | inferred | Whether a position under fog reads false, and how explored-but-hidden ground reads |
 | `Entity_GetRemainingResourceDepositAmount` | The sum of what the entity holds; 0 for an entity holding nothing | `.api` | The value for a tree, a carcass and a non-resource entity |
 | `Entity_GetStateTreeTargeting_EntityTarget`, `_Vector3f` | A slot read under another slot's enum is empty; `ENTITY_MOVE_TARGET` gives the destination as `COMMITTED_ENTITY_MOVE_TARGET` does | inferred; what each order fills is [observed](fakes.md#observed-behaviors) | Each |
-| `Squad_IsIdle` | True with no destination, no attack-move and no filled state-tree slot | inferred | Whether it is true between two queued orders |
+| `Squad_IsIdle` | True with no destination, no attack-move and no filled state-tree slot | inferred | Nothing |
 | `World_GetSpawnablePosition` | A blocked point moves by 4 units on x and z | an example; that it moves by more than 1 is [observed](fakes.md#observed-behaviors) | Nothing |
 | `Player_GetCurrentPopulation`, `Player_GetMaxPopulationCap` | The cap-type argument is ignored; the record holds the personnel numbers | `.api` | Values per `CT_*` cap type |
 | `Player_GetCurrentPopulationCap` | The player's `popcap` resource; the cap-type argument is ignored | `.api` | Whether it equals `RT_Popcap` (which reads 0 in game) |
@@ -111,7 +111,7 @@ Observed, from the recorder: a wild animal is a world-owned squad with one membe
 | `movement`, `construction`, `gathering` | The last order wins: a move, build or gather order ends the squad's other task at once. `queued` is ignored: a squad has one order at a time | not modelled | Nothing |
 | `garrison` | A squad goes in once it is within half the holder's footprint plus 1 unit, and comes out 5.5 units from its middle, toward positive x | inferred | Where squads go in and come out |
 | `garrison` | The way back to work starts after 6 ticks, and a tick later for each other squad let out with it, however many | `game_0097`, up to five | More than five together |
-| `garrison` | A squad turned away stands idle where it is | assumed | What its `order` reads |
+| `garrison` | A squad turned away stands idle where it is | assumed | What its `activity` reads |
 | `garrison` | A holder takes any squad; a building holds `Entity.room` of them, any number by default | not modelled | Nothing |
 | `construction` | The map is centred on the origin: x within ±`width`/2 and z within ±`length`/2 | the recordings' coordinates are signed around the town center | The map's actual bounds against `World_GetWidth`/`GetLength` |
 | `construction` | Every non-squad entity has a square footprint of side `footprint`, default 4; two footprints may touch but not share ground; nothing else blocks placement | the base data has no sizes | Real footprints; whether a squad or a tree blocks a placement; civ placement rules |

@@ -1,6 +1,6 @@
 # Run report
 
-Results of the probe runs, by command and the cell that was sent, and of the live sessions, by command and the call that was sent. "Seen" means the player watched it happen in the game; "check" means the probe's check logged `ok`, which means only that [what it reads](../drafts/localcommand.md#evidence) changed. What each result says about a function is in [localcommand.md](../drafts/localcommand.md).
+Results of the probe runs, by command and the cell that was sent, and of the live sessions, by command and the call that was sent. "Seen" means the player watched it happen in the game; "check" means the probe's check logged `ok`, which means only that [what it reads](../drafts/localcommand.md#evidence) changed. What each result says about a function is in [localcommand.md](../drafts/localcommand.md). `order` in the live sessions up to 14 is the field that is now [`activity`](../../../codemap/gamemod/aoe4ai2/orders.md#activity).
 
 ## Run 1: 2026-11-23, HRE, Age II, no opponent
 
@@ -788,3 +788,18 @@ It is skipped when that order follows too soon, so "won't be done" was the wrong
 | Three units sent into a town center with 15 inside, an order behind | 4056 | turned away. `order` went from `garrison` straight to the next `move` (4118 to 4122) |
 | `Move` to the town center's exact position | 980, 992, 1328 | never goes in, alone or with an order behind it, which is done. Recorded as `garrison`, with the "won't be done" warning |
 | A raw `SCMD_Move` at the town center itself | 5389, 5401 | doesn't go in either. Recorded as `move` with the town center as `target` |
+
+## Orders in the recordings of 2026-12-30 to 2027-01-02
+
+Read from the recordings of these live sessions, to see how soon an order shows in what the unit does (`activity`).
+
+| What | Seen |
+|---|---|
+| An order to an idle unit, by a player | showed one recorded tick after the event, 54 of 54 |
+| The same by a script | mostly 1 tick after the script's, a few 2 to 6, when the unit's own read came |
+| A villager sent to a resource | reads `gather` with its target from that first read on, also while it still walks. 266 first reads were 10 m or more from the target, some up to about 60 m, walks back after a drop-off included |
+| A gatherer | changes between `gather` and `drop_off`, about 900 times each way |
+| A new unit, the rally on a target | `attack`, `build`, `garrison`, `ability` or `move` with that target within 1 to 9 ticks |
+| A new unit, the rally on a unit | a `move` to where the rally was placed |
+
+Not shown: whether a unit that fights back by itself fills the attack slot. The damage events don't tell.

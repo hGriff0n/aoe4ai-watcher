@@ -127,6 +127,7 @@ def test_only_an_items_own_team_gets_its_queue_rally_orders_and_load() -> None:
     f = _playing()
     secret = {'queue': ["unit_villager_1_eng"], 'rally': {'position': {'x': 1, 'z': 1}},
               'order': {'type': "move", 'position': {'x': 1, 'z': 1}}, 'carried_resources': {'food': 5},
+              'activity': {'type': "move", 'position': {'x': 1, 'z': 1}},
               'before_garrison': {'order': {'type': "gather", 'target': "50"}, 'position': {'x': 1, 'z': 1}}}
     mine = {'owner': "1000"} | secret | _seen(True, True, True)
     ally = {'owner': "1001"} | secret | _seen(True, True, True)
@@ -136,7 +137,7 @@ def test_only_an_items_own_team_gets_its_queue_rally_orders_and_load() -> None:
                    "2": {'owner': "1001", **secret, 'visible': {"1000": True}},
                    "3": {'owner': "1002", 'visible': {"1000": True}}}
     # not even that something changed
-    change = {'queue': None, 'rally': None, 'order': None,
+    change = {'queue': None, 'rally': None, 'order': None, 'activity': None,
               'carried_resources': None, 'before_garrison': None}
     assert _filtered(f, 3, {"1": change, "3": change}) == {"1": change}
     # taken over: whole for its new team, and gone for its old one

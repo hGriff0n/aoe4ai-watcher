@@ -21,6 +21,7 @@ GAME = "aoe4ai/game_0001/"
 VILLAGER, VILLAGER_2, SCOUT, MONK, RAM, SHEEP, ENEMY = 50001, 50002, 50003, 50004, 50005, 50006, 50007
 TOWN_CENTER, FARM, TREE, RELIC, HOLY_SITE, ENEMY_HOUSE, POST = range(1000005001, 1000005008)
 GONE = 50099
+CROWD = list(range(50021, 50029))  # every one of the 8 ticks that units are read on
 
 
 @pytest.fixture
@@ -836,10 +837,14 @@ def test_the_game_walks_them_out_and_takes_an_order_from_then_on(world: World, o
     assert world.squads[VILLAGER].pos == POS and errors(runner) == []
 
 
-def before_garrison(runner: Runner, unit: int = VILLAGER) -> List[Any]:
-    """Every value the ticks gave it, in turn."""
+def values(runner: Runner, unit: int, field: str) -> List[Any]:
+    """Every value the ticks gave the field, in turn."""
     ticks = [json.loads(text) for name, text in sorted(runner.scratch.items()) if "/tick_" in name]
-    return [e['before_garrison'] for t in ticks if 'before_garrison' in (e := t.get('entities', {}).get(str(unit), {}))]
+    return [e[field] for t in ticks if field in (e := t.get('entities', {}).get(str(unit), {}))]
+
+
+def before_garrison(runner: Runner, unit: int = VILLAGER) -> List[Any]:
+    return values(runner, unit, 'before_garrison')
 
 
 @pytest.mark.parametrize('enter', [Garrison(V, TOWN_CENTER), Garrison(V, RAM), Garrison(V), Move(V, target=TOWN_CENTER)],
@@ -864,11 +869,13 @@ def test_what_a_unit_did_before_it_went_inside_shows_while_it_is(runner: Runner,
     assert before_garrison(runner)[1:] == [None]
 
 
-def test_what_a_unit_turned_away_did_before_is_not_kept(runner: Runner, tmp_path: Path) -> None:
+def test_a_unit_turned_away_is_idle_and_its_next_garrison_saves_that(runner: Runner, tmp_path: Path) -> None:
     runner.sim.set_targets(VILLAGER, {'COMMITTED_RESOURCE_DEPOSIT': TREE})
     assert send(runner, tmp_path, Garrison(V, TOWN_CENTER), tick=2) == []
     runner.sim.set_targets(VILLAGER, {})
     runner.step(10)
+    assert values(runner, VILLAGER, 'order')[-1]['type'] == "idle"
+    next_script(runner, 1, Garrison(V, TOWN_CENTER))
     put_inside(runner, TOWN_CENTER, VILLAGER)
     runner.step()
     assert before_garrison(runner) == [{'order': {'type': "idle"}, 'position': {'x': 12, 'z': 12}}]
@@ -885,6 +892,122 @@ def test_a_players_garrison_keeps_what_was_before_it_and_one_from_before_the_rec
     assert before_garrison(runner) == [
         {'order': {'type': "move", 'position': {'x': 60, 'z': 70}}, 'position': {'x': 12, 'z': 12}}]
     assert before_garrison(runner, VILLAGER_2) == []
+
+
+@pytest.mark.parametrize('enter, holder', [
+    (Garrison(CROWD, TOWN_CENTER), TOWN_CENTER), (Garrison(CROWD, RAM), RAM), (Garrison(CROWD), TOWN_CENTER)], ids=str)
+def test_idle_units_sent_inside_keep_idle_whichever_tick_they_are_read_on(world: World, tmp_path: Path, enter: Aoe4Command,
+                                                                         holder: int) -> None:
+    for id in CROWD:
+        world.add_squad(id=id, owner=1, bp="unit_villager_1_eng", pos=(50, 0, 50), health=50)
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world)
+    runner.start()
+    assert send(runner, tmp_path, enter, tick=12) == []
+    for id in CROWD:
+        runner.sim.set_targets(id, {}, (40, 0, 45))  # a walk that doesn't tell where it goes
+        world.squads[id].pos = (48, 0, 49)
+    runner.step(20)
+    for id in CROWD:
+        assert values(runner, id, 'order')[-1] == {'type': "garrison", **({'target': str(holder)} if enter.target else {})}
+        put_inside(runner, holder, id)
+    runner.step(9)
+    for id in CROWD:
+        assert before_garrison(runner, id) == [{'order': {'type': "idle"}, 'position': {'x': 50, 'z': 50}}]
+
+
+def test_an_order_lasts_through_what_the_unit_does_for_it(runner: Runner, tmp_path: Path) -> None:
+    sim, gather = runner.sim, {'type': "gather", 'target': str(TREE)}
+    runner.world.entities[TREE].resources = {"wood": 100}
+    assert send(runner, tmp_path, Gather(V, TREE), tick=2) == []
+    assert values(runner, VILLAGER, 'order') == [{'type': "idle"}, gather]  # on the tick it is sent
+    for targets, destination in (({}, (25, 0, 30)), ({'COMMITTED_RESOURCE_DEPOSIT': TREE}, None), ({'ATTACK_COMMAND_TARGET': ENEMY_HOUSE}, None),
+                                 ({'COMMITTED_RESOURCE_DROPOFF': TOWN_CENTER}, None), ({}, (25, 0, 30))):
+        sim.set_targets(VILLAGER, targets, destination)
+        runner.step(8)
+    next_script(runner, 1, UseAbility(V, "core_formation_line"))
+    assert [a['type'] for a in values(runner, VILLAGER, 'activity')] == ["idle", "move", "gather", "attack", "drop_off", "move"]
+    assert values(runner, VILLAGER, 'order')[2:] == []
+    # still walking to work when it is sent inside
+    next_script(runner, 2, Garrison(V, TOWN_CENTER))
+    put_inside(runner, TOWN_CENTER, VILLAGER)
+    runner.step(8)
+    assert before_garrison(runner) == [{'order': gather, 'position': {'x': 12, 'z': 12}}]
+    # back to work, idle for a while before it starts
+    next_script(runner, 3, ReturnToWork([TOWN_CENTER]))
+    let_out(runner, VILLAGER)
+    sim.set_targets(VILLAGER, {})
+    runner.step(12)
+    sim.set_targets(VILLAGER, {'COMMITTED_RESOURCE_DEPOSIT': TREE})
+    runner.step(12)
+    assert [o and o['type'] for o in values(runner, VILLAGER, 'order')[2:]] == ["garrison", None, "gather"]
+    sim.set_targets(VILLAGER, {})
+    runner.step(9)
+    assert values(runner, VILLAGER, 'order')[-1]['type'] == "idle"
+    sim.set_targets(VILLAGER, {'ATTACK_COMMAND_TARGET': ENEMY_HOUSE})  # it fights back
+    runner.step(9)
+    assert values(runner, VILLAGER, 'order')[-1]['type'] == "idle"
+
+
+@pytest.mark.parametrize('command, end', [
+    (Build(V, target=FARM), lambda world: setattr(world.entities[FARM], 'complete', True)),
+    (Gather(V, TREE), lambda world: world.entities.pop(TREE)),
+], ids=["built", "used up"])
+def test_once_an_order_is_over_what_the_unit_does_next_is_its_order(world: World, runner: Runner, tmp_path: Path, command: Aoe4Command,
+                                                                    end: Any) -> None:
+    world.entities[FARM].complete = False
+    assert send(runner, tmp_path, command, tick=2) == []
+    runner.sim.set_targets(VILLAGER, {}, (25, 0, 30))
+    runner.step(16)
+    assert values(runner, VILLAGER, 'order')[-1]['target'] == str(command.target)
+    end(world)
+    runner.sim.set_targets(VILLAGER, {'COMMITTED_RESOURCE_DEPOSIT': RELIC})
+    runner.step(9)
+    assert values(runner, VILLAGER, 'order')[-1]['target'] == str(RELIC)
+
+
+def test_a_players_group_order_is_that_of_all_selected(runner: Runner) -> None:
+    names = runner.env.lua.globals()
+
+    def selected(group: Any, _: bool) -> None:
+        for unit in (VILLAGER, SCOUT):
+            names.SGroup_Add(group, names.Squad_FromID(unit))
+
+    runner.env.install("Misc_GetSelectedSquads", selected)
+    runner.step()
+    order = {'command': runner.ctx.enum("SCMD_Load"), 'squad': ('squad', VILLAGER), 'target': ('squad', RAM)}
+    runner.fire_event("GE_SquadCommandIssued", order)
+    runner.fire_event("GE_SquadCommandIssued", {**order, 'command': runner.ctx.enum("SCMD_Ability"), 'target': None})  # a formation
+    runner.step()
+    for unit in (VILLAGER, SCOUT):
+        assert values(runner, unit, 'order')[-1] == {'type': "garrison", 'target': str(RAM)}
+        put_inside(runner, RAM, unit)
+    runner.step()
+    assert before_garrison(runner, SCOUT) == [{'order': {'type': "idle"}, 'position': {'x': 12, 'z': 12}}]
+    assert len(values(runner, VILLAGER_2, 'order')) == 1
+
+
+def test_a_players_bell_saves_what_the_villager_did(runner: Runner) -> None:
+    runner.sim.set_targets(VILLAGER, {'COMMITTED_RESOURCE_DEPOSIT': TREE})
+    runner.step()
+    runner.fire_event("GE_AbilityExecuted", {'ability': ('blueprint', 'ability', "villager_town_bell"),
+                                             'executer': ('entity', runner.world.squads[VILLAGER].entities[0])})
+    runner.step()
+    put_inside(runner, TOWN_CENTER, VILLAGER)
+    runner.step()
+    assert before_garrison(runner) == [{'order': {'type': "gather", 'target': str(TREE)}, 'position': {'x': 12, 'z': 12}}]
+
+
+def test_a_new_units_order_is_what_the_rally_has_it_do(world: World, runner: Runner) -> None:
+    runner.step()
+    world.add_squad(id=50020, owner=1, bp="unit_villager_1_eng", pos=(30, 0, 40), health=50)
+    runner.fire_event("GE_BuildItemComplete", {'spawnedSquad': ('squad', 50020)})
+    runner.step()
+    runner.sim.set_targets(50020, {'COMMITTED_RESOURCE_DEPOSIT': TREE})
+    runner.step(4)
+    runner.sim.set_targets(50020, {'COMMITTED_RESOURCE_DROPOFF': TOWN_CENTER})
+    runner.step(9)
+    assert values(runner, 50020, 'order') == [{'type': "idle"}, {'type': "gather", 'target': str(TREE)}]
+    assert values(runner, 50020, 'activity')[-1]['type'] == "drop_off"
 
 
 @pytest.mark.parametrize('unit, fields, order', [
@@ -915,7 +1038,7 @@ def test_a_move_onto_a_building_is_what_a_click_there_does(world: World, runner:
     if order[1] is None:
         runner.sim.set_targets(unit, {}, call[2])
         runner.step(2)
-        assert json.loads(runner.scratch[f"{GAME}tick_003.json"])['entities'][str(unit)]['order']['type'] == "move"
+        assert values(runner, unit, 'order')[-1]['type'] == values(runner, unit, 'activity')[-1]['type'] == "move"
 
 
 def test_a_move_onto_a_building_goes_by_the_unit(runner: Runner, tmp_path: Path) -> None:

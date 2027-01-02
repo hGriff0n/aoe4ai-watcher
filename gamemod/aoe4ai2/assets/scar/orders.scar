@@ -1,6 +1,7 @@
--- What units do now, what they did before they went inside something, and a building's rally. It also knows who has just
--- come out, and gives those an Ungarrison let out the rally's order. recorder.scar calls it while it reads the items,
--- after passing in what it needs (AoE4AIOrders_Init). Command scripts report their orders here.
+-- The orders units have, what they do now, what they were doing before they went inside something, and a building's
+-- rally. It also knows who has just come out, and gives those an Ungarrison let out the rally's order. recorder.scar
+-- calls it while it reads the items, after passing in what it needs (AoE4AIOrders_Init). Command scripts report their
+-- orders here.
 
 -----------------------------------------------------------------------
 -- Imports
@@ -12,7 +13,7 @@
 
 -- The file's state:
 --   rec: the recorder's state, its own _M, set by AoE4AIOrders_Init.
---   centres: a building's position ("x z") -> its ID, for the orders into one (_Order).
+--   centres: a building's position ("x z") -> its ID, for the walks into one (_Activity).
 --   rallies: building ID -> {now = the order it follows, waiting = the orders since that its own rally point
 --     hasn't confirmed}, each {target, position, placed, tick, clear}: placed is the position at the order,
 --     where the rally stays (game_0096), position follows the target, and clear is set for one onto the building itself.
@@ -24,10 +25,18 @@ local _M = {centres = {}, rallies = {}, inside = {}, out = {}, let_out = {}}
 -- The recorder's helpers, set by AoE4AIOrders_Init
 local _Try, _Sid, _Pos2, _Complete, _AsHandle, _TargetId, _HANDLES, _NULL, _GarrisonedIn
 
+-- What an idle unit's order is, also when the unit was told to stop
+local _IDLE
+-- Ticks an order has to show in what the unit does, before an idle unit counts as done with it. In games 0094 to 0098
+-- it showed within 1 or 2
+local _SETTLE = 4
+-- The same for villagers sent back to work, who start 5 to 12 ticks after they come out (game_0097)
+local _BACK_SETTLE = 16
+
 local _COMMITTED = "statetree_commited_target_type"
--- Order type -> the state-tree slot that holds its target. The first filled one is the order: a
+-- Activity -> the state-tree slot that holds its target. The first filled one is what the unit does: a
 -- builder's fills the ability slot too, and a unit on its way fills the move slot
-local _ORDERS = {
+local _ACTIVITIES = {
 	{"build", _COMMITTED, "COMMITTED_CONSTRUCT"},
 	{"drop_off", _COMMITTED, "COMMITTED_RESOURCE_DROPOFF"},
 	{"gather", _COMMITTED, "COMMITTED_RESOURCE_DEPOSIT"},
@@ -65,15 +74,15 @@ end
 
 -- Fills into with what squad s, whose first member is e, does now; item is what it carries, whose
 -- pickup still fills the ability slot. _NULL when it is busy with nothing these reads name.
-local function _Order(s, e, item, into, position)
+local function _Activity(s, e, item, into, position)
 	if Squad_IsIdle(s) then
 		into.type = "idle"
 		return into
 	end
-	for _, order in ipairs(_ORDERS) do
-		local target = _TargetId(Entity_GetStateTreeTargeting_EntityTarget(e, order[2], order[3]))
+	for _, kind in ipairs(_ACTIVITIES) do
+		local target = _TargetId(Entity_GetStateTreeTargeting_EntityTarget(e, kind[2], kind[3]))
 		if target and target ~= item then
-			into.type, into.target = order[1], target
+			into.type, into.target = kind[1], target
 			return into
 		end
 	end
@@ -309,20 +318,79 @@ local function _SendToRally(s, id)
 	end
 end
 
--- An order shows in the unit's slots within 2 ticks (a guess); if not, its next own tick reads it
-local function _ReadSoon(id)
+-- Gives unit id, a squad ID, the order {type, target, position}, or with nil none that is known: then its order is what
+-- it does. settle is how long the order has to show. Returns its entry in the recorder's units, nil before its first read
+local function _Give(id, order, settle)
 	local u = _M.rec.units[_Sid(id)]
 	if u then
+		u.given, u.follows = order, nil
+		u.settled = _M.rec.tick + (settle or _SETTLE)
 		u.due = _M.rec.tick + 2
 	end
 	return u
 end
 
--- What squad s does now and where it stands, for before_garrison, or nil when what it does can't be read. item is what
--- it carries
-local function _Now(s, item)
-	local order = _Try("order before", _Order, s, Squad_GetFirstEntity(s), item, {})
-	return order and {order = order ~= _NULL and order or nil, position = _Pos2(Squad_GetPosition(s))}
+-- Has unit id take as its order the first thing it does from now on, as the rally sends it there
+local function _Follow(id)
+	local key = _Sid(id)
+	_M.rec.units[key] = _M.rec.units[key] or {}
+	_Give(id, nil).follows = true
+end
+
+-- A copy of an order or activity the scratch tables hold, without _NULL
+local function _Kept(order)
+	return order and order ~= _NULL and _Complete({type = order.type, target = order.target,
+		position = order.position and {x = order.position.x, z = order.position.z}}) or nil
+end
+
+-- Whether there is nothing left to do at the target of u's order: it is gone, or a build's or a repair's is done.
+-- A tree that no team has seen yet isn't in the state either, so only a target that was there can go from it
+local function _IsTargetDone(u)
+	local order = u.given
+	local n = math.tointeger(tonumber(order.target))
+	local e, s = _HANDLES.entity.from(n), _HANDLES.squad.from(n)
+	if not e and not s or _Gone(order.target) then
+		return not e and not s or u.seen == order.target
+	end
+	u.seen = order.target
+	if order.type == "build" and e then
+		return Entity_GetBuildingProgress(e) >= 1
+	elseif order.type == "build" or order.type == "repair" then
+		e = e or Squad_GetFirstEntity(s)
+		return Entity_GetHealth(e) >= Entity_GetHealthMax(e)
+	end
+	return false
+end
+
+-- Whether a unit that now does kind, an activity or nil for none that has a name, is through with its order, or was
+-- given another that nothing told of. u is its entry. An idle one that fights hasn't been: it fights back by itself.
+-- ponytail: an AI player's attack order to an idle unit looks the same, and nothing tells of it
+local function _IsOver(u, kind)
+	local order = u.given
+	if order.type == "idle" then
+		return kind ~= nil and kind ~= "idle" and kind ~= "attack"
+	end
+	return kind == "idle" or kind == "garrison" and order.type ~= kind
+		or kind == "build" and order.type ~= kind and order.type ~= "repair"
+		or kind == "gather" and order.type == "drop_off"
+		or order.target ~= nil and _IsTargetDone(u)
+end
+
+-- Ends the order of u, a unit's entry, if what it does now shows that it is over
+local function _EndOver(u, now)
+	local kind = now ~= _NULL and now.type or nil
+	if u.given and _M.rec.tick >= (u.settled or 0) and _Try("order over", _IsOver, u, kind) then
+		u.given = nil
+	end
+end
+
+-- The order of squad s, whose entry is u, and where it stands, for before_garrison
+local function _Before(s, u)
+	local now = _Try("activity before", _Activity, s, Squad_GetFirstEntity(s), u.item, {})
+	if now then
+		_EndOver(u, now)
+	end
+	return {order = u.given or _Kept(now), position = _Pos2(Squad_GetPosition(s))}
 end
 
 -----------------------------------------------------------------------
@@ -336,6 +404,7 @@ function AoE4AIOrders_Init(state, helpers)
 	_Complete, _NULL = helpers.complete, helpers.null
 	_AsHandle, _TargetId, _HANDLES = helpers.as_handle, helpers.target_id, helpers.handles
 	_GarrisonedIn = helpers.garrisoned_in
+	_IDLE = _Complete({type = "idle"})
 end
 
 -- The squad of item id: its own, or that of a wild animal, which goes by its entity. nil for anything else
@@ -353,33 +422,48 @@ function AoE4AIOrders_IsField(name)
 	return name:find("^building_resource_") ~= nil or name:find("farm", 1, true) ~= nil
 end
 
--- Fills f's order for squad s, whose first member is e. u is its entry in the recorder's units, P its scratch tables.
+-- Fills f's activity and order for squad s, whose first member is e. u is its entry in the recorder's units, P its
+-- scratch tables. Call it when the unit is due, after AoE4AIOrders_ReadGiven.
 function AoE4AIOrders_ReadUnit(f, s, e, u, P)
-	if f.garrison ~= _NULL then
-		f.order = _NULL  -- a unit inside something has no order of its own
+	if u.inside then
 		return
 	end
-	f.order = _Try("order", _Order, s, e, u.item, P.order, P.order_position)
-	local now = f.order
-	if u.going_in and now and now.type == "idle" then
-		u.going_in = nil  -- turned away
+	local now = _Try("activity", _Activity, s, e, u.item, P.activity, P.activity_position)
+	f.activity = now
+	if now == nil then
+		return
 	end
-	-- ponytail: a player's or an AI's garrison is told by its order only, so one that never reads as garrison, such as
-	-- the town bell, is taken for what the unit did before
-	if now and not u.going_in and now.type ~= "garrison" then
-		u.before = {position = {x = f.position.x, z = f.position.z}, order = now ~= _NULL and _Complete({
-			type = now.type, target = now.target, position = now.position and _Pos2(now.position)}) or nil}
+	local kind, settled = now ~= _NULL and now.type or nil, _M.rec.tick >= (u.settled or 0)
+	_EndOver(u, now)
+	if not u.given then
+		if kind == "garrison" then
+			u.before = u.last  -- nothing told of this order, such as an AI player's
+			u.given = _Kept(now)
+		elseif kind == "idle" and settled then
+			u.given = _IDLE
+		elseif u.follows and kind and kind ~= "idle" and _M.rec.tick >= u.due then
+			u.given, u.follows = _Kept(now), nil
+		end
 	end
+	f.order = u.given or now
+	u.last = {order = _Kept(f.order), position = {x = f.position.x, z = f.position.z}}
 end
 
--- What a unit did before it went inside something and where it stood, as its field: _NULL outside. u is its entry in the
--- recorder's units. Call it on every tick, as the unit's order isn't read on every one
-function AoE4AIOrders_BeforeGarrison(u, garrison)
-	if type(garrison) ~= "string" then
-		return _NULL
+-- Fills f's order, as far as it is known without a read of what the unit does, and before_garrison, and has neither order
+-- nor activity for one inside something. u is its entry in the recorder's units. Call it on every tick
+function AoE4AIOrders_ReadGiven(f, u)
+	if type(f.garrison) == "string" then
+		u.given, u.inside = nil, true
+		f.order, f.activity, f.before_garrison = _NULL, _NULL, u.before or _NULL
+		return
 	end
-	u.going_in = nil
-	return u.before or _NULL
+	if u.inside then
+		if u.back and u.before and u.before.order and u.before.order.type ~= "idle" then
+			u.given, u.settled = u.before.order, _M.rec.tick + _BACK_SETTLE
+		end
+		u.inside, u.back, u.before = nil, nil, nil
+	end
+	f.order, f.before_garrison = u.given, _NULL
 end
 
 -- Fills f's rally for building e. new is set when its blueprint was just read.
@@ -445,7 +529,7 @@ function AoE4AIOrders_GiveRally()
 			local s = _HANDLES.squad.from(id)
 			if s then
 				_Try("rally order", _SendToRally, s, target)
-				_ReadSoon(id)
+				_Follow(id)
 			end
 		end
 	end
@@ -465,27 +549,32 @@ function AoE4AIOrders_Onto(id, building)
 	return _AtBuilding(_HANDLES.squad.from(id), _HANDLES.entity.from(building)) or "move"
 end
 
--- What each of the units ids does now: call it before sending them inside something, and hand the result to
--- AoE4AIOrders_Ordered. One already on its way in keeps what it did before that
+-- The order of each of the units ids and where it stands: call it before sending them inside something, and hand the
+-- result to AoE4AIOrders_Ordered. One already on its way in is left out, as it keeps what it did before that
 function AoE4AIOrders_Before(ids)
 	local before = {}
 	for _, id in ipairs(ids) do
-		local u = _M.rec.units[_Sid(id)]
-		local now = u and not u.going_in and _Now(_HANDLES.squad.from(id), u.item)
-		before[id] = now and not (now.order and now.order.type == "garrison") and now or nil
+		local u, s = _M.rec.units[_Sid(id)], _HANDLES.squad.from(id)
+		before[id] = u and s and not u.inside and not (u.given and u.given.type == "garrison") and _Before(s, u) or nil
 	end
 	return before
 end
 
--- Call it when a script has given the units ids an order that replaces theirs. before is what AoE4AIOrders_Before gave,
--- for an order that sends them inside something
-function AoE4AIOrders_Ordered(ids, before)
+-- Call it when the units ids have been given an order that replaces theirs. kind is its type, as in the ticks, and aim
+-- its target, a group or position, or nil. Without a kind it isn't known. before is what AoE4AIOrders_Before gave, for
+-- an order that sends them inside something
+function AoE4AIOrders_Ordered(ids, kind, aim, before)
+	local target, pos
+	if aim then
+		target, pos = _OrderTarget(aim)
+	end
+	local order = kind == "idle" and _IDLE or kind and _Complete({type = kind, target = target,
+		position = not target and pos or nil}) or nil
 	for _, id in ipairs(ids) do
 		_M.let_out[id] = nil
-		local u = _ReadSoon(id)
-		if u then
-			u.going_in = before ~= nil or nil
-			u.before = before and before[id] or u.before
+		local u = _Give(id, order)
+		if u and before then
+			u.before = before[id] or u.before
 		end
 	end
 end
@@ -497,11 +586,62 @@ function AoE4AIOrders_RallyIssued(ctx)
 	end
 end
 
--- GE_SquadCommandIssued: a player's order
+-- The type of a player's order, or nil when it isn't known. Also whether it leaves the units' own in place, as an
+-- ability with no target but the unit itself is taken to do
+local function _PlayersOrder(ctx, squad)
+	for _, k in ipairs({{SCMD_Move, "move"}, {SCMD_AttackMove, "attack_move"}, {SCMD_Attack, "attack"},
+		{SCMD_Load, "garrison"}, {SCMD_AddPatrolPoint, "patrol"}, {SCMD_BuildStructure, "build"}, {SCMD_Stop, "idle"}, {SCMD_HoldPosition, "idle"}}) do
+		if ctx.command == k[1] then
+			return k[2]
+		end
+	end
+	local kind, id, h = _AsHandle(ctx.target)
+	if ctx.command == SCMD_Gather then
+		local name = kind == "entity" and h and BP_GetName(Entity_GetBlueprint(h)) or ""
+		return name:find("^building_") and not AoE4AIOrders_IsField(name) and "drop_off" or "gather"
+	elseif ctx.command == SCMD_Ability then
+		local own = not ctx.target or kind == "squad" and id == squad
+		return not own and "ability" or nil, own
+	end
+end
+
+-- GE_SquadCommandIssued: a player's order. A group's names one unit only, so it goes to all that are selected with it.
+-- ponytail: a shifted order isn't told from others, so it shows from the click on
 function AoE4AIOrders_SquadOrdered(ctx)
 	local _, squad = _AsHandle(ctx.squad)
+	if not squad then
+		return
+	end
+	local kind, keeps = _PlayersOrder(ctx, squad)
+	if keeps then
+		return
+	end
+	local ids, selected = {squad}, _M.rec.selected.squad
+	for id in pairs(selected and selected[_Sid(squad)] and selected or {}) do
+		ids[#ids + 1] = math.tointeger(tonumber(id))
+	end
+	AoE4AIOrders_Ordered(ids, kind, ctx.target, kind == "garrison" and AoE4AIOrders_Before(ids) or nil)
+end
+
+-- GE_AbilityExecuted: the town bell, which sends each villager inside. A script's has told of it already
+function AoE4AIOrders_BellRung(ctx)
+	if BP_GetName(ctx.ability) ~= "villager_town_bell" then
+		return
+	end
+	local kind, id, h = _AsHandle(ctx.executer)
+	local s = kind == "entity" and h and Entity_GetSquad(h)
+	local ids = {s and Squad_GetID(s) or kind == "squad" and id or nil}
+	local before = AoE4AIOrders_Before(ids)
+	if next(before) then
+		AoE4AIOrders_Ordered(ids, "garrison", nil, before)
+	end
+end
+
+-- GE_BuildItemComplete: a new unit's order is what the rally has it do
+function AoE4AIOrders_UnitBuilt(ctx)
+	local _, squad = _AsHandle(ctx.spawnedSquad)
 	if squad then
-		_ReadSoon(squad)
+		_Follow(squad)
 	end
 end
 
@@ -520,7 +660,12 @@ function AoE4AI_NoteUngarrison(units, from)
 	local id = from and _Sid(Entity_GetID(from))
 	local rally = from and _LastRally(from, id)
 	for i = 1, SGroup_CountSpawned(units) do
-		_M.let_out[Squad_GetID(SGroup_GetSpawnedSquadAt(units, i))] = rally and rally.target or nil
+		local id = Squad_GetID(SGroup_GetSpawnedSquadAt(units, i))
+		_M.let_out[id] = rally and rally.target or nil
+		local u = _M.rec.units[_Sid(id)]
+		if u then
+			u.back = not from  -- its order is then the one from before it went in
+		end
 	end
 	return rally and World_Pos(rally.placed.x, 0, rally.placed.z) or from and Entity_GetPosition(from)
 end

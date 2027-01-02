@@ -153,7 +153,7 @@ A second order after the first, as with shift-click, needs `queued` set to `true
 
 A building's rally and its attacks can be queued by a player, not by a script. A player's shift-clicks queued three rally points at a town center, and an outpost's attacks on four deer ([live 7][l7]). The script calls take exactly 4 arguments, with none for `queued`, and [raise with a fifth](../data/failed_translations.md#queuerally). What the Agent does instead:
 
-- **Rally:** orders for each unit the building makes, once it is made. Queued, they come after its walk to the rally point: two new spearmen walked there, then followed two queued `Move`s ([live 8][l8]). Units of two barracks did so with moves and a garrison ([live 10][l10]), and a villager with a gather ([live 11][l11]).
+- **Rally:** an order to the new unit, once it is made. It replaces the unit's walk to the rally point, so to have it go there first, wait until it has arrived. Untested.
 - **Attack:** the next attack, sent once the target is dead. Untested.
 
 ### Confirm the result
@@ -163,8 +163,9 @@ A building's rally and its attacks can be queued by a player, not by a script. A
 | `gather_target` | what a villager is gathering |
 | `position` | movement, and garrisoning: a garrisoned squad sits at the building's centre |
 | `garrison` | which building or ram a squad is inside ([live 8][l8] and [live 7][l7]) |
-| `order` | what a unit is doing, and its target. The type is `idle` for an idle unit, and `garrison` for one walking into a building |
-| `before_garrison` | what a unit inside something did before, and where it stood |
+| `order` | what a unit was last told to do, and its target. It doesn't show that the unit does it |
+| `activity` | what a unit is doing, and its target. The type is `idle` for an idle unit, and `garrison` for one walking into a building |
+| `before_garrison` | what a unit inside something was told to do before, and where it stood |
 | `carried_resources` | what a villager carries |
 | `rally` | a building's rally: its first point, and the target when the order named one |
 | `queue` | what a building has in production and waiting, up to 1 s late |
@@ -695,7 +696,7 @@ The outpost had a villager garrisoned in it, which made it fire ([live 6][l6]).
 
 Not tried: a target in the fog; a group of attackers.
 
-Confirm: the unit's `order` is `attack` with the target's ID, and the target's `hp` falls. A building's target isn't recorded, so other attackers nearby can blur its result.
+Confirm: the unit's `activity` is `attack` with the target's ID, and the target's `hp` falls. A building's target isn't recorded, so other attackers nearby can blur its result.
 
 ### Attack-move
 

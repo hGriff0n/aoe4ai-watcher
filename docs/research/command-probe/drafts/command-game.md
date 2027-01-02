@@ -16,12 +16,12 @@ What the next game tests: what the library's commands do that no game has shown 
 
 | # | Send | Pass |
 |---|---|---|
-| 1 | `Move([V1, V2], target=TC)`, then the same with TC's exact `position` | They go in both times. `order` is `garrison` on the way |
-| 2 | `Move([V1, V2], target=<foundation>)` | They build it. `order` is `build` |
-| 3 | `Move([S2], target=<enemy building>)` | S2 attacks it. `order` is `attack` |
-| 4 | `Move([V1, V2], target=<house>)` | They walk to it. `order` is `move`, never `garrison` |
-| 5 | `Garrison([V1, V2, ...], TC)`, with more villagers than TC holds | It fills. Note what `order` reads for those left outside, and where they stand |
-| 6 | With TC full, `Move([V1], target=TC)` with a villager left outside | V1 walks there. `order` is `move` |
+| 1 | `Move([V1, V2], target=TC)`, then the same with TC's exact `position` | They go in both times. `order` and `activity` are `garrison` on the way |
+| 2 | `Move([V1, V2], target=<foundation>)` | They build it. `order` and `activity` are `build` with it as `target`. Once it is done, both are `idle`, or what they go on to by themselves |
+| 3 | `Move([S2], target=<enemy building>)` | S2 attacks it. Both are `attack` |
+| 4 | `Move([V1, V2], target=<house>)` | They walk to it. Both are `move`, never `garrison` |
+| 5 | `Garrison([V1, V2, ...], TC)`, with more villagers than TC holds | It fills. Note what `activity` reads for those left outside, and where they stand. Once it is `idle`, so is `order` |
+| 6 | With TC full, `Move([V1], target=TC)` with a villager left outside | V1 walks there. Both are `move` |
 
 ## 3. Orders to units inside and just out
 
@@ -31,24 +31,24 @@ What the next game tests: what the library's commands do that no game has shown 
 | 8 | V1 inside TC: `Ungarrison([TC])` and `Move([V1], x, z)` in one send | The same error, starting with `skipped`. V1 comes out and stands beside TC |
 | 9 | V1 inside TC: `Ungarrison([TC])`, then `Move([V1], x, z)` in a send of its own on each of the next ticks | `only just out of <TC>` on the first tick V1's `garrison` is gone. The one after it is carried out. Repeat when no send hits that tick |
 | 10 | V1 and S2 inside TC: `Rally(TC, (x, z))` and `Ungarrison([TC])` in one send. Then the same with a tree as the target, and with the enemy building | Ground: both walk there. Tree: V1 gathers it, S2 walks there. Enemy building: S2 attacks it |
-| 11 | V1 gathering, then `Garrison([V1], TC)`, `ReturnToWork([TC])`, and once V1's `garrison` is `null`, `Move([V1], x, z)` | V1 goes to `x, z` and stays there |
 
-## 4. What they did before
+## 4. What a unit is told and what it does
 
 | # | Send | Pass |
 |---|---|---|
-| 12 | V1 gathering a tree, V2 walking to `x, z`: `Garrison([V1, V2], TC)` | While they are inside, `before_garrison` has V1's `gather` with its tree and V2's `move` with its spot, each with where it stood at the send. `null` once out |
-| 13 | The same, sent in by **your** right-click on TC | The same, from up to 8 ticks before |
-| 14 | Optional, with a ram: S2 walking, `Garrison([S2], <ram>)`, then by your click | As 12 and 13. Note what `order` reads on the way in |
-| 15 | Optional: V1 gathering, `Garrison([V1])` | As 12. Note what `order` reads on the way in |
+| 11 | `Gather([V1], <gold>)`, with the gold 40 m or more away | `order` is `gather` with the gold from the send on, through the walk and two trips to the drop-off. `activity` is `gather` during the walk, and turns to `drop_off` and back on the trips |
+| 12 | `Gather([V1], <gold>)` from the same distance and `Move([V2], x, z)`, and while both walk `Garrison([V1, V2], TC)` | While they are inside, `before_garrison` has V1's `gather` with the gold and V2's `move` with its spot, each with where it stood at that send. `order` and `activity` are `null` |
+| 13 | After row 12 `ReturnToWork([TC])`. Once V1 gathers, `Move([V1], x, z)` | From the first tick outside `order` is V1's `gather` and V2's `move` again, and `before_garrison` is `null`. Note what `activity` reads until they start back. V1 then goes to `x, z` and stays there |
+| 14 | Row 12, sent in by **your** right-click on TC | The same `before_garrison` |
+| 15 | S2 idle and `Move([S3], x, z)`, both where an enemy unit attacks them | S2 fights back with `order` `idle`, S3's stays `move`. Note what `activity` reads for each |
+| 16 | Optional: row 12 with S2 into a ram, and with `Garrison([V1])` | The same `before_garrison`. Note what `activity` reads on the way in |
 
 ## 5. One order per unit
 
 | # | Send | Pass |
 |---|---|---|
-| 16 | In one send `Move([S2, S3], x, z)`, `Move([S3, V1], x2, z2)` | S2 goes to `x, z`, the others to `x2, z2`. `warning: #1 Move: left out, for #2 Move: <S3>` |
-| 17 | `Move([S2, S3], x, z)`, and while they walk `UseAbility([S2, S3], 'core_formation_line')` | They walk on to `x, z` |
-| 18 | `Move([S1], x, z)`, and while it walks `UseAbility([S1], 'deploy_campfire_eng')`. Then again aimed at a position, `target=(x2, z2)` | S1 walks on to `x, z` both times |
+| 17 | In one send `Move([S2, S3], x, z)`, `Move([S3, V1], x2, z2)`. While they walk, `UseAbility([S2], 'core_formation_line')` | S2 walks on to `x, z`, the others to `x2, z2`. `warning: #1 Move: left out, for #2 Move: <S3>` |
+| 18 | `Move([S1], x, z)`, and while it walks `UseAbility([S1], 'deploy_campfire_eng')`. Then again aimed at a position, `target=(x2, z2)` | S1 walks on to `x, z` both times, with `order` `move` |
 
 ## 6. Save the recording
 

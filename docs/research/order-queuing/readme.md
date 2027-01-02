@@ -13,11 +13,20 @@ Games 0095 to 0098:
 - **A garrison last** in a chain is taken ([live 14](../command-probe/data/run_report.md#live-session-14-2027-01-02-english-against-an-ai)).
 - **A garrison in the middle** is skipped and the rest done, for units ordered as a group and by a player's shift-clicks. Units ordered one at a time by script, or arriving apart, went in ([live 13](../command-probe/data/run_report.md#live-session-13-2027-01-01-english-against-an-idle-french-ai)).
 - **A garrison first** is skipped when the next order comes too soon ([live 14](../command-probe/data/run_report.md#live-session-14-2027-01-02-english-against-an-ai)): 21 of 23 at 0 or 1 ticks, some at 2 or 3 beside the building, none at 4 to 12.
+- **An order behind a `Move`** waits for it: 11 kinds of order did ([live 11](../command-probe/data/run_report.md#live-session-11-2026-12-31-english-against-three-idle-ais)).
 - **Once the unit is inside,** everything queued behind going in is gone, whether an ungarrison or a return to work lets it out ([live 12](../command-probe/data/run_report.md#live-session-12-2027-01-01-english-against-an-idle-ai)).
 - **Turned away** from a full building, a unit goes on to its next order ([live 13](../command-probe/data/run_report.md#live-session-13-2027-01-01-english-against-an-idle-french-ai), [live 14](../command-probe/data/run_report.md#live-session-14-2027-01-02-english-against-an-ai)).
 - **Sent to a unit inside,** an order is dropped, queued or not ([failed translations](../command-probe/data/failed_translations.md#orders-to-a-unit-inside)).
 - **On the first tick outside** an order is lost to the game's own walk out. One tick later it replaces that walk, queued or not ([live 12](../command-probe/data/run_report.md#live-session-12-2027-01-01-english-against-an-idle-ai)).
 - **Return to work** starts 5 to 12 ticks after the villagers come out. A queued order before that replaces it, and one after it waits ([live 13](../command-probe/data/run_report.md#live-session-13-2027-01-01-english-against-an-idle-french-ai)).
+
+## A garrison with orders behind it
+
+With a `Build` queued behind a garrison that comes first, the building is placed and paid for, the unit goes in, and the building isn't built after the unit comes out ([live 13](../command-probe/data/run_report.md#live-session-13-2027-01-01-english-against-an-idle-french-ai), ticks 1061 to 1155, 7877 and 8069). This is how a garrison works with a queue, not a defect to solve: nothing queued behind a garrison is done after the unit comes out. So an agent shouldn't send such a sequence. To have a unit do something once it is out:
+
+- set the building's rally to it,
+- have the unit already doing it when it goes in, and use `ReturnToWork`,
+- or send the order once the unit is out.
 
 ## Designs tried
 
@@ -41,4 +50,5 @@ They were cut because the edge cases are too many to handle reliably in the mod,
 - **Does a new unit's walk to the rally point replace orders queued before it?** The walk shows [one tick after the unit appears](../command-probe/data/run_report.md#live-session-8-2026-12-29-english-against-an-idle-ai). Orders queued 2 ticks after it [follow the walk](../command-probe/data/run_report.md#live-session-10-2026-12-30-english-against-an-idle-ai).
 - **Do units let out follow a list as units made there do:** first the walk to the rally point, then the list?
 - **Do these work queued:** `pickup_carcass`, `SCMD_Load` into a ram, `SCMD_Attack` onto a building, and `SCMD_BuildStructure` on siege in the field?
+- **Is `Squad_IsIdle` true between two queued orders?** The Mod test runner's fake has no queue.
 - **How can a player's shifted orders be told?** No event or getter found so far marks them.

@@ -374,7 +374,56 @@
                     ]
                 },
                 "order": {
-                    "description": "squad-only: what the unit does now, whoever ordered it, null when that isn't known or it is inside something. garrison is walking to a building to go in. target is the ID of what it works on; position is where it goes when it names no target",
+                    "description": "squad-only: the order the unit was last given, by whoever gave it, from when it was sent until the unit is idle, which is the order idle. Where no order is known, or the unit went on by itself after its end, it is the unit's activity. Null inside something. target is the ID of what it was aimed at, position the spot when that is no target",
+                    "anyOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                                "type": {
+                                    "enum": [
+                                        "idle",
+                                        "move",
+                                        "attack_move",
+                                        "patrol",
+                                        "attack",
+                                        "gather",
+                                        "drop_off",
+                                        "build",
+                                        "repair",
+                                        "garrison",
+                                        "ability"
+                                    ]
+                                },
+                                "target": {
+                                    "anyOf": [
+                                        {
+                                            "type": "null"
+                                        },
+                                        {
+                                            "$ref": "#/$defs/idKey"
+                                        }
+                                    ]
+                                },
+                                "position": {
+                                    "anyOf": [
+                                        {
+                                            "type": "null"
+                                        },
+                                        {
+                                            "$ref": "#/$defs/pos2"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                "activity": {
+                    "description": "squad-only: what the game says the unit does now, for its state, null when that isn't known or it is inside something. garrison is walking to a building to go in. target is the ID of what it works on; position is where it goes when it names no target",
                     "anyOf": [
                         {
                             "type": "null"
@@ -421,7 +470,7 @@
                     ]
                 },
                 "before_garrison": {
-                    "description": "squad-only: what the unit did before it was told to go inside something, and where it stood, while it is inside. Null outside, and absent when it isn't known, such as when it was inside already as the recording began. order is as in order, absent when nothing told what it did then",
+                    "description": "squad-only: the order the unit had as it was sent inside something, and where it stood then, while it is inside. Null outside, and absent when it isn't known, such as when it was inside already as the recording began. order is as in order, absent when nothing told what it did then",
                     "anyOf": [
                         {
                             "type": "null"
@@ -444,11 +493,12 @@
                                                         "idle",
                                                         "move",
                                                         "attack_move",
+                                                        "patrol",
                                                         "attack",
                                                         "gather",
                                                         "drop_off",
                                                         "build",
-                                                        "garrison",
+                                                        "repair",
                                                         "ability"
                                                     ]
                                                 },

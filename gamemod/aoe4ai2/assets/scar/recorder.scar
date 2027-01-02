@@ -711,7 +711,7 @@ local function _Parts(id)
 	end
 	p = {f = {}, position = {}, hp = {}, selected = {}, on_screen = {}, visible = {}, resource = {},
 		state_model = {}, members = _Complete({}), contents = _Complete({}), queue = _List({}),
-		carried_resources = _Complete({}), order = _Complete({}), order_position = {}, capture = _Complete({})}
+		carried_resources = _Complete({}), activity = _Complete({}), activity_position = {}, capture = _Complete({})}
 	_M.scratch[id] = p
 	return p
 end
@@ -778,8 +778,11 @@ end
 -- player's order and an ability, such as a pickup, are read sooner.
 local _UNIT_TICKS = 8
 -- squad ID (string) -> {item = ID of the item it carries, gathers = true once it has gathered, due = tick
--- of the read after an order, before = what it did when its order was last read, before one to go inside something,
--- {order, position}, going_in = true from a script's order to go inside until it is in or turned away}
+-- of the read after an order, and what orders.scar keeps there: given = the order it has, nil when it isn't known,
+-- settled = the tick from which what it does can end that, seen = the order's target once it was in
+-- the state, follows = true when it takes what it does next as its order,
+-- last = its {order, position} at the last read, before = the same from before it was sent inside something,
+-- inside = true while it is, back = true when it was sent back to work}
 _M.units = {}
 local _ReadUnit
 do
@@ -829,7 +832,7 @@ do
 			u = {}
 			_M.units[id] = u
 		end
-		f.before_garrison = AoE4AIOrders_BeforeGarrison(u, f.garrison)
+		AoE4AIOrders_ReadGiven(f, u)
 		if type(f.gather_target) == "string" then
 			u.gathers = true
 		end
@@ -1696,7 +1699,8 @@ end
 local _EVENT_HOOKS = {
 	GE_UpgradeComplete = {on = {_UpgradeComplete}},
 	GE_ConstructionComplete = {on = {_ConstructionComplete}},
-	GE_AbilityExecuted = {on = {_AbilityExecuted}, drop = {_AbilitySpam}},
+	GE_AbilityExecuted = {on = {_AbilityExecuted, AoE4AIOrders_BellRung}, drop = {_AbilitySpam}},
+	GE_BuildItemComplete = {on = {AoE4AIOrders_UnitBuilt}},
 	GE_EntityCommandIssued = {on = {AoE4AIOrders_RallyIssued}},
 	GE_SquadCommandIssued = {on = {AoE4AIOrders_SquadOrdered}},
 	GE_PlayerAddResource = {drop = {_NoIncome}},

@@ -20,7 +20,7 @@ import("orders.scar")
 -- Which helpers this mod build has. A script checks it first, so that a library newer than the mod says so.
 -- Raise it, and _HELPERS_VERSION in command_scripts.py, when a helper is added or its use changes. What a
 -- helper took and gave before has to keep working, for a library older than the mod.
-AOE4AI_SCRIPT_HELPERS = 6
+AOE4AI_SCRIPT_HELPERS = 7
 
 -- The file's state: run, the running script's own, replaced at each script's start (AoE4AIScript_Start):
 --   player: the player it acts for.
@@ -29,6 +29,7 @@ AOE4AI_SCRIPT_HELPERS = 6
 --   reported: the texts AoE4AIScript_Report has added, so that each comes once per command.
 --   groups: the groups it has made, each {its destroy function, the group}.
 --   cancelled: the buildings it has cancelled, by ID.
+--   placed: the first of what the running command has placed.
 --   queue_sizes: building ID -> items in its queue, for those it has added to.
 local _M = {}
 -- The recorder's, set by AoE4AIScript_Init
@@ -410,7 +411,7 @@ end
 -- The orders for a unit sent onto a building in place of the move, by what it does there (AoE4AIOrders_Onto): what
 -- each adds to the command's spec, and what sends it
 local _ONTO = {
-	garrison = {spec = {fits = "hold", enters = true}, send = function(c)
+	garrison = {spec = {fits = "hold"}, send = function(c)
 		AoE4AIScript_Order(c.units, SCMD_Load, c.target)
 	end},
 	build = {spec = {fits = "own"}, send = function(c)
@@ -454,9 +455,9 @@ local function _PrepareOnto(desc, spec)
 	end
 	local parts = {}
 	for _, kind in ipairs(kinds) do
-		local part, with = {target = spec.target, units = groups[kind]}, _ONTO[kind]
+		local part, with = {target = spec.target, units = groups[kind], order = kind}, _ONTO[kind]
 		if with then
-			part.target, part.fits, part.enters = at, with.spec.fits, with.spec.enters
+			part.target, part.fits = at, with.spec.fits
 		elseif at then
 			for _, id in ipairs(groups[kind]) do
 				if AoE4AIOrders_SquadOf(id) and AoE4AIOrders_CanHold(at, id) then
@@ -527,8 +528,8 @@ function AoE4AIScript_Warn(text) _AddError("warning: " .. text) end
 --     name for an entity. fits names what it has to be: gather, hold, drop_off or own.
 --   themselves: the target is the units, which some abilities need: without one they fire and do nothing.
 --   others: more IDs that have to be there.
---   enters: the order sends its units inside something. Those inside the target, or without one inside anything, are
---     left out without a report.
+--   order: the type of its units' order from then on, as in the ticks. Without one what they do tells. With garrison
+--     those inside the target, or without one inside anything, are left out without a report.
 --   keeps: the order leaves the one its units have in place.
 --   onto: a move: each unit for which going onto the target, a building or the exact middle of one, is a garrison, a
 --     build or an attack gets that order in place of f. What its f is given is the move of the others.
@@ -574,7 +575,7 @@ function AoE4AIScript_Prepare(desc, spec)
 		local just_out = own and not inside and AoE4AIOrders_JustOut(id)
 		if not own then
 			_LeaveOut(id, there and foreign or gone)
-		elseif inside and spec.enters and (not spec.target or inside == tostring(spec.target)) then
+		elseif inside and spec.order == "garrison" and (not spec.target or inside == tostring(spec.target)) then
 			-- it is where the order sends it
 		elseif inside then
 			local hint = AoE4AIOrders_SquadOf(inside) and ". Order" or ". Set its rally before Ungarrison, or order"
@@ -623,13 +624,14 @@ function AoE4AIScript_Run(c, f)
 		_AddError("skipped " .. c.desc .. ": no squad or entity " .. (missing or table.concat(c.ids, ", ")))
 		return
 	end
-	_M.run.desc, _M.run.reported = c.desc, {}
-	local before = c.spec.enters and AoE4AIOrders_Before(c.ids) or nil
+	_M.run.desc, _M.run.reported, _M.run.placed = c.desc, {}, nil
+	local before = c.spec.order == "garrison" and AoE4AIOrders_Before(c.ids) or nil
 	local ok, err = pcall(c.send or f, c)
 	if not ok then
 		_AddError(c.desc .. ": " .. tostring(err))
 	elseif not c.spec.keeps then
-		AoE4AIOrders_Ordered(c.ids, before)
+		local t = not c.spec.themselves and c.target or {}
+		AoE4AIOrders_Ordered(c.ids, c.spec.order, _M.run.placed or t.squads or t.entities or t.pos, before)
 	end
 end
 
@@ -757,6 +759,7 @@ function AoE4AIScript_Place(bp, total, send)
 		_Pay(cost, -1)
 	end
 	table.sort(placed)
+	_M.run.placed = _HandleOf(placed[1])
 	return placed
 end
 

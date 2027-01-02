@@ -98,7 +98,7 @@ def test_first_tick_holds_every_item_and_every_players_economy(runner: Runner) -
     assert "gt" not in first
     assert first["entities"]["7"] == {"owner": "2", "blueprint": "unit_knight_3_eng", "position": {"x": 60, "z": 60},
                                       "hp": {"current": 180}, "resource": {"current": 0, "max": 0},
-                                      "visible": {"1": True, "2": True}, "order": {"type": "idle"}, "members": {str(runner.world.squads[7].entities[0]): True}}
+                                      "visible": {"1": True, "2": True}, "order": {"type": "idle"}, "activity": {"type": "idle"}, "members": {str(runner.world.squads[7].entities[0]): True}}
     assert first["entities"]["300"]["resource"] == {"current": 900, "max": 900}
     assert first["entities"]["301"] == {"blueprint": "tree_ponytail", "position": {"x": 30, "z": 30},
                                         "resource": {"current": 100, "max": 100}, "visible": {"1": True, "2": True}}
@@ -273,7 +273,7 @@ def test_squad_spawned_by_the_world_appears_with_all_fields(runner: Runner, worl
     runner.step()
     assert entities(runner, 3) == {"9": {"owner": "1", "blueprint": "unit_archer_2_eng", "position": {"x": 14, "z": 14},
                                          "hp": {"current": 70}, "resource": {"current": 0, "max": 0},
-                                         "order": {"type": "idle"}, "visible": {"1": True, "2": True}, "members": {str(world.squads[9].entities[0]): True}}}
+                                         "order": {"type": "idle"}, "activity": {"type": "idle"}, "visible": {"1": True, "2": True}, "members": {str(world.squads[9].entities[0]): True}}}
 
 
 def test_an_items_own_team_always_sees_it(runner: Runner, world: World) -> None:
@@ -537,8 +537,7 @@ def test_a_holder_lists_what_is_inside_it_and_a_passenger_names_it(runner: Runne
     world.squads[5].hold_entity = 100
     rider.hold_squad, rider.hold_entity = None, 100
     runner.step()
-    before = {"order": {"type": "idle"}, "position": {"x": 12, "z": 12}}
-    assert entities(runner, 2) == {"5": {"garrison": "100", "before_garrison": before}, "21": {"garrison": "100"},
+    assert entities(runner, 2) == {"5": {"garrison": "100", "order": None, "activity": None}, "21": {"garrison": "100"},
                                    "20": {"contents": None}, "100": {"contents": {"5": True, "21": True}}}
     rider.hold_entity = None
     runner.step()
@@ -669,7 +668,7 @@ def test_a_queued_villager_shows_up_in_the_recording_when_trained(world: World) 
     assert last["entities"][str(squad.id)] == {
         "owner": "1", "blueprint": "unit_villager_1_abb", "position": {"x": 15.5, "z": 10},
         "hp": {"current": 50}, "resource": {"current": 0, "max": 0}, "visible": {"1": True, "2": True},
-        "order": {"type": "idle"}, "members": {str(squad.entities[0]): True}}
+        "order": {"type": "idle"}, "activity": {"type": "idle"}, "members": {str(squad.entities[0]): True}}
     assert world.players[1].population == 7
 
 
@@ -1250,14 +1249,14 @@ def test_a_veterancy_shaped_upgrade_no_civ_lists_is_reported_as_unknown(runner: 
     assert json.loads(runner.scratch[f"{GAME}errors_000002.json"]) == ["unknown upgrade upgrade_unit_new_unit_4_eng"]
 
 
-def order(runner: Runner, n: int, id: str = "5"):
-    return entities(runner, n).get(id, {}).get("order")
+def activity(runner: Runner, n: int, id: str = "5"):
+    return entities(runner, n).get(id, {}).get("activity")
 
 
-def test_a_units_order_follows_what_it_does(runner: Runner, world: World) -> None:
+def test_a_units_activity_is_what_it_does(runner: Runner, world: World) -> None:
     runner.start()
     runner.step()
-    assert order(runner, 1) == {"type": "idle"}
+    assert activity(runner, 1) == {"type": "idle"}
     steps = [
         ({}, (40, 0, 50), False, {"type": "move", "position": {"x": 40, "z": 50}}),
         ({}, (40, 0, 50), True, {"type": "attack_move"}),
@@ -1276,25 +1275,25 @@ def test_a_units_order_follows_what_it_does(runner: Runner, world: World) -> Non
     for i, (targets, destination, attacks, expected) in enumerate(steps):
         runner.sim.set_targets(5, targets, destination, attacks)
         runner.step(8)
-        sent = [entities(runner, n)["5"]["order"] for n in range(2 + 8 * i, 10 + 8 * i) if "order" in entities(runner, n).get("5", {})]
+        sent = sent_values(runner, "5", "activity", 2 + 8 * i, 10 + 8 * i)
         assert sent == [expected], targets
 
 
-def test_a_players_order_shows_before_the_units_own_tick(runner: Runner) -> None:
+def test_a_players_order_changes_the_activity_before_the_units_own_tick(runner: Runner) -> None:
     runner.start()
     runner.step(5)  # squad 5's own tick, then every 8th
     runner.sim.set_targets(5, {}, (40, 0, 50))
     runner.fire_event("GE_SquadCommandIssued", {'squad': ('squad', 5)})
     runner.step(2)
-    assert order(runner, 7) == {"type": "move", "position": {"x": 40, "z": 50}}
+    assert activity(runner, 7) == {"type": "move", "position": {"x": 40, "z": 50}}
 
 
-def test_a_garrisoned_unit_has_no_order(runner: Runner, world: World) -> None:
+def test_a_garrisoned_unit_has_no_order_or_activity(runner: Runner, world: World) -> None:
     runner.start()
     runner.step()
     world.squads[5].hold_entity = 100
     runner.step(8)
-    assert [entities(runner, n)["5"]["order"] for n in range(2, 10) if "order" in entities(runner, n).get("5", {})] == [None]
+    assert sent_values(runner, "5", "order", 2, 10) == sent_values(runner, "5", "activity", 2, 10) == [None]
 
 
 def test_a_monk_lists_the_relic_it_carries(runner: Runner, world: World) -> None:

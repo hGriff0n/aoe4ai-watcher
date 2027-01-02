@@ -26,11 +26,11 @@ A check that depends on what earlier commands of the script did belongs in the c
 
 ## Checks and errors
 
-- **Units that can't take an order.** `AoE4AIScript_Prepare` leaves out, with an error, units inside something, where the game drops an order, and those on [their first step outside](orders.md#units-let-out). Neither refusal has been [tried in a game](../../../research/unknown_gameplay.md#uses-of-the-librarys-commands-not-tried-in-a-game). A command that sends units inside sets `enters` in its `spec`, as `Garrison` does: units already inside its target, or without a target inside anything, are then left out without an error.
+- **Units that can't take an order.** `AoE4AIScript_Prepare` leaves out, with an error, units inside something, where the game drops an order, and those on [their first step outside](orders.md#units-let-out). Neither refusal has been [tried in a game](../../../research/unknown_gameplay.md#uses-of-the-librarys-commands-not-tried-in-a-game). With `order = "garrison"` in the `spec`, units already inside its target, or without a target inside anything, are left out without an error.
 - **Moves onto a building.** With `onto` in the `spec`, `_PrepareOnto` splits the command by [what each unit does there](orders.md#orders-onto-a-building) into a command of its own for each order in `_ONTO`, and one for the walk. Where a unit that the building could hold only walks, it is sent 0.5 m beside the exact middle, since a move to the middle is recorded as a `garrison`.
 - **Targets inside.** A `target` that is inside something refuses the command.
 - **Errors.** Raise one meant for the agent with level 0. `AoE4AIScript_Report` adds one while the command goes on, each text once per command. `AoE4AIScript_Warn` adds a `warning: `, for an order sent otherwise than it was asked for. All errors of the setup come before those of the commands.
-- **Replaced orders.** `AoE4AIScript_Run` tells `orders.scar` that the command's units have a new order, which is why [units let out](orders.md#units-let-out) then don't follow the rally. `keeps` in the `spec` marks an order that leaves the unit's current one in place.
+- **Given orders.** `order` in the `spec` is the type the units' [`order`](orders.md#given-order) gets in the ticks, one of those in `schemas/tick.schema.json`. `AoE4AIScript_Run` passes it on with the command's target, or what the command placed. Without it the units have no known order, and `order` shows what they do. Either way [units let out](orders.md#units-let-out) then don't follow the rally. `keeps` marks a command that leaves the units' order in place.
 
 ## What an ID names
 

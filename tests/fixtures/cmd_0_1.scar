@@ -1,11 +1,11 @@
 -- cmd_0_1, written by the harness's CommandScriptWriter
-if (AOE4AI_SCRIPT_HELPERS or 0) < 6 then
+if (AOE4AI_SCRIPT_HELPERS or 0) < 7 then
 	return {"nothing was sent: the installed aoe4ai2 mod is older than the aoe4ai library, so update the mod"}
 end
 
 -- Setup
 local c = {}
-c[1] = AoE4AIScript_Prepare("#1 Move", {units = {5}, target = World_Pos(40.0, 0.0, 50.0), onto = true})
+c[1] = AoE4AIScript_Prepare("#1 Move", {units = {5}, target = World_Pos(40.0, 0.0, 50.0), onto = true, order = "move"})
 
 -- Commands
 AoE4AIScript_Run(c[1], function(c)

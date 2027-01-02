@@ -25,7 +25,7 @@ The recorder can't read a rally's target, and no event tells of a script's order
 | Function | Meaning |
 |---|---|
 | `AoE4AI_NoteRally(buildings, target)` | Call it right after sending the egroup's buildings a rally. `target` is a position, a squad, an entity, or a group, which stands for its first member. Without it the building's [`rally`](orders.md#rally-points) misses the target |
-| `AoE4AI_NoteUngarrison(units, from)` | Call it before letting the sgroup's units out of building `from`: they then [follow its rally](orders.md#units-let-out). Returns the position to let them out toward: the rally, or the building without one. Without `from` they follow no rally: call it so before sending them back to work |
+| `AoE4AI_NoteUngarrison(units, from)` | Call it before letting the sgroup's units out of building `from`: they then [follow its rally](orders.md#units-let-out). Returns the position to let them out toward: the rally, or the building without one. Without `from` they follow no rally: call it so before sending them back to work, which makes their order from [before they went in](orders.md#before-a-garrison) theirs again |
 
 ## Errors
 

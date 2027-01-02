@@ -13,7 +13,7 @@ PUBLIC_PLAYER_FIELDS = ('name', 'race', 'team', 'alive', 'age')
 # Per-player maps on an item, narrowed to the seat's own key
 PER_PLAYER_FIELDS = ('visible', 'selected', 'on_screen')
 # What a player sees only of their team's items
-TEAM_ITEM_FIELDS = ('queue', 'rally', 'order', 'before_garrison', 'carried_resources')
+TEAM_ITEM_FIELDS = ('queue', 'rally', 'order', 'activity', 'before_garrison', 'carried_resources')
 # The item fields that decide whether the seat sees it, and what of it
 _SIGHT_FIELDS = {'visible', 'owner'}
 # Events only an item's or player's own team gets, as they tell what TEAM_ITEM_FIELDS and a player's

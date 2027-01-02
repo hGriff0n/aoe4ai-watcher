@@ -1,29 +1,48 @@
 # Orders
 
-`gamemod/aoe4ai2/assets/scar/orders.scar` tells what units do now (`order`), what they did before they went inside something (`before_garrison`) and where a building's units go (`rally`), as the ticks' [entity fields](recorder.md#entity-fields). It also knows who has just come out of something, and gives [units let out](#units-let-out) what their building's rally stands for. What a unit carries stays with the recorder ([Orders and loads](recorder.md#orders-and-loads)).
+`gamemod/aoe4ai2/assets/scar/orders.scar` tells what units were told to do (`order`), what they do now (`activity`), what they were told before they went inside something (`before_garrison`) and where a building's units go (`rally`), as the ticks' [entity fields](recorder.md#entity-fields). It also knows who has just come out of something, and gives [units let out](#units-let-out) what their building's rally stands for. What a unit carries stays with the recorder ([Orders and loads](recorder.md#orders-and-loads)).
 
 `recorder.scar` imports it and calls its `AoE4AIOrders_*` functions:
 
-- **`AoE4AIOrders_Init(state, helpers)`** comes before any other. `state` is the recorder's own `_M`, not a copy: `orders.scar` reads its `tick`, `ticks_on`, `sent`, `units` and `trees`, and writes `due`, `before` and `going_in` in a unit's entry. Renaming one of these in `recorder.scar` breaks it here.
-- **`_ReadUnit`, `_BeforeGarrison` and `_ReadBuilding`** fill the fields while the recorder reads its items. `_BeforeGarrison` runs every tick and `_ReadUnit` only when the unit is due.
+- **`AoE4AIOrders_Init(state, helpers)`** comes before any other. `state` is the recorder's own `_M`, not a copy: `orders.scar` reads its `tick`, `ticks_on`, `sent`, `units`, `selected` and `trees`, and keeps its own state of each unit in the unit's entry in `units`, explained there. Renaming one of these in `recorder.scar` breaks it here.
+- **`_ReadGiven`, `_ReadUnit` and `_ReadBuilding`** fill the fields while the recorder reads its items. `_ReadGiven` runs every tick, and `_ReadUnit` after it, only when the unit is due.
 - **`_Look`** and **`_GiveRally`** run on every step, before and after the command scripts: see [Units let out](#units-let-out). `AoE4AI_Step` calls them only while `process_command_scripts` is on, and they work with the tick export off.
 - **`_Forget`** drops the rallies of items gone from the game, after each poll.
-- **`_RallyIssued` and `_SquadOrdered`** listen to `GE_EntityCommandIssued` and `GE_SquadCommandIssued`, before the spam rules. These events must stay in the recorder's `_EVENTS`.
+- **`_RallyIssued`, `_SquadOrdered`, `_BellRung` and `_UnitBuilt`** listen to `GE_EntityCommandIssued`, `GE_SquadCommandIssued`, `GE_AbilityExecuted` and `GE_BuildItemComplete`, before the spam rules. These events must stay in the recorder's `_EVENTS`.
 
 The [script helpers](script_helpers.md) share its judgement of units and targets, so a command and a rally treat a target alike. They call `_Ordered` after every order that replaces a unit's own, and `_Before` ahead of one that sends it inside something. Command scripts call the global `AoE4AI_NoteRally` and `AoE4AI_NoteUngarrison` ([commands.md](commands.md#reporting-orders)).
 
-## Current order
+## Given order
 
-The first filled state-tree slot in `_ORDERS` gives the type and target. The list's order matters: a builder fills the ability slot too, and a unit on its way fills the move slot, which is read last. `CACHED_ATTACK_TARGET` isn't used, because it outlives the attack.
+`order` is the order the unit was given, kept as `given` in its entry from the tick it is sent. It comes from:
 
-A garrison order fills no slot of its own: the unit shows a move to the building's exact middle, where a click can't send it. So a move to a position in `_M.centres` is written as `garrison` with the building as `target`. `_CanHold` leaves out a building that can't hold the unit, such as a house: that stays a `move`. A script's own `LocalCommand_SquadMovePos` to the exact middle of one that can reads as a `garrison`, though the game doesn't take the unit in. `Move` [sends none there](#orders-onto-a-building).
+- **A script's command:** `_Ordered`, with the type from [the command's `spec`](script_helpers.md#checks-and-errors). A `Build`'s target is the building it placed.
+- **A player's order:** `GE_SquadCommandIssued`. A group's event names one unit, so it goes to all that are selected with that one. That is the selection on this machine, so for a player on another only the named unit gets it. An ability on the unit itself, such as a formation, leaves the order as it is. A shifted click isn't told from a plain one, so it shows from the click on.
+- **The town bell:** `GE_AbilityExecuted` with `villager_town_bell`.
+- **The rally:** a new unit, and one let out to a rally target, takes the first thing it does as its order (`follows`).
+- **A script's return to work:** the order from [before it went in](#before-a-garrison), unless that was `idle`.
+
+Without any of these, as for an AI player's units, whose orders fire no event, `order` is the unit's [activity](#activity). So it is for an ability without a target from `UseAbility`, whose `spec` has no type.
+
+`_EndOver` ends an order by the activity, each time that is read, `_SETTLE` (4) ticks after it was sent at the earliest, since it takes [a tick or two to show](../../../research/command-probe/data/run_report.md#orders-in-the-recordings-of-2026-12-30-to-2027-01-02), or `_BACK_SETTLE` (16) for a return to work. It is over when the unit:
+
+- is idle. Its order is then `idle`.
+- goes on by itself (`_IsOver`): its target is gone, what it builds or repairs is done, or it gathers after a `drop_off`.
+- builds or goes inside without having been told, which means an order that nothing reported, such as a player's placing of a building.
+
+In the last two its order is then its activity. An idle unit that attacks stays `idle`, since units fight back by themselves. An AI player's attack order to an idle unit looks the same.
+
+## Activity
+
+`activity` is what the game's own state says the unit does now, read [when the unit is due](recorder.md#orders-and-loads). The first filled state-tree slot in `_ACTIVITIES` gives the type and target. The list's order matters: a builder fills the ability slot too, and a unit on its way fills the move slot, which is read last. `CACHED_ATTACK_TARGET` isn't used, because it outlives the attack.
+
+Going inside fills no slot of its own: the unit shows a move to the building's exact middle, where a click can't send it. So a move to a position in `_M.centres` is written as `garrison` with the building as `target`. `_CanHold` leaves out a building that can't hold the unit, such as a house: that stays a `move`. A script's own `LocalCommand_SquadMovePos` to the exact middle of one that can reads as a `garrison`, though the game doesn't take the unit in. `Move` [sends none there](#orders-onto-a-building).
 
 ## Before a garrison
 
-`before_garrison` is what the unit's `order` and `position` were before the order to go inside something. It is sent while the unit is inside, for the agent: the mod doesn't act on it. No recorded game has [checked it](../../../research/unknown_gameplay.md#uses-of-the-librarys-commands-not-tried-in-a-game).
+`before_garrison` is the unit's `order` and `position` at the moment it is sent inside something, by a command, a player's order or the town bell (`_Before`). It is in the ticks while the unit is inside, for the agent. Nothing read later changes it: the next order to go inside replaces it, except one given on the way in. A script's `ReturnToWork` makes its order the unit's again. No recorded game has [checked it](../../../research/unknown_gameplay.md#uses-of-the-librarys-commands-not-tried-in-a-game).
 
-- **A script's order:** `_Before` reads both right before it is sent, and `going_in` keeps that until the unit is inside, or reads `idle`, which is taken to mean it was turned away.
-- **A player's or an AI's:** the last order read that isn't a `garrison`, up to 8 ticks old. A way in that never reads as `garrison`, such as into a ram or by the town bell, is taken for what the unit did before.
+Nothing tells of an AI player's order, so there it is what the unit had at the last read before its activity was `garrison`. Going into a ram or by the town bell never reads so. The field is then absent, or still that of an earlier garrison order that didn't get the unit inside.
 
 ## Units let out
 
