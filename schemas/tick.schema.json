@@ -542,7 +542,7 @@
             }
         },
         "pendingOrder": {
-            "description": "An order that waits its turn: target is the ID of what it is aimed at, position the spot when it is aimed at none",
+            "description": "An order that waits its turn: target is the ID of what it is aimed at, position the spot when it is aimed at none. may_drop is set, to true, only on an order the mod holds behind a garrison the unit is on its way to: it is dropped if the unit gets inside, and sent if it is turned away",
             "type": "object",
             "additionalProperties": false,
             "required": [
@@ -566,6 +566,9 @@
                 },
                 "position": {
                     "$ref": "#/$defs/pos2"
+                },
+                "may_drop": {
+                    "const": true
                 }
             }
         },

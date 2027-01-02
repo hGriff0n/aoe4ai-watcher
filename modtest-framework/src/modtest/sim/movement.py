@@ -49,6 +49,7 @@ def send(squad: Squad, target: Vec3, reason: str) -> None:
 
 
 WALK_OUT = "walk out"  # of something it was inside
+SKIPPED = 1  # beside the building it sometimes was up to 3 (game_0098)
 
 
 def stop(squad: Squad) -> None:
@@ -59,8 +60,10 @@ def stop(squad: Squad) -> None:
 
 def order(squad: Squad, target: Vec3, reason: str, queued: bool) -> None:
     """Sends the squad to `target`, in place of what it does or, with `queued`, behind its walk. A walk out gives
-    way to both (game_0096). A garrison waiting last is skipped once something is queued behind it (game_0097)."""
-    if queued and squad.move_reason != WALK_OUT:
+    way to both (game_0096). A garrison waiting last is skipped once something is queued behind it (game_0097), and so is
+    the one it is at when that comes within `SKIPPED` ticks (game_0098)."""
+    skipped = squad.entering is not None and squad.entering_ticks <= SKIPPED
+    if queued and squad.move_reason != WALK_OUT and not skipped:
         if squad.building is not None or squad.gathering is not None:
             raise Refused(f"squad {squad.id} builds or gathers, and a move queued behind that isn't modelled")
         if squad.destination is not None:
@@ -95,6 +98,18 @@ def speed(sim: Simulator, squad: Squad) -> float:
         raise data.MissingAttribute(f"squad {squad.id} can't walk for its {squad.move_reason or 'order'}: {missing}") from missing
 
 
+def go_on(squad: Squad) -> None:
+    """Starts the order queued behind the one the squad is done with, or leaves it still."""
+    squad.destination, squad.move_reason = None, ""
+    if squad.queued_moves:
+        (target, *later), holder = squad.queued_moves, squad.queued_garrison
+        send(squad, target, "queued move order")
+        if later:
+            squad.queued_moves, squad.queued_garrison = later, holder
+        else:
+            squad.entering, squad.entering_ticks = holder, 0
+
+
 def tick(sim: Simulator) -> None:
     for id in sorted(sim.world.squads):
         squad = sim.world.squads[id]
@@ -105,15 +120,7 @@ def tick(sim: Simulator) -> None:
         step = speed(sim, squad) * TICK if left > 1e-9 else 0.0
         if left <= step + 1e-9:
             place(sim, squad, squad.destination)
-            squad.destination = None
-            squad.move_reason = ""
-            if squad.queued_moves:
-                (target, *later), holder = squad.queued_moves, squad.queued_garrison
-                send(squad, target, "queued move order")
-                if later:
-                    squad.queued_moves, squad.queued_garrison = later, holder
-                else:
-                    squad.entering = holder
+            go_on(squad)
             continue
         place(sim, squad, tuple(p + (t - p) * step / left for p, t in zip(squad.pos, squad.destination)))
 

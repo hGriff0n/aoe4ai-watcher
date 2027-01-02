@@ -53,6 +53,7 @@ Every `add_*` takes `id=None` plus the dataclass fields as keywords. IDs left ou
 | `queue` | [`QueueItem`] | The production queue, front first; `Entity_GetProductionQueue*` read it and the Simulator's queue fills and empties it |
 | `progress` | float | Construction done, 0 to 1; `construction` raises it while builders are in reach and `health` with it. Meaningless once `complete` |
 | `cost` | dict | What was paid to place the building, by resource key; `cancel_construction` refunds it. Empty for a declared building, so cancelling one refunds nothing |
+| `room` | int or None | How many squads fit inside, for `garrison`; `None` for any number. Only the test sets it |
 | `rally` | (x, y, z) or None | Where squads this building trains walk to: `production` gives a spawned squad it as `destination`. `None` leaves them where they spawn |
 | `state_model` | {str: float} | Entity state-model values by key, such as a civ building's counter; `Entity_GetStateModelFloat`/`Int`/`Bool` read it. A key read with `Entity_GetStateModelEntityTarget` holds an entity ID |
 | `capture` | {int: float} | A holy site's capture progress, 0 to 1, by player ID, for `Player_GetStrategicPointCaptureProgress`. `sim.set_capture` sets it |
@@ -82,6 +83,7 @@ A squad is `count` member entities sharing its `bp` and `pos`; `add_squad(health
 | `hold_entity` | int or None | The building the squad is garrisoned in; `Squad_IsInHoldEntity`, `Squad_GetHoldEntity`. The test sets it, or the `garrison` mechanic, which also puts the squad at the holder's `pos` |
 | `hold_squad` | int or None | The squad, such as a ram or a ship, it is loaded in; `Squad_IsInHoldSquad`, `Squad_GetHoldSquad`. Set as `hold_entity` is, and independent of it: clear one when setting the other. `Squad.release(toward=None, back_in=None)` clears both and, with `garrison` on, starts the walk out, with `back_in` after that many ticks |
 | `entering` | int or None | The building or squad it is to go into |
+| `entering_ticks` | int | Ticks since that became its order |
 | `queued_garrison` | int or None | The one it goes into at the end of its `queued_moves` |
 | `sent_from` | (x, y, z) or None | Where it was when it was sent in, and goes back to when it returns to work |
 | `out_ticks` | int or None | Ticks since it came out of something; `None` once its walk out is under way or replaced |

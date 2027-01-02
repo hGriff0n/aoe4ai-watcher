@@ -29,7 +29,7 @@ _EXECUTED = re.compile(r"cmd_(\d+)_(\d+)")
 
 # The helpers the scripts call are the mod's (`gamemod/aoe4ai2/assets/scar/script_helpers.scar`), in every
 # build whose AOE4AI_SCRIPT_HELPERS is at least this. Raise both when a helper is added or its use changes
-_HELPERS_VERSION = 4
+_HELPERS_VERSION = 5
 
 # The abilities that leave a unit's order in place, the formations. Any other is taken to interrupt it until a game
 # shows otherwise.
@@ -79,15 +79,14 @@ def _aim(target: Target) -> str:
 
 def _move(cmd: Move) -> _Lua:
     aim = _pos(cmd.x, cmd.z, cmd.y) if cmd.target is None else _aim(cmd.target)
-    # An entity stays where it is, so walking to it is walking to its position, the call known to work.
-    # queued, then reverseMove, split, acceptableProximity: the command probe's values
+    # Onto a building the mod sends what a click there does, and this only to the units it means nothing else for.
+    # An entity stays where it is, so walking to it is walking to its position, the call known to work
     return _Lua(f"""if c.target.squads then
 		AoE4AIScript_Order(c.units, SCMD_Move, "move", c.target, c.queued)
 		return
 	end
-	local pos = c.target.pos or Entity_GetPosition(c.target.handle)
-	LocalCommand_SquadMovePos(P, c.units, pos, c.queued, false, false, 0)
-	AoE4AIScript_Note(c.units, "move", {{pos = pos}}, c.queued)""", f"units = {_ids(cmd.squads)}, target = {aim}")
+	AoE4AIScript_Walk(c.units, c.target.pos or Entity_GetPosition(c.target.handle), c.queued)""",
+                f"units = {_ids(cmd.squads)}, target = {aim}, onto = true, noted = true")
 
 
 def _attack(cmd: Attack) -> _Lua:
@@ -101,18 +100,18 @@ def _attack(cmd: Attack) -> _Lua:
 		LocalCommand_EntitySquad(P, c.buildings, CMD_AttackForced, c.target.squads)
 	elseif c.buildings then
 		LocalCommand_EntityEntity(P, c.buildings, CMD_AttackForced, c.target.entities)
-	end""", f"actors = {_ids(cmd.attackers)}, target = {_aim(cmd.target)}")
+	end""", f"actors = {_ids(cmd.attackers)}, target = {_aim(cmd.target)}, noted = true")
 
 
 def _attack_move(cmd: AttackMove) -> _Lua:
     return _Lua('AoE4AIScript_Order(c.units, SCMD_AttackMove, "attack_move", c.target, c.queued)',
-                f"units = {_ids(cmd.units)}, target = {_pos(cmd.x, cmd.z)}")
+                f"units = {_ids(cmd.units)}, target = {_pos(cmd.x, cmd.z)}, noted = true")
 
 
 def _patrol(cmd: Patrol) -> _Lua:
     # Reported as a move: the recorder has no order type for a patrol
     return _Lua('AoE4AIScript_Order(c.units, SCMD_AddPatrolPoint, "move", c.target, c.queued)',
-                f"units = {_ids(cmd.units)}, target = {_pos(cmd.x, cmd.z)}")
+                f"units = {_ids(cmd.units)}, target = {_pos(cmd.x, cmd.z)}, noted = true")
 
 
 def _stop(cmd: Stop) -> _Lua:
@@ -131,7 +130,7 @@ def _gather(cmd: Gather) -> _Lua:
 		AoE4AIScript_Note(c.units, "ability", c.target, c.queued)
 	else
 		AoE4AIScript_Order(c.units, SCMD_Gather, "gather", c.target, c.queued)
-	end""", f'units = {_ids(cmd.units)}, target = {_aim(cmd.target)}, fits = "gather"')
+	end""", f'units = {_ids(cmd.units)}, target = {_aim(cmd.target)}, fits = "gather", noted = true')
 
 
 def _drop_off(cmd: DropOff) -> _Lua:
@@ -149,13 +148,13 @@ def _drop_off(cmd: DropOff) -> _Lua:
 	end
 	if c.loaded then
 		AoE4AIScript_Order(c.loaded, SCMD_Gather, "drop_off", c.target, c.queued)
-	end""", f'loads = {_ids(cmd.units)}, target = {_aim(cmd.target)}, fits = "drop_off"')
+	end""", f'loads = {_ids(cmd.units)}, target = {_aim(cmd.target)}, fits = "drop_off", noted = true')
 
 
 def _repair(cmd: Repair) -> _Lua:
     return _Lua("""AoE4AIScript_Use(c.units, "villager_repair", c.target, c.queued)
 	AoE4AIScript_Note(c.units, "ability", c.target, c.queued)""",
-                f'villagers = {_ids(cmd.villagers)}, target = {_aim(cmd.target)}, fits = "hold"')
+                f'villagers = {_ids(cmd.villagers)}, target = {_aim(cmd.target)}, fits = "hold", noted = true')
 
 
 def _garrison(cmd: Garrison) -> _Lua:
@@ -163,7 +162,7 @@ def _garrison(cmd: Garrison) -> _Lua:
         return _Lua('AoE4AIScript_Use(c.units, "villager_town_bell", c.target, c.queued)',
                     f"villagers = {_ids(cmd.units)}, themselves = true, enters = true")
     return _Lua('AoE4AIScript_Order(c.units, SCMD_Load, "garrison", c.target, c.queued)',
-                f'units = {_ids(cmd.units)}, target = {_aim(cmd.target)}, fits = "hold", enters = true')
+                f'units = {_ids(cmd.units)}, target = {_aim(cmd.target)}, fits = "hold", enters = true, noted = true')
 
 
 def _ungarrison(cmd: Ungarrison) -> _Lua:
@@ -211,11 +210,12 @@ def _build(cmd: Build) -> _Lua:
     # With no builders the command is for nobody. What places something can't wait for them: it is paid for at once
     builders = f"units = {_ids(cmd.builders)}" if cmd.builders else ""
     if cmd.building is not None and builders:
-        builders += ", at_once = true"
+        # A gate over a wall can't be placed without them
+        builders += ", at_once = true" + (", places = true" if cmd.target is None else "")
     if cmd.building is None:
         return _Lua("""AoE4AIScript_CheckUnfinished(c.target)
 	AoE4AIScript_Order(c.units, SCMD_BuildStructure, "build", c.target, c.queued)""",
-                    f'{builders}, target = {_aim(cmd.target)}, fits = "own"')
+                    f'{builders}, target = {_aim(cmd.target)}, fits = "own", noted = true')
     head = f"""local bp = AoE4AIScript_Blueprint("building", BP_GetEntityBlueprint, {_str(cmd.building)})
 	"""
     if cmd.target is not None:
@@ -227,13 +227,18 @@ def _build(cmd: Build) -> _Lua:
                     f'{builders}, target = {_aim(cmd.target)}, fits = "own"')
     # payOnApply, the last argument of the calls that need no builders: with true the game charges later on its own
     if cmd.to is not None:
-        send = (f"LocalCommand_PlayerSquadConstructFence(P, c.units, bp, from, to, c.queued)" if cmd.builders
-                else "LocalCommand_PlayerPlaceAndConstructFencePlanned(P, bp, from, to, false, false)")
-        note = f'\n\tAoE4AIScript_Note(c.units, "build", {{pos = from}}, c.queued)' if cmd.builders else ""
         return _Lua(head + f"""local from, to = {_pos(cmd.x, cmd.z)}, {_pos(*cmd.to)}
-	AoE4AIScript_Place(bp, AoE4AIScript_WallCost(bp, from, to), function()
-		{send}
-	end){note}""", builders)
+	local placed = AoE4AIScript_Place(bp, AoE4AIScript_WallCost(bp, from, to), function()
+		if c.units then
+			LocalCommand_PlayerSquadConstructFence(P, c.units, bp, from, to, c.queued)
+		else
+			LocalCommand_PlayerPlaceAndConstructFencePlanned(P, bp, from, to, false, false)
+		end
+	end)
+	if c.units then
+		AoE4AIScript_Note(c.units, "build", {{pos = from}}, c.queued)
+	end
+	AoE4AIScript_HoldBuild(c, placed, from)""", builders)
     x, z = _num(cmd.x), _num(cmd.z)
     if not cmd.builders:
         # Nobody to check the site for; one the game refuses is reported by AoE4AIScript_Place
@@ -242,18 +247,26 @@ def _build(cmd: Build) -> _Lua:
 		LocalCommand_PlayerPlaceAndConstructEntitiesPlanned(P, bp, site, facing, false, false)
 	end)""")
     # facing: as far past the site as the first builder is before it, the command probe's choice
-    return _Lua(head + f"""local from = Squad_GetPosition(SGroup_GetSpawnedSquadAt(c.units, 1))
+    return _Lua(head + f"""local builders = c.units or c.hold.units
+	local from = Squad_GetPosition(SGroup_GetSpawnedSquadAt(builders, 1))
 	local site, facing = World_Pos({x}, from.y, {z}), World_Pos(2 * {x} - from.x, from.y, 2 * {z} - from.z)
 	if from.x == {x} and from.z == {z} then
 		facing = World_Pos({x}, from.y, {z} + 1)
 	end
-	AoE4AIScript_Place(bp, nil, function()
-		if not Player_CanPlaceStructureOnPosition(P, c.units, bp, site, facing) then
+	local placed = AoE4AIScript_Place(bp, nil, function()
+		if not Player_CanPlaceStructureOnPosition(P, builders, bp, site, facing) then
 			error("the site is blocked", 0)
 		end
-		LocalCommand_PlayerSquadConstructBuilding(P, c.units, bp, site, facing, c.queued)
+		if c.units then
+			LocalCommand_PlayerSquadConstructBuilding(P, c.units, bp, site, facing, c.queued)
+		else
+			LocalCommand_PlayerPlaceAndConstructEntitiesPlanned(P, bp, site, facing, false, false)
+		end
 	end)
-	AoE4AIScript_Note(c.units, "build", {{pos = site}}, c.queued)""", builders)
+	if c.units then
+		AoE4AIScript_Note(c.units, "build", {{pos = site}}, c.queued)
+	end
+	AoE4AIScript_HoldBuild(c, placed, site)""", builders)
 
 
 def _age_up(cmd: AgeUp) -> _Lua:
@@ -347,7 +360,7 @@ def _use_ability(cmd: UseAbility) -> _Lua:
 		LocalCommand_EntityTargetEntityAbility(P, c.buildings, t.handle, bp, false, false)
 	elseif c.buildings then
 		LocalCommand_EntityPosAbility(P, c.buildings, t.pos, bp, false, false)
-	end""", f"{who}, target = {_aim(cmd.target)}")
+	end""", f"{who}, target = {_aim(cmd.target)}, noted = true")
 
 
 def _player_ability(cmd: PlayerAbility) -> _Lua:

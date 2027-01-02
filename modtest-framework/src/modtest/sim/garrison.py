@@ -1,13 +1,15 @@
 """Garrisoning: squads go inside a building or another squad, and come out.
 
 `garrison(squad, holder)` sends a squad there; it goes in once it is within reach. What is queued behind
-that is never done, whatever lets the squad out. One queued behind a walk is skipped when something is queued behind it
+that is never done, whatever lets the squad out, and skips the garrison when it comes within a tick of it
+(`movement.SKIPPED`). A squad for which a building has no `Entity.room`, or whose holder is gone, goes on to what is
+queued behind, or stands there idle: that last is assumed, no game has shown it. One queued behind a walk is skipped when something is queued behind it
 in turn: the game takes a garrison only as the first or the last order. `ungarrison(holder)` lets everyone out, and
 `return_to_work(squad)` one squad. So does the destruction of the holder (`World.destroy_*`), which they survive.
 On the first tick a squad is outside, the game's own walk out begins: to the building's rally or none. An order given on
 that tick is lost to it, one given on the next isn't. The way back to work, to where the squad was when it was sent in,
 begins `BACK` ticks after it came out, and a tick later for each other one let out with it. Until then its ability slot is filled, and an order, queued or not, replaces it.
-All of it was seen in game_0096 and game_0097, which also show that no event tells of a squad that came out.
+The rest was seen in game_0096, game_0097 and game_0098, which also show that no event tells of a squad that came out.
 """
 
 from __future__ import annotations
@@ -40,7 +42,7 @@ def reach(sim: Simulator, holder: int) -> float:
 
 
 def garrison(sim: Simulator, command: Command) -> None:
-    """Whether the holder has room or takes the squad isn't checked."""
+    """Whether the holder takes the squad isn't checked. Its room is, once the squad is there."""
     squad = movement.squad_of(sim, command)
     holder = command.args.get('holder')
     target = holder_position(sim, holder)
@@ -53,7 +55,7 @@ def garrison(sim: Simulator, command: Command) -> None:
     if squad.queued_moves and not squad.entering:
         squad.queued_garrison = holder
     elif not squad.queued_moves:
-        squad.entering = holder
+        squad.entering, squad.entering_ticks = holder, 0
 
 
 def ungarrison(sim: Simulator, command: Command) -> None:
@@ -120,13 +122,20 @@ def start_back(squad: Squad) -> None:
 
 def go_in(sim: Simulator, squad: Squad) -> None:
     target = holder_position(sim, squad.entering)
+    squad.entering_ticks += 1
     if target is None:
         squad.entering = None
+        movement.go_on(squad)
     elif squad.destination in (None, target) and movement.distance(squad.pos, target) <= reach(sim, squad.entering) + 1e-9:
         holder = squad.entering
+        building = sim.world.entities.get(holder)
+        if building and building.room is not None and len(sim.world.held_by(holder)) >= building.room:
+            squad.entering = None
+            movement.go_on(squad)
+            return
         movement.stop(squad)
         movement.place(sim, squad, target)
-        if holder in sim.world.entities:
+        if building:
             squad.hold_entity = holder
         else:
             squad.hold_squad = holder

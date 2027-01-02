@@ -1,4 +1,4 @@
-"""Going inside and coming out, as game_0096 showed it."""
+"""Going inside and coming out, as game_0096 to game_0098 showed it."""
 
 from typing import Any, List
 
@@ -26,6 +26,7 @@ def world() -> World:
 def inside(world: World, holder: int, *behind: tuple) -> Simulator:
     sim = Simulator(world, ["garrison"])
     sim.command(1, "garrison", squad=VILLAGER, holder=holder)
+    sim.step(2)  # or the garrison is skipped
     for spot in behind:
         sim.command(1, "move", squad=VILLAGER, target=spot, queued=True)
     sim.step(40)
@@ -53,6 +54,39 @@ def test_a_garrison_behind_a_move_is_taken_only_as_the_last_order(world: World, 
     sim.step(100)
     assert world.held_by(HOUSE) == ([VILLAGER] if ends_at == HOUSE else [])
     assert ends_at == HOUSE or world.squads[VILLAGER].pos == ends_at
+
+
+@pytest.mark.parametrize('wait', [0, 1, 2])
+def test_an_order_right_behind_a_first_garrison_skips_it(world: World, wait: int) -> None:
+    sim = Simulator(world, ["garrison"])
+    sim.command(1, "garrison", squad=VILLAGER, holder=HOUSE)
+    sim.step(wait)
+    sim.command(1, "move", squad=VILLAGER, target=FIRST, queued=True)
+    sim.step(60)
+    assert world.held_by(HOUSE) == ([VILLAGER] if wait == 2 else [])
+    assert wait == 2 or world.squads[VILLAGER].pos == FIRST
+
+
+def test_a_move_onto_a_building_doesnt_go_in(world: World) -> None:
+    sim = Simulator(world, ["garrison"])
+    sim.command(1, "move", squad=VILLAGER, target=(0, 0, 0))
+    sim.step(60)
+    assert world.held_by(HOUSE) == []
+
+
+@pytest.mark.parametrize('behind', [[], [FIRST]])
+def test_a_full_building_turns_them_away(world: World, behind: List[tuple]) -> None:
+    world.entities[HOUSE].room = 0
+    world.squads[VILLAGER].pos = (20, 0, 0)
+    sim = Simulator(world, ["garrison"])
+    sim.command(1, "garrison", squad=VILLAGER, holder=HOUSE)
+    sim.step(2)
+    for spot in behind:
+        sim.command(1, "move", squad=VILLAGER, target=spot, queued=True)
+    sim.step(60)
+    villager = world.squads[VILLAGER]
+    assert world.held_by(HOUSE) == [] and villager.destination is None and villager.entering is None
+    assert villager.pos == FIRST or not behind
 
 
 @pytest.mark.parametrize('wait, goes_back', [(4, False), (BACK, True)])

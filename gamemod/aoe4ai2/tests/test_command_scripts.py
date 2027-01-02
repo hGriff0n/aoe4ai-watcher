@@ -120,8 +120,8 @@ def test_nothing_of_a_script_is_left_for_another_seat_or_the_next_script(runner:
     runner.scratch[f"{GAME}cmd_1_1.scar"] = _script("cmd_1_1", [Move([5], 40, 50, queued=True), train])
     runner.step()
     assert errors(runner, 2) == [  # known from the orders, not from the script before
-        "cmd_1_1: warning: #1 Move: won't be done, as it is queued behind going inside: 5"]
-    assert [c.args[0] for c in runner.commands[-2:]] == [('player', 1)] * 2
+        "cmd_1_1: warning: #1 Move: done only by units that don't get in, as it is queued behind going inside: 5"]
+    assert runner.commands[-1].args[0] == ('player', 1)
 
 
 def test_a_script_that_breaks_off_keeps_the_errors_before_it(runner: Runner) -> None:
@@ -137,7 +137,7 @@ def test_a_scripts_groups_are_gone_after_it(runner: Runner, ending: str) -> None
     batch = [Garrison([5], 100), Move([5], 40, 50, queued=True), Train(100, "unit_spearman_2_eng")]
     runner.scratch[f"{GAME}cmd_0_1.scar"] = _script("cmd_0_1", batch) + ending
     runner.step()
-    assert len(runner.commands) == 3
+    assert len(runner.commands) == 2  # the move is held
     assert not [g.name for g in runner.world.groups.values() if g.name not in before and "script" in g.name]
 
 

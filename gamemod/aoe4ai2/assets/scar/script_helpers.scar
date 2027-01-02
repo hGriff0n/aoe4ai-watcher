@@ -20,7 +20,7 @@ import("orders.scar")
 -- Which helpers this mod build has. A script checks it first, so that a library newer than the mod says so.
 -- Raise it, and _HELPERS_VERSION in command_scripts.py, when a helper is added or its use changes. What a
 -- helper took and gave before has to keep working, for a library older than the mod.
-AOE4AI_SCRIPT_HELPERS = 4
+AOE4AI_SCRIPT_HELPERS = 5
 
 -- The file's state: run, the running script's own, replaced at each script's start (AoE4AIScript_Start):
 --   name: its file's, which starts the errors of the orders it leaves for later.
@@ -30,6 +30,7 @@ AOE4AI_SCRIPT_HELPERS = 4
 --   reported: the texts AoE4AIScript_Report has added, so that each comes once per command.
 --   groups: the groups it has made, each {its destroy function, the group}.
 --   cancelled: the buildings it has cancelled, by ID.
+--   holding: set while an order that is held, not sent, is noted: nothing is sent then.
 --   queue_sizes: building ID -> items in its queue, for those it has added to.
 --   chains: unit ID -> {place = where a garrison is among its orders so far (AoE4AIOrders_GarrisonPlace), desc = the
 --     command that is that garrison, when it is the last and the script's own}. Used in setup only.
@@ -441,8 +442,76 @@ local function _Resolved(c, queued, spec)
 	end
 end
 
--- Takes command c, whose setup is done, into the chains of its units, and warns about the garrison the game skips or
--- the order it drops for it, but for the units the agent has been told of. Returns those and the ones told of now, a set.
+-- The orders for a unit sent onto a building in place of the move, by what it does there (AoE4AIOrders_Onto): what
+-- each adds to the command's spec, and what sends it
+local _ONTO = {
+	garrison = {spec = {fits = "hold", enters = true}, send = function(c)
+		AoE4AIScript_Order(c.units, SCMD_Load, "garrison", c.target, c.queued)
+	end},
+	build = {spec = {fits = "own"}, send = function(c)
+		AoE4AIScript_CheckUnfinished(c.target)
+		AoE4AIScript_Order(c.units, SCMD_BuildStructure, "build", c.target, c.queued)
+	end},
+	attack = {spec = {}, send = function(c)
+		AoE4AIScript_Order(c.units, SCMD_Attack, "attack", c.target, c.queued)
+	end},
+}
+
+-- Prepares a move that may go onto a building (onto of AoE4AIScript_Prepare): a command of its own for the units of
+-- each order it stands for. Returns {parts = those that can be sent}, or nil with none
+local function _PrepareOnto(desc, queued, spec)
+	local at = spec.target
+	if type(at) ~= "number" then
+		at = AoE4AIOrders_BuildingAt(at)
+	end
+	local e = at and not AoE4AIOrders_SquadOf(at) and _EntityOf(at)
+	if not e or not _NameOf(e):find("^building_") then
+		at = nil
+	end
+	local groups, kinds, rest = {}, {}, {}
+	for _, id in ipairs(spec.units) do
+		local kind = not (at and AoE4AIOrders_SquadOf(id) and _IsOwn(id)) and "rest" or AoE4AIOrders_Onto(id, at)
+		if kind ~= "rest" and not groups[kind] then
+			groups[kind] = {}
+			kinds[#kinds + 1] = kind
+		end
+		table.insert(groups[kind] or rest, id)
+	end
+	-- those that can't be sent there at all are reported with the first
+	kinds[1] = kinds[1] or "move"
+	groups[kinds[1]] = table.move(rest, 1, #rest, #(groups[kinds[1]] or {}) + 1, groups[kinds[1]] or {})
+	local parts = {}
+	for _, kind in ipairs(kinds) do
+		local part, with = {}, _ONTO[kind]
+		for k, v in pairs(spec) do
+			part[k] = v
+		end
+		part.onto, part.units = nil, groups[kind]
+		if with then
+			part.target = at
+			for k, v in pairs(with.spec) do
+				part[k] = v
+			end
+		end
+		for _, id in ipairs(with and {} or groups[kind]) do
+			if at and AoE4AIOrders_SquadOf(id) and AoE4AIOrders_CanHold(at, id) then
+				-- beside the exact middle, which would be recorded as going in where there is only no room
+				local p = Entity_GetPosition(e)
+				part.target = World_Pos(p.x + 0.5, p.y, p.z)
+			end
+		end
+		local c = AoE4AIScript_Prepare(desc, queued, part)
+		if c then
+			c.whole, c.send = spec, with and with.send
+			parts[#parts + 1] = c
+		end
+	end
+	return #parts > 0 and {parts = parts} or nil
+end
+
+-- Takes command c, whose setup is done, into the chains of its units, notes in c.first those it sends inside something
+-- as their first order, and warns about the garrison the game skips or the order that is held behind it, but for the
+-- units the agent has been told of. Returns those and the ones told of now, a set.
 -- Units inside something have no chain before an order that isn't queued: what comes before is only known once they are
 -- out, when c is set up again
 local function _Chain(c)
@@ -451,19 +520,23 @@ local function _Chain(c)
 	if c.queued == nil or spec.keeps and not c.queued then
 		return told
 	end
-	local lost, skipped, order = {}, {}, {}
-	for _, ids in ipairs({c.ids, c.later}) do
+	local held, skipped, order = {}, {}, {}
+	for _, ids in ipairs({c.ids, c.later, c.builders}) do
 		for _, id in ipairs(ids) do
-			local chain = chains[id] or ids == c.ids and c.queued and {place = AoE4AIOrders_GarrisonPlace(id)}
+			local chain = chains[id] or c.queued and (ids == c.ids or c.goes_in[id]) and {place = AoE4AIOrders_GarrisonPlace(id)}
 			local enters = spec.enters and (not spec.target or AoE4AIOrders_CanHold(spec.target, id))
+			if enters and ids == c.ids and (not c.queued or chain.place == "idle") then
+				c.first[#c.first + 1] = id
+			end
 			if not c.queued then
 				chains[id] = {place = enters and "first" or "none"}
-			elseif chain and chain.place == "first" then
+			elseif chain and chain.place == "first" and ids ~= c.ids then
 				chains[id] = chain
-				lost[#lost + 1] = not told[id] and id or nil
+				held[#held + 1] = not told[id] and id or nil
 				told[id] = true
 			elseif chain then
-				if chain.place == "last" and not told[id] then
+				-- behind a first one it is sent only when it can't be held
+				if (chain.place == "last" or chain.place == "first") and not told[id] then
 					told[id] = true
 					local garrison = chain.desc or ""
 					if not skipped[garrison] then
@@ -477,8 +550,9 @@ local function _Chain(c)
 			end
 		end
 	end
-	if #lost > 0 then
-		AoE4AIScript_Warn(c.desc .. ": won't be done, as it is queued behind going inside: " .. table.concat(lost, ", "))
+	if #held > 0 then
+		AoE4AIScript_Warn(c.desc .. ": done only by units that don't get in, as it is queued behind going inside: "
+			.. table.concat(held, ", "))
 	end
 	for _, garrison in ipairs(order) do
 		AoE4AIScript_Warn((garrison == "" and c.desc .. ": the garrison before it is" or garrison .. ":")
@@ -503,7 +577,7 @@ local function _Kept(c, f)
 		keeps = c.spec.keeps and not c.queued,
 		send = function(ids, queued)
 			local spec = {}
-			for k, v in pairs(c.spec) do
+			for k, v in pairs(c.whole or c.spec) do
 				spec[k] = _WHO[k] and ids or v
 			end
 			spec.warned = c.warned
@@ -572,15 +646,27 @@ function AoE4AIScript_Warn(text) _AddError("warning: " .. text) end
 --     left out without a report.
 --   keeps: the order leaves the one its units have in place, though it isn't queued.
 --   at_once: the order can't wait for a unit to come out, as it places and charges something.
+--   places: with at_once, f can place it without the units that are on their way in (AoE4AIScript_HoldBuild).
+--   noted: f sends only by AoE4AIScript_Order, _Use and _Walk, and notes what it sends, so that it can also just note it.
+-- For the units of an order with one of these two that are on their way in the command has hold, or nil: a command
+-- of its own, their ids and the groups of them.
+--   onto: a move: each unit for which going onto the target, a building or the exact middle of one, is a garrison, a build
+--     or an attack gets that order in place of f. What its f is given is the move of the others.
 --   warned: the units for which the agent has been told what the game drops or skips, a set. Only for an order that was
 --     kept.
 -- The order to units inside something, or outside for the first step, waits until they can take it: AoE4AIScript_Run has
 -- the recorder keep it, and it is then prepared and run anew for them, with queued as it is by then: f goes by c.queued.
 -- It has to be for every unit of a blueprint in there.
--- The game drops an order queued for one that is going in, and skips a garrison between other orders: all are sent, with
--- a warning (_Chain).
+-- So does one queued to units that are on their way in, until they are turned away. The game skips a garrison between
+-- other orders, which is sent all the same. Both come with a warning (_Chain).
 function AoE4AIScript_Prepare(desc, queued, spec)
-	local c = {desc = desc, ids = {}, later = {}, targets = {}, queued = queued, spec = spec}
+	if spec.onto then
+		return _PrepareOnto(desc, queued, spec)
+	end
+	-- builders: those that are on their way in, of a command that places something. goes_in: a set of these and of
+	-- those in later
+	local c = {desc = desc, ids = {}, later = {}, builders = {}, goes_in = {}, first = {}, targets = {},
+		queued = queued, spec = spec}
 	for _, id in ipairs(spec.others or {}) do
 		c.targets[#c.targets + 1] = id
 	end
@@ -606,13 +692,20 @@ function AoE4AIScript_Prepare(desc, queued, spec)
 	for _, id in ipairs(actors) do
 		local list = not _HandleOf(id) and gone or not _IsOwn(id) and foreign or c.ids
 		local inside = list == c.ids and _HolderOf(id)
-		local waits_in = inside or list == c.ids and AoE4AIOrders_Leaving(id, queued and not _M.run.chains[id])
+		local chain = _M.run.chains[id]
+		local waits_in = inside or list == c.ids and AoE4AIOrders_Leaving(id, queued and not chain)
+		local goes_in = queued and list == c.ids and not waits_in
+			and (chain and chain.place or AoE4AIOrders_GarrisonPlace(id)) == "first"
 		if inside and spec.enters and (not spec.target or inside == tostring(spec.target)) then
 			list = nil  -- it is where the order sends it
 		elseif waits_in and at_once then
 			out_of_reach[#out_of_reach + 1] = id .. (inside and " is still inside " or " is only just out of ") .. waits_in
 				.. ", and this can't wait for it: send it in a batch once it is out"
 		else
+			if goes_in and (spec.places or not at_once) then
+				c.goes_in[id] = true
+				list = spec.places and c.builders or c.later
+			end
 			list = waits_in and c.later or list
 			list[#list + 1] = id
 		end
@@ -620,7 +713,7 @@ function AoE4AIScript_Prepare(desc, queued, spec)
 	local partly
 	c.later, partly = _WholeKinds(c.later)
 	table.move(partly, 1, #partly, #out_of_reach + 1, out_of_reach)
-	local skipped = #actors > 0 and #c.ids == 0 and #c.later == 0
+	local skipped = #actors > 0 and #c.ids == 0 and #c.later == 0 and #c.builders == 0
 	local start = (skipped and "skipped " or "") .. desc
 	if #gone > 0 then
 		_AddError(start .. ": no squad or entity " .. table.concat(gone, ", "))
@@ -639,7 +732,14 @@ function AoE4AIScript_Prepare(desc, queued, spec)
 		-- only to refuse now what is known to be wrong now
 		ok, err = pcall(_Resolved, {desc = desc, ids = c.later}, queued, spec)
 	end
-	if ok and (#c.ids > 0 or #c.later == 0) then
+	if ok and next(c.goes_in) and (spec.places or spec.noted) then
+		c.hold = {desc = desc, ids = {}, queued = true}
+		for _, id in ipairs(spec.places and c.builders or c.later) do
+			c.hold.ids[#c.hold.ids + 1] = c.goes_in[id] and id or nil
+		end
+		ok, err = pcall(_Resolved, c.hold, queued, spec)
+	end
+	if ok and (#c.ids > 0 or #c.later == 0 and not c.hold) then
 		ok, err = pcall(_Resolved, c, queued, spec)
 	end
 	if not ok then
@@ -656,15 +756,27 @@ function AoE4AIScript_Run(c, f)
 	if not c then
 		return false
 	end
+	if c.parts then
+		local sent = false
+		for _, part in ipairs(c.parts) do
+			sent = AoE4AIScript_Run(part, f) or sent
+		end
+		return sent
+	end
 	local missing = _FirstGone(c.targets)
 	if not missing and #c.later > 0 then
+		if c.hold then
+			_M.run.holding = true
+			pcall(c.send or f, c.hold)  -- what is wrong with it is reported if it is sent
+			_M.run.holding = nil
+		end
 		AoE4AIOrders_Keep(c.later, _Kept(c, f), not c.queued and not c.spec.keeps)
 		if #c.ids == 0 then
 			return true
 		end
 	end
-	local left = #c.ids == 0
-	for _, id in ipairs(c.ids) do
+	local left = #c.ids == 0 and #c.builders == 0
+	for _, id in ipairs(#c.ids > 0 and c.ids or c.builders) do
 		left = left or _HandleOf(id) ~= nil
 	end
 	if missing or not left then
@@ -672,13 +784,20 @@ function AoE4AIScript_Run(c, f)
 		return false
 	end
 	_M.run.desc, _M.run.reported = c.desc, {}
-	local ok, err = pcall(f, c)
+	local ok, err = pcall(c.send or f, c)
 	if not ok then
 		_AddError(c.desc .. ": " .. tostring(err))
 	elseif c.queued == false and not c.spec.keeps then
 		for _, id in ipairs(c.ids) do
 			AoE4AIOrders_Drop(id, c.spec.enters)
 		end
+	elseif c.queued and c.spec.at_once then
+		for _, id in ipairs(c.ids) do
+			AoE4AIOrders_Behind(id)
+		end
+	end
+	if ok and #c.first > 0 then
+		AoE4AIOrders_Enter(c.first, _M.run.player, c.spec.target)
 	end
 	return ok
 end
@@ -707,12 +826,25 @@ end
 
 -- Tells the recorder of an order just sent, which it can't read when a script gives it
 function AoE4AIScript_Note(us, kind, t, queued)
-	AoE4AI_NoteOrder(us, kind, t.squads or t.entities or t.pos, queued)
+	AoE4AI_NoteOrder(us, kind, t.squads or t.entities or t.pos, queued, _M.run.holding)
+end
+
+-- Sends units to position pos, and notes it as a move
+function AoE4AIScript_Walk(us, pos, queued)
+	if not _M.run.holding then
+		-- after queued: reverseMove, split, acceptableProximity, the command probe's values
+		LocalCommand_SquadMovePos(_M.run.player, us, pos, queued, false, false, 0)
+	end
+	AoE4AIScript_Note(us, "move", {pos = pos}, queued)
 end
 
 -- Sends units the command at t, and notes it as an order of that kind
 function AoE4AIScript_Order(us, command, kind, t, queued)
 	local player = _M.run.player
+	if _M.run.holding then
+		AoE4AIScript_Note(us, kind, t, queued)
+		return
+	end
 	if t.squads then
 		LocalCommand_SquadSquad(player, us, command, t.squads, queued)
 	elseif t.entities then
@@ -726,6 +858,9 @@ end
 -- Has units use the ability at t. It isn't noted
 function AoE4AIScript_Use(us, ability, t, queued)
 	local player, bp = _M.run.player, AoE4AIScript_Blueprint("ability", BP_GetAbilityBlueprint, ability)
+	if _M.run.holding then
+		return
+	end
 	if t.squads then
 		LocalCommand_SquadSquadAbility(player, us, t.squads, bp, false, queued)
 	elseif t.entities then
@@ -789,7 +924,7 @@ function AoE4AIScript_WallCost(bp, from, to)
 end
 
 -- Places the blueprint with send(), for total or else the cost of one, and takes the cost of those that appear.
--- The game carries a script's order out at once, so they are there when send() returns
+-- The game carries a script's order out at once, so they are there when send() returns. Returns their IDs in turn
 function AoE4AIScript_Place(bp, total, send)
 	local player = _M.run.player
 	local cost = Player_GetEntityBPCost(player, bp)
@@ -802,23 +937,40 @@ function AoE4AIScript_Place(bp, total, send)
 	if lacking then
 		error("not enough " .. lacking, 0)
 	end
-	local before, placed = _Owned(siege), 0
+	local before, placed = _Owned(siege), {}
 	send()
 	for id, h in pairs(_Owned(siege)) do
 		if not before[id] then
-			placed = placed + 1
+			placed[#placed + 1] = id
 			-- a wall's end pieces have a cost of their own
 			if not siege then
 				_Pay(Player_GetEntityBPCost(player, Entity_GetBlueprint(h)), -1)
 			end
 		end
 	end
-	if placed == 0 then
+	if #placed == 0 then
 		error("the game placed nothing: the site is blocked, or the player can't build it now", 0)
 	end
 	-- field siege is a unit from the start, and one whatever it is made of
 	if siege then
 		_Pay(cost, -1)
+	end
+	table.sort(placed)
+	return placed
+end
+
+-- Holds the building of what command c has just placed at pos, its IDs, for those of its units that are on their way in
+function AoE4AIScript_HoldBuild(c, placed, pos)
+	if not c.hold then
+		return
+	end
+	_M.run.holding = true
+	AoE4AIScript_Note(c.hold.units, "build", {pos = pos}, true)
+	_M.run.holding = nil
+	for _, id in ipairs(placed) do
+		local help = {desc = c.desc, queued = true, warned = c.warned,
+			spec = {units = c.hold.ids, target = id, fits = "own", noted = true}}
+		AoE4AIOrders_Keep(c.hold.ids, _Kept(help, _ONTO.build.send))
 	end
 end
 

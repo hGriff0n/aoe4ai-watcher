@@ -19,7 +19,7 @@ What no getter gives is kept in `AOE4AI_ORDERS`, by the ID of the unit or buildi
 
 The first filled state-tree slot in `_ORDERS` gives the type and target. The list's order matters: a builder fills the ability slot too, and a unit on its way fills the move slot, which is read last. `CACHED_ATTACK_TARGET` isn't used, because it outlives the attack.
 
-A garrison order fills no slot of its own: the unit shows a move to the building's exact middle, where a click can't send it. So a move to a position in `_M.centres` is written as `garrison` with the building as `target`. `_CanHold` leaves out a building that can't hold the unit, such as a house: that stays a `move`. A script's plain `Move` to the exact middle of one that can reads as a `garrison`.
+A garrison order fills no slot of its own: the unit shows a move to the building's exact middle, where a click can't send it. So a move to a position in `_M.centres` is written as `garrison` with the building as `target`. `_CanHold` leaves out a building that can't hold the unit, such as a house: that stays a `move`. A script's own `LocalCommand_SquadMovePos` to the exact middle of one that can reads as a `garrison`, though the game doesn't take the unit in. `Move` [sends none there](#orders-onto-a-building).
 
 ## Pending orders
 
@@ -63,29 +63,49 @@ A unit a script lets out does what one made in that building does. A produced un
 | Herdable, for another unit | `move`, which follows it |
 | Carcass, for a scout | `ability`, `pickup_carcass`, which needs Professional Scouts |
 | Relic, for a monk | `ability`, `pickup_relic` |
-| Enemy building | `attack` |
+| Building | [What a `Move` onto it does](#orders-onto-a-building); never into the one it came out of |
 | Own or allied unit | `move`, which follows it |
-| Own, finished building that can hold the unit, other than the one it came out of | `garrison` |
-| Anything else, such as an enemy unit or a neutral trade post, or a target inside something | None: it walks to where the rally was placed |
+| Anything else, such as an enemy unit, or a target inside something | None: it walks to where the rally was placed |
 
-`Entity_CanLoadSquad` says whether the building can hold the unit. It is asked for one unit of each blueprint, not for how many fit, and a failed read means the walk. The `unit_orders` queued behind a `garrison` are sent in vain, as with [any garrison](script_helpers.md#checks-and-errors). No warning says so.
+The building's `unit_orders` come after it. Behind a `garrison` they are [held](#orders-behind-a-garrison), with no warning. The last rally order counts (`_LastRally`), though the building's own point has yet to confirm it, so one sent earlier in the same script does. A carrier has no rally.
 
-The building's `unit_orders` come after it. The last rally order counts (`_LastRally`), though the building's own point has yet to confirm it, so one sent earlier in the same script does. A carrier has no rally.
+## Orders onto a building
+
+`_AtBuilding` says what a unit does when it is sent onto a building, for a `Move` (`AoE4AIOrders_Onto`) and for a rally of units let out, as a player's click has it do:
+
+| Building | Order |
+|---|---|
+| Enemy's | `attack`, unless `Squad_CanTargetEntity` says no |
+| Own, unfinished | `build` for a villager |
+| Own, finished, with room for the unit (`Entity_CanLoadSquad`, not as if empty) | `garrison` |
+| Any other, such as a full one, a farm, an ally's or a neutral trade post | None: it walks there |
+
+Room is asked for each unit alone, or for one of each blueprint at a rally, not for all that are sent. A failed read of it means the walk. `AoE4AIOrders_BuildingAt(pos)` finds the building whose exact middle a position is, from the recorder's reads, so only with the tick export on.
 
 ## Orders for units inside
 
 `_M.holders` keeps, for each building or carrier with a player's units inside, one list of orders per unit blueprint. `_M.inside` keeps what each player's units were inside at the last step, with a list or without. The comment on `_M` gives the shapes. The game drops an order sent to a unit that is inside, so they wait there, with no time limit. This needs no recorder reads, so it works with the tick export off.
 
-- **`AoE4AIOrders_Keep(ids, entry, replaces)`** adds a command's order to the lists of its units ([script helpers](script_helpers.md#orders-for-units-inside)), or makes it the only one. A new list starts with the rally. `ids` has to hold every unit of a blueprint in the holder, since the list can't tell them apart. Units in `_M.leaving` are the exception: those named get a copy of their group's list for themselves, and on an empty list the order is the only one, with no rally before it. It compares who is inside first, as `_LetOut` does (`_CameOut`), since a `Delete` earlier in the script empties its holder at once.
+- **`AoE4AIOrders_Keep(ids, entry, replaces)`** adds a command's order to the lists of its units ([script helpers](script_helpers.md#orders-for-units-inside)), or makes it the only one. A new list starts with the rally. `ids` has to hold every unit of a blueprint in the holder, since the list can't tell them apart. Units in `_M.leaving` are the exception: those named get a copy of their group's list for themselves, and on an empty list the order is the only one, with no rally before it. So are units [on their way in](#orders-behind-a-garrison), each with a list of its own. It compares who is inside first, as `_LetOut` does (`_CameOut`), since a `Delete` earlier in the script empties its holder at once.
 - **`AoE4AI_NoteUngarrison`** ([commands.md](commands.md#reporting-orders)) sets the list's first entry, its `start`: the rally, a position, or the return to work. A list whose rally was replaced has no `start` and stays as it is, except that a return to work replaces the whole list, whatever is in it. A later rally or position doesn't replace a return to work.
 - **`AoE4AIOrders_LetOut()`** compares who is inside with the last step, so it doesn't matter what brought a unit out: a script, a player's click, or the destruction of the holder, which its units survive. It puts all that came out in `_M.leaving`, with their list or an empty one, and hands over on the next step. Don't hand over on the first step outside: the game's own walk out replaces any order given then, and one step later an order replaces the walk, queued or not. The rally and `unit_orders` are read on the first step, as a destroyed holder's are gone by the next. A list still empty by then sends nothing and leaves `pending_orders` alone, so the game's own walk goes on. A player's own order in between takes the unit out of `_M.leaving`.
 - **Back to work.** The way back starts some ticks after the unit came out. Until then its order reads `ability`, and any order replaces it, queued or not. So a unit sent back to work stays in `_M.leaving` until `_StartsBack` says it is on its way, with no limit, as each further unit let out together starts later. `back` in its group tells that its first step outside is over. This reads the game, so it works with the tick export off.
 - **`AoE4AIOrders_Leaving(id, queued)`** gives the holder that a unit has just come out of, whether or not anything was kept for it, so that the script helpers keep an order to it as for one inside. With `queued` it does so for a unit still waiting to go back to work too; an unqueued order to that goes out at once.
-- **`AoE4AIOrders_GarrisonPlace(id)`** tells where a garrison is among the orders of a unit outside, by its `pending_orders` and its `order`, since the game takes one only as the first or the last: `first`, `last`, `none`, or `idle` for a unit with no orders, whose next one comes first even when queued. With the tick export off it knows only `none` and `idle`. A garrison in what can't hold the unit doesn't count (`_CanHold`, for the script helpers `AoE4AIOrders_CanHold`): the game is asked with `Entity_CanLoadSquad` as if the building were empty, so this needs no list by civ or upgrade. A failed read, and a unit as the holder, count as able to.
-- **`AoE4AIOrders_Drop(id, enters)`** is for an unqueued order that replaces the unit's own. It drops what a new unit was still to get from its building and what one in `_M.leaving` was to do. It also ends the unit's way in, which empties `pending_orders`, unless the order sends it inside itself (`enters`). Without it `_GarrisonPlace` would still find the garrison after an order that isn't reported, such as a `Stop`.
-- **`_HandOver`** sends the list. The first order isn't queued, so that it replaces the walk out, and the rest are. From there they are ordinary orders in `pending_orders`. Behind a return to work even the first is queued.
+- **`AoE4AIOrders_GarrisonPlace(id)`** tells where a garrison is among the orders of a unit outside, by its `pending_orders` and its `order`, since the game takes one only as the first or the last: `first`, `last`, `none`, or `idle` for a unit with no orders, whose next one comes first even when queued. `first` also comes for a unit in `_M.entering`, with the ID of what it goes into. With the tick export off it knows only that `first`, `none` and `idle`. A garrison in what can't hold the unit doesn't count (`_CanHold`, for the script helpers `AoE4AIOrders_CanHold`): the game is asked with `Entity_CanLoadSquad` as if the building were empty, so this needs no list by civ or upgrade. A failed read, and a unit as the holder, count as able to.
+- **`AoE4AIOrders_Drop(id, enters)`** is for an unqueued order that replaces the unit's own. It drops what a new unit was still to get from its building, and what one in `_M.leaving` or `_M.entering` was to do. It also ends the unit's way in, which empties `pending_orders`, unless the order sends it inside itself (`enters`). Without it `_GarrisonPlace` would still find the garrison after an order that isn't reported, such as a `Stop`.
+- **`_HandOver`** sends the list, also to units turned away from a garrison. The first order isn't queued, so that it replaces the walk out, and the rest are. From there they are ordinary orders in `pending_orders`. Behind a return to work even the first is queued.
 - **Whose list.** It goes once no unit of its blueprint is left inside, so a unit that enters before that gets it too. A unit whose blueprint changes inside takes its list along, unless its new blueprint has one.
 - **`AoE4AIOrders_AddError(text)`** adds to the tick's errors, for a command whose script has ended.
+
+## Orders behind a garrison
+
+The game skips a garrison that comes first when the next order follows it too soon, and drops what is queued once the unit is in. So what is queued behind one is held in `_M.entering`, for each unit by itself, from the moment the garrison is sent (`AoE4AIOrders_Enter`, or `_Give` for the mod's own). The comment on `_M` gives the shape. `_SettleEntering`, which `_LetOut` calls before the command scripts, looks at each on every step. It reads the game, so this works with the tick export off.
+
+- **In.** The unit is inside something, its target or not, or dead: the held orders are dropped.
+- **Turned away.** It was seen on its way and isn't for two steps in a row: `_HandOver` sends what is held, the first order unqueued. `_IsGoingIn` tells it by the move slot, which holds the target's exact middle, or by the order's target. What a unit going into another unit reads as isn't known, so for that and for the town bell, which names no target, anything but idle counts.
+- **Never on its way.** After `_GRACE` (8) steps it counts as turned away. This bounds how long the order may take to show, not the walk.
+- **An order that can't be held,** a gate over a wall, is sent at once, and `AoE4AIOrders_Behind(id)` has what is held follow it on the next step.
+- **In `pending_orders`** the held orders come last, with `may_drop`, which `AoE4AI_NoteOrder` sets. `_TakeUp` never takes the unit to be at one.
 
 ## Rally points
 

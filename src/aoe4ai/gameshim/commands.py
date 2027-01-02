@@ -65,7 +65,8 @@ class Aoe4Command:
 # in the tick's errors; the rest still get it. An order to units inside a building or another unit is kept there
 # until they are out, and has to name every unit of a blueprint in there; a `Build` that places something can't wait.
 # The game takes a `Garrison` only as the first or the last order of a unit. One with orders before and behind it is
-# skipped, and what is queued behind the first is dropped. Both are sent, with a `warning: `.
+# skipped. What is queued behind the first, in its batch or later, is held until the unit is in, which drops it, or
+# turned away, such as from a full building, which sends it. Both come with a `warning: `.
 # Whatever else only the script can find wrong, such as a target that is gone, inside something or of the wrong kind,
 # it reports there too, and nothing of that command is sent.
 # `Train` and `Research` without the resources are reported too, but sent. Units, upgrades and abilities
@@ -79,7 +80,9 @@ class Aoe4Command:
 @dataclass
 class Move(Aoe4Command):
     """The squads walk to the position, or to `target` when that is given instead: they follow a unit,
-    and go to where a building or object stands."""
+    and go to where a building or object stands. Onto a building, as `target` or by its exact position, each does
+    what a player's click there has it do: a `Garrison` in an own one that has room for it, a `Build` of an own
+    unfinished one for villagers, an `Attack` on an enemy's. Only the others walk there."""
     squads: List[int]
     x: Optional[float] = None
     z: Optional[float] = None
@@ -165,7 +168,7 @@ class Repair(Aoe4Command):
 class Garrison(Aoe4Command):
     """The units go inside the building or carrier, such as a ram. With no target, villagers go into
     the nearest buildings that can hold them. The game takes it only as a unit's first or last order: as the first, what
-    is queued behind it is dropped, and between other orders it is skipped itself."""
+    is queued behind it is done only by units that don't get in, and between other orders it is skipped itself."""
     units: List[int]
     target: Optional[int] = None
     queued: bool = False

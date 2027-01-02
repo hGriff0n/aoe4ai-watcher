@@ -289,7 +289,8 @@ def let_out(runner: Runner, *units: int) -> None:
 
 def wont(script: str, command: str, *units: int) -> str:
     """The warning about an order queued behind going inside."""
-    return f"{script}: warning: {command}: won't be done, as it is queued behind going inside: {', '.join(map(str, units))}"
+    return (f"{script}: warning: {command}: done only by units that don't get in, as it is queued behind going inside: "
+            f"{', '.join(map(str, units))}")
 
 
 def skipped(start: str, *units: int) -> str:
@@ -341,10 +342,10 @@ def test_orders_for_units_inside_are_warned_about_by_what_is_before_them(runner:
     assert errors(runner)[1:] == [skipped("cmd_0_1: warning: #4 Move: the garrison before it is", VILLAGER)]
 
 
-def test_an_order_queued_behind_a_garrison_is_sent_with_a_warning(runner: Runner, tmp_path: Path) -> None:
+def test_an_order_queued_behind_a_garrison_is_held_with_a_warning(runner: Runner, tmp_path: Path) -> None:
     assert send(runner, tmp_path, Garrison(V, TOWN_CENTER, queued=True), Move([*V, SCOUT], 40, 50, queued=True),
                 Move(V, 40, 50), Move(V, 40, 50, queued=True)) == [wont("cmd_0_1", "#2 Move", VILLAGER)]
-    assert [c[0] for c in sent(runner)] == ["SquadEntity", *["SquadMovePos"] * 3]
+    assert sent(runner)[1:] == [moved([SCOUT], True), moved(V), moved(V, True)]
 
 
 @pytest.mark.parametrize('by_hand', [False, True])
@@ -357,7 +358,7 @@ def test_so_is_one_from_a_later_batch_until_an_order_replaces_the_garrison(runne
     next_script(runner, 2, Move(V, 40, 50), Move(V, 60, 70, queued=True))
     next_script(runner, 3, Move(V, 40, 50, queued=True))
     assert errors(runner) == [wont("cmd_1_1", "#1 Move", VILLAGER)]
-    assert len(sent(runner)) == 5
+    assert len(sent(runner)) == 4  # all but the first, which the second drops
 
 
 @pytest.mark.parametrize('replaces, command', [
@@ -382,7 +383,7 @@ def test_what_waits_behind_going_inside_is_no_longer_pending_once_inside(runner:
     put_inside(runner, TOWN_CENTER, VILLAGER)
     runner.step(8)
     assert [pending(runner, n) for n in range(2, 11) if pending(runner, n) is not None] == [
-        [{'type': "garrison", 'target': str(TOWN_CENTER)}, {'type': "move", 'position': {'x': 40, 'z': 50}}], []]
+        [{'type': "garrison", 'target': str(TOWN_CENTER)}, {'type': "move", 'position': {'x': 40, 'z': 50}, 'may_drop': True}], []]
 
 
 def pending(runner: Runner, tick: int, unit: int = VILLAGER) -> Any:
@@ -1060,15 +1061,16 @@ def test_garrison_in_another_holder_is_kept(runner: Runner, tmp_path: Path) -> N
     (True, 1, ("SquadEntity", [SCOUT], "SCMD_Load", [100], False)),
     (False, 1, ("SquadMovePos", [SCOUT], (60, 0, 70), False, False, False, 0)),
     (True, 0.5, ("SquadMovePos", [SCOUT], (60, 0, 70), False, False, False, 0)),
+    (True, 0.5, ("SquadEntity", [VILLAGER], "SCMD_BuildStructure", [100], False)),
 ])
-def test_a_rally_onto_an_own_building_with_room_sends_them_in(world: World, runner: Runner, tmp_path: Path, room: bool,
+def test_a_rally_onto_an_own_building_sends_them_in_or_to_build(world: World, runner: Runner, tmp_path: Path, room: bool,
                                                               progress: float, call: tuple) -> None:
     outpost = world.add_entity(id=100, owner=1, bp="building_defense_outpost_eng", pos=(60, 0, 70), health=100)
     outpost.complete, outpost.progress = progress == 1, progress
     runner.env.install("Entity_CanLoadSquad", lambda *args: room)
-    put_inside(runner, TOWN_CENTER, SCOUT)
+    put_inside(runner, TOWN_CENTER, *call[1])
     assert send(runner, tmp_path, Rally(TOWN_CENTER, 100), Ungarrison([TOWN_CENTER]), tick=10) == []
-    let_out(runner, SCOUT)
+    let_out(runner, *call[1])
     assert calls_after(runner, 5) == [call]
 
 
@@ -1168,7 +1170,8 @@ def test_what_is_known_to_be_wrong_is_refused_at_once(runner: Runner, tmp_path: 
         f"cmd_0_1: skipped #5 Build: {VILLAGER} is still inside {TOWN_CENTER}, and this can't wait for it: "
         "send it in a batch once it is out"]
     let_out(runner, VILLAGER)
-    assert calls_after(runner, 5) == [("SquadSquad", V, "SCMD_Load", [RAM], False), moved(V, True)]
+    assert calls_after(runner, 5) == [("SquadSquad", V, "SCMD_Load", [RAM], False)]
+    assert calls_after(runner, 10) == [moved(V)]  # it never starts on its way into the ram
     assert len(errors(runner)) == 4  # warned about once
 
 
@@ -1318,6 +1321,137 @@ def test_only_a_building_that_can_hold_the_unit_counts_as_going_in(runner: Runne
     assert order['type'] == ("garrison" if holds else "move")
     next_script(runner, 1, Move(V, 40, 50, queued=True))
     assert errors(runner) == ([wont("cmd_1_1", "#1 Move", VILLAGER)] if holds else [])
+
+
+LOAD = ("SquadEntity", V, "SCMD_Load", [TOWN_CENTER], False)
+
+
+def walking(world: World, ticks: bool = True) -> Runner:
+    """A game where the villagers walk."""
+    world.blueprints.override('squad', "unit_villager_1_eng", movement={'speed': 24})
+    runner = Runner(MOD_ROOT, "winconditions/aoe4ai2.scar", world, simulator=Simulator(world, ["garrison"]))
+    runner.datastores["aoe4ai_recorder"] = {'enable_tick_export': ticks}
+    runner.start()
+    return runner
+
+
+@pytest.mark.parametrize('ticks', [True, False])
+@pytest.mark.parametrize('later', [None, 0, 3])
+def test_orders_behind_a_first_garrison_are_done_only_by_those_turned_away(world: World, ticks: bool,
+                                                                           later: Optional[int]) -> None:
+    world.entities[TOWN_CENTER].room = 1
+    runner, order = walking(world, ticks), Move(BOTH, 40, 50, queued=True)
+    next_script(runner, 0, Garrison(BOTH, TOWN_CENTER), *[order] if later is None else [])
+    if later is not None:
+        runner.step(later)
+        next_script(runner, 1, order, Move(BOTH, 60, 70, queued=True))
+    last = POS if later is None else (60, 0, 70)
+    held = calls_after(runner, 80)
+    assert world.held_by(TOWN_CENTER) == V and world.squads[VILLAGER_2].pos == last
+    assert held[0] == moved([VILLAGER_2]) and len(held) == (1 if later is None else 2)
+    if ticks:
+        # every change of the lists: flagged while held, gone once inside, and not flagged once sent
+        names = sorted(name for name in runner.scratch if "/tick_" in name)
+        lists = {id: [p for n in range(1, len(names) + 1) if (p := pending(runner, n, id)) is not None] for id in BOTH}
+        assert any(o.get('may_drop') for o in lists[VILLAGER][-2]) and lists[VILLAGER][-1] == []
+        flags = [[o.get('may_drop') for o in p if o['type'] == "move"] for p in lists[VILLAGER_2]]
+        assert [True] * (1 if later is None else 2) in flags and flags[-1] == []
+        assert later is None or [None] in flags
+    world.entities[TOWN_CENTER].rally = (50, 0, 20)
+    runner.sim.command(1, "ungarrison", holder=TOWN_CENTER)
+    runner.step(40)
+    assert world.squads[VILLAGER].pos == (50, 0, 20)
+
+
+@pytest.mark.parametrize('command, calls', [
+    (Move(V, 60, 70), 1), (Stop(V), 1), (HoldPosition(V), 1), (Garrison(V, RAM), 1), (None, 0),
+], ids=str)
+def test_what_is_held_goes_with_the_garrison(world: World, command: Optional[Aoe4Command], calls: int) -> None:
+    runner = walking(world)
+    next_script(runner, 0, Garrison(V, TOWN_CENTER), Move(V, 40, 50, queued=True))
+    runner.step()
+    if command:
+        next_script(runner, 1, command)
+        assert not any(o.get('may_drop') for o in pending(runner, 3) or [])
+    else:
+        world.destroy_squad(VILLAGER)
+    runner.step(60)
+    assert len(sent(runner)) == 1 + calls
+
+
+@pytest.mark.parametrize('then', ["destroyed", "ignored"])
+def test_a_garrison_that_never_starts_holds_nothing_for_long(runner: Runner, tmp_path: Path, then: str) -> None:
+    send(runner, tmp_path, Garrison(V, TOWN_CENTER), Move(V, 40, 50, queued=True), tick=2)
+    if then == "destroyed":
+        runner.world.destroy_entity(TOWN_CENTER)
+    assert calls_after(runner, 4) == []  # the order may yet show
+    assert calls_after(runner, 8) == [moved(V)]
+
+
+def test_what_places_something_behind_a_garrison_is_placed_at_once(builds: Runner, tmp_path: Path) -> None:
+    runner = builds
+    runner.world.blueprints.override('squad', "unit_villager_1_eng", movement={'speed': 8})
+    assert send(runner, tmp_path, Garrison(V, TOWN_CENTER), Build(BOTH, HOUSE, 60, 70, queued=True)) == [
+        wont("cmd_0_1", "#2 Build", VILLAGER)]
+    assert [c[:2] for c in sent(runner)] == [LOAD[:2], ("PlayerSquadConstructBuilding", [VILLAGER_2])]
+    assert pending(runner, 1)[1:] == [{'type': "build", 'position': {'x': 60, 'z': 70}, 'may_drop': True}]
+    [site] = [id for id, e in runner.world.entities.items() if e.bp == HOUSE]
+    assert calls_after(runner, 12) == [("SquadEntity", V, "SCMD_BuildStructure", [site], False)]
+
+
+def test_what_only_those_going_in_are_to_build_is_placed_without_them(builds: Runner, tmp_path: Path) -> None:
+    send(builds, tmp_path, Garrison(V, TOWN_CENTER), Build(V, HOUSE, 60, 70, queued=True))
+    assert [c[0] for c in sent(builds)] == ["SquadEntity", "PlayerPlaceAndConstructEntitiesPlanned"]
+    assert wealth(builds) == (1000, 950, 1000, 0)
+
+
+def test_a_gate_cant_be_held(runner: Runner, tmp_path: Path) -> None:
+    calls = replacer(runner)
+    gate = Build(V, PALISADE_GATE, target=wall(runner, (3, 0)), queued=True)
+    assert send(runner, tmp_path, Garrison(V, TOWN_CENTER), gate) == [
+        skipped("cmd_0_1: warning: #2 Build: the garrison before it is", VILLAGER)]
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize('unit, fields, order', [
+    (VILLAGER, {}, ("SquadEntity", "SCMD_Load", "garrison")),
+    (VILLAGER, {'complete': False}, ("SquadEntity", "SCMD_BuildStructure", "build")),
+    (SCOUT, {'complete': False}, ("SquadMovePos", None, "move")),
+    (SCOUT, {'owner': 2}, ("SquadEntity", "SCMD_Attack", "attack")),
+    (MONK, {'owner': 2}, ("SquadMovePos", None, "move")),
+    (VILLAGER, {'owner': None}, ("SquadMovePos", None, "move")),
+    (VILLAGER, {'bp': "building_house_eng"}, ("SquadMovePos", None, "move")),
+    (VILLAGER, {'full': True}, ("SquadMovePos", None, "move")),
+])
+@pytest.mark.parametrize('by_id', [True, False])
+def test_a_move_onto_a_building_is_what_a_click_there_does(world: World, runner: Runner, tmp_path: Path, unit: int,
+                                                          fields: dict, order: tuple, by_id: bool) -> None:
+    full = 'full' in fields
+    site = world.add_entity(id=100, pos=(60, 0, 70), health=100, **{
+        'owner': 1, 'bp': "building_defense_outpost_eng", **{k: v for k, v in fields.items() if k in ('owner', 'bp')}})
+    site.complete = fields.get('complete', True)
+    names = runner.env.lua.globals()
+    runner.env.install("Entity_CanLoadSquad", lambda e, s, empty, visible: "outpost" in world.entities[
+        names.Entity_GetID(e)].bp and (empty or not full))
+    runner.env.install("Squad_CanTargetEntity", lambda s, e, fow: names.Squad_GetID(s) != MONK)
+    command = Move([unit], target=100) if by_id else Move([unit], 60, 70)
+    assert send(runner, tmp_path, command, tick=2) == []
+    [call] = sent(runner)
+    assert call[0] == order[0] and (order[1] is None or call[2] == order[1])
+    assert [o['type'] for o in pending(runner, 2, unit)] == [order[2]]
+    if order[1] is None:
+        runner.sim.set_targets(unit, {}, call[2])
+        runner.step(2)
+        assert json.loads(runner.scratch[f"{GAME}tick_003.json"])['entities'][str(unit)]['order']['type'] == "move"
+
+
+def test_a_move_onto_a_building_goes_by_the_unit(runner: Runner, tmp_path: Path) -> None:
+    names = runner.env.lua.globals()
+    runner.env.install("Entity_CanLoadSquad", lambda e, s, empty, visible: names.Squad_GetID(s) == VILLAGER)
+    assert send(runner, tmp_path, Move([SCOUT, VILLAGER, GONE], target=TOWN_CENTER),
+                Move([SCOUT, VILLAGER], 40, 50, queued=True)) == [
+        f"cmd_0_1: #1 Move: no squad or entity {GONE}", wont("cmd_0_1", "#2 Move", VILLAGER)]
+    assert sent(runner) == [("SquadMovePos", [SCOUT], (30, 0, 40), False, False, False, 0), LOAD, moved([SCOUT], True)]
 
 
 def test_what_places_something_cant_wait_for_its_builders(runner: Runner, tmp_path: Path) -> None:

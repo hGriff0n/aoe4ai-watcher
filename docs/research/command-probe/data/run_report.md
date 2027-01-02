@@ -751,3 +751,40 @@ The user's rule, from session 12 and again here: a garrison is taken only as the
 | `Move` onto an own landmark | 7399 | recorded as a `garrison` order on it |
 
 Not played: a house queued behind a garrison by hand, with the villagers let out by ungarrison.
+
+## Live session 14: 2027-01-02, English, against an AI
+
+Game `game_0098`, the fourth command game, about the warnings for a garrison in a queue and orders behind a return to work. The user played English against one AI. Mod and library were at 8205191. The recording is in the aoe4-ai repo's `data/runs/2027-01-02/09-10-13/`, which isn't committed.
+
+**Passed**
+
+| What | Tick | Result |
+|---|---|---|
+| A garrison between two moves, in one batch and completed by a later one | 469, 480, 503 | skipped, with the warning on the send that completes it |
+| A garrison last | 492, 592 | both villagers went in, no warning |
+| `Move` to a house's exact position, then a queued `Move` | 957, 968 | `order` stays `move`, no warning, and they went on. `Entity_CanLoadSquad`, as if empty, says no for a house and yes for a town center |
+| `ReturnToWork` and a queued `Move` in one batch, 15 villagers | 4712 | out on 4714, moving from 4719 to 4720. Every one walked back first, then did the move |
+| The same, the `Move` sent later | 5001, 5007 | walked back first |
+| `ReturnToWork`, then an unqueued `Move` | 5186, 5193 | straight to the new spot |
+
+**A garrison that comes first, with an order behind it**
+
+It is skipped when that order follows too soon, so "won't be done" was the wrong warning. Whether the garrison is sent queued makes no difference.
+
+| Order behind it, ticks after the garrison | Tick | Result |
+|---|---|---|
+| Same tick, by command, the garrison queued | 945, 1268 | skipped, 3 of 3 |
+| Same tick, by command, unqueued | 1256, 2922, 2944, 2966 | skipped, 5 of 6 |
+| 0, by raw order | 3309, 3629 | skipped, 6 of 6 |
+| 1, by raw order | 3309, 3629 | skipped, 7 of 8 |
+| 2 and 3 | | from 20 m or more they went in, unless the town center was full. Beside it, some were skipped |
+| 4 to 12 | | went in every time, unless the town center was full |
+
+**Also found**
+
+| What | Tick | Result |
+|---|---|---|
+| A script's garrison | | shows as the unit's `order` on the next tick |
+| Three units sent into a town center with 15 inside, an order behind | 4056 | turned away. `order` went from `garrison` straight to the next `move` (4118 to 4122) |
+| `Move` to the town center's exact position | 980, 992, 1328 | never goes in, alone or with an order behind it, which is done. Recorded as `garrison`, with the "won't be done" warning |
+| A raw `SCMD_Move` at the town center itself | 5389, 5401 | doesn't go in either. Recorded as `move` with the town center as `target` |

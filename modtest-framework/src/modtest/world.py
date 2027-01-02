@@ -94,6 +94,7 @@ class Entity:
     queue: List[QueueItem] = field(default_factory=list)  # the production queue, front first
     progress: float = 0.0  # construction done, 0 to 1 (sim.construction); meaningless once complete
     cost: Dict[str, float] = field(default_factory=dict)  # what was paid to place it, refunded on cancel
+    room: Optional[int] = None  # how many squads fit inside (sim.garrison); None for any number
     rally: Optional[Vec3] = None  # where squads this building produces walk to (sim.production)
     state_model: Dict[str, float] = field(default_factory=dict)  # Entity_GetStateModel* values by key, such as a civ building's counter; an EntityTarget key holds an entity ID
     capture: Dict[int, float] = field(default_factory=dict)  # a holy site's capture progress, 0 to 1, by player ID
@@ -110,6 +111,7 @@ class Squad:
     hold_entity: Optional[int] = None  # the building it is garrisoned in
     hold_squad: Optional[int] = None  # the squad (a ram, a ship) it is loaded in
     entering: Optional[int] = None  # the building or squad it is to go into (sim.garrison)
+    entering_ticks: int = 0  # ticks since that became its order
     queued_garrison: Optional[int] = None  # the one it goes into at the end of `queued_moves`
     sent_from: Optional[Vec3] = None  # where it was when sent in, and goes back to when it returns to work
     out_ticks: Optional[int] = None  # ticks since it came out of something, None once its walk out is under way or replaced
